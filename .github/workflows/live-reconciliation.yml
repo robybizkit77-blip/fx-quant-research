@@ -1,0 +1,37 @@
+name: P0.10i - live macro reconciliation
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/live-reconciliation.yml','live_reconcile.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore and verify protected baseline
+        run: |
+          if [ -f baseline.html.gz ]; then
+            echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+            gzip -dc baseline.html.gz > baseline.html
+          fi
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Verify eligible population
+        run: |
+          python -m py_compile live_reconcile.py
+          python -c "from live_reconcile import load,map_candidates; f,e=map_candidates(*load()); print('FRED',len(f),'Eurostat',len(e))"
+      - name: Compare live observations against staging
+        run: python live_reconcile.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-reconciliation
+          path: live-reconciliation.json
+          if-no-files-found: warn
+          retention-days: 30
