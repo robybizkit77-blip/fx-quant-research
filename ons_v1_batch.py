@@ -7,8 +7,9 @@ from ons_live_reconcile import candidates, reconcile
 from ons_v1_pilot import get, resolve, normalize
 from live_reconcile import load, check, history, period, digest, BASELINE
 
-BATCH_INDEX=3
+BATCH_INDEX=4
 BATCH_SIZE=32
+BATCH_FINAL_SIZE=35
 DELAY=3
 PRIOR_PILOTS={('lms.csv','MGSX'),('mm23.csv','DKO8')}
 
@@ -102,7 +103,7 @@ def selftest(rs):
 
 def main():
     d,a=load();rs,excluded=candidates(d,a);selftest(rs);order=plan(rs)
-    start=BATCH_INDEX*BATCH_SIZE;batch=order[start:start+BATCH_SIZE]
+    start=BATCH_INDEX*BATCH_SIZE;batch=order[start:start+BATCH_FINAL_SIZE]
     check(bool(batch),'empty batch')
     print('ONS batch:',BATCH_INDEX,'selected:',len(batch),'remaining after selection:',len(order)-start-len(batch),flush=True)
     rows=run_batch(d,batch)
