@@ -1,0 +1,35 @@
+name: P0.9c - protected candidate
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - baseline.html
+permissions:
+  contents: read
+concurrency:
+  group: fxquant-protected-candidate
+  cancel-in-progress: false
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify approved staging baseline
+        run: |
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Test guards
+        run: python -m unittest -v test_guard
+      - name: Read upstream and build candidate
+        run: python sync_guard.py baseline.html output
+      - name: Retain audit and candidate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fxquant-candidate-${{ github.run_id }}
+          path: output/
+          if-no-files-found: warn
+          retention-days: 30
