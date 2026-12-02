@@ -125,6 +125,35 @@ def eu_values(x,cells):
         check(m is not None,'malformed observation');n=float(m[1]);check(math.isfinite(n),'nonfinite observation');b[k]=n/divisor
         if m[2]:flags[k]=m[2].strip()
     return b,flags
+FILTERED_DATASETS={'prc_hicp_minr':4,'sts_inpr_m':6}
+def filtered_batches(dataset,keys):
+    if dataset not in FILTERED_DATASETS:raise ValueError('dataset not approved for filtered query')
+    groups=defaultdict(set)
+    for key in keys:
+        p=key.split(',')
+        if len(p)!=FILTERED_DATASETS[dataset] or not all(re.fullmatch(r'[A-Za-z0-9_-]+',v) for v in p):raise ValueError('invalid series key')
+        if p[0]!='M' or p[-1] not in ('EA21','CH'):raise ValueError('invalid frequency/geography')
+        groups[tuple(p[:2]+p[3:])].add(p[2])
+    for fixed,codes in sorted(groups.items()):
+        values=sorted(codes)
+        for i in range(0,len(values),30):
+            chunk=values[i:i+30]
+            key='.'.join([*fixed[:2],'+'.join(chunk),*fixed[2:]])
+            expected={','.join([*fixed[:2],code,*fixed[2:]]) for code in chunk}
+            url=f'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/{dataset}/{key}?'+urlencode({'format':'TSV','compressed':'true'})
+            yield url,expected
+def filtered_results(dataset,keys,fetch,parse):
+    out={};errors={}
+    for url,expected in filtered_batches(dataset,keys):
+        try:
+            raw=fetch(url,'ec.europa.eu');parsed=parse(raw,expected)
+            if not set(parsed)<=expected:raise ValueError('unexpected parsed key')
+            for k in expected:
+                if k in parsed:out[k]=(raw,parsed[k])
+                else:errors[k]='exact filtered key missing'
+        except Exception as e:
+            for k in expected:errors[k]=str(e)
+    return out,errors
 def main():
     d,aliases=load();fred,eu=map_candidates(d,aliases);rows=[]
     for c,i,fid,x in fred:
@@ -137,15 +166,25 @@ def main():
     groups=defaultdict(list)
     for r in eu:groups[r[2]].append(r)
     for ds,rs in groups.items():
-        try:
-            raw=fetch(f'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/{ds}?format=TSV&compressed=true','ec.europa.eu')
-            parsed=eu_parse(raw,{r[3] for r in rs});error=None
-        except Exception as e:error=str(e)
-        for c,i,ds,k,x in rs:
-            row=dict(provider='Eurostat',currency=c,index=i,label=x['label'],identity=ds+' '+k)
+        keys={r[3] for r in rs}
+        if ds in FILTERED_DATASETS:
+            data,errors=filtered_results(ds,keys,fetch,eu_parse)
+            mode='FILTERED_SDMX'
+        else:
+            mode='FULL_TSV'
             try:
-                check(error is None,error);check(k in parsed,'exact key missing')
-                row.update(source_sha256=digest(raw));b,flags=eu_values(x,parsed[k]);row.update(compare(x,b,flags))
+                raw=fetch(f'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/{ds}?format=TSV&compressed=true','ec.europa.eu')
+                parsed=eu_parse(raw,keys)
+                data={k:(raw,v) for k,v in parsed.items()}
+                errors={}
+            except Exception as e:
+                data={};errors={k:str(e) for k in keys}
+        for c,i,ds,k,x in rs:
+            row=dict(provider='Eurostat',currency=c,index=i,label=x['label'],identity=ds+' '+k,acquisition_mode=mode)
+            try:
+                check(k in data,errors.get(k,'exact key missing'))
+                raw,cells=data[k];row.update(source_sha256=digest(raw))
+                b,flags=eu_values(x,cells);row.update(compare(x,b,flags))
             except Exception as e:row.update(status='QUARANTINED',error=str(e))
             rows.append(row)
     check(digest(Path('baseline.html').read_bytes())==BASELINE,'baseline changed')
