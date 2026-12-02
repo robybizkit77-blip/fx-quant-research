@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - baseline.html
+      - baseline.html.gz
 permissions:
   contents: read
 concurrency:
@@ -18,6 +19,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Restore compressed staging baseline
+        run: |
+          if [ -f baseline.html.gz ]; then
+            echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+            gzip -dc baseline.html.gz > baseline.html
+          fi
       - name: Verify approved staging baseline
         run: |
           echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
