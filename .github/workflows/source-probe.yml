@@ -1,0 +1,49 @@
+name: P0.10e - source connectivity probe
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/source-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe official endpoints without publishing
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.parse
+          urls={
+            'FRED':'https://fred.stlouisfed.org/graph/fredgraph.csv?id=PCEC96',
+            'Eurostat':'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/une_rt_m?format=TSV&compressed=true',
+            'StatCan':'https://www150.statcan.gc.ca/n1/tbl/csv/18100256-eng.zip'
+          }
+          results={}
+          for name,url in urls.items():
+              try:
+                  with urllib.request.urlopen(url,timeout=30) as r:
+                      data=r.read(4096)
+                      if urllib.parse.urlparse(r.geturl()).hostname!=urllib.parse.urlparse(url).hostname:
+                          raise ValueError('unexpected host')
+                      if name=='FRED':
+                          assert data.startswith((b'observation_date,PCEC96',b'DATE,PCEC96'))
+                      elif name=='StatCan':
+                          assert data.startswith(b'PK')
+                      else:
+                          assert data.startswith(b'\x1f\x8b') or b'TIME_PERIOD' in data
+                      results[name]={'status':'PAYLOAD_PREFIX_OK','http':r.status,'bytes_sampled':len(data)}
+              except Exception as e:
+                  results[name]={'status':'FAILED','error':str(e)}
+          print(json.dumps(results,indent=2))
+          with open('probe.json','w') as f:json.dump(results,f,indent=2)
+          if any(v['status']=='FAILED' for v in results.values()):raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-probe
+          path: probe.json
+          retention-days: 7
