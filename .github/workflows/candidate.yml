@@ -1,10 +1,15 @@
 name: P0.9c - protected candidate
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 6,17 * * 1-5'
   push:
     paths:
       - baseline.html
       - baseline.html.gz
+      - sync_guard.py
+      - test_guard.py
+      - .github/workflows/candidate.yml
 permissions:
   contents: read
 concurrency:
@@ -32,6 +37,21 @@ jobs:
         run: python -m unittest -v test_guard
       - name: Read upstream and build candidate
         run: python sync_guard.py baseline.html output
+      - name: Summarize candidate result
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '## FX Quant Research — candidate only'
+            echo 'No production publishing. Original repository read-only.'
+            if [ -f output/report.json ]; then
+              echo '~~~json'
+              cat output/report.json
+              echo '~~~'
+            else
+              echo 'No audit generated: check baseline and unit-test steps.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Retain audit and candidate
         if: always()
         uses: actions/upload-artifact@v4
