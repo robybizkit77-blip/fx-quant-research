@@ -1,0 +1,40 @@
+name: P0.10y - SNB official cubes
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['snb_live_reconcile.py','.github/workflows/snb-live-reconciliation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore protected baseline
+        run: |
+          if [ -f baseline.html.gz ]; then
+            echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+            gzip -dc baseline.html.gz > baseline.html
+          fi
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Verify and reconcile eight SNB candidates
+        run: |
+          python -m py_compile snb_live_reconcile.py
+          python snb_live_reconcile.py
+      - name: Verify protected baseline unchanged
+        if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snb-live-reconciliation
+          path: snb-live-reconciliation.json
+          if-no-files-found: warn
+          retention-days: 30
