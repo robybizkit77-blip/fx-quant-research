@@ -94,7 +94,7 @@ def get(url):
         b=r.read(30_000_001);require(len(b)<=30_000_000,'download exceeds bound');return b
 
 def fetch():
-    commit=json.loads(get('https://api.github.com/repos/'+REPO+'/commits/main'))['sha']; require(re.fullmatch('[a-f0-9]{40}',commit),'invalid commit')
+    commit=os.environ.get('FXQUANT_UPSTREAM_COMMIT') or json.loads(get('https://api.github.com/repos/'+REPO+'/commits/main'))['sha']; require(re.fullmatch('[a-f0-9]{40}',commit),'invalid commit')
     base=f'https://raw.githubusercontent.com/{REPO}/{commit}/live_data/'
     manifest=json.loads(get(base+'manifest.v2.json'));require(manifest['schema']=='GMFQ_LIVE_DATA_MANIFEST_V2' and manifest['status']=='PASS' and not manifest['failures'],'manifest invalid')
     entries=[x for x in manifest['sections'] if x['key']=='NATIVE_RATES_DATA'];require(len(entries)==1,'rates entry missing/ambiguous');e=entries[0];require(e['direct_update_allowed'] and e['file']=='NATIVE_RATES_DATA.json','rates not approved by manifest')
