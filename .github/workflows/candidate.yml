@@ -9,6 +9,8 @@ on:
       - baseline.html.gz
       - sync_guard.py
       - test_guard.py
+      - audit_upstream.py
+      - test_audit_upstream.py
       - .github/workflows/candidate.yml
 permissions:
   contents: read
@@ -34,7 +36,9 @@ jobs:
         run: |
           echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
       - name: Test guards
-        run: python -m unittest -v test_guard
+        run: python -m unittest -v test_guard test_audit_upstream
+      - name: Verify all upstream files at one commit
+        run: python audit_upstream.py baseline.html health/upstream.json
       - name: Read upstream and build candidate
         run: python sync_guard.py baseline.html output
       - name: Summarize candidate result
@@ -44,6 +48,10 @@ jobs:
           {
             echo '## FX Quant Research — candidate only'
             echo 'No production publishing. Original repository read-only.'
+            if [ -f health/upstream.json ]; then
+              echo 'Full manifest audit: health/upstream.json (retained artifact)'
+              python -c "import json; d=json.load(open('health/upstream.json')); print('Manifest status:',d['status'],'Files verified:',len(d.get('sections',[])))"
+            fi
             if [ -f output/report.json ]; then
               echo '~~~json'
               cat output/report.json
@@ -57,6 +65,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: fxquant-candidate-${{ github.run_id }}
-          path: output/
+          path: |
+            output/
+            health/
           if-no-files-found: warn
           retention-days: 30
