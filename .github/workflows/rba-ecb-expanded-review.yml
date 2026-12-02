@@ -2,7 +2,7 @@ name: P0.11c - RBA and ECB expanded review
 on:
   push:
     branches: [p010e-source-probe]
-    paths: ['rba_ecb_expanded_review.py','.github/workflows/rba-ecb-expanded-review.yml']
+    paths: ['rba_ecb_expanded_review.py','australia_live_reconcile.py','.github/workflows/rba-ecb-expanded-review.yml']
   workflow_dispatch:
 permissions:
   contents: read
