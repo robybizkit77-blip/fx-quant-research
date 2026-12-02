@@ -53,6 +53,17 @@ def read_key(grid,loc,x):
     b,flags,axis,index=options[0]
     check(min(b)<=min(a) and max(b)>=max(a),'incomplete source coverage')
     out=compare(x,b,flags)
+    # Preserve the complete source vintage separately; never splice revised histories.
+    out['vintage_review']={
+        'local_count':len(a),'source_count':len(b),
+        'full_local_coverage':not bool(a.keys()-b.keys()),
+        'source_history':[[k,b[k]] for k in sorted(b)],
+        'new_observations':[{'date':k,'value':b[k]} for k in sorted(b) if k>max(a)],
+        'prior_history_sha256':digest(json.dumps(sorted(a.items()),separators=(',',':')).encode()),
+        'source_flags':flags,
+        'archive_release_verification_required':True,
+        'quarter_labels_are_periods_not_release_dates':True,
+        'approved':False,'automatic_publication':False}
     out.update(axis=axis,date_axis_index=index,metadata_revalidation_required=True,automatic_publication=False)
     return out
 def main():
