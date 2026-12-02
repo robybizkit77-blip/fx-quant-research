@@ -1,0 +1,146 @@
+"""P0.10i: live read-only reconciliation, never mutates the baseline."""
+import csv, datetime as dt, gzip, hashlib, io, json, math, re, time
+from collections import Counter, defaultdict
+from pathlib import Path
+from urllib.parse import urlencode, urlparse
+from urllib.request import urlopen, Request
+
+BASELINE='6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c'
+FRED_IDS=set('PCEC96 NEWORDER DSPIC96 RRSFS PSAVERT CPILFESL CPIAUCSL PCEPILFE PCEPI ULCNFB JTSHIR JTSJOL JTSQUR PAYEMS OPHNFB CES0500000003 CCSA ICSA HOUST PERMIT HSN1F WALCL WRESBAL DGS30 DGS5 UNRATE CIVPART AMTMNO'.split())
+DATASETS=set('prc_hicp_minr namq_10_gdp sts_inpr_m lfsi_emp_q ext_st_easitc namq_10_a10 jvs_q_r21 nasq_10_ki lfsi_sla_q sts_inppd_m namq_10_lp_ulc prc_hpi_q namq_10_a10_e bop_eu6_m sts_cobp_q sts_copr_m lc_lci_r2_q'.split())
+TODAY=dt.datetime.now(dt.timezone.utc).date()
+def check(ok,msg):
+    if not ok: raise ValueError(msg)
+def digest(b):return hashlib.sha256(b).hexdigest()
+def load():
+    raw=Path('baseline.html').read_bytes();check(digest(raw)==BASELINE,'baseline hash mismatch')
+    tag='<script id="snapshot" type="application/json">'
+    h=raw.decode();check(h.count(tag)==1,'snapshot ambiguous')
+    a,post=h.split(tag,1)[1].split('</script>',1)
+    d=json.loads(a);links=json.loads(re.search(r'const verifiedSharedSeries=(\[.*?\]);',post).group(1))
+    return d, {(x['c'],x['label']) for x in links}
+def map_candidates(d,aliases):
+    fred=[];eu=[]
+    for c,arr in d['macro'].items():
+        for i,x in enumerate(arr):
+            if (c,x['label']) in aliases:continue
+            f=x.get('frequency');fid=x.get('fred_series_id')
+            if fid in FRED_IDS and x.get('source_url')=='https://fred.stlouisfed.org/series/'+fid and not x.get('proxy') and f in ('daily','weekly','monthly','quarterly'):
+                fred.append((c,i,fid,x))
+            a=x.get('external_sync_route') or {};p=x.get('current_vintage_provenance') or {}
+            if not isinstance(a,dict) or not isinstance(p,dict):continue
+            k=a.get('dimension_key');ds=a.get('dataset')
+            if not isinstance(k,str) or k!=p.get('dimension_key'):continue
+            if ' ' in k:
+                prefix,k=k.split(' ',1)
+                if ds and ds!=prefix:continue
+                ds=prefix
+            if ds not in DATASETS:continue
+            parts=k.split(',');geo={'EUR':'EA21','CHF':'CH'}.get(c)
+            if not geo or parts[-1]!=geo or not all(re.fullmatch(r'[A-Za-z0-9_-]+',v) for v in parts):continue
+            if (parts[0],f) not in [('M','monthly'),('Q','quarterly')]:continue
+            if x.get('source_series_id')!=ds+' '+k or x.get('source_url')!=f'https://ec.europa.eu/eurostat/databrowser/view/{ds}/default/table?lang=en':continue
+            if p.get('status')!='OFFICIAL_ARCHIVE_IMPORTED' or not re.fullmatch('[a-f0-9]{64}',p.get('file_sha256','')):continue
+            eu.append((c,i,ds,k,x))
+    n=Counter((r[2],r[3]) for r in eu);eu=[r for r in eu if n[r[2],r[3]]==1]
+    check(len(fred)==28 and len({r[2] for r in fred})==28 and len(eu)==184,'candidate count mismatch')
+    return fred,eu
+def period(t,f):
+    check(re.fullmatch(r'\d{4}-\d{2}(-\d{2})?',t),'bad date')
+    v=dt.date.fromisoformat(t if len(t)==10 else t+'-01');check(v<=TODAY,'future date')
+    if f in ('monthly','quarterly'):
+        check(v.day==1,'noncanonical monthly date');return t[:7]
+    check(len(t)==10,'day required');return t
+def history(x):
+    f=x['frequency'];ds=x['dates'];vs=x['values'];check(len(ds)==len(vs)>0,'length mismatch')
+    ks=[period(t,f) for t in ds];check(ks==sorted(set(ks)),'unsorted or duplicate history')
+    check(all(type(v) in (float,int) and math.isfinite(v) for v in vs),'bad values')
+    check(period(x['last_date'],f)==ks[-1] and x['last_value']==vs[-1],'last metadata mismatch')
+    return dict(zip(ks,vs))
+def compare(x,b,flags=None):
+    a=history(x);common=sorted(a.keys()&b.keys());check(len(common)>=5,'insufficient overlap')
+    conflicts=[{'date':k,'local':a[k],'source':b[k]} for k in common if abs(a[k]-b[k])>1e-8]
+    extra=sorted(k for k in b if k>max(a));backfill=sorted(k for k in b if k not in a and k<=max(a));missing=sorted(k for k in a if min(b)<=k<=max(b) and k not in b)
+    changes=[]
+    if flags is not None:
+        old=(x.get('current_vintage_provenance') or {}).get('flags_by_period',{})
+        old={k[:7]:v for k,v in old.items()}
+        changes=[k for k in common if old.get(k,'')!=flags.get(k,'')]
+    status='REVISION_REVIEW' if conflicts else 'MISSING_HISTORY_REVIEW' if missing else 'BACKFILL_REVIEW' if backfill else 'FLAG_REVIEW' if changes or (flags and any(k in flags for k in extra)) else 'APPEND_REVIEW' if extra else 'NO_NEW_DATA'
+    suffix='-01' if x['frequency'] in ('monthly','quarterly') and len(x['dates'][-1])==10 else ''
+    return dict(status=status,overlap=len(common),conflicts=conflicts,missing=missing,backfill_count=len(backfill),flag_changes=changes,source_latest=max(b),proposed=[{'date':k+suffix,'value':b[k]} for k in extra] if status=='APPEND_REVIEW' else [],metadata_revalidation_required=True,automatic_publication=False)
+def fetch(url,host):
+    with urlopen(Request(url,headers={'User-Agent':'FXQuant read-only reconciliation'}),timeout=25) as r:
+        check(urlparse(r.geturl()).hostname==host,'unexpected redirect')
+        b=r.read(30_000_001);check(len(b)<=30_000_000,'download limit');return b
+def fred_parse(raw,fid,f):
+    r=csv.DictReader(io.StringIO(raw.decode('utf-8-sig')));check(r.fieldnames in (['observation_date',fid],['DATE',fid]),'CSV identity mismatch')
+    b={};prev=None
+    for row in r:
+        check(None not in row,'extra CSV column');k=period(row[r.fieldnames[0]],f)
+        check(prev is None or k>prev,'duplicate/unsorted remote period');prev=k
+        v=row[fid];check(v is not None,'missing field')
+        if v in ('','.'):continue
+        n=float(v);check(math.isfinite(n),'nonfinite observation');b[k]=n
+    return b
+def eu_parse(raw,keys):
+    if raw[:2]==b'\x1f\x8b':
+        with gzip.GzipFile(fileobj=io.BytesIO(raw)) as z:raw=z.read(100_000_001)
+    check(len(raw)<=100_000_000,'decompression limit')
+    r=csv.reader(io.StringIO(raw.decode('utf-8-sig')),delimiter='\t');h=next(r)
+    p=h[0].strip().split('\\');check(len(p)==2 and p[1]=='TIME_PERIOD','unexpected TSV header')
+    dims=p[0].split(',');check(len(set(dims))==len(dims) and dims[0]=='freq' and dims[-1]=='geo','dimension schema invalid')
+    dates=[t.strip() for t in h[1:]];check(len(dates)==len(set(dates)) and bool(dates),'duplicate or empty time header')
+    out={}
+    for row in r:
+        if not row or row[0].strip() not in keys:continue
+        k=row[0].strip();check(k not in out and len(row)==len(h) and len(k.split(','))==len(dims),'ambiguous or malformed matching row')
+        out[k]=dict(zip(dates,[t.strip() for t in row[1:]]))
+    return out
+def eu_values(x,cells):
+    f=x['frequency'];a=history(x);months={int(k[5:7]) for k in a};start=None
+    if f=='quarterly':
+        if months<={1,4,7,10}:start=True
+        elif months<={3,6,9,12}:start=False
+        else:raise ValueError('inconsistent quarterly convention')
+    b={};flags={}
+    for k,v in cells.items():
+        if not v or v.startswith(':'):continue
+        if f=='quarterly':
+            m=re.fullmatch(r'(\d{4})-Q([1-4])',k);check(m is not None,'quarterly period required')
+            k=f'{m[1]}-{int(m[2])*3-(2 if start else 0):02}'
+        else:check(re.fullmatch(r'\d{4}-\d{2}',k),'monthly period required')
+        period(k,f);m=re.fullmatch(r'([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)(?:\s+([a-zA-Z ]+))?',v)
+        check(m is not None,'malformed observation');n=float(m[1]);check(math.isfinite(n),'nonfinite observation');b[k]=n
+        if m[2]:flags[k]=m[2].strip()
+    return b,flags
+def main():
+    d,aliases=load();fred,eu=map_candidates(d,aliases);rows=[]
+    for c,i,fid,x in fred:
+        row=dict(provider='FRED',currency=c,index=i,label=x['label'],identity=fid)
+        try:
+            raw=fetch('https://fred.stlouisfed.org/graph/fredgraph.csv?'+urlencode({'id':fid}),'fred.stlouisfed.org')
+            row.update(source_sha256=digest(raw));row.update(compare(x,fred_parse(raw,fid,x['frequency'])))
+        except Exception as e:row.update(status='QUARANTINED',error=str(e))
+        rows.append(row)
+    groups=defaultdict(list)
+    for r in eu:groups[r[2]].append(r)
+    for ds,rs in groups.items():
+        try:
+            raw=fetch(f'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/{ds}?format=TSV&compressed=true','ec.europa.eu')
+            parsed=eu_parse(raw,{r[3] for r in rs});error=None
+        except Exception as e:error=str(e)
+        for c,i,ds,k,x in rs:
+            row=dict(provider='Eurostat',currency=c,index=i,label=x['label'],identity=ds+' '+k)
+            try:
+                check(error is None,error);check(k in parsed,'exact key missing')
+                row.update(source_sha256=digest(raw));b,flags=eu_values(x,parsed[k]);row.update(compare(x,b,flags))
+            except Exception as e:row.update(status='QUARANTINED',error=str(e))
+            rows.append(row)
+    check(digest(Path('baseline.html').read_bytes())==BASELINE,'baseline changed')
+    summary={p:dict(Counter(r['status'] for r in rows if r['provider']==p)) for p in ('FRED','Eurostat')}
+    report=dict(baseline_sha256=BASELINE,run_utc=dt.datetime.now(dt.timezone.utc).isoformat(),summary=summary,rows=rows,deployment=False)
+    Path('live-reconciliation.json').write_text(json.dumps(report,indent=2,ensure_ascii=False,allow_nan=False))
+    print(json.dumps(summary,indent=2))
+    if any(r['status']=='QUARANTINED' for r in rows):print('Quarantined series require manual review; no promotion.')
+if __name__=='__main__':main()
