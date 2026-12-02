@@ -154,15 +154,73 @@ def filtered_results(dataset,keys,fetch,parse):
         except Exception as e:
             for k in expected:errors[k]=str(e)
     return out,errors
+def fred_download(x,fid,opener=urlopen,sleeper=time.sleep):
+    # First attempt uses the same public CSV route as the successful connectivity probe.
+    # Retry uses the full local observation range, not a short rolling window.
+    local=history(x)
+    first=min(local);first=first+'-01' if len(first)==7 else first
+    end=TODAY.isoformat()
+    base='https://fred.stlouisfed.org/graph/fredgraph.csv?'
+    attempts=[(base+urlencode({'id':fid}),20,'FULL_CSV'),
+              (base+urlencode({'id':fid,'cosd':first,'coed':end}),35,'BOUNDED_CSV')]
+    failures=[]
+    for url,timeout,mode in attempts:
+        try:
+            with opener(url,timeout=timeout) as response:
+                check(urlparse(response.geturl()).scheme=='https' and urlparse(response.geturl()).hostname=='fred.stlouisfed.org','unexpected redirect')
+                raw=response.read(5_000_001)
+                check(len(raw)<=5_000_000,'FRED download limit')
+            remote=fred_parse(raw,fid,x['frequency'])
+            check(bool(remote),'empty FRED series')
+            check(min(remote)<=min(local) and max(remote)>=max(local),'incomplete coverage of local history')
+            return raw,remote,mode,failures
+        except Exception as e:
+            failures.append({'mode':mode,'error':str(e) or type(e).__name__})
+            if len(failures)<len(attempts):sleeper(1)
+    raise ValueError(json.dumps(failures,ensure_ascii=False))
+def fred_row(candidate):
+    c,i,fid,x=candidate
+    row=dict(provider='FRED',currency=c,index=i,label=x['label'],identity=fid)
+    try:
+        raw,remote,mode,failures=fred_download(x,fid)
+        row.update(source_sha256=digest(raw),acquisition_mode=mode,previous_attempts=failures)
+        row.update(compare(x,remote))
+    except Exception as e:
+        row.update(status='QUARANTINED',error=str(e) or type(e).__name__)
+    return row
+def fred_selftest():
+    from unittest.mock import Mock
+    x=dict(frequency='monthly',dates=['2020-0'+str(i) for i in range(1,6)],values=[1,2,3,4,5],last_date='2020-05',last_value=5)
+    raw=b'observation_date,TEST\\n2020-01-01,1\\n2020-02-01,2\\n2020-03-01,3\\n2020-04-01,4\\n2020-05-01,5\\n'.replace(b'\\n',b'\n')
+    def response(data):
+        r=Mock();r.__enter__=Mock(return_value=r);r.__exit__=Mock(return_value=False)
+        r.geturl.return_value='https://fred.stlouisfed.org/graph/fredgraph.csv?id=TEST'
+        r.read.return_value=data
+        return r
+    sleep=lambda _:None
+    op=Mock(return_value=response(raw))
+    result=fred_download(x,'TEST',op,sleep)
+    check(result[2]=='FULL_CSV' and len(result[1])==5 and op.call_count==1,'full route selftest')
+    op=Mock(side_effect=[TimeoutError('timed out'),response(raw)])
+    result=fred_download(x,'TEST',op,sleep)
+    check(result[2]=='BOUNDED_CSV' and len(result[3])==1 and 'cosd=2020-01-01' in op.call_args.args[0],'fallback selftest')
+    op=Mock(return_value=response(b'observation_date,TEST\n2020-03-01,3\n2020-05-01,5\n'))
+    try:fred_download(x,'TEST',op,sleep)
+    except ValueError as e:check('incomplete coverage' in str(e) and op.call_count==2,'coverage selftest')
+    else:raise ValueError('incomplete FRED data incorrectly admitted')
+    op=Mock(return_value=response(raw.replace(b'TEST',b'WRONG')))
+    try:fred_download(x,'TEST',op,sleep)
+    except ValueError as e:check('CSV identity mismatch' in str(e),'identity selftest')
+    else:raise ValueError('wrong series incorrectly admitted')
+    result=compare(x,fred_parse(raw,'TEST','monthly'))
+    check(result['status']=='NO_NEW_DATA' and result['overlap']==5,'comparison selftest')
+    print('FRED acquisition selftests: 5/5 PASS')
 def main():
     d,aliases=load();fred,eu=map_candidates(d,aliases);rows=[]
-    for c,i,fid,x in fred:
-        row=dict(provider='FRED',currency=c,index=i,label=x['label'],identity=fid)
-        try:
-            raw=fetch('https://fred.stlouisfed.org/graph/fredgraph.csv?'+urlencode({'id':fid}),'fred.stlouisfed.org')
-            row.update(source_sha256=digest(raw));row.update(compare(x,fred_parse(raw,fid,x['frequency'])))
-        except Exception as e:row.update(status='QUARANTINED',error=str(e))
-        rows.append(row)
+    from concurrent.futures import ThreadPoolExecutor
+    fred_selftest()
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        rows.extend(pool.map(fred_row,fred))
     groups=defaultdict(list)
     for r in eu:groups[r[2]].append(r)
     for ds,rs in groups.items():
