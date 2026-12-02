@@ -10,6 +10,14 @@ from live_reconcile import load,history,check,digest,BASELINE,TODAY,compare
 
 def norm(x):return ' '.join(str(x).split())
 def one(x):return x[0] if isinstance(x,list) and len(x)==1 else x if isinstance(x,str) else None
+
+FREQUENCIES={'month':'monthly','monthly':'monthly','quarter':'quarterly','quarterly':'quarterly','week':'weekly','weekly':'weekly','day':'daily','daily':'daily'}
+RBA_HEADER_ALIASES={'type':'series type','series type':'series type','series id':'series id','series identifier':'series id','frequency':'frequency','units':'unit','unit':'unit','title':'title','description':'description'}
+def frequency(v):
+    k=norm(v).casefold()
+    check(k in FREQUENCIES,'unknown frequency: '+k)
+    return FREQUENCIES[k]
+
 def mapping(d,aliases):
     result=[]
     for i,x in enumerate(d['macro']['AUD']):
@@ -73,17 +81,18 @@ def abs_unpack(raw,ids):
         return out
     finally:wb.close()
 def rba_unpack(raw,ids):
-    rows=csv.reader(io.StringIO(raw.decode('utf-8-sig')));head={};first=None
+    rows=csv.reader(io.StringIO(raw.decode('utf-8-sig')));head={};first=None;observed=[]
     for i,row in enumerate(rows):
         if i>=30:raise ValueError('missing series ID row')
         if not row:continue
         if first is None:first=row
-        k=norm(row[0]).casefold()
-        if k in ('title','description','frequency','units','unit','series type','series id'):
+        label=norm(row[0]).casefold();observed.append(label[:100])
+        k=RBA_HEADER_ALIASES.get(label)
+        if k is not None:
             check(k not in head,'duplicate metadata');head[k]=row
         if k=='series id':break
-    check(all(k in head for k in ('frequency','series type','series id')) and ('unit' in head or 'units' in head),'missing RBA metadata')
-    title=head.get('title') or head.get('description') or first;unit=head.get('units') or head['unit'];out={};cols={}
+    check(all(k in head for k in ('frequency','series type','series id','unit')),'missing RBA metadata; labels='+repr(observed))
+    title=head.get('title') or head.get('description') or first;unit=head['unit'];out={};cols={}
     for sid in ids:
         matches=[i for i,v in enumerate(head['series id']) if v==sid]
         if len(matches)!=1:continue
@@ -101,8 +110,9 @@ def key(date,f):
     return v.strftime('%Y-%m') if f in ('monthly','quarterly') else v.isoformat()
 def reconcile(x,r,p):
     def n(v):return norm(v) if r['provider']=='ABS' else norm(v).casefold()
-    for k in ('title','unit','frequency'):
-        check(n(p[k]).casefold()==n(r[k]).casefold() if k=='frequency' else n(p[k])==n(r[k]),k+' changed')
+    for k in ('title','unit'):
+        check(n(p[k])==n(r[k]),k+' changed')
+    check(frequency(p['frequency'])==frequency(r['frequency']),'frequency changed: '+repr(p['frequency']))
     if r['type']:check(n(p['type'])==n(r['type']),'adjustment type changed')
     check(n(p['type']).casefold() in ('original','seasonally adjusted','trend'),'unknown adjustment type')
     f=r['frequency'];a=history(x);b={};flags={};seen=set()
@@ -120,8 +130,23 @@ def reconcile(x,r,p):
         out['value_comparison_status']=out['status'];out['status']='METADATA_OR_FLAG_REVIEW';out['proposed']=[]
     out.update(source_adjustment_type=p['type'],release_date_verification_required=True,commercial_redistribution_verification_required=True,automatic_publication=False)
     return out
+def selftest():
+    check(frequency('Month')=='monthly' and frequency('Quarter')=='quarterly','ABS frequency aliases')
+    check(frequency('Monthly')=='monthly' and frequency(' Quarterly ')=='quarterly','canonical aliases')
+    try:frequency('Annual')
+    except ValueError:pass
+    else:raise ValueError('unsupported frequency admitted')
+    raw=b'Title,Example\nFrequency,Monthly\nType,Original\nUnits,Per cent per annum\nSeries ID,ABC123\n30-Nov-2020,1.25\n'
+    p=rba_unpack(raw,{'ABC123'});check(p['ABC123']['type']=='Original' and p['ABC123']['unit']=='Per cent per annum' and p['ABC123']['rows']==[('30-Nov-2020','1.25')],'RBA Type alias')
+    try:rba_unpack(raw.replace(b'Type,Original\n',b''),{'ABC123'})
+    except ValueError as e:check('missing RBA metadata' in str(e),'missing type rejection')
+    else:raise ValueError('missing metadata admitted')
+    try:rba_unpack(raw.replace(b'Type,Original\n',b'Type,Original\nSeries Type,Original\n'),{'ABC123'})
+    except ValueError as e:check('duplicate metadata' in str(e),'duplicate rejection')
+    else:raise ValueError('ambiguous metadata admitted')
+    print('Australian metadata selftests: 6/6 PASS',flush=True)
 def main():
-    d,a=load();rs=mapping(d,a);groups=defaultdict(list);out=[];blocked=set()
+    selftest();d,a=load();rs=mapping(d,a);groups=defaultdict(list);out=[];blocked=set()
     for r in rs:groups[r['url']].append(r)
     check(len(groups)==20,'archive count mismatch')
     print('Australian candidates',len(rs),'archives',len(groups),'local observations',sum(len(d['macro']['AUD'][r['index']]['dates']) for r in rs),flush=True)
@@ -141,7 +166,9 @@ def main():
         for r in rows:
             row={**r,'source_sha256':sha,'final_url':final}
             try:
-                check(r['id'] in parsed,'exact series ID missing');row.update(reconcile(d['macro']['AUD'][r['index']],r,parsed[r['id']]))
+                check(r['id'] in parsed,'exact series ID missing');p=parsed[r['id']]
+                row['source_metadata']={k:p[k] for k in ('title','unit','type','frequency')}
+                row.update(reconcile(d['macro']['AUD'][r['index']],r,p))
             except Exception as e:row.update(status='QUARANTINED',error=str(e) or type(e).__name__)
             out.append(row)
         print(provider,Path(url).name,dict(Counter(r['status'] for r in out if r['url']==url)),flush=True)
