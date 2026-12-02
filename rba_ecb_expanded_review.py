@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import urlopen
 from urllib.error import HTTPError
-from live_reconcile import load,history,period,compare,check,digest,BASELINE
+from live_reconcile import load,history,period,compare,check,digest,BASELINE,TODAY
 from australia_live_reconcile import mapping,rba_unpack,fetch,frequency,norm,key
 
 RBA_BASE='https://www.rba.gov.au/statistics/tables/csv/'
@@ -35,13 +35,36 @@ def rba_candidates(d,aliases):
     return rs
 
 def canonical_title(v):return norm(v).casefold()
+TITLE_SUFFIXES={
+    'DMAM1S':' – For series breaks see Series Breaks',
+    'DMAM3S':' – For series breaks see Series Breaks',
+    'DMAMMB':' – For series breaks see Series Breaks',
+    **{i:': monthly, per cent; See notes for more details' for i in ('FNFYA3M','FNFYA5M','FNFYBBB3M','FNFYBBB5M')}
+}
+def title_matches(r,p):
+    old=r['title'];new=p['title']
+    if canonical_title(old)==canonical_title(new):return True
+    suffix=TITLE_SUFFIXES.get(r['id'])
+    return bool(suffix and canonical_title(old)==canonical_title(new+suffix))
+def normalized_history(x):
+    # Explicit, unambiguous DD/MM/YYYY local dates only; preserve baseline bytes.
+    f=x['frequency'];ds=x['dates']
+    if all(re.fullmatch(r'\d{2}/\d{2}/\d{4}',t) for t in ds):
+        check(f in ('monthly','quarterly'),'legacy format not approved for frequency')
+        import datetime as dt
+        normalized=[dt.datetime.strptime(t,'%d/%m/%Y').strftime('%Y-%m') for t in ds]
+        check(x['last_date']==ds[-1],'local last date mismatch')
+        z={**x,'dates':normalized,'last_date':normalized[-1]}
+        history(z)
+        return z
+    history(x);return x
 def rba_review(x,r,p):
     check(frequency(p['frequency'])==r['frequency'],'frequency mismatch')
-    check(canonical_title(p['title'])==canonical_title(r['title']),'source title mismatch')
+    check(title_matches(r,p),'source title mismatch')
     if r['stored_unit']:check(canonical_title(p['unit'])==canonical_title(r['stored_unit']),'source unit mismatch')
     if r['stored_type']:check(canonical_title(p['type'])==canonical_title(r['stored_type']),'source type mismatch')
     # No guessed unit conversions or rounding. Raw comparison is diagnostic only.
-    a=history(x);b={};seen=set();flags={}
+    original=x;x=normalized_history(x);a=history(x);b={};seen=set();flags={}
     for t,v in p['rows']:
         if v is None or str(v).strip() in ('','..','-','NA','N/A'):continue
         k=key(t,r['frequency']);check(k not in seen,'duplicate observation');seen.add(k)
@@ -49,7 +72,7 @@ def rba_review(x,r,p):
         except (ValueError,TypeError):flags[k]=str(v);continue
         check(math.isfinite(n),'nonfinite observation');b[k]=n
     check(b and set(a)<=set(b),'incomplete local coverage')
-    out=compare(x,b);out['raw_value_comparison_status']=out['status']
+    out=compare(x,b);out['raw_value_comparison_status']=out['status'];out['local_date_normalization']=x is not original;out['title_note_suffix_removed']=canonical_title(r['title'])!=canonical_title(p['title'])
     out.update(status='METADATA_REVIEW',proposed=[],source_flags=flags,
         source_unit=p['unit'],source_type=p['type'],source_title=p['title'],
         unit_transform_verification_required=True,release_verification_required=True,
@@ -124,6 +147,16 @@ def selftest():
     except ValueError:pass
     else:raise ValueError('duplicate admitted')
     print('ECB parser selftests 4/4 PASS',flush=True)
+    t={'id':'DMAM1S','title':'M1: Seasonally adjusted – For series breaks see Series Breaks'}
+    check(title_matches(t,{'title':'M1: Seasonally adjusted'}),'explicit note suffix')
+    check(not title_matches(t,{'title':'M3: Seasonally adjusted'}),'different aggregate rejected')
+    check(not title_matches({**t,'id':'UNAPPROVED'}, {'title':'M1: Seasonally adjusted'}),'unapproved suffix rejected')
+    x={'frequency':'monthly','dates':['31/01/2020','29/02/2020'],'values':[1,2],'last_date':'29/02/2020','last_value':2}
+    z=normalized_history(x);check(z['dates']==['2020-01','2020-02'] and x['dates'][0]=='31/01/2020','legacy date normalization is nonmutating')
+    try:normalized_history({**x,'dates':['01/01/2020','31/01/2020'],'last_date':'31/01/2020'})
+    except ValueError:pass
+    else:raise ValueError('duplicate monthly date admitted')
+    print('RBA mapping selftests 5/5 PASS',flush=True)
 def main():
     selftest();name=sys.argv[1];check(name in ('rba','ecb'),'unknown provider');d,a=load()
     rows={'rba':rba,'ecb':ecb}[name](d,a)
