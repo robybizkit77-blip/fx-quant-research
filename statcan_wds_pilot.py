@@ -17,8 +17,8 @@ def post(method,body):
     return json.loads(raw),digest(raw)
 def one(payload,vid,table):
     check(isinstance(payload,list) and len(payload)==1,'response count')
-    entry=payload[0];check(entry.get('status')=='SUCCESS','WDS status not SUCCESS')
-    x=entry['object'];check(x.get('responseStatusCode')==0,'WDS response status')
+    entry=payload[0];check(isinstance(entry,dict) and entry.get('status')=='SUCCESS','WDS status not SUCCESS: '+str(entry)[:300])
+    x=entry['object'];check(isinstance(x,dict) and x.get('responseStatusCode')==0,'WDS response status: '+str(x)[:300])
     check(str(x.get('vectorId'))==str(vid),'vector mismatch')
     check(str(x.get('productId')) in (table,table+'01'),'product mismatch')
     return x
@@ -30,11 +30,12 @@ def pilot(d,aliases,vid,spec,request=post):
     table,mode,scale=spec
     matches=[]
     for x in d['macro']['CAD']:
-        p=x.get('current_vintage_provenance') or {}
+        p=x.get('current_vintage_provenance')
+        if not isinstance(p,dict):continue
         if p.get('dimension_key')=='v'+str(vid) and p.get('status')=='OFFICIAL_ARCHIVE_IMPORTED' and ('CAD',x['label']) not in aliases and table in (x.get('source_url') or ''):matches.append(x)
     check(len(matches)==1,'baseline identity ambiguous')
     x=matches[0];check(x['frequency']=='monthly','frequency mismatch')
-    dim=x['current_vintage_provenance']['dimensions'];a=history(x)
+    dim=x['current_vintage_provenance']['dimensions'];check(isinstance(dim,dict),'dimensions missing or invalid');a=history(x)
     result={'vector':vid,'table':table,'label':x['label'],'transform':mode,'scope':'latest 36 source periods; not full-history validation','overlap':0}
     try:
         payload,sha=request('getSeriesInfoFromVector',[{'vectorId':vid}]);m=one(payload,vid,table)
@@ -68,7 +69,7 @@ def main():
     d,a=load();rows=[]
     for vid,spec in PILOTS.items():
         try:rows.append(pilot(d,a,vid,spec))
-        except Exception as e:rows.append(dict(vector=vid,status='QUARANTINED',error=str(e)))
+        except Exception as e:rows.append(dict(vector=vid,status='QUARANTINED',overlap=0,error=str(e),stage='LOCAL_MAPPING'))
         time.sleep(1)
     check(digest(Path('baseline.html').read_bytes())==BASELINE,'baseline changed')
     report=dict(rows=rows,baseline_sha256=BASELINE,deployment=False,full_history_certified=False)
