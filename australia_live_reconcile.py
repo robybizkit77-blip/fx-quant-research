@@ -109,7 +109,8 @@ def rba_unpack(raw,ids):
             if len(row)<=i:
                 # A missing trailing field is not an observation. Verify the date;
                 # retain a flag so gaps during local coverage cannot pass.
-                key(row[0],'daily')
+                try:key(row[0],'daily')
+                except ValueError as e:raise ValueError(str(e)+'; short row label='+repr(row[0][:100])+'; line='+str(line)) from e
                 out[sid]['rows'].append((row[0],'TRAILING_FIELD_NOT_PROVIDED'))
             else:out[sid]['rows'].append((row[0],row[i]))
     return out
