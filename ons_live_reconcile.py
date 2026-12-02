@@ -40,7 +40,7 @@ def acquire(r,opener=urlopen,sleeper=time.sleep):
                 end=urlparse(f.geturl())
                 check(end.scheme=='https' and end.hostname=='www.ons.gov.uk','unexpected redirect')
                 raw=f.read(80_000_001)
-            check(len(raw)<=80_000_000 and raw.startswith((b'Title,',b'\xef\xbb\xbfTitle,')),'invalid CSV or download limit')
+            check(len(raw)<=80_000_000 and raw.removeprefix(b'\xef\xbb\xbf').startswith((b'Title,',b'"Title",')),'invalid CSV or download limit')
             return raw,url,failures
         except Exception as e:
             failures.append(str(e) or type(e).__name__)
