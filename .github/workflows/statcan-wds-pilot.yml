@@ -1,0 +1,37 @@
+name: P0.10r - StatCan WDS pilot
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['statcan_wds_pilot.py','.github/workflows/statcan-wds-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore protected baseline
+        run: |
+          if [ -f baseline.html.gz ]; then
+            echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+            gzip -dc baseline.html.gz > baseline.html
+          fi
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Execute four-vector read-only WDS pilot
+        run: |
+          python -m py_compile statcan_wds_pilot.py
+          python statcan_wds_pilot.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: statcan-wds-pilot
+          path: statcan-wds-pilot.json
+          if-no-files-found: warn
+          retention-days: 30
