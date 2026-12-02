@@ -97,7 +97,18 @@ def eu_parse(raw,keys):
         k=row[0].strip();check(k not in out and len(row)==len(h) and len(k.split(','))==len(dims),'ambiguous or malformed matching row')
         out[k]=dict(zip(dates,[t.strip() for t in row[1:]]))
     return out
+def eurostat_divisor(x):
+    p=x.get('current_vintage_provenance') or {}; route=x.get('external_sync_route') or {}; sid=x.get('source_series_id',''); ds,sep,key=sid.partition(' ')
+    if ds not in ('ext_st_easitc','bop_eu6_m'):return 1
+    check(bool(sep) and p.get('status')=='OFFICIAL_ARCHIVE_IMPORTED','unverified scale provenance')
+    check(all(k in (sid,key) for k in (p.get('dimension_key'),route.get('dimension_key'))),'scale key mismatch')
+    check(x.get('source_url')==f'https://ec.europa.eu/eurostat/databrowser/view/{ds}/default/table?lang=en','scale source mismatch')
+    parts=key.split(',')
+    if ds=='ext_st_easitc' and len(parts)==6 and parts[0]=='M' and parts[2]=='TRD_VAL_SCA' and parts[-1]=='EA21' and x['unit']=='Miliardi EUR, SA':return 1000
+    if ds=='bop_eu6_m' and len(parts)==9 and parts[0]=='M' and parts[1]=='MIO_EUR' and parts[4]=='SCA' and parts[-1]=='EA21' and x['unit']=='Miliardi EUR, SCA':return 1000
+    raise ValueError('unapproved scale combination')
 def eu_values(x,cells):
+    divisor=eurostat_divisor(x)
     f=x['frequency'];a=history(x);months={int(k[5:7]) for k in a};start=None
     if f=='quarterly':
         if months<={1,4,7,10}:start=True
@@ -111,7 +122,7 @@ def eu_values(x,cells):
             k=f'{m[1]}-{int(m[2])*3-(2 if start else 0):02}'
         else:check(re.fullmatch(r'\d{4}-\d{2}',k),'monthly period required')
         period(k,f);m=re.fullmatch(r'([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)(?:\s+([a-zA-Z ]+))?',v)
-        check(m is not None,'malformed observation');n=float(m[1]);check(math.isfinite(n),'nonfinite observation');b[k]=n
+        check(m is not None,'malformed observation');n=float(m[1]);check(math.isfinite(n),'nonfinite observation');b[k]=n/divisor
         if m[2]:flags[k]=m[2].strip()
     return b,flags
 def main():
