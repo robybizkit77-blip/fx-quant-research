@@ -1,0 +1,58 @@
+name: P0.9b - upstream connectivity
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/upstream-check.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify pinned upstream manifest and rates
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, re, datetime
+          from urllib.request import Request, urlopen
+          from pathlib import Path
+          repo = 'robybizkit77-blip/global-macro-fx-quant'
+          def get(url):
+              with urlopen(Request(url, headers={'User-Agent':'FXQuant-readonly-check'}), timeout=30) as f:
+                  raw=f.read(30000001)
+                  if len(raw)>30000000: raise ValueError('oversize payload')
+                  return raw
+          out=Path('output')
+          out.mkdir()
+          report={'status':'FAIL','deployment':False,'utc':datetime.datetime.now(datetime.timezone.utc).isoformat()}
+          try:
+              commit=json.loads(get('https://api.github.com/repos/'+repo+'/commits/main'))['sha']
+              if not re.fullmatch('[a-f0-9]{40}',commit): raise ValueError('invalid SHA')
+              base='https://raw.githubusercontent.com/'+repo+'/'+commit+'/live_data/'
+              m=json.loads(get(base+'manifest.v2.json'))
+              if m['schema']!='GMFQ_LIVE_DATA_MANIFEST_V2' or m['status']!='PASS' or m['failures']: raise ValueError('manifest invalid')
+              entries=[e for e in m['sections'] if e['key']=='NATIVE_RATES_DATA']
+              if len(entries)!=1 or entries[0]['file']!='NATIVE_RATES_DATA.json' or not entries[0]['direct_update_allowed']: raise ValueError('entry not approved')
+              e=entries[0]
+              raw=get(base+'sections/NATIVE_RATES_DATA.json')
+              digest=hashlib.sha256(raw).hexdigest()
+              if digest!=e['sha256'] or len(raw)!=e['bytes']: raise ValueError('checksum mismatch')
+              rates=json.loads(raw)
+              if set(rates)!=set('USD EUR GBP JPY CHF CAD AUD NZD'.split()): raise ValueError('currency coverage')
+              report.update(status='PASS',commit=commit,sha256=digest,bytes=len(raw),dates={k:v['date'] for k,v in rates.items()})
+          except Exception as exc:
+              report['error']=str(exc)
+              raise
+          finally:
+              (out/'report.json').write_text(json.dumps(report,indent=2))
+              print(json.dumps(report,indent=2))
+          PY
+      - name: Retain audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-audit
+          path: output/report.json
+          retention-days: 7
