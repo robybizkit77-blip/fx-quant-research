@@ -1,0 +1,154 @@
+"""Australian source validation, candidate only, pinned baseline, no publishing."""
+import csv,datetime as dt,io,json,math,re,zipfile
+from collections import Counter,defaultdict
+from pathlib import Path
+from urllib.parse import urlparse
+from urllib.request import urlopen
+from urllib.error import HTTPError
+from openpyxl import load_workbook
+from live_reconcile import load,history,check,digest,BASELINE,TODAY,compare
+
+def norm(x):return ' '.join(str(x).split())
+def one(x):return x[0] if isinstance(x,list) and len(x)==1 else x if isinstance(x,str) else None
+def mapping(d,aliases):
+    result=[]
+    for i,x in enumerate(d['macro']['AUD']):
+        if ('AUD',x['label']) in aliases:continue
+        p=x.get('current_vintage_provenance');p=p if isinstance(p,dict) else {}
+        rt=x.get('external_sync_route');rt=rt if isinstance(rt,dict) else {}
+        u=x.get('source_url') or '';parsed=urlparse(u);f=x['frequency']
+        row=dict(index=i,label=x['label'],frequency=f,local_unit=x['unit'])
+        if parsed.hostname=='www.abs.gov.au':
+            m=re.fullmatch(r'(/statistics/[a-z0-9/-]+)/([a-z]{3}(?:-quarter)?-\d{4})/([A-Za-z0-9_]+\.xlsx)',parsed.path)
+            sid=one(p.get('source_series_ids') or p.get('source_series_id'))
+            title=one(p.get('source_title') or p.get('definition'));unit=one(p.get('source_unit'));typ=p.get('source_series_type')
+            scale=p.get('unit_transform',1);sha=p.get('sha256','')
+            if title and ' | ' in title:
+                parts=title.split(' | ')
+                if len(parts)==3:title,typ,unit=parts
+            if title and ';;' in title:title,typ=map(str.strip,title.rsplit(';;',1))
+            if not sha and isinstance(p.get('source_files'),list) and len(p['source_files'])==1:sha=p['source_files'][0].get('sha256','')
+            if p.get('derived') or p.get('transformation') not in (None,'none') or isinstance(p.get('source_series_ids'),list) and len(p['source_series_ids'])!=1:continue
+            if parsed.scheme=='https' and not parsed.query and not parsed.fragment and m and sid and re.fullmatch(r'A\d+[A-Z]',sid) and title and unit and re.fullmatch('[a-f0-9]{64}',sha) and scale in (1,0.001) and p.get('status')=='CURRENT_ARCHIVE_NOT_POINT_IN_TIME' and f in ('monthly','quarterly'):
+                result.append({**row,'provider':'ABS','url':'https://www.abs.gov.au'+m[1]+'/latest-release/'+m[3],'id':sid,'title':title,'unit':unit,'type':typ,'scale':scale})
+        elif parsed.hostname=='www.rba.gov.au':
+            base='https://www.rba.gov.au/statistics/tables/csv/'
+            ids=p.get('source_series_ids') or [p.get('source_series_id') or rt.get('source_series_id')]
+            if isinstance(ids,str):ids=[ids]
+            if len(ids)!=1 or p.get('derived'):continue
+            sid=ids[0];title=p.get('source_series_title') or p.get('source_title') or p.get('definition');unit=p.get('source_unit');typ=p.get('source_series_type');sha=p.get('sha256');archive=u.removeprefix(base)
+            files=p.get('source_files') or []
+            if not sha and len(files)==1 and files[0].get('file')==archive:sha=files[0].get('sha256')
+            if re.fullmatch(r'[a-z]\d+(?:-\d+)?-data\.csv',archive) and u==base+archive and isinstance(sid,str) and re.fullmatch('[A-Z0-9]+',sid) and title and sha and re.fullmatch('[a-f0-9]{64}',sha) and typ and (unit,x['unit']) in [('Per cent','% YoY, SA'),('Per cent per annum','% annuo')] and f in ('monthly','quarterly','weekly','daily'):
+                result.append({**row,'provider':'RBA','url':u,'id':sid,'title':title,'unit':unit,'type':typ,'scale':1})
+    c=Counter((r['url'],r['id']) for r in result);result=[r for r in result if c[r['url'],r['id']]==1]
+    check(Counter(r['provider'] for r in result)=={'ABS':68,'RBA':6},'candidate population mismatch')
+    return result
+def fetch(url):
+    host=urlparse(url).hostname
+    check(host in ('www.abs.gov.au','www.rba.gov.au'),'host invalid')
+    with urlopen(url,timeout=45) as f:
+        end=urlparse(f.geturl());check(end.scheme=='https' and end.hostname==host,'unexpected redirect')
+        raw=f.read(40_000_001);check(len(raw)<=40_000_000,'download limit')
+        return raw,f.geturl()
+def abs_unpack(raw,ids):
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:check(sum(x.file_size for x in z.infolist())<=200_000_000,'expanded workbook limit')
+    wb=load_workbook(io.BytesIO(raw),read_only=True,data_only=True);out={}
+    try:
+        for ws in wb:
+            if not re.fullmatch(r'Data\d+',ws.title,re.I):continue
+            rows=ws.iter_rows(values_only=True);head=[next(rows) for _ in range(10)]
+            labels={norm(r[0]).lower():i for i,r in enumerate(head)}
+            check(all(k in labels for k in ('series id','unit','series type','frequency')),'missing workbook metadata')
+            cols={i:s for i,s in enumerate(head[labels['series id']]) if s in ids}
+            check(len(cols)==len(set(cols.values())),'duplicate ID in sheet')
+            for i,s in cols.items():
+                check(s not in out,'duplicate workbook ID')
+                out[s]=dict(title=head[0][i],unit=head[labels['unit']][i],type=head[labels['series type']][i],frequency=head[labels['frequency']][i],rows=[])
+            if not cols:continue
+            for row in rows:
+                if not any(v is not None for v in row):continue
+                date=row[0];check(isinstance(date,(dt.date,dt.datetime)),'invalid workbook date')
+                for i,s in cols.items():out[s]['rows'].append((date.strftime('%Y-%m'),row[i]))
+        return out
+    finally:wb.close()
+def rba_unpack(raw,ids):
+    rows=csv.reader(io.StringIO(raw.decode('utf-8-sig')));head={};first=None
+    for i,row in enumerate(rows):
+        if i>=30:raise ValueError('missing series ID row')
+        if not row:continue
+        if first is None:first=row
+        k=norm(row[0]).casefold()
+        if k in ('title','description','frequency','units','unit','series type','series id'):
+            check(k not in head,'duplicate metadata');head[k]=row
+        if k=='series id':break
+    check(all(k in head for k in ('frequency','series type','series id')) and ('unit' in head or 'units' in head),'missing RBA metadata')
+    title=head.get('title') or head.get('description') or first;unit=head.get('units') or head['unit'];out={};cols={}
+    for sid in ids:
+        matches=[i for i,v in enumerate(head['series id']) if v==sid]
+        if len(matches)!=1:continue
+        i=matches[0];cols[sid]=i;out[sid]=dict(title=title[i],unit=unit[i],type=head['series type'][i],frequency=head['frequency'][i],rows=[])
+    for row in rows:
+        if not row or not any(v.strip() for v in row):continue
+        for sid,i in cols.items():check(len(row)>i,'truncated row');out[sid]['rows'].append((row[0],row[i]))
+    return out
+def key(date,f):
+    v=None
+    for fmt in ('%Y-%m-%d','%d/%m/%Y','%d-%b-%Y','%d-%b-%y','%Y-%m','%b-%Y','%b-%y'):
+        try:v=dt.datetime.strptime(date.strip(),fmt).date();break
+        except ValueError:pass
+    check(v is not None and v<=TODAY,'invalid or future date')
+    return v.strftime('%Y-%m') if f in ('monthly','quarterly') else v.isoformat()
+def reconcile(x,r,p):
+    def n(v):return norm(v) if r['provider']=='ABS' else norm(v).casefold()
+    for k in ('title','unit','frequency'):
+        check(n(p[k]).casefold()==n(r[k]).casefold() if k=='frequency' else n(p[k])==n(r[k]),k+' changed')
+    if r['type']:check(n(p['type'])==n(r['type']),'adjustment type changed')
+    check(n(p['type']).casefold() in ('original','seasonally adjusted','trend'),'unknown adjustment type')
+    f=r['frequency'];a=history(x);b={};flags={};seen=set()
+    for date,v in p['rows']:
+        if v is None or str(v).strip() in ('','..','-','NA','N/A'):
+            continue
+        k=key(date,f);check(k not in seen,'duplicate observation');seen.add(k)
+        try:value=float(v)
+        except (ValueError,TypeError):flags[k]=str(v);continue
+        check(math.isfinite(value),'nonfinite observation');b[k]=value*r['scale']
+    check(b and min(b)<=min(a) and max(b)>=max(a),'incomplete source coverage')
+    if f=='quarterly':check(len({int(k[5:7])%3 for k in list(a)+list(b)})==1,'quarter convention mismatch')
+    out=compare(x,b);out['source_flags']={k:v for k,v in flags.items() if k>=min(a)}
+    if out['source_flags'] or not r['type']:
+        out['value_comparison_status']=out['status'];out['status']='METADATA_OR_FLAG_REVIEW';out['proposed']=[]
+    out.update(source_adjustment_type=p['type'],release_date_verification_required=True,commercial_redistribution_verification_required=True,automatic_publication=False)
+    return out
+def main():
+    d,a=load();rs=mapping(d,a);groups=defaultdict(list);out=[];blocked=set()
+    for r in rs:groups[r['url']].append(r)
+    check(len(groups)==20,'archive count mismatch')
+    print('Australian candidates',len(rs),'archives',len(groups),'local observations',sum(len(d['macro']['AUD'][r['index']]['dates']) for r in rs),flush=True)
+    for url,rows in sorted(groups.items()):
+        host=urlparse(url).hostname;provider=rows[0]['provider']
+        if host in blocked:
+            out.extend({**r,'status':'SKIPPED_RATE_LIMIT_OR_DENIAL'} for r in rows);continue
+        try:
+            raw,final=fetch(url);sha=digest(raw);ids={r['id'] for r in rows}
+            parsed=(abs_unpack if provider=='ABS' else rba_unpack)(raw,ids)
+        except HTTPError as e:
+            out.extend({**r,'status':'QUARANTINED','http_status':e.code,'error':str(e)} for r in rows)
+            if e.code in (403,429):blocked.add(host)
+            continue
+        except Exception as e:
+            out.extend({**r,'status':'QUARANTINED','error':str(e) or type(e).__name__} for r in rows);continue
+        for r in rows:
+            row={**r,'source_sha256':sha,'final_url':final}
+            try:
+                check(r['id'] in parsed,'exact series ID missing');row.update(reconcile(d['macro']['AUD'][r['index']],r,parsed[r['id']]))
+            except Exception as e:row.update(status='QUARANTINED',error=str(e) or type(e).__name__)
+            out.append(row)
+        print(provider,Path(url).name,dict(Counter(r['status'] for r in out if r['url']==url)),flush=True)
+        import time;time.sleep(2)
+    check(len(out)==74 and digest(Path('baseline.html').read_bytes())==BASELINE,'result count or baseline mismatch')
+    summary={p:dict(Counter(r['status'] for r in out if r['provider']==p)) for p in ('ABS','RBA')}
+    report=dict(summary=summary,observations_compared=sum(r.get('overlap',0) for r in out),baseline_sha256=BASELINE,rows=out,deployment=False)
+    Path('australia-live-reconciliation.json').write_text(json.dumps(report,indent=2,ensure_ascii=False,allow_nan=False))
+    print(json.dumps({k:v for k,v in report.items() if k!='rows'},indent=2))
+if __name__=='__main__':main()
