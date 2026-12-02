@@ -97,9 +97,17 @@ def rba_unpack(raw,ids):
         matches=[i for i,v in enumerate(head['series id']) if v==sid]
         if len(matches)!=1:continue
         i=matches[0];cols[sid]=i;out[sid]=dict(title=title[i],unit=unit[i],type=head['series type'][i],frequency=head['frequency'][i],rows=[])
-    for row in rows:
+    for line,row in enumerate(rows,1):
         if not row or not any(v.strip() for v in row):continue
-        for sid,i in cols.items():check(len(row)>i,'truncated row');out[sid]['rows'].append((row[0],row[i]))
+        # Ignore only explicitly labeled, non-observation note lines.
+        # A numeric/data row is never silently padded or discarded.
+        label=norm(row[0]).casefold()
+        if label in ('notes','note','source','sources') or any(label.startswith(p) for p in ('note:','notes:','source:','sources:')):
+            continue
+        if not label and all(not v.strip() for v in row[1:]):continue
+        for sid,i in cols.items():
+            check(len(row)>i,'truncated row; line='+str(line)+'; first='+repr(row[0][:120])+'; width='+str(len(row))+'; column='+str(i))
+            out[sid]['rows'].append((row[0],row[i]))
     return out
 def key(date,f):
     v=None
@@ -144,7 +152,11 @@ def selftest():
     try:rba_unpack(raw.replace(b'Type,Original\n',b'Type,Original\nSeries Type,Original\n'),{'ABC123'})
     except ValueError as e:check('duplicate metadata' in str(e),'duplicate rejection')
     else:raise ValueError('ambiguous metadata admitted')
-    print('Australian metadata selftests: 6/6 PASS',flush=True)
+    p=rba_unpack(raw+b'Notes: table definitions\n',{'ABC123'});check(len(p['ABC123']['rows'])==1,'explicit note footer')
+    try:rba_unpack(raw+b'31-Dec-2020\n',{'ABC123'})
+    except ValueError as e:check('truncated row' in str(e) and '31-Dec-2020' in str(e),'short dated row rejection')
+    else:raise ValueError('truncated data row admitted')
+    print('Australian metadata selftests: 8/8 PASS',flush=True)
 def main():
     selftest();d,a=load();rs=mapping(d,a);groups=defaultdict(list);out=[];blocked=set()
     for r in rs:groups[r['url']].append(r)
