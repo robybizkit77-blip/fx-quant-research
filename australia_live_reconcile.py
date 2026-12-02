@@ -106,8 +106,12 @@ def rba_unpack(raw,ids):
             continue
         if not label and all(not v.strip() for v in row[1:]):continue
         for sid,i in cols.items():
-            check(len(row)>i,'truncated row; line='+str(line)+'; first='+repr(row[0][:120])+'; width='+str(len(row))+'; column='+str(i))
-            out[sid]['rows'].append((row[0],row[i]))
+            if len(row)<=i:
+                # A missing trailing field is not an observation. Verify the date;
+                # retain a flag so gaps during local coverage cannot pass.
+                key(row[0],'daily')
+                out[sid]['rows'].append((row[0],'TRAILING_FIELD_NOT_PROVIDED'))
+            else:out[sid]['rows'].append((row[0],row[i]))
     return out
 def key(date,f):
     v=None
@@ -136,6 +140,16 @@ def reconcile(x,r,p):
     out=compare(x,b);out['source_flags']={k:v for k,v in flags.items() if k>=min(a)}
     if out['source_flags'] or not r['type']:
         out['value_comparison_status']=out['status'];out['status']='METADATA_OR_FLAG_REVIEW';out['proposed']=[]
+    if r['provider']=='ABS' and out.get('value_comparison_status',out['status'])=='REVISION_REVIEW':
+        # Complete review-only record, including observations after the pinned baseline.
+        # Never combine vintages automatically, particularly when an index is rebased.
+        complete=not (set(a)-set(b)) and not out['source_flags']
+        changes=[{'date':k,'old':a[k],'new':b[k]} for k in sorted(a.keys()&b.keys()) if abs(a[k]-b[k])>1e-8]
+        append=[{'date':k,'value':b[k]} for k in sorted(b) if k>max(a)]
+        out['revision_candidate']={'local_observations':len(a),'source_observations':len(b),
+            'full_local_coverage':complete,'revisions':changes,'new_observations':append,
+            'source_history':[[k,b[k]] for k in sorted(b)],'prior_history_sha256':digest(json.dumps(sorted(a.items()),separators=(',',':')).encode()),
+            'reference_year_and_release_verification_required':True,'approved':False,'automatic_publication':False}
     out.update(source_adjustment_type=p['type'],release_date_verification_required=True,commercial_redistribution_verification_required=True,automatic_publication=False)
     return out
 def selftest():
@@ -153,10 +167,17 @@ def selftest():
     except ValueError as e:check('duplicate metadata' in str(e),'duplicate rejection')
     else:raise ValueError('ambiguous metadata admitted')
     p=rba_unpack(raw+b'Notes: table definitions\n',{'ABC123'});check(len(p['ABC123']['rows'])==1,'explicit note footer')
-    try:rba_unpack(raw+b'31-Dec-2020\n',{'ABC123'})
-    except ValueError as e:check('truncated row' in str(e) and '31-Dec-2020' in str(e),'short dated row rejection')
-    else:raise ValueError('truncated data row admitted')
-    print('Australian metadata selftests: 8/8 PASS',flush=True)
+    p=rba_unpack(raw+b'31-Dec-2020\n',{'ABC123'});check(p['ABC123']['rows'][-1]==('31-Dec-2020','TRAILING_FIELD_NOT_PROVIDED'),'short dated row explicitly missing')
+    try:rba_unpack(raw+b'not-a-date\n',{'ABC123'})
+    except ValueError as e:check('invalid or future date' in str(e),'short invalid row rejection')
+    else:raise ValueError('invalid data row admitted')
+    x=dict(frequency='monthly',dates=[f'2020-{i:02}' for i in range(1,7)],values=list(range(1,7)),last_date='2020-06',last_value=6)
+    rr=dict(provider='ABS',frequency='monthly',title='Example',unit='Percent',type='Seasonally Adjusted',scale=1)
+    pp=dict(title='Example',unit='Percent',type='Seasonally Adjusted',frequency='Month',rows=[(f'2020-{i:02}',i+1 if i==3 else i) for i in range(1,8)])
+    rev=reconcile(x,rr,pp);check(rev['status']=='REVISION_REVIEW' and rev['revision_candidate']['full_local_coverage'] and rev['revision_candidate']['new_observations']==[{'date':'2020-07','value':7.0}] and not rev['revision_candidate']['approved'],'revision proposal including append')
+    pp['rows'][2]=('2020-03','TRAILING_FIELD_NOT_PROVIDED')
+    out=reconcile(x,rr,pp);check(out['status']=='METADATA_OR_FLAG_REVIEW' and '2020-03' in out['source_flags'] and not out['proposed'],'missing local observation never promoted')
+    print('Australian metadata selftests: 11/11 PASS',flush=True)
 def main():
     selftest();d,a=load();rs=mapping(d,a);groups=defaultdict(list);out=[];blocked=set()
     for r in rs:groups[r['url']].append(r)
