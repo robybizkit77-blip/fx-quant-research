@@ -11,6 +11,8 @@ on:
       - test_guard.py
       - audit_upstream.py
       - test_audit_upstream.py
+      - macro_guard.py
+      - test_macro_guard.py
       - .github/workflows/candidate.yml
 permissions:
   contents: read
@@ -36,9 +38,11 @@ jobs:
         run: |
           echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
       - name: Test guards
-        run: python -m unittest -v test_guard test_audit_upstream
+        run: python -m unittest -v test_guard test_audit_upstream test_macro_guard
       - name: Verify all upstream files at one commit
         run: python audit_upstream.py baseline.html health/upstream.json
+      - name: Reconcile macro histories and retain append proposals
+        run: python macro_guard.py baseline.html health/macro.json
       - name: Read upstream and build candidate
         run: python sync_guard.py baseline.html output
       - name: Summarize candidate result
