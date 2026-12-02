@@ -7,7 +7,7 @@ from ons_live_reconcile import candidates, reconcile
 from ons_v1_pilot import get, resolve, normalize
 from live_reconcile import load, check, history, period, digest, BASELINE
 
-BATCH_INDEX=1
+BATCH_INDEX=2
 BATCH_SIZE=32
 DELAY=3
 PRIOR_PILOTS={('lms.csv','MGSX'),('mm23.csv','DKO8')}
