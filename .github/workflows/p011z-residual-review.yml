@@ -1,0 +1,44 @@
+name: P0.11z - Residual source review
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['p011z_residual_review.py','.github/workflows/p011z-residual-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        source: [cpi, esri, eurostat]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install openpyxl==3.1.5 xlrd==2.0.2
+      - name: Restore protected baseline
+        run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Test and reconcile primary source
+        run: |
+          python -m py_compile p011z_residual_review.py
+          python p011z_residual_review.py ${{ matrix.source }}
+      - name: Verify protected baseline unchanged
+        if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.source }}-p011z-review
+          path: ${{ matrix.source }}-p011z-review.json
+          if-no-files-found: warn
+          retention-days: 30
