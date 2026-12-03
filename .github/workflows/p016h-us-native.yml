@@ -1,0 +1,69 @@
+name: P0.16h USA native sources
+on:
+  push:
+    branches: [audit/p016h-us-native]
+    paths: ['.github/workflows/p016h-us-native.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Acquire native official histories
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.parse,pathlib,hashlib,json,datetime,time,zipfile,io,concurrent.futures
+          p=pathlib.Path('source-staging'); p.mkdir()
+          specs={
+            'pmms':('https://www.freddiemac.com/pmms/docs/PMMS_history.csv','csv',None),
+            'cfnai':('https://www.chicagofed.org/-/media/publications/cfnai/cfnai-data-series-xlsx.xlsx?hash=CCF4929BD3F56CCA0699540DA386B185&sc_lang=en','xlsx',None),
+            'ip':('https://www.federalreserve.gov/Releases/G17/Current/ipdisk/ip_sa.txt','txt',None),
+            'h10':('https://www.federalreserve.gov/releases/h10/summary/jrxwtfb_nb.htm','html',None),
+            'h6':('https://www.federalreserve.gov/datadownload/Download.aspx?filetype=csv&label=include&layout=seriescolumn&rel=H6&series=798e2796917702a5f8423426ba7e6b42&type=package','csv',None),
+            'bea':('https://apps.bea.gov/national/Release/TXT/Section2All_csv.zip','zip',None),
+            'bls':('https://api.bls.gov/publicAPI/v2/timeseries/data/','json',{'seriesid':['CUSR0000SACL1E','CUSR0000SASLE'],'startyear':'2017','endyear':'2026'})
+          }
+          def get(entry):
+              name,(url,kind,body)=entry; item={'url':url,'status':'FAILED','attempts':[],'request':body}
+              for n in range(2):
+                  try:
+                      req=urllib.request.Request(url,data=json.dumps(body).encode() if body else None,headers={'User-Agent':'Mozilla/5.0 (statistical research)','Content-Type':'application/json','Accept':'*/*'})
+                      with urllib.request.urlopen(req,timeout=45) as r:
+                          raw=r.read(80_000_001); final=r.geturl()
+                      host=urllib.parse.urlparse(final).hostname
+                      if not host or not any(host==d or host.endswith('.'+d) for d in ['freddiemac.com','chicagofed.org','federalreserve.gov','bea.gov','bls.gov']): raise ValueError('unexpected host')
+                      if not raw or len(raw)>80_000_000: raise ValueError('invalid length')
+                      if kind=='xlsx':
+                          with zipfile.ZipFile(io.BytesIO(raw)) as z: assert 'xl/workbook.xml' in z.namelist() and z.testzip() is None
+                      elif kind=='zip':
+                          with zipfile.ZipFile(io.BytesIO(raw)) as z: assert z.testzip() is None and z.namelist()
+                      elif kind=='json':
+                          d=json.loads(raw); assert d['status']=='REQUEST_SUCCEEDED' and {s['seriesID'] for s in d['Results']['series']}==set(body['seriesid']) and all(s['data'] for s in d['Results']['series'])
+                      elif kind=='html': assert b'Nominal Broad Dollar Index' in raw
+                      elif raw.lstrip().startswith(b'<'): raise ValueError('HTML instead of data')
+                      if name=='ip': assert b'B50001' in raw
+                      f=p/(name+'.'+kind); f.write_bytes(raw)
+                      digest=hashlib.sha256(f.read_bytes()).hexdigest(); assert digest==hashlib.sha256(raw).hexdigest()
+                      item.update(status='FETCHED',filename=f.name,bytes=len(raw),sha256=digest,final_url=final,fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                      break
+                  except Exception as e:
+                      item['attempts'].append({'type':type(e).__name__,'error':str(e)})
+                      if n==0: time.sleep(5)
+              print(name,item['status'],flush=True)
+              return name,item
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              manifest=dict(pool.map(get,specs.items()))
+          (p/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2))
+          PY
+      - name: Upload source bytes and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p016h-us-native-staging
+          path: source-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check completeness
+        run: |
+          python -c "import json; d=json.load(open('source-staging/manifest.json'))['datasets']; print({k:v['status'] for k,v in d.items()}); assert all(v['status']=='FETCHED' for v in d.values()), 'Partial acquisition'"
