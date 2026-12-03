@@ -1,0 +1,157 @@
+{
+  "phase": "P0.13l",
+  "as_of": "2026-12-03",
+  "input_sha256": "42f705adbbf7b1e8889c09849a3ce621870937e8767c337a72e330922cdf5635",
+  "candidate_sha256": "96fc4ded7e1acaeab565d8654b0702b286b01f78ef2d7d2c06fb491b7f45c41d",
+  "runs": [
+    47118698227,
+    47118903496
+  ],
+  "artifacts": [
+    15725863897,
+    15727675579
+  ],
+  "direct": [
+    [
+      "CHF",
+      22,
+      186
+    ],
+    [
+      "CHF",
+      27,
+      186
+    ],
+    [
+      "CHF",
+      28,
+      186
+    ],
+    [
+      "CHF",
+      7,
+      208
+    ],
+    [
+      "JPY",
+      6,
+      312
+    ],
+    [
+      "JPY",
+      8,
+      396
+    ],
+    [
+      "JPY",
+      42,
+      94
+    ],
+    [
+      "JPY",
+      20,
+      91
+    ],
+    [
+      "JPY",
+      22,
+      91
+    ]
+  ],
+  "updates": [
+    {
+      "currency": "JPY",
+      "index": 6,
+      "source": "https://www.stat-search.boj.or.jp/ssi/mtshtml/md11_m_1_en.html",
+      "period": "2026-10",
+      "value": 6812001,
+      "unit": "100 million yen",
+      "revision": {
+        "period": "2026-09",
+        "old": 6790944,
+        "new": 6790104
+      }
+    },
+    {
+      "currency": "JPY",
+      "index": 8,
+      "source": "https://www.stat-search.boj.or.jp/ssi/mtshtml/ir04_m_1_en.html",
+      "period": "2026-10",
+      "value": 2.027
+    },
+    {
+      "currency": "JPY",
+      "index": 42,
+      "source": "https://www.esri.cao.go.jp/en/stat/shouhi/shouhi2.xlsx",
+      "period": "2026-11",
+      "value": 34.5
+    }
+  ],
+  "other_checks": {
+    "archive_hash_only": [
+      [
+        "JPY",
+        25
+      ],
+      [
+        "JPY",
+        29
+      ],
+      [
+        "JPY",
+        44
+      ]
+    ],
+    "latest_value_match": [
+      [
+        "JPY",
+        30
+      ],
+      [
+        "JPY",
+        4
+      ],
+      [
+        "CHF",
+        33
+      ]
+    ],
+    "held_new_release": [
+      [
+        "JPY",
+        0
+      ],
+      [
+        "CHF",
+        1
+      ]
+    ]
+  },
+  "counts": {
+    "overlap": 1750,
+    "matches": 1749,
+    "revisions": 1,
+    "new_observations": 3,
+    "modified_macro": 3,
+    "unchanged_macro": 1237,
+    "new_checks": 17,
+    "cumulative": 133,
+    "remaining": 29
+  },
+  "runtime": {
+    "JPY_score": -23.333333333333336,
+    "CAN": "Margine limitato",
+    "valid": 24,
+    "other_models_unchanged": 7,
+    "macro_pages": 8,
+    "aliases": 45,
+    "javascript_errors": 0
+  },
+  "limitations": [
+    "Two newly published industrial and retail data series held until full archive reconciliation; PDF screenshot endpoint failed for METI industrial release.",
+    "Tankan lending-attitude table not retrieved; forward target-quarter forecasts kept separate.",
+    "Three archive hash matches do not establish absence of a newer release.",
+    "No backfill, automatic certification, PIT or commercial clearance; local candidate only."
+  ],
+  "production_publication": false
+}
