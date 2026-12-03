@@ -1,0 +1,64 @@
+{
+  "phase": "P0.13m",
+  "as_of": "2026-12-03",
+  "input_sha256": "96fc4ded7e1acaeab565d8654b0702b286b01f78ef2d7d2c06fb491b7f45c41d",
+  "candidate_sha256": "e47f680895c19a44fa5933f147f9b460d25ffed3d6a46440acb37cc18a8118e4",
+  "canonical_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "runs": [
+    47120506493,
+    47120880263
+  ],
+  "artifacts": [
+    15729671215,
+    15729416605
+  ],
+  "counts": {
+    "new_checks": 12,
+    "cumulative": 145,
+    "remaining": 17,
+    "full_history_series": 3,
+    "full_history_overlap": 253,
+    "full_history_matches": 169,
+    "full_history_revisions": 84,
+    "new_observations": 1,
+    "unchanged_macro": 1239
+  },
+  "CHF_retail": {
+    "asset": "37063394",
+    "sha256": "08425778b628ae6e4365398aab759734a871b7396b4308dd327bd2439ce51f08",
+    "locator": "Indices row 31; real NOGA 47, seasonally adjusted, 2021=100",
+    "latest": 105.13077663548147,
+    "previous_revised": 103.9256068658285,
+    "previous": 103.52781470314085,
+    "provisional": true
+  },
+  "checks": {
+    "GBP_CCS": 78,
+    "JPY_Tankan": 91,
+    "EUR_surveys": 36,
+    "NZD_ANZ": 4,
+    "NZD_retail": 21,
+    "GBP_new_orders": 1,
+    "JPY_CPI_headline": 1,
+    "JPY_housing": 1,
+    "GBP_secured_lending_new_release_held": 1
+  },
+  "runtime": {
+    "CHF_score_before": -8.333333333333334,
+    "CHF_score_after": -5.833333333333334,
+    "CAN": "Margine condizionato",
+    "valid": 17,
+    "other_models_unchanged": 7,
+    "macro_pages": 8,
+    "aliases": 45,
+    "javascript_errors": 0
+  },
+  "limitations": [
+    "EU API timeout; ECFIN annex and ANZ/MLIT screenshot unavailable; text-only checks, EEI difference unresolved.",
+    "NZ retail 21 quarters match within 0.05 million local rounding; not full-history validation.",
+    "GBP secured lending October 3.4% held for exact archive verification.",
+    "JPY industrial release and JOBSTAT remain on hold.",
+    "No production deployment, PIT or automatic certification."
+  ],
+  "production_publication": false
+}
