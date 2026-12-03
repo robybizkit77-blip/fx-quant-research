@@ -1,0 +1,60 @@
+{
+  "phase": "P0.13e",
+  "as_of": "2026-12-03",
+  "input_sha256": "688ae56ecadf619893fffab83d9916bc6ab6c249a38ea04f3294ba340e63b9f4",
+  "candidate_sha256": "313815dcceed051cf28f56b44fc983f6eada7713f93478b6c5d3ade4c8971afe",
+  "runs": [
+    47108696426,
+    47109037206
+  ],
+  "GBP": {
+    "id": "LPMVTVX",
+    "source_sha256": "d31087e584940780de7876fd3da4e4b22015a47ddbb10af7fce7323eba3acb35",
+    "downloaded": 94,
+    "stored_overlap": 84,
+    "revisions": 82,
+    "new": 1,
+    "last": [
+      "2026-10",
+      54419
+    ],
+    "previous_revised": 53668,
+    "score_before": 52.5,
+    "score_after": 52.5,
+    "CAN": "Maggiore tenuta relativa",
+    "WANT": "Restrizione"
+  },
+  "NZD": {
+    "id": "BLDM.SFTZ1100A1S",
+    "official_release": "https://www.stats.govt.nz/information-releases/building-consents-issued-October-2026/",
+    "latest": 3168,
+    "previous_revised": 3204,
+    "mom": -1.1,
+    "status": "HOLD_FULL_HISTORY",
+    "errors": [
+      "No data links extracted from release HTML",
+      "Three candidate ZIP URLs returned HTTP 404"
+    ]
+  },
+  "CAD": {
+    "id": "NAEXKP02CAQ657S",
+    "official_release": "https://www150.statcan.gc.ca/n1/daily-quotidien/261130/dq261130a-eng.htm",
+    "household_qoq": 0.5,
+    "status": "HOLD_DEFINITION_AND_SOURCE_TIMEOUT",
+    "errors": [
+      "FRED graph CSV read timeout",
+      "FRED native table read timeout"
+    ],
+    "note": "Do not append household consumption to OECD private consumption until scope and revisions reconciled."
+  },
+  "local_checks": {
+    "modified_macro": 1,
+    "unchanged_macro": 1239,
+    "other_models_unchanged": 7,
+    "macro_pages": 8,
+    "aliases": 45,
+    "javascript_errors": 0
+  },
+  "production_publication": false,
+  "automatic_certified": false
+}
