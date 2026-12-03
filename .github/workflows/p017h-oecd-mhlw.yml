@@ -1,0 +1,74 @@
+name: P0.17h OECD and MHLW native histories
+on:
+  push:
+    branches: [audit/p017h-oecd-mhlw]
+    paths: ['.github/workflows/p017h-oecd-mhlw.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch official data and catalogue
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.parse,pathlib,hashlib,json,datetime,concurrent.futures,re,html.parser,zipfile,io
+          p=pathlib.Path('source-staging'); p.mkdir()
+          specs={
+            'oecd-ea':('https://sdmx.oecd.org/public/rest/v1/data/OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD,1.1/Q..EA21..........?startPeriod=2000-Q1&format=csvfile-with-labels','oecd.org','csv'),
+            'oecd-structure':('https://sdmx.oecd.org/public/rest/v1/dataflow/OECD.SDD.NAD/DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD/1.1?references=all','oecd.org','xml'),
+            'mhlw-catalogue':('https://www.e-stat.go.jp/stat-search/files?cycle=1&layout=datalist&page=1&tclass1=000001251121&toukei=00450222&tstat=000001020327','e-stat.go.jp','html')}
+          def read(url,domain,cap=40_000_000,accept='*/*'):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (statistical research)','Accept':accept}),timeout=60) as r:
+                  raw=r.read(cap+1);final=r.geturl()
+              host=urllib.parse.urlparse(final).hostname
+              assert host and (host==domain or host.endswith('.'+domain)) and 0<len(raw)<=cap
+              return raw,final
+          def save(name,raw,ext,url,final):
+              f=p/(name+'.'+ext);f.write_bytes(raw)
+              return dict(filename=f.name,url=url,final_url=final,bytes=len(raw),sha256=hashlib.sha256(f.read_bytes()).hexdigest())
+          def fetch(entry):
+              name,(url,domain,kind)=entry;item={'url':url,'status':'FAILED','attempts':[]}
+              try:
+                  raw,final=read(url,domain,accept='application/vnd.sdmx.data+csv;version=1.0.0' if kind=='csv' else '*/*')
+                  if kind=='csv':
+                      assert b'TIME_PERIOD' in raw and b'OBS_VALUE' in raw
+                  elif kind=='xml':assert b'DataStructure' in raw or b'Dataflow' in raw
+                  else:assert '有効求人倍率' in raw.decode('utf-8',errors='replace')
+                  item.update(save(name,raw,kind,url,final),status='FETCHED')
+                  if kind=='html':
+                      s=raw.decode('utf-8',errors='replace')
+                      # Inspect actual catalogue download controls, never guess a statistical file ID.
+                      matches=list(re.finditer('有効求人倍率（実数、季節調整値）',s))
+                      item['table_context']=[s[max(0,m.start()-2500):m.end()+6000] for m in matches[:4]]
+                      candidates=[]
+                      for m in matches:
+                          block=s[m.start():m.end()+5000]
+                          for link in re.findall(r'["\x27]([^"\x27\s<>]*file-download[^"\x27\s<>]*)["\x27]',block):
+                              u=urllib.parse.urljoin(final,link.replace('&amp;','&'))
+                              if u not in candidates:candidates.append(u)
+                      item['candidate_downloads']=candidates[:3];item['workbooks']=[]
+                      for i,u in enumerate(candidates[:3]):
+                          try:
+                              b,f=read(u,domain)
+                              with zipfile.ZipFile(io.BytesIO(b)) as z:assert 'xl/workbook.xml' in z.namelist() and z.testzip() is None
+                              item['workbooks'].append(save('mhlw-table-candidate-'+str(i),b,'xlsx',u,f))
+                          except Exception as e:item['attempts'].append({'url':u,'error':str(e)})
+              except Exception as e:item['attempts'].append({'type':type(e).__name__,'error':str(e)})
+              print(name,item['status'],flush=True)
+              return name,item
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:manifest=dict(pool.map(fetch,specs.items()))
+          (p/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p017h-oecd-mhlw-staging
+          path: source-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check completeness
+        run: |
+          python -c "import json; d=json.load(open('source-staging/manifest.json'))['datasets']; assert all(v['status']=='FETCHED' for v in d.values()) and d['mhlw-catalogue']['workbooks'], 'Partial acquisition'"
