@@ -26,9 +26,30 @@ def main():
         # Expose only exact code matches, not guesses about layout or values.
         row['headline_code_examples']=[dict(row=i,preview=v[:30]) for i,v in enumerate(rows) if '0001' in v[:12]][:8]
         row['core_code_examples']=[dict(row=i,preview=v[:30]) for i,v in enumerate(rows) if '0161' in v[:12]][:8]
+        from live_reconcile import compare,period
+        import math
+        results=[]
+        check(rows[1][0]=='Group/Item' and rows[2][0]=='類・品目符号(Group/Item code)','e-Stat exact header')
+        for index,code,title in ((3,'0001','All items'),(2,'0161','All items, less fresh food')):
+            item=d['macro']['JPY'][index];p=item['history_extension_20261202_v400']
+            check(p['source_url']==URL and p['sha256']==SHA and p['definition'].startswith(code+',') and item['frequency']=='monthly' and item['unit']=='Percent YoY','stored definition')
+            check(rows[2].count(code)==1,'ambiguous code')
+            col=rows[2].index(code);check(rows[1][col]==title,'title mismatch')
+            b={};seen=set()
+            for v in rows[6:]:
+                if not re.fullmatch(r'\d{6}',v[0]):continue
+                k=period(v[0][:4]+'-'+v[0][4:],'monthly')
+                check(k not in seen,'duplicate observation');seen.add(k)
+                if v[col] in ('','-','...','…'):continue
+                n=float(v[col]);check(math.isfinite(n),'invalid observation');b[k]=n
+            old=history(item);check(set(old)<=set(b),'incomplete source coverage')
+            out=compare(item,b);out.update(currency='JPY',index=index,id=code,label=item['label'],source_url=URL,source_sha256=sha,full_local_coverage=True,pinned_vintage_only=True,release_verification_required=True)
+            results.append(out)
+        row.update(status='VALUE_RECONCILIATION_COMPLETE',results=results,observations_compared=sum(r['overlap'] for r in results))
+
     except Exception as e:row.update(status='QUARANTINED',error=str(e),http_status=getattr(e,'code',None))
     check(digest(Path('baseline.html').read_bytes())==BASELINE,'baseline changed')
-    report=dict(rows=[row],baseline_sha256=BASELINE,observations_compared=0,deployment=False)
+    report=dict(rows=[row],baseline_sha256=BASELINE,observations_compared=row.get('observations_compared',0),deployment=False)
     Path('estat-cpi-replacement-review.json').write_text(json.dumps(report,indent=2,ensure_ascii=False,allow_nan=False))
     print(json.dumps({k:v for k,v in row.items() if k not in ('preview','headline_code_examples','core_code_examples')},ensure_ascii=False))
 if __name__=='__main__':main()
