@@ -1,0 +1,65 @@
+{
+  "phase": "P0.13f",
+  "as_of": "2026-12-03",
+  "input_sha256": "313815dcceed051cf28f56b44fc983f6eada7713f93478b6c5d3ade4c8971afe",
+  "candidate_sha256": "8e564963cc1e171c31d4821955cb047d287a71fa125707f3a95cd680a64383ae",
+  "runs": [
+    47110492743,
+    47110629320,
+    47110795461
+  ],
+  "artifact": 15723145161,
+  "artifact_sha256": "6be606919a986f2ed512f494bc239c92c833de6200a59e309ac6961c4f42b5cc",
+  "NZD": {
+    "source": "Stats NZ October 2026 official chart GraphCsvData",
+    "source_url": "https://www.stats.govt.nz/information-releases/building-consents-issued-October-2026/",
+    "source_sha256": "518032fa82a622fa37b938d57a53a92aab1dca07b7d5bcefa24eb6c6a073ed91",
+    "first": "1995-01",
+    "last": "2026-10",
+    "old_count": 93,
+    "new_count": 382,
+    "overlap": 93,
+    "revisions": 90,
+    "backfilled": 288,
+    "appended": 1,
+    "latest": 3168,
+    "score_before": -26.666666666666668,
+    "score_after": -6.666666666666669,
+    "CAN_before": "Margine limitato",
+    "CAN_after": "Margine condizionato"
+  },
+  "CAD": {
+    "source": "OECD QNA direct",
+    "key": "Q.Y.CAN.S1M.S1.P3._Z._Z._T.PC.L.G1.T0102",
+    "legacy": "NAEXKP02CAQ657S",
+    "source_sha256": "eb5e34e5abfcd63b9b028d539eeb1efd5571bbd7f59f4a940af09e60dd38158a",
+    "old_count": 86,
+    "new_count": 87,
+    "overlap": 86,
+    "matches_at_6_decimals": 72,
+    "differences": 14,
+    "differences_since": "2023Q1",
+    "max_abs_difference_pp": 0.5863222719999999,
+    "all_flags": "A",
+    "latest": 0.529514299,
+    "previous_revised": 0.745816308,
+    "score_before": 20,
+    "score_after": 23.333333333333332,
+    "CAN": "Margine condizionato"
+  },
+  "checks": {
+    "modified": 2,
+    "unchanged": 1238,
+    "other_models_unchanged": 6,
+    "macro_pages": 8,
+    "aliases": 45,
+    "javascript_errors": 0
+  },
+  "limitations": [
+    "NZ public chart HTML is not stable documented API; automatic certification not approved.",
+    "OECD direct QNA replaces entire comparable aggregate in candidate; legacy FRED remains preserved in previous version; differences concentrated since 2023 consistent with revisions but producer revision history not independently checked.",
+    "NZ score changes reflect new data and longer normalization sample, not improvement in housing itself.",
+    "Not point-in-time; cached backtests not recomputed; commercial rights pending; JOBSTAT remains on hold."
+  ],
+  "production_publication": false
+}
