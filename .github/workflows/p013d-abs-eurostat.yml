@@ -1,0 +1,53 @@
+name: P0.13d - ABS and Eurostat official vintage
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013d-abs-eurostat.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - run: python -m pip install openpyxl==3.1.5
+      - name: Fetch exact published source series
+        run: |
+          python - <<'PY'
+          import json,hashlib,io,datetime,math
+          from urllib.request import urlopen,Request
+          from openpyxl import load_workbook
+          from pathlib import Path
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=40) as r:raw=r.read(15000000)
+              return raw,hashlib.sha256(raw).hexdigest()
+          u='https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/sep-2026/5206002_Expenditure_Volume_Measures.xlsx'
+          raw,h=get(u);s=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)['Data1']
+          rows=list(s.values)
+          ids=['A2304370T','A2304402X','A2304110W','A2304081W']
+          out={}
+          for sid in ids:
+              hits=[(i,j) for i,r in enumerate(rows[:15]) for j,v in enumerate(r) if v==sid];assert len(hits)==1,(sid,hits)
+              i,j=hits[0];b={}
+              for r in rows[i+1:]:
+                  if isinstance(r[0],datetime.datetime) and isinstance(r[j],(int,float)):
+                      k=r[0].strftime('%Y-%m');assert k not in b and math.isfinite(r[j]);b[k]=r[j]
+              assert max(b)=='2026-09'
+              out[sid]=dict(column=j+1,metadata=[r[j] for r in rows[:i+1]],series=b)
+          print('ABS='+json.dumps(dict(url=u,sha256=h,series=out),default=str))
+          u='https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?lang=EN&freq=M&s_adj=SA&age=TOTAL&unit=PC_ACT&sex=T&geo=EA21&sinceTimePeriod=2019-10'
+          raw,h=get(u);d=json.loads(raw);assert d['size'][:-1]==[1]*(len(d['size'])-1);assert d['id'][-1]=='time'
+          for k,v in dict(freq='M',s_adj='SA',age='TOTAL',unit='PC_ACT',sex='T',geo='EA21').items():assert list(d['dimension'][k]['category']['index'])==[v]
+          b={k:d['value'][str(i)] for k,i in d['dimension']['time']['category']['index'].items() if str(i) in d['value']}
+          assert max(b)=='2026-10' and b['2026-10']==6.6
+          print('EU='+json.dumps(dict(url=u,sha256=h,series=b,status=d.get('status',{}),updated=d.get('updated'))))
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
