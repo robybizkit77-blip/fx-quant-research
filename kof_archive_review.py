@@ -4,7 +4,8 @@ from collections import Counter
 from pathlib import Path
 from urllib.request import urlopen
 from urllib.parse import urlparse,urlencode
-from live_reconcile import load,check,digest,BASELINE
+from live_reconcile import load,check,digest,BASELINE,history,period,compare
+import math
 SPECS={33:'ch.kof.barometer',34:'ch.kof.ie.retro.ch_total.ind.d11',35:'ch.kof.ie.retro.ch_total.exp.d11',83:'ch.kof.ie.retro.ch_total.ass.d11'}
 def main():
     from openpyxl import load_workbook
@@ -35,13 +36,30 @@ def main():
             try:
                 previews=[dict(name=s.title,shape=[s.max_row,s.max_column],preview=[[str(v)[:200] if v is not None else None for v in row[:20]] for row in s.iter_rows(min_row=1,max_row=15,values_only=True)]) for s in w]
                 archives.append(dict(url=u,sha256=sha,sheets=previews))
+                check(w.sheetnames==['Sheet1'],'unexpected KOF workbook')
+                rows=list(w['Sheet1'].values)
+                check(rows and rows[0][0]=='date' and len(set(rows[0]))==len(rows[0]) and set(rows[0][1:])=={r['id'] for r in family},'KOF exact header mismatch')
                 for r in family:
-                    out.append({**r,'status':'ARCHIVE_SCHEMA_REVIEW','source_sha256':sha,'archive_hash_matches':sha==r['prior_sha256'],'value_reconciliation_required':True,'commercial_redistribution_verified':False})
+                    row={**r,'source_sha256':sha,'archive_hash_matches':sha==r['prior_sha256'],'commercial_redistribution_verified':False}
+                    try:
+                        x=d['macro']['CHF'][r['index']];f=x['frequency'];c=rows[0].index(r['id']);b={};seen=set()
+                        for v in rows[1:]:
+                            if all(t is None for t in v):continue
+                            t=str(v[0])[:10];check(re.fullmatch(r'\d{4}-\d{2}-01',t),'period mismatch')
+                            if f=='quarterly':check(int(t[5:7]) in (1,4,7,10),'quarter boundary')
+                            k=period(t,f);check(k not in seen,'duplicate period');seen.add(k)
+                            if v[c] in (None,'','NA','-'):continue
+                            n=float(v[c]);check(math.isfinite(n),'nonfinite observation')
+                            b[k]=round(n,1) if r['index']==33 else n
+                        a=history(x);check(set(a)<=set(b),'incomplete history')
+                        row.update(compare(x,b));row['full_local_coverage']=True;row['release_verification_required']=True
+                    except Exception as e:row.update(status='QUARANTINED',error=str(e))
+                    out.append(row)
             finally:w.close()
         except Exception as e:
             out.extend({**r,'status':'QUARANTINED','error':str(e),'http_status':getattr(e,'code',None)} for r in family)
     check(len(out)==4 and digest(Path('baseline.html').read_bytes())==BASELINE,'result count or baseline changed')
-    report=dict(summary=dict(Counter(r['status'] for r in out)),observations_compared=0,local_observations_in_scope=sum(r['local_count'] for r in out),baseline_sha256=BASELINE,rows=out,archives=archives,deployment=False)
+    report=dict(summary=dict(Counter(r['status'] for r in out)),observations_compared=sum(r.get('overlap',0) for r in out),local_observations_in_scope=sum(r['local_count'] for r in out),baseline_sha256=BASELINE,rows=out,archives=archives,deployment=False)
     Path('kof-archive-review.json').write_text(json.dumps(report,indent=2,ensure_ascii=False,allow_nan=False))
     print(json.dumps({k:v for k,v in report.items() if k not in ('rows','archives')},indent=2))
     print(json.dumps([{'id':r['id'],'status':r['status'],'error':r.get('error')} for r in out]))
