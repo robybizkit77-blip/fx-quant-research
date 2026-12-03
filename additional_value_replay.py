@@ -61,13 +61,42 @@ def customs(raw,r,x):
     col=1 if r['index']==59 else 2
     from seco_esri_value_replay import growth
     return growth(b[col],12,6),None
+def bop(raw,r,x):
+    rows=csv_rows(raw);idx=r['index'];p=x['current_vintage_provenance']
+    col={62:4,63:4,64:10,65:5}[idx]
+    check(p['source_columns_zero_based']==[col],'stored column mismatch')
+    check('100' in rows[12][0] and 'million Yen' in rows[12][0],'BOP unit mismatch')
+    check(x['unit']==('Mld JPY, NSA' if idx==63 else 'Mld JPY, SA'),'local unit mismatch')
+    expected={62:(24,'Current account'),63:(24,'Current account (a+b+c)'),64:(26,'Primary income'),65:(26,'Goods & services')}[idx]
+    check(rows[expected[0]][col]==expected[1],'BOP column identity mismatch')
+    check(('Not seasonally adjusted' if idx==63 else 'Seasonally-adjusted') in rows[9][0],'adjustment mismatch')
+    months={m:i for i,m in enumerate('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(),1)}
+    year=None;seen=set();b={};preliminary=[]
+    for row in rows[31:]:
+        if not row or not any(v.strip() for v in row):continue
+        if len(row)<=col:raise ValueError('short BOP row')
+        token=row[3].strip();m=re.fullmatch(r'(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.?\s*(?:\(\s*(P)\s*\))?',token)
+        if not m:
+            check(not any(re.fullmatch(r'\s*[-+]?\d[\d,]*(?:\.\d+)?\s*',v) for v in row[4:]),'unrecognized numeric BOP row: '+repr(row[:4]))
+            continue
+        if row[2].strip():
+            check(re.fullmatch(r'\d{4}',row[2].strip()),'invalid year');year=int(row[2])
+        check(year is not None,'missing year')
+        k=period(f'{year}-{months[m[1]]:02}','monthly');check(k not in seen,'duplicate month');seen.add(k)
+        cell=row[col].strip()
+        if cell in ('','-','...','..'):continue
+        # The stored archive is pinned. Retain the prior preliminary-period record;
+        # no new release flags inferred from text formatting.
+        n=float(cell.replace(',',''));check(math.isfinite(n),'invalid BOP value');b[k]=n/10
+        if m[2]:preliminary.append(k)
+    return b,{'observed_preliminary_month_markers':preliminary,'stored_preliminary_periods':p.get('preliminary_periods',[])}
 def wages(raw,r,x):
     rows=csv_rows(raw);h=rows[0];col=r['id'].removeprefix('MHLW_TL_T_0_')
     check(h[:6]==['種別','年','月','産業分類','規模','就業形態'] and h.count(col)==1 and x['unit']=='% YoY','wage table identity mismatch')
     ci=h.index(col);b={};seen=set()
     # Published annual change, not reconstructed from index levels.
     types=sorted({v[0] for v in rows[1:] if len(v)>5 and v[3].strip()=='TL' and v[4].strip()=='T' and v[5].strip()=='0'})
-    allowed=[v for v in types if v in ('前年同月比','前年比','対前年同月比','増減率','前年同月比増減率')]
+    allowed=[v for v in types if v in ('伸び率、日数差、ポイント差',)]
     check(len(allowed)==1,'published growth type ambiguous: '+repr(types))
     for v in rows[1:]:
         if len(v)<=ci or (v[0],v[3].strip(),v[4].strip(),v[5].strip())!=(allowed[0],'TL','T','0'):continue
@@ -103,8 +132,9 @@ def main():
             x=d['macro'][r['currency']][r['index']];row={**r,'source_sha256':sha}
             try:
                 if name=='jpy_trade_bop' and r['index']>=62:
-                    # Need actual date/header schema after the official notes; no inferred columns.
-                    row.update(status='BOP_SCHEMA_REVIEW',header_and_first_rows=csv_rows(raw)[23:42])
+                    b,flags=bop(raw,r,x);a=history(x);check(set(a)<=set(b),'incomplete source coverage')
+                    row.update(compare(x,b));row['source_flags_diagnostic']=flags;row['pinned_vintage_only']=True
+                    row['automatic_publication']=False
                 else:
                     b,flags={'fso_households':household,'fso_cpi':cpi,'jpy_trade_bop':customs,'jpy_wages':wages}[name](raw,r,x)
                     if name=='fso_households':row.update(annual_compare(x,b,flags))
