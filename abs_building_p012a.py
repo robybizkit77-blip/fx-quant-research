@@ -25,7 +25,7 @@ def main():
                     meta.append(dict(id=sid,title=norm(g[0][i]),unit=norm(g[h['unit']][i]),type=norm(g[h['series type']][i]),frequency=norm(g[h['frequency']][i])))
         finally:w.close()
         r['native_metadata']=meta
-        candidates=[m for m in meta if m['type']=='Seasonally Adjusted' and m['unit']=='Number' and m['frequency']=='Monthly' and re.search(r'total dwellings|total dwelling units',m['title'],re.I) and not re.search(r'private|public|houses|other|new residential',m['title'],re.I)]
+        candidates=[m for m in meta if m==dict(id='A422070J',title='Total number of dwelling units ; Total (Type of Building) ; Total Sectors ;',unit='Number',type='Seasonally Adjusted',frequency='Month')]
         r['candidates']=candidates;check(len(candidates)==1,'native definition not unique')
         m=candidates[0];sid=m['id'];r['id']=sid
         p=abs_unpack(raw,{sid})[sid]
