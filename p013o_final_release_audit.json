@@ -1,0 +1,89 @@
+{
+  "phase": "P0.13o",
+  "as_of": "2026-12-03",
+  "candidate_sha256": "951225a486e6608266301b18a276745d66ae41b089673ba0a229f3e4b9fe466e",
+  "canonical_copy_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "audit_sha256": "07b1ab5aa8d7768b6beff4d7af2928dba4cba12dd8cb84995e69e222ca5ba7e4",
+  "runs": [
+    47124111499,
+    47124346755
+  ],
+  "artifacts": [
+    15731213363,
+    15730623765
+  ],
+  "full_matches": [
+    [
+      "CHF",
+      0,
+      85
+    ],
+    [
+      "CHF",
+      8,
+      129
+    ],
+    [
+      "CHF",
+      40,
+      384
+    ],
+    [
+      "CHF",
+      41,
+      93
+    ],
+    [
+      "JPY",
+      5,
+      85
+    ],
+    [
+      "JPY",
+      43,
+      93
+    ]
+  ],
+  "counts": {
+    "new_series_examined": 9,
+    "full_local_history_matches": 6,
+    "observations_matched": 869,
+    "recent_rounded_only": 1,
+    "unresolved_this_batch": 2,
+    "cumulative_examined": 162
+  },
+  "partial": {
+    "CHF_unemployment": {
+      "source": "https://www.seco.admin.ch/it/newnsb/UuA5YIwSJ2xh",
+      "latest": "2026-10",
+      "official_rounded": 3.1,
+      "stored": 3.09398862381848,
+      "scope": "rounded release comparison only"
+    }
+  },
+  "holds": {
+    "CAD_permits": {
+      "source": "https://fred.stlouisfed.org/series/ODCNPI03CAQ659S",
+      "stored": 5.1546673524,
+      "displayed": 4.86807,
+      "displayed_update": "2026-10-15",
+      "error": "OECD direct query HTTP 404 twice; no revision applied"
+    },
+    "CHF_sentiment": {
+      "error": "CSV HTTP 404",
+      "scope": "quarterly SA; monthly headline not comparable"
+    }
+  },
+  "open_prior": [
+    "JOBSTAT",
+    "JPY industrial production release",
+    "EEI conflicting values",
+    "RBNZ C5 full history",
+    "US FRED/BLS complete histories"
+  ],
+  "limitations": [
+    "162/162 examined, not certified; prior counts include unresolved and partial cases. No changes, no new browser test, no production deployment, no automatic or PIT certification."
+  ],
+  "candidate_modified": false,
+  "production_publication": false
+}
