@@ -1,0 +1,51 @@
+{
+  "phase": "P0.15b",
+  "as_of": "2026-12-03",
+  "scope": 211,
+  "source": "Statistics Canada",
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "runs": [
+    47142682550,
+    47143428955
+  ],
+  "artifacts": [
+    {
+      "id": 15744514978,
+      "sha256": "b1804e84739ee3e8c5662b881ee3bf505c1cb5d3bdffdecc0c889a854b0ca9f1"
+    },
+    {
+      "id": 15746075503,
+      "sha256": "430ba9e2c41c0b1bc001c754d3d463951b6e887af98315aee7499d965f254fb2"
+    }
+  ],
+  "wds_requests": 80,
+  "wds_vectors": 192,
+  "additional_series_identified": "v41691230",
+  "counts": {
+    "LIVE_FULL_HISTORY_MATCH": 171,
+    "LIVE_FULL_HISTORY_APPEND_REVIEW": 11,
+    "LIVE_ROUNDING_REVIEW": 11,
+    "STATIC_ARCHIVE_NO_UPDATE_REQUIRED": 1,
+    "NATIVE_MAPPING_PENDING": 17
+  },
+  "unique_observations_compared": 185929,
+  "daily_observations_compared": 117671,
+  "new_daily_observations_available": 33,
+  "rounding_tie_observations": 18,
+  "construction_holds": {
+    "34100292": "archive exceeds 80MB bound",
+    "34100293": "archive obtained; correct dimension header Investment Value; filter produced zero series"
+  },
+  "registry_sha256": "e1f8567d042569863f6c0db06a61a918b561c291314575a5aec563e9740920b3",
+  "registry_csv_sha256": "ab0c373097b3692b5e66284d1274a014467860a91c753cbe731719b29fa42068",
+  "report_sha256": "cc8cc23a3a5698c7bd5c7710100f82d222943e63b9d4fc41f443993038806ff6",
+  "global_untested_route_and_id": 828,
+  "automatic_operational_verified": 0,
+  "limitations": [
+    "No candidate or production changes. Numeric comparison not certification of publication or ongoing automated updates.",
+    "18 exact midpoint rounding observations across 11 series; preserve until convention chosen.",
+    "33 daily observations available, not written. Release eligibility and flags remain to validate.",
+    "Static survey archive identified but not freshly reconciled. 17 construction mappings unresolved.",
+    "Full registry and audit are local files; summary committed."
+  ]
+}
