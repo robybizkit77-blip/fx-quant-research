@@ -1,0 +1,75 @@
+name: P0.13g - Priority release audit
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013g-priority.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Fetch priority series and preserve original source metadata
+        run: |
+          python -u - <<'PY'
+          import json,hashlib,io,csv,math,datetime
+          from urllib.request import urlopen,Request
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from urllib.parse import urlencode
+          def fetch(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:
+                  b=r.read(15000001);assert len(b)<=15000000
+                  return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def ecb():
+              u='https://data-api.ecb.europa.eu/service/data/MIR/M.U2.B.A2C.AM.R.A.2250.EUR.N?startPeriod=2019-01&format=csvdata'
+              b,h,end=fetch(u);rows=list(csv.DictReader(io.StringIO(b.decode('utf-8-sig'))));assert rows
+              s={};flags={}
+              for r in rows:
+                  assert r['KEY']=='MIR.M.U2.B.A2C.AM.R.A.2250.EUR.N'
+                  k=r['TIME_PERIOD'];v=r['OBS_VALUE']
+                  if v:assert k not in s;s[k]=float(v);flags[k]=r.get('OBS_STATUS')
+              return dict(url=end,sha256=h,series=s,flags=flags,metadata={k:v for k,v in rows[-1].items() if k not in ('TIME_PERIOD','OBS_VALUE')})
+          def rba(table,code):
+              b,h,end=fetch('https://www.rba.gov.au/statistics/tables/csv/'+table+'-data.csv')
+              rows=list(csv.reader(io.StringIO(b.decode('utf-8-sig'))))
+              hits=[(i,j) for i,r in enumerate(rows[:30]) for j,v in enumerate(r) if v.strip()==code];assert len(hits)==1,hits
+              i,j=hits[0];s={}
+              for r in rows[i+1:]:
+                  if len(r)<=j:continue
+                  try:k=datetime.datetime.strptime(r[0].strip(),'%d/%m/%Y').strftime('%Y-%m')
+                  except ValueError:continue
+                  if r[j].strip() not in ('','..','-'):assert k not in s;s[k]=float(r[j])
+              return dict(url=end,sha256=h,series=s,metadata=[r[j] if len(r)>j else '' for r in rows[:i+1]])
+          def eu(dataset,params):
+              u='https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/'+dataset+'?'+urlencode(dict(lang='EN',**params))
+              b,h,end=fetch(u);d=json.loads(b);assert d['id'][-1]=='time' and all(v==1 for v in d['size'][:-1])
+              for k,v in params.items():
+                  if k in d['id']:assert list(d['dimension'][k]['category']['index'])==[v]
+              s={k:d['value'][str(i)] for k,i in d['dimension']['time']['category']['index'].items() if str(i) in d['value']}
+              return dict(url=end,sha256=h,series=s,updated=d.get('updated'),metadata={k:d['dimension'][k]['category']['label'] for k in d['id'][:-1]},flags=d.get('status',{}))
+          specs={'EUR_mortgage':ecb,'AUD_mortgage':lambda:rba('f6','FLRHOOTA'),'AUD_business':lambda:rba('f7','FLRBFOMBT'),'EUR_industrial':lambda:eu('sts_inpr_m',dict(freq='M',indic_bt='PRD',nace_r2='B-D',s_adj='SCA',unit='I21',geo='EA21',sinceTimePeriod='2019-01')),'EUR_retail':lambda:eu('sts_trtu_m',dict(freq='M',indic_bt='VOL_SLS',nace_r2='G47',s_adj='SCA',unit='I21',geo='EA21',sinceTimePeriod='2019-01')),'EUR_building':lambda:eu('sts_copr_m',dict(freq='M',indic_bt='PRD',nace_r2='F41',s_adj='CA',unit='PCH_SM',geo='EA21',sinceTimePeriod='2019-01'))}
+          def run(k,fn):
+              try:
+                  d=fn();s=d['series'];assert s and all(math.isfinite(v) for v in s.values())
+                  print('RESULT='+json.dumps(dict(key=k,count=len(s),latest=sorted(s.items())[-3:],metadata=d['metadata'],sha256=d['sha256']),default=str));return dict(status='FETCHED',**d)
+              except Exception as e:print('ERROR='+json.dumps(dict(key=k,error=repr(e))));return dict(status='FAILED',error=repr(e))
+          with ThreadPoolExecutor(max_workers=4) as ex:
+              fs={k:ex.submit(run,k,v) for k,v in specs.items()};out={k:f.result() for k,f in fs.items()}
+          Path('p013g-source-bundle.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013g-source-bundle
+          path: p013g-source-bundle.json
+          if-no-files-found: error
