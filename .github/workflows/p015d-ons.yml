@@ -42,8 +42,8 @@ jobs:
               ds,(path,ids)=kv
               try:
                   page,pu=fetch(root+path,3000000);p=Links();p.feed(page.decode('utf-8','replace'))
-                  urls=list(dict.fromkeys(urljoin(pu,x) for x in p.links if re.search(r'/'+ds+r'\.csv(?:$|[?&#])',x,re.I)))
-                  assert len(urls)==1,(ds,urls,p.links[:30])
+                  urls=list(dict.fromkeys(urljoin(pu,x) for x in p.links if re.search(r'/'+ds+r'\.csv(?:$|[?&#])',x,re.I) and '/previous/' not in x))
+                  assert len(urls)==1,(ds,urls[:3],p.links[:3])
                   u=urls[0];assert urlparse(u).hostname=='www.ons.gov.uk'
                   b,fu=fetch(u);h=hashlib.sha256(b).hexdigest();rd=csv.reader(io.StringIO(b.decode('utf-8-sig')))
                   header=next(rd);meta=next(rd);assert meta[0].strip().upper()=='CDID',(header[:5],meta[:5]);targets=ids.split(',');ix={x:meta.index(x) for x in targets if x in meta};assert ix
