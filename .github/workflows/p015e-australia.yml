@@ -1,0 +1,80 @@
+name: P0.15e - ABS RBA grouped raw archives
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p015e-australia.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,datetime
+          from urllib.request import urlopen,Request
+          from urllib.parse import urljoin,urlparse,unquote
+          from html.parser import HTMLParser
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          absroot='https://www.abs.gov.au/statistics/'
+          rbaroot='https://www.rba.gov.au/statistics/tables/csv/'
+          paths=["economy/finance/monthly-household-spending-indicator/oct-2026/5682001.xlsx","economy/price-indexes-and-inflation/wage-price-index-australia/sep-2026/634501.xlsx","economy/price-indexes-and-inflation/consumer-price-index-australia/oct-2026","economy/finance/monthly-household-spending-indicator/sep-2026","economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/jun-2026/5206020_Household_Income.xlsx","economy/international-trade/international-trade-goods/sep-2026/536801.xlsx","economy/international-trade/balance-payments-and-international-investment-position-australia/sep-2026/530204.xlsx","economy/international-trade/balance-payments-and-international-investment-position-australia/sep-2026/530205.xlsx","economy/price-indexes-and-inflation/producer-price-indexes-australia/sep-2026/642701.xlsx","economy/price-indexes-and-inflation/international-trade-price-indexes-australia/sep-2026/645701.xlsx","economy/price-indexes-and-inflation/international-trade-price-indexes-australia/sep-2026/645704.xlsx","labour/jobs/job-vacancies-australia/aug-2026/6354001.xlsx","labour/employment-and-unemployment/labour-force-australia/oct-2026/62020001.xlsx","industry/building-and-construction/building-activity-australia/jun-2026/87520033.xlsx","industry/building-and-construction/building-activity-australia/jun-2026/87520037.xlsx","economy/business-indicators/private-new-capital-expenditure-and-expected-expenditure-australia/sep-2026/07_volume_measures_seasonally_adjusted_capex.xlsx","economy/finance/lending-indicators/sep-quarter-2026/560101.xlsx","labour/employment-and-unemployment/labour-force-australia/oct-2026/62020017.xlsx","labour/employment-and-unemployment/labour-force-australia/oct-2026/62020X28.xlsx","economy/price-indexes-and-inflation/total-value-dwellings/sep-quarter-2026/643201.xlsx","economy/price-indexes-and-inflation/total-value-dwellings/sep-quarter-2026/643202.xlsx","economy/price-indexes-and-inflation/consumer-price-index-australia/sep-2026/6401017.xlsx","economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/jun-2026/5206006_Industry_GVA.xlsx","economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/jun-2026/5206041_Industry_Indexes.xlsx"]
+          rba='d2 d3 a1 f11 f2 i2 d1 f6 g3 f7 g1 h4 h3 f3'.split()
+          root=Path('p015e-raw');root.mkdir()
+          class Links(HTMLParser):
+              def __init__(self):super().__init__();self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='a':self.links.append(dict(attrs).get('href',''))
+          def get(u,limit=18000000):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:
+                  b=r.read(limit+1);assert 0<len(b)<=limit,'size limit'
+                  assert urlparse(r.geturl()).hostname==urlparse(u).hostname,'host redirect'
+                  return b,r.geturl(),r.headers.get('Content-Type')
+          groups={}
+          for path in paths:
+              if path.endswith('.xlsx'): parent,name=path.rsplit('/',1)
+              else: parent,name=path,'page'
+              dataset=parent.rsplit('/',1)[0]
+              groups.setdefault(dataset,[]).append((path,name))
+          def page(kv):
+              ds,items=kv;out={}
+              try:
+                  b,u,ct=get(absroot+ds+'/latest-release',5000000)
+                  parser=Links();parser.feed(b.decode('utf-8','replace'))
+                  urls=sorted(set(urljoin(u,h) for h in parser.links if h and urlparse(urljoin(u,h)).hostname=='www.abs.gov.au'))
+                  ph=hashlib.sha256(b).hexdigest()
+                  for p,n in items:
+                      if n=='page':
+                          out[p]=dict(status='PAGE_ONLY',url=u,page_sha256=ph,links=[x for x in urls if x.lower().endswith('.xlsx')])
+                      else:
+                          hits=[x for x in urls if unquote(urlparse(x).path).rsplit('/',1)[-1].lower()==n.lower()]
+                          out[p]=dict(status='RESOLVED',url=hits[0],page_url=u,page_sha256=ph) if len(hits)==1 else dict(status='RESOLUTION_HOLD',page_url=u,page_sha256=ph,candidates=[x for x in urls if x.lower().endswith('.xlsx')],matches=hits)
+              except Exception as e:
+                  for p,n in items:out[p]=dict(status='RESOLUTION_HOLD',error=repr(e))
+              return out
+          with ThreadPoolExecutor(max_workers=3) as ex:
+              out={k:v for m in ex.map(page,groups.items()) for k,v in m.items()}
+          for t in rba:out['RBA:'+t]=dict(status='RESOLVED',url=rbaroot+t+'-data.csv')
+          def download(kv):
+              k,a=kv
+              if a['status']!='RESOLVED':
+                  print('HOLD',k,a.get('status'),str(a.get('error',''))[:300],flush=True);return k,a
+              try:
+                  b,u,ct=get(a['url'])
+                  if k.startswith('RBA:'):assert b'Series ID' in b[:1000000] or b'Series ID' in b
+                  else:assert b.startswith(b'PK'),'not xlsx'
+                  h=hashlib.sha256(b).hexdigest();name=h+('.csv' if k.startswith('RBA:') else '.xlsx');(root/name).write_bytes(b)
+                  a.update(status='FETCHED',final_url=u,sha256=h,file=name,bytes=len(b),content_type=ct,fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                  print('RESULT',k,len(b),h,u,flush=True)
+              except Exception as e:a.update(status='FETCH_HOLD',error=repr(e));print('ERROR',k,repr(e),flush=True)
+              return k,a
+          with ThreadPoolExecutor(max_workers=3) as ex:out=dict(ex.map(download,out.items()))
+          (root/'manifest.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p015e-australia
+          path: p015e-raw/
+          if-no-files-found: error
