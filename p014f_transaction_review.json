@@ -1,0 +1,36 @@
+{
+  "phase": "P0.14f",
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "canonical_local_copy_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "module_sha256": "66a3b685fd2d6f98c5c957440efac008318552911019f961f094f7c2b56c24b2",
+  "test_script_sha256": "42c5cb97b1b8f71f3219b41c6c11ee67146f80b2913082f79c0f27bf0b765d7e",
+  "report_sha256": "dd6d17e9e8843a0f07ec91fc30757f4fce6dbd3a20097a0dad791dcdbc0c4e1e",
+  "tests": {
+    "passed": 22,
+    "total": 22,
+    "actual_competing_writers": 2,
+    "abrupt_process_termination_cases": 3,
+    "injected_exception_cases": 5,
+    "base_and_candidate_integrity": true
+  },
+  "implementation": [
+    "test-only POSIX file store",
+    "exclusive cooperative flock",
+    "SHA-256 approval envelope for base and proposed bytes",
+    "content-addressed old and proposed backups",
+    "fsync staging and atomic replace",
+    "persistent pending journal",
+    "verified recovery and explicit rollback",
+    "fail closed on corrupted backup or unknown external modification"
+  ],
+  "limitations": [
+    "Local POSIX filesystem, not live Library CAS or deployment.",
+    "Approval envelope synthetic; not authentication or actual user approval.",
+    "No source adapters or preflight integration.",
+    "No power-loss/hardware fault certification.",
+    "HTML modifications metadata-only and synthetic; no market update or browser rerun.",
+    "Code and test report local; only this audit record submitted to GitHub."
+  ],
+  "candidate_modified": false,
+  "production_publication": false
+}
