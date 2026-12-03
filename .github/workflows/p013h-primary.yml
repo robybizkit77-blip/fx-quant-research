@@ -1,0 +1,86 @@
+name: P0.13h - UK Japan Swiss primary release audit
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013h-primary.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - run: python -m pip install beautifulsoup4==4.13.4 openpyxl==3.1.5
+      - name: Acquire primary histories and discover latest archives
+        run: |
+          python -u - <<'PY'
+          import json,hashlib,io,csv,datetime,re,math
+          from urllib.request import urlopen,Request
+          from urllib.parse import urljoin
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25) as r:
+                  b=r.read(20000001);assert len(b)<=20000000
+                  return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def ons(code):
+              u='https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/'+code.lower()+'/mm23/data'
+              raw,h,end=get(u);d=json.loads(raw);desc=d['description'];assert desc['cdid'].upper()==code
+              s={}
+              for r in d['months']:
+                  k=datetime.datetime.strptime(r['date'],'%Y %b').strftime('%Y-%m')
+                  if r['value'] not in ('','..'):
+                      assert k not in s;s[k]=float(r['value'])
+              return dict(url=end,sha256=h,metadata=desc,series=s)
+          def paye():
+              u='https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/bulletins/earningsandemploymentfrompayasyouearnrealtimeinformationuk/november2026'
+              b,h,end=get(u);soup=BeautifulSoup(b,'html.parser')
+              print('PAYE_LINKS='+json.dumps([(a.get_text(' ',strip=True)[:100],urljoin(end,a['href'])) for a in soup.select('a[href]') if 'download' in a.get_text(' ',strip=True).lower() or 'csv' in a['href'].lower()][:35]))
+              candidates=[]
+              for t in soup.find_all('table'):
+                  rows=[[c.get_text(' ',strip=True) for c in r.find_all(['td','th'])] for r in t.find_all('tr')]
+                  if any(any('30,247,443' in v or '30247443' in v for v in r) for r in rows):
+                      print('PAYE_TABLE='+json.dumps(dict(caption=t.caption.get_text(' ',strip=True) if t.caption else '',rows=rows[:5],last=rows[-3:],count=len(rows))))
+                      candidates.append(rows)
+              return dict(url=end,sha256=h,tables=candidates)
+          def jp(file):
+              u='https://www.esri.cao.go.jp/jp/sna/data/data_list/sokuhou/files/2026/qe263/tables/'+file
+              b,h,end=get(u);return dict(url=end,sha256=h,preview=b[:500].decode('cp932','replace'),size=len(b))
+          def ch():
+              u='https://statistik.admin.ch/en/news/2026-0060'
+              b,h,end=get(u);soup=BeautifulSoup(b,'html.parser')
+              links=[(a.get_text(' ',strip=True)[:200],urljoin(end,a['href'])) for a in soup.select('a[href]') if '/asset/' in a['href'] or '.xlsx' in a['href']]
+              print('CH_LINKS='+json.dumps(links[:60]))
+              return dict(url=end,sha256=h,links=links)
+          def headline():
+              from openpyxl import load_workbook
+              b,h,end=get('https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071044/master')
+              w=load_workbook(io.BytesIO(b),read_only=True,data_only=True);s=w['Index_m'];assert s.cell(4,15).value=='% m-12'
+              out={}
+              for row in s.iter_rows(min_row=5,max_col=15,values_only=True):
+                  if isinstance(row[0],datetime.datetime) and isinstance(row[14],(int,float)):out[row[0].strftime('%Y-%m')]=row[14]
+              return dict(url=end,sha256=h,series=out)
+          specs={'GBP_headline':lambda:ons('D7G7'),'GBP_core':lambda:ons('DKO8'),'GBP_services':lambda:ons('D7NN'),'GBP_PAYE':paye,'JPY_levels':lambda:jp('gaku-jk2631.csv'),'JPY_growth':lambda:jp('ritu-jk2631.csv'),'CHF_headline':headline,'CHF_CPI_release':ch}
+          def run(k,fn):
+              try:
+                  v=fn();s=v.get('series',{});print('RESULT='+json.dumps(dict(key=k,sha256=v['sha256'],count=len(s),latest=sorted(s.items())[-3:],meta=v.get('metadata'),preview=v.get('preview')),default=str));return dict(status='FETCHED',**v)
+              except Exception as e:print('ERROR='+json.dumps(dict(key=k,error=repr(e))));return dict(status='FAILED',error=repr(e))
+          with ThreadPoolExecutor(max_workers=4) as ex:
+              fs={k:ex.submit(run,k,v) for k,v in specs.items()};out={k:f.result() for k,f in fs.items()}
+          Path('p013h-primary.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013h-primary
+          path: p013h-primary.json
+          if-no-files-found: error
