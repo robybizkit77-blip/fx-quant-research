@@ -1,0 +1,77 @@
+{
+  "phase": "P0.15a",
+  "as_of": "2026-12-03",
+  "candidate": "FX-Quant-Research_P0_14c_CANDIDATE.html",
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "canonical_local_copy_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "registry_json_sha256": "2bcda3f993f0251116de26c760d744b1da3f5c27c391649a38e3a8d80b455383",
+  "registry_csv_sha256": "0a7841a448c5f6a3a23efd7a7cfbdfc4caaac237989ebf650b0ce4d6da659096",
+  "total": 1240,
+  "model": 162,
+  "nonmodel": 1078,
+  "cross_section_alias_links": 45,
+  "observations": 565568,
+  "readiness": {
+    "BLOCKED_OR_CONFLICT": 19,
+    "PRIMARY_ROUTE_PENDING": 72,
+    "ROUTE_AND_ID_RECORDED_UNTESTED": 1039,
+    "ARCHIVE_RECONCILIATION_DOCUMENTED": 80,
+    "SOURCE_RECORDED_ID_PENDING": 23,
+    "LIVE_NUMERIC_ONLY": 2,
+    "PARTIAL_COMPARISON_DOCUMENTED": 3,
+    "LIVE_GATE_PILOT": 2
+  },
+  "frequency": {
+    "monthly": 626,
+    "quarterly": 531,
+    "weekly": 13,
+    "daily": 53,
+    "annual": 14,
+    "semiannual": 3
+  },
+  "country_totals": {
+    "USD": 79,
+    "EUR": 211,
+    "GBP": 227,
+    "JPY": 92,
+    "CHF": 172,
+    "CAD": 246,
+    "AUD": 161,
+    "NZD": 52
+  },
+  "model_breakdown": {
+    "ARCHIVE_RECONCILIATION_DOCUMENTED": 72,
+    "ROUTE_AND_ID_RECORDED_UNTESTED": 39,
+    "BLOCKED_OR_CONFLICT": 19,
+    "PRIMARY_ROUTE_PENDING": 19,
+    "SOURCE_RECORDED_ID_PENDING": 6,
+    "PARTIAL_COMPARISON_DOCUMENTED": 3,
+    "LIVE_NUMERIC_ONLY": 2,
+    "LIVE_GATE_PILOT": 2
+  },
+  "native_id_candidate_present": 1125,
+  "external_url_recorded": 1168,
+  "automatic_operational_verified": 0,
+  "bulk_priority_hosts": [
+    [
+      "www150.statcan.gc.ca",
+      211
+    ],
+    [
+      "ec.europa.eu",
+      183
+    ],
+    [
+      "www.ons.gov.uk",
+      168
+    ]
+  ],
+  "limitations": [
+    "Registry classification based on candidate metadata and selected locally retained audit records; artifact availability checked, not every archive replayed. A recorded ID/URL may be a candidate, not an exact fetch contract. Unverified in this register does not imply never verified.",
+    "45 cross-section links are not subtracted from macro inventory.",
+    "No fresh network acquisition, canonical write, production publication, full remote synchronization, PIT certification or redistribution clearance.",
+    "Full 1240-row registry generated locally as JSON/CSV; only this summary committed."
+  ],
+  "candidate_modified": false,
+  "production_publication": false
+}
