@@ -1,0 +1,44 @@
+name: P0.12l - Native Swiss employment review
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p012l-employment.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Inspect official jobs workbook, compare candidate columns
+        run: |
+          python -m pip install openpyxl==3.1.5
+          python - <<'PY'
+          import json,io,hashlib,datetime,re,math
+          from urllib.request import urlopen,Request
+          from openpyxl import load_workbook
+          from live_reconcile import load
+          d,_=load()
+          x=d['macro']['CHF'][5]
+          a=dict(zip(x['dates'],x['values']))
+          u='https://dam-api.bfs.admin.ch/hub/api/dam/assets/36829770/master'
+          with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:
+              raw=r.read(10000000)
+          w=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+          print('SOURCE='+json.dumps(dict(url=u,sha256=hashlib.sha256(raw).hexdigest(),sheets=w.sheetnames)))
+          for s in w:
+              rows=list(s.values)
+              print('HEADER='+json.dumps(dict(sheet=s.title,shape=[s.max_row,s.max_column],rows=[(i+1,[(j+1,str(v)) for j,v in enumerate(r) if v is not None][:35]) for i,r in enumerate(rows[:24])]),ensure_ascii=False))
+              for i,r in enumerate(rows):
+                  if any(isinstance(v,(int,float)) and (abs(v-5702468)<10000 or abs(v-5702.468)<10 or abs(v-5.702468)<.01) for v in r):
+                      print('ANCHOR='+json.dumps(dict(sheet=s.title,row=i+1,cells=[(j+1,str(v)) for j,v in enumerate(r) if v is not None][:50]),ensure_ascii=False))
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
