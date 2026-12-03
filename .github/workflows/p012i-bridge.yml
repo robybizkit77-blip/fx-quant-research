@@ -1,0 +1,48 @@
+name: P0.12i - Protected Asia Pacific bridge
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p012i-bridge.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Compare exact series fingerprints
+        run: |
+          python - <<'PY'
+          import json,hashlib
+          from live_reconcile import load
+          d,_=load()
+          rows=[]
+          for line in """AUD 31 aba089cbe1ad2a9efea6a38d059ac3298111306e1f9fb062f3a1642266798192
+          AUD 32 b9b95ea50c53463e8b650199f878b7ee9a6ed3f64c36d0403f9250c66fcdceca
+          AUD 33 83bdb78bf96dedf94601be2015ca7c5bddce3afba131b1713281842de8633304
+          AUD 38 8760ac839f15f9b12a1e9c32457514897304effde9af7af872446ee1e835104b
+          AUD 40 16a4ac8ae9fc0abd6a0bfc9fbbbf54f3872f462f8da8044c95474c1db6205290
+          JPY 24 05a25482104aaa82e64cbc1595b5d3682c8474c5a43584509688f57528048b4e
+          JPY 26 3b4de3128784c616eaab2bdd9cab52af3b5175d29bc2049a20882e8b627b0ee8
+          JPY 30 1772c8b53be98b6c77da6106ac8c64777d8ebd716cce707339cfea34fac9e01e
+          NZD 0 6577115102bed1ad1585fb8eb823c25c6f3bd45eb5c8d2d15a3b6541f07f23a2
+          NZD 16 c71f4478d092efb867ed55db85cfc3e7fdd7e357f96a3eebfdc0b688311b8d84
+          NZD 24 15ef1e5e3afc0007e5cfaae339e67cdf140038b8af289319680d52d1feeab225
+          NZD 25 3ce77aec8275c52cb6f5fdede01672bd9387bc582310488ba6df75ba82c63013
+          NZD 42 2eafff8c1f7e599883e04fad46dcd3d99de9cea54725b4c64fd1d22e449dc0b9
+          NZD 43 97814c41b3d3d277cbe39398a2ae5dd9d6cd935d27ad97cc1acac426ba754520""".splitlines():
+              c,i,h=line.split();i=int(i);x=d['macro'][c][i]
+              actual=hashlib.sha256(json.dumps([x['label'],x['unit'],x['frequency'],x['dates'],x['values']],sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+              rows.append(dict(currency=c,index=i,label=x['label'],match=actual==h))
+          print(json.dumps(rows,ensure_ascii=False))
+          assert len(rows)==14
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
