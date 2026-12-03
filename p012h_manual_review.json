@@ -1,0 +1,108 @@
+{
+  "phase": "P0.12h",
+  "as_of": "2026-12-03",
+  "bridge_run": 47097169557,
+  "bridge_target_matches": 20,
+  "bridge_target_total": 20,
+  "whole_country_history_matches": [
+    "USD",
+    "JPY"
+  ],
+  "whole_country_history_differences": [
+    "EUR",
+    "GBP",
+    "CHF",
+    "CAD",
+    "AUD",
+    "NZD"
+  ],
+  "observations_compared": 41,
+  "rounded_matches": 41,
+  "fully_manual_concordant": 1,
+  "automatic_certified": 0,
+  "production_publication": false,
+  "coverage": {
+    "total": 1240,
+    "previous_mapped": 1153,
+    "prior_block_newly_mapped": 7,
+    "current_block_newly_mapped": 9,
+    "mapped": 1169,
+    "independent_residual": 26,
+    "aliases": 45,
+    "quarantine": "GBP index 18 remains unmapped; forecast versus actual"
+  },
+  "rows": [
+    {
+      "currency": "CAD",
+      "index": 1,
+      "source": "https://www150.statcan.gc.ca/n1/daily-quotidien/261120/t002a-eng.htm",
+      "table": "20-10-0067-01",
+      "overlap": 3,
+      "match": 3,
+      "note": "September provisional, August revised"
+    },
+    {
+      "currency": "CAD",
+      "index": 7,
+      "source": "https://www150.statcan.gc.ca/n1/daily-quotidien/261106/t001a-eng.htm",
+      "table": "14-10-0287-01",
+      "overlap": 2,
+      "match": 2
+    },
+    {
+      "currency": "CAD",
+      "index": 26,
+      "source": "https://www150.statcan.gc.ca/n1/daily-quotidien/261106/dq261106a-eng.htm",
+      "table": "14-10-0063-01",
+      "overlap": 2,
+      "match": 2
+    },
+    {
+      "currency": "CAD",
+      "index": 3,
+      "source": "https://www150.statcan.gc.ca/n1/daily-quotidien/261116/dq261116a-eng.htm",
+      "table": "18-10-0004-01",
+      "overlap": 2,
+      "match": 2
+    },
+    {
+      "currency": "CAD",
+      "index": 43,
+      "source": "https://www150.statcan.gc.ca/n1/daily-quotidien/261116/t001a-eng.htm",
+      "table": "18-10-0004-01",
+      "overlap": 1,
+      "match": 1
+    },
+    {
+      "currency": "CAD",
+      "index": 50,
+      "source": "https://www150.statcan.gc.ca/n1/pub/62f0014m/62f0014m2021017-eng.htm",
+      "overlap": 24,
+      "match": 24,
+      "full_history": true,
+      "note": "Static archive, not live/PIT"
+    },
+    {
+      "currency": "CHF",
+      "index": 21,
+      "source": "https://www.bfs.admin.ch/en/newnsb/kgvqAd91MYZr",
+      "overlap": 1,
+      "match": 1
+    },
+    {
+      "currency": "CHF",
+      "index": 42,
+      "source": "https://kof.ethz.ch/en/news-and-events/media/press-releases/2026/11/kof_business_tendency_surveys_for_october_situation_improving_outlook_slightly_subdued.html",
+      "additional_source": "https://kof.ethz.ch/en/news-and-events/media/press-releases/2025/11/kof-business-tendency-surveys-2025-q4.html",
+      "overlap": 4,
+      "match": 4
+    },
+    {
+      "currency": "CHF",
+      "index": 43,
+      "source": "https://kof.ethz.ch/en/news-and-events/media/press-releases/2025/11/kof-business-tendency-surveys-2025-q4.html",
+      "overlap": 2,
+      "match": 2
+    }
+  ]
+}
