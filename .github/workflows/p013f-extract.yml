@@ -1,0 +1,64 @@
+name: P0.13f - Extract Stats NZ complete chart and OECD QNA
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013f-extract.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Extract full official chart and compare OECD aggregate
+        run: |
+          python -u - <<'PY'
+          import json,hashlib,io,csv,re,html,datetime,math
+          from urllib.request import urlopen,Request
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          def get(u,accept=None):
+              h={'User-Agent':'Mozilla/5.0'}
+              if accept:h['Accept']=accept
+              with urlopen(Request(u,headers=h),timeout=30) as r:
+                  b=r.read(15000001);assert len(b)<=15000000
+                  return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def nz():
+              u='https://www.stats.govt.nz/information-releases/building-consents-issued-October-2026/'
+              b,h,end=get(u);t=html.unescape(b.decode('utf-8'));assert 'New dwellings consented, monthly, January 1995' in t
+              hits=re.findall(r'"Title"\s*:\s*"Seasonally adjusted"\s*,\s*"ClassName"\s*:\s*"SeriesGroup"\s*,\s*"Type"\s*:\s*"timeseries"\s*,\s*"GraphCsvData"\s*:\s*("(?:[^"\\]|\\.)*")',t)
+              vals=set(json.loads(x) for x in hits);assert len(vals)==1,len(vals)
+              s={}
+              for k,v in csv.reader(io.StringIO(vals.pop())):
+                  dt=datetime.date.fromisoformat(k);assert dt.day==1 and k not in s and int(v)>=0;s[k]=int(v)
+              assert len(s)==382 and min(s)=='1995-01-01' and max(s)=='2026-10-01'
+              assert all(s[f'2026-{i:02d}-01']==v for i,v in enumerate([3352,3427,3398,3818,3610,3469,3303,3481,3204,3168],1))
+              print('NZ_RESULT='+json.dumps(dict(url=end,sha256=h,count=len(s),first=min(s),last=max(s))))
+              return dict(url=end,sha256=h,series=s,route='official GraphCsvData seasonally adjusted')
+          def ca():
+              try:
+                  key='.'.join(['Q','','CAN','S1M','','P3','','','','','','G1',''])
+                  u='https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD,/'+key+'?startPeriod=2005-Q1&format=csvfile'
+                  b,h,end=get(u,'text/csv');rr=csv.DictReader(io.StringIO(b.decode('utf-8-sig')));groups={}
+                  print('CA_HEADERS='+json.dumps(rr.fieldnames))
+                  dims=['FREQ','ADJUSTMENT','REF_AREA','SECTOR','COUNTERPART_SECTOR','TRANSACTION','INSTR_ASSET','ACTIVITY','EXPENDITURE','UNIT_MEASURE','PRICE_BASE','TRANSFORMATION','TABLE_IDENTIFIER']
+                  for r in rr:
+                      assert r['REF_AREA']=='CAN' and r['SECTOR']=='S1M' and r['TRANSACTION']=='P3' and r['TRANSFORMATION']=='G1'
+                      k=tuple(r[x] for x in dims);g=groups.setdefault(k,{'series':{},'flags':{}})
+                      if r.get('OBS_VALUE') not in ('',None):
+                          v=float(r['OBS_VALUE']);assert math.isfinite(v) and r['TIME_PERIOD'] not in g['series'];g['series'][r['TIME_PERIOD']]=v;g['flags'][r['TIME_PERIOD']]=r.get('OBS_STATUS')
+                  print('CA_GROUPS='+json.dumps([dict(key=dict(zip(dims,k)),count=len(g['series']),last=sorted(g['series'].items())[-5:]) for k,g in groups.items()]))
+                  return dict(url=end,sha256=h,groups=[dict(key=dict(zip(dims,k)),**g) for k,g in groups.items()])
+              except Exception as e:print('CA_ERROR='+repr(e));return None
+          with ThreadPoolExecutor(max_workers=2) as ex:
+              a=ex.submit(nz);b=ex.submit(ca);out={'NZD':a.result(),'CAD':b.result()}
+          Path('p013f-extracted.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013f-extracted
+          path: p013f-extracted.json
+          if-no-files-found: error
