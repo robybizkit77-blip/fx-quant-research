@@ -1,0 +1,71 @@
+{
+  "phase": "P0.12k",
+  "as_of": "2026-12-03",
+  "baseline_sha256": "6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c",
+  "canonical_copy_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "diagnostic_run": 47099935243,
+  "reconciliation_run": 47100122391,
+  "aliases": {
+    "verified": 45,
+    "identical_raw": 30,
+    "extended_macro": 15,
+    "observations_compared": 27708,
+    "conflicts": 0,
+    "unit_matches": 45,
+    "monthly_date_normalized": [
+      "CHF M3",
+      "AUD Broad money"
+    ],
+    "runtime_rebinding": "D[section][c][k]=canonical"
+  },
+  "rows": [
+    {
+      "currency": "GBP",
+      "index": 18,
+      "status": "FULL_FORECAST_CONCORDANCE_LABEL_CORRECTION_REQUIRED",
+      "identity": "BoE BLS Annex 3 question 1, next three months, survey quarter",
+      "source": "https://www.bankofengland.co.uk/bank-liabilities-survey/2026/2026-q3",
+      "workbook_sha256": "719330e37af957ec8f3bf112e71de9c4715a1ecce9e004d25bf7e607ee390a51",
+      "overlap": 42,
+      "forecast_matches": 42,
+      "actual_matches": 0,
+      "latest_survey": "2026-Q3",
+      "latest_actual": -10,
+      "latest_expectation": 23.6
+    },
+    {
+      "currency": "CHF",
+      "index": 3,
+      "status": "SOURCE_IDENTIFIED_REVISION_REVIEW",
+      "identity": "SNB plkopr VVP",
+      "source": "https://data.snb.ch/de/topics/uvo/cube/plkopr",
+      "source_sha256": "4c261b3a7c92e74101a80869b34f63a8a45532dbd5234eb433f43287c6dabd0e",
+      "overlap": 322,
+      "rounded_matches": 284,
+      "rounded_conflicts": 38,
+      "raw_conflicts": 322,
+      "max_absolute_difference_pp": 0.10081122,
+      "baseline_prefix_match": true,
+      "pinned_extra": {
+        "period": "2026-11",
+        "value": 1.4
+      },
+      "source_latest": "2026-10"
+    },
+    {
+      "currency": "CHF",
+      "index": 5,
+      "status": "UNMAPPED_DEFINITION_AND_VALUES_UNRESOLVED",
+      "source_candidate": "https://statistik.admin.ch/en/asset/36891027",
+      "identity": "FSO employed persons domestic concept; not reconciled"
+    }
+  ],
+  "coverage": {
+    "total": 1240,
+    "mapped": 1194,
+    "aliases": 45,
+    "independent_residual": 1
+  },
+  "automatic_certified": 0,
+  "production_publication": false
+}
