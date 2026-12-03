@@ -1,0 +1,47 @@
+name: P0.12k - Remaining anomaly diagnostics
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p012k-anomaly-diagnostics.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Inspect pinned CHF inflation and BoE native workbook
+        run: |
+          python -m pip install openpyxl==3.1.5
+          python - <<'PY'
+          import json,io,hashlib
+          from urllib.request import urlopen,Request
+          from openpyxl import load_workbook
+          from live_reconcile import load
+          d,_=load()
+          x=d['macro']['CHF'][3]
+          print('CHF_PINNED='+json.dumps({k:x.get(k) for k in ('label','unit','frequency','source_name','source_url','dates','values','last_date','last_value')}))
+          u='https://www.bankofengland.co.uk/-/media/boe/files/bank-liabilities-survey/2026/bls-2026-q3-annex.xlsx'
+          try:
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25) as r:
+                  raw=r.read(10000000)
+              w=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+              print('BOE_HASH='+hashlib.sha256(raw).hexdigest())
+              print('BOE_SHEETS='+json.dumps(w.sheetnames))
+              for s in w:
+                  rows=list(s.values)
+                  for i,row in enumerate(rows):
+                      if any(isinstance(v,str) and ('level of total capital changed' in v.lower() or 'total capital levels' in v.lower()) for v in row):
+                          print('BOE_CAPITAL='+json.dumps({'sheet':s.title,'row':i+1,'header':rows[:12],'data':rows[max(0,i-1):i+5]},default=str))
+          except Exception as e:
+              print('BOE_ERROR='+repr(e))
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
