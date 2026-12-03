@@ -1,0 +1,46 @@
+name: P0.12j - Remaining source identity bridge
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p012j-bridge.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Compare exact series fingerprints
+        run: |
+          python - <<'PY'
+          import json,hashlib
+          from live_reconcile import load
+          d,_=load()
+          rows=[]
+          for line in """EUR 19 874d92644b291a5d0db1bcd3c92d1f36ffef3276e07e752f07f9d8588b1b859b
+          EUR 20 ed8810dba12472d396422cdc8219eb44f0ffff1ab1f3b477400cd062cee7bb8b
+          GBP 15 ae9c4811e81ad29f8881c36f608e201e8f94bc0bb229cbe7a44cf3cedd27ca04
+          GBP 18 cffd2ecc01644498745ef249dcdfcb60d883f251a1a30fadf3139d878634ab18
+          CHF 3 867184d2baa08b5c9b366faa2fb736a025fc173af61c6f6fd3da848269e850c3
+          CHF 4 ab1dcf32b99501b61e660ceac766e982b1c9a9a783765c82358659ab478037fb
+          CHF 5 18c52c0fe48a33b9782af18beaba6b7f2a7f056d84d6c0fb5407aad235b067bc
+          CHF 26 2379968240b7b75f0c485ee0c34a5ce9dc4648bf5463ba0bbf8bcd0de7f94354
+          CHF 45 6e82246552ea7cc30af32e43a0b9318942e3f54d93d7333386a8d47c9d3b2280
+          CHF 46 83ca4eb30587b70472f286eb63fd964618c72654a94a4d16685eb3ebece519b4
+          NZD 33 d09c960fea28b615c3afa03991e570da3853d3dc147c064678eae3cb75c52e4f
+          NZD 34 f0ca5ee1b50727e67df5315e6fc90da68c53c9c06f93efda16d0b0c75bc8231c""".splitlines():
+              c,i,h=line.split();i=int(i);x=d['macro'][c][i]
+              actual=hashlib.sha256(json.dumps([x['label'],x['unit'],x['frequency'],x['dates'],x['values']],sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+              rows.append(dict(currency=c,index=i,label=x['label'],match=actual==h))
+          print(json.dumps(rows,ensure_ascii=False))
+          assert len(rows)==12 and all(r['match'] for r in rows)
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
