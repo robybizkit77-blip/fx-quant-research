@@ -1,0 +1,98 @@
+{
+  "phase": "P0.12g",
+  "as_of": "2026-12-03",
+  "reference_audit_sha256": "6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c",
+  "examined_canonical_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "baseline_match": false,
+  "prior_coverage": {
+    "total": 1240,
+    "mapped": 1153,
+    "independent_residual": 42,
+    "aliases": 45
+  },
+  "observations_compared": 86,
+  "rounded_matches": 86,
+  "method": "Manual official HTML transcription, Python date-keyed comparison with canonical Library copy; not pinned baseline, no automatic certification or cumulative promotion.",
+  "rows": [
+    {
+      "currency": "GBP",
+      "index": 17,
+      "identity": "IUDSNZC",
+      "source": "https://www.bankofengland.co.uk/boeapps/database/fromshowcolumns.asp?CSVF=TT&DAT=RNG&FD=1&FM=Jan&FNY=Y&FY=2021&Filter=N&FromSeries=1&SeriesCodes=IUDSNZC&TD=4&TM=Nov&TY=2026&ToSeries=50&Travel=NIxAZxSUx&UsingCodes=Y&VPD=Y&html.x=66&html.y=26&title=IUDSNZC",
+      "overlap": 69,
+      "match": 69,
+      "exact": 53,
+      "precision": 4,
+      "status": "full_manual_concordance"
+    },
+    {
+      "currency": "GBP",
+      "index": 18,
+      "identity": "BoE BLS capital question 1 next three months",
+      "source": "https://www.bankofengland.co.uk/bank-liabilities-survey/2026/2026-q2",
+      "overlap": 6,
+      "match": 6,
+      "exact": 5,
+      "precision": 1,
+      "status": "quarantine_forecast_not_actual",
+      "q2_2026_actual": 48.2,
+      "q2_2026_expectation": -7.6
+    },
+    {
+      "currency": "GBP",
+      "index": 19,
+      "identity": "BoE BLS transfer price question 2 past three months",
+      "source": "https://www.bankofengland.co.uk/bank-liabilities-survey/2026/2026-q2",
+      "overlap": 6,
+      "match": 6,
+      "exact": 5,
+      "precision": 1,
+      "status": "partial_manual_concordance"
+    },
+    {
+      "currency": "EUR",
+      "index": 31,
+      "identity": "BLS.Q.U2.ALL.Z.H.H.B3.ZZ.D.WFNET",
+      "source": "https://www.ecb.europa.eu/stats/ecb_surveys/bank_lending_survey/html/ecb.blssurvey2026q3~c6a731e213.en.html",
+      "overlap": 2,
+      "match": 2,
+      "status": "partial_manual_concordance"
+    },
+    {
+      "currency": "EUR",
+      "index": 32,
+      "identity": "BLS.Q.U2.ALL.Z.H.H.B3.ST.S.WFNET",
+      "source": "https://www.ecb.europa.eu/stats/ecb_surveys/bank_lending_survey/html/ecb.blssurvey2026q3~c6a731e213.en.html",
+      "overlap": 2,
+      "match": 2,
+      "status": "partial_manual_concordance"
+    },
+    {
+      "currency": "GBP",
+      "index": 38,
+      "identity": "ONS new orders construction total SA chained volume QoQ",
+      "source": "https://www.ons.gov.uk/businessindustryandtrade/constructionindustry/datasets/newordersintheconstructionindustry",
+      "overlap": 1,
+      "match": 1,
+      "status": "partial_manual_concordance"
+    },
+    {
+      "currency": "EUR",
+      "index": 7,
+      "identity": "STS.Q.U2.N.INWR.000000.3.ANR",
+      "source": "https://data.ecb.europa.eu/data/datasets/STS/STS.Q.U2.N.INWR.000000.3.ANR",
+      "overlap": 0,
+      "status": "candidate_only"
+    },
+    {
+      "currency": "EUR",
+      "index": 34,
+      "identity": "MIR.M.U2.B.A2C.A.B.A.2250.EUR.N",
+      "source": "https://data.ecb.europa.eu/data/datasets/MIR/MIR.M.U2.B.A2C.A.B.A.2250.EUR.N",
+      "overlap": 0,
+      "status": "candidate_only"
+    }
+  ],
+  "automatic_publication": false,
+  "production_deployment": false
+}
