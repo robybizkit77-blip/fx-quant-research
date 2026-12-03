@@ -1,0 +1,41 @@
+name: P0.15g - exact survey fallback archives
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p015g-fallback.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib
+          from urllib.request import urlopen,Request
+          from urllib.error import HTTPError
+          from urllib.parse import urlencode
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          root=Path('raw');root.mkdir()
+          boe='https://www.bankofengland.co.uk/-/media/boe/files/'
+          routes={'BOE:ias_long':boe+'inflation-attitudes-survey/long-run.xlsx','BOE:dmp_monthly':boe+'decision-maker-panel-survey/2026/monthly-dmp-data-october-2026.xlsx','ESRI:L4xlsx':'https://www.esri.cao.go.jp/jp/stat/di/1126ci1.xlsx'}
+          for code in ['TK99F0000204HCQ00000','TK99F0000205HCQ00000','TK99F0000206HCQ00000']:
+              routes['BOJ:'+code]='https://www.stat-search.boj.or.jp/api/v1/getDataCode?'+urlencode({'format':'json','lang':'en','db':'CO','startDate':'201403','endDate':'202609','code':code})
+          def get(kv):
+              k,u=kv
+              try:
+                  with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:b=r.read(20000001);assert 0<len(b)<=20000000
+                  h=hashlib.sha256(b).hexdigest();(root/h).write_bytes(b);print('RESULT',k,len(b),h,flush=True)
+                  return k,dict(status='FETCHED',url=u,sha256=h,file=h,bytes=len(b))
+              except Exception as e:
+                  msg=e.read(2000).decode('utf-8','replace') if isinstance(e,HTTPError) else ''
+                  print('ERROR',k,repr(e),msg,flush=True);return k,dict(status='HOLD',url=u,error=repr(e),detail=msg)
+          with ThreadPoolExecutor(max_workers=2) as ex:out=dict(ex.map(get,routes.items()))
+          (root/'manifest.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p015g-fallback
+          path: raw/
