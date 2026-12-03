@@ -1,0 +1,72 @@
+name: P0.13d - Full ABS linked vintage bundle
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013d-linked-bundle.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - run: python -m pip install openpyxl==3.1.5
+      - name: Fetch and reconcile full linked bundle
+        run: |
+          python - <<'PY'
+          import json,hashlib,io,datetime,math
+          from urllib.request import urlopen,Request
+          from openpyxl import load_workbook
+          from pathlib import Path
+          from live_reconcile import load
+          d,_=load()
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=45) as r:raw=r.read(15000000)
+              return raw,hashlib.sha256(raw).hexdigest()
+          u='https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/sep-2026/5206002_Expenditure_Volume_Measures.xlsx'
+          raw,h=get(u);s=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)['Data1']
+          rows=list(s.values)
+          specs={0:('A2304370T',0),25:('A2304402X',0),27:('A2304110W',1),28:('A2304081W',1),79:('A2304151T',0),80:('A2304157F',0),81:('A2304183K',0),82:('A2304187V',0),83:('A2303944X',0),85:('A2304402X',4),86:('A2304081W',4)}
+          ids=set(v[0] for v in specs.values());out={}
+          for sid in ids:
+              hits=[(i,j) for i,r in enumerate(rows[:15]) for j,v in enumerate(r) if v==sid];assert len(hits)==1,(sid,hits)
+              i,j=hits[0];b={}
+              for r in rows[i+1:]:
+                  if isinstance(r[0],datetime.datetime) and isinstance(r[j],(int,float)):
+                      k=r[0].strftime('%Y-%m');assert k not in b and math.isfinite(r[j]);b[k]=r[j]
+              assert max(b)=='2026-09'
+              out[sid]=dict(column=j+1,metadata=[r[j] for r in rows[:i+1]],series=b)
+          bundle=dict(abs_url=u,abs_sha256=h,rows=[])
+          for idx,(sid,lag) in specs.items():
+              x=d['macro']['AUD'][idx];a=dict(zip(x['dates'],x['values']));r=out[sid];b=r['series'];ks=sorted(b)
+              if lag:b={k:round(100*(b[k]/b[ks[i-lag]]-1),6) for i,k in enumerate(ks) if i>=lag and b[ks[i-lag]]!=0}
+              assert set(a)<=set(b),(idx,sorted(set(a)-set(b))[:10])
+              b={k:v for k,v in b.items() if k>=min(a)}
+              diff=[[k,a[k],b[k]] for k in a if abs(a[k]-b[k])>1e-8]
+              rec=dict(currency='AUD',index=idx,label=x['label'],source_id=sid,lag=lag,metadata=r['metadata'],column=r['column'],old_count=len(a),new_count=len(b),revisions=len(diff),old_last=[max(a),a[max(a)]],new_last=[max(b),b[max(b)]],series=b)
+              bundle['rows'].append(rec)
+          u='https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?lang=EN&freq=M&s_adj=SA&age=TOTAL&unit=PC_ACT&sex=T&geo=EA21&sinceTimePeriod=2019-10'
+          raw,h=get(u);e=json.loads(raw);assert e['size'][:-1]==[1]*(len(e['size'])-1);assert e['id'][-1]=='time'
+          for k,v in dict(freq='M',s_adj='SA',age='TOTAL',unit='PC_ACT',sex='T',geo='EA21').items():assert list(e['dimension'][k]['category']['index'])==[v]
+          b={k:e['value'][str(i)] for k,i in e['dimension']['time']['category']['index'].items() if str(i) in e['value']}
+          assert max(b)=='2026-10' and b['2026-10']==6.6
+          x=d['macro']['EUR'][5];a={k[:7]:v for k,v in zip(x['dates'],x['values'])};common=sorted(a.keys()&b.keys());assert len(common)==84
+          bundle.update(eu_url=u,eu_sha256=h,eu_updated=e.get('updated'),eu_status=e.get('status',{}))
+          bundle['rows'].append(dict(currency='EUR',index=5,label=x['label'],old_count=len(a),new_count=len(a|b),revisions=sum(abs(a[k]-b[k])>1e-8 for k in common),old_last=[max(a),a[max(a)]],new_last=[max(b),b[max(b)]],series=b))
+          Path('p013d-source-bundle.json').write_text(json.dumps(bundle,default=str))
+          print('SUMMARY='+json.dumps({**{k:v for k,v in bundle.items() if k!='rows'},'rows':[{k:v for k,v in r.items() if k!='series'} for r in bundle['rows']]},default=str))
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013d-source-bundle
+          path: p013d-source-bundle.json
+          if-no-files-found: error
