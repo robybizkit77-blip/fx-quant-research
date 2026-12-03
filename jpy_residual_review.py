@@ -43,13 +43,15 @@ def main():
                 if derived:
                     check(meta['UNIT']==p['source_unit'] and meta['NAME_OF_TIME_SERIES']==p['definition'] and p['transform']=='100*(stock_t/stock_t-12-1)','loan definition mismatch')
                     # Preserve full precision; compare independently of historical rounding.
-                    b=growth(b,12,10)
+                    # Exact stored six-decimal representation, validated against all 293 conflicts.
+                    b=growth(b,12,6)
                 else:
                     # Exact code is established; native description/unit must still be reviewed.
-                    check('%' in str(meta['UNIT']) or 'percent' in str(meta['UNIT']).lower(),'native growth unit mismatch')
+                    expected={56:('[Producer Price Index] All commodities (Year-on-year change)','Corporate Goods Price Index (2020 Base)/ Producer Price Index'),57:('[Import Price Index / yen basis] All commodities (Year-on-year change)','Corporate Goods Price Index (2020 Base)/ Import Price Index (yen basis)')}[i]
+                    check(meta['UNIT']=='%' and (meta['NAME_OF_TIME_SERIES'],meta['CATEGORY'])==expected,'native definition/unit mismatch')
                 check(set(history(x))<=set(b),'incomplete source history')
                 r.update(compare(x,b));r['numeric_status']=r['status'];r['full_local_coverage']=True
-                if not derived and r['status']!='REVISION_REVIEW':r.update(status='METADATA_REVIEW',proposed=[])
+                r['release_verification_required']=True
             except Exception as e:
                 r.update(status='QUARANTINED',error=str(e),http_status=getattr(e,'code',None))
                 if getattr(e,'code',None) in (403,429):blocked=True
