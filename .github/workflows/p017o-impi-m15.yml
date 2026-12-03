@@ -1,0 +1,41 @@
+name: P0.17o Swiss IMPI and NZ M15
+on:
+  push:
+    branches: [audit/p017h-oecd-mhlw]
+    paths: ['.github/workflows/p017o-impi-m15.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch official workbooks
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.parse,pathlib,hashlib,json,concurrent.futures,zipfile,io
+          p=pathlib.Path('source-staging');p.mkdir()
+          specs={'impi-level':('bfs.admin.ch',['https://dam-api.bfs.admin.ch/hub/api/dam/assets/36929507/master']), 'impi-yoy':('bfs.admin.ch',['https://dam-api.bfs.admin.ch/hub/api/dam/assets/36929506/master']), 'm15':('rbnz.govt.nz',['https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m15/hm15.xlsx','https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m15/hm15.xlsx'])}
+          def fetch(item):
+              name,(host,urls)=item;d={'status':'FAILED','attempts':[]}
+              for url in urls:
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Accept':'*/*'}),timeout=30) as r:b=r.read(30_000_001);final=r.geturl()
+                      h=urllib.parse.urlparse(final).hostname
+                      assert h==host or h.endswith('.'+host)
+                      assert 0<len(b)<=30_000_000
+                      with zipfile.ZipFile(io.BytesIO(b)) as z:assert 'xl/workbook.xml' in z.namelist() and z.testzip() is None
+                      f=p/(name+'.xlsx');f.write_bytes(b);d.update(status='FETCHED',url=url,final_url=final,filename=f.name,bytes=len(b),sha256=hashlib.sha256(f.read_bytes()).hexdigest());break
+                  except Exception as e:d['attempts'].append({'url':url,'type':type(e).__name__,'error':str(e)})
+              print(name,d['status'],flush=True);return name,d
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:m=dict(pool.map(fetch,specs.items()))
+          (p/'manifest.json').write_text(json.dumps({'datasets':m,'publication_authorized':False},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p017o-impi-m15-staging
+          path: source-staging/
+          retention-days: 7
+      - name: Check completeness
+        run: python -c "import json; assert all(x['status']=='FETCHED' for x in json.load(open('source-staging/manifest.json'))['datasets'].values())"
