@@ -1,0 +1,89 @@
+name: P0.14b - primary archive discovery
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p014b-archives.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install beautifulsoup4==4.13.4 openpyxl==3.1.5 xlrd==2.0.2
+      - name: Discover published archives and exact data structure
+        run: |
+          python -u - <<'PY'
+          import json,hashlib,io,csv,re,datetime,xml.etree.ElementTree as ET
+          from urllib.request import urlopen,Request
+          from urllib.parse import urljoin
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+          from openpyxl import load_workbook
+          def get(u,accept=None):
+              h={'User-Agent':'Mozilla/5.0'}
+              if accept:h['Accept']=accept
+              with urlopen(Request(u,headers=h),timeout=22) as r:
+                  b=r.read(30000001);assert len(b)<=30000000
+                  return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def jobstat():
+              b,h,u=get('https://statistik.admin.ch/en/news/2026-0250')
+              s=BeautifulSoup(b,'html.parser')
+              links=list(dict.fromkeys(urljoin(u,a['href']) for a in s.select('a[href]') if re.search(r'/asset/\d+',a['href'])))
+              out=[]
+              for link in links[:30]:
+                  try:
+                      b2,h2,u2=get(link);p=BeautifulSoup(b2,'html.parser');title=p.title.get_text(' ',strip=True) if p.title else ''
+                      out.append(dict(url=u2,title=title,sha256=h2))
+                  except Exception as e:out.append(dict(url=link,error=repr(e)))
+              return dict(url=u,sha256=h,assets=out)
+          def oecd():
+              base='https://sdmx.oecd.org/public/rest/'
+              u=base+'dataflow/OECD.SDD.STES/DSD_STES@DF_INDSERV/4.3?references=all'
+              b,h,u=get(u);root=ET.fromstring(b)
+              dims=[(e.attrib.get('position'),e.attrib['id']) for e in root.iter() if e.tag.endswith('}Dimension') and 'id' in e.attrib]
+              print('OECD_DIMS='+json.dumps(dims))
+              codes=dict(REF_AREA='CAN',FREQ='Q',MEASURE='NODW',UNIT_MEASURE='GR',ACTIVITY='F41',ADJUSTMENT='Y',TRANSFORMATION='GY')
+              assert set(codes)<=set(k for _,k in dims)
+              key='.'.join(codes.get(k,'') for _,k in sorted(dims,key=lambda z:int(z[0])))
+              u=base+'data/OECD.SDD.STES,DSD_STES@DF_INDSERV,4.3/'+key+'?startPeriod=2005-Q1&format=csvfile'
+              b,h,u=get(u,'text/csv');rr=list(csv.DictReader(io.StringIO(b.decode('utf-8-sig'))));assert rr
+              groups={}
+              for r in rr:
+                  assert all(r[k]==v for k,v in codes.items())
+                  ident=json.dumps({k:r[k] for _,k in dims},sort_keys=True)
+                  g=groups.setdefault(ident,{'series':{},'flags':{}})
+                  if r['OBS_VALUE']:
+                      t=r['TIME_PERIOD'];assert t not in g['series'];g['series'][t]=float(r['OBS_VALUE']);g['flags'][t]=r.get('OBS_STATUS')
+              return dict(url=u,sha256=h,groups=groups)
+          def meti():
+              b,h,u=get('https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&statInfId=000040172363')
+              def clean(v):return str(v) if isinstance(v,(datetime.date,datetime.datetime)) else v
+              out={}
+              if b.startswith(b'PK'):
+                  w=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+                  for s in w:
+                      if s.max_row*s.max_column<=600000:out[s.title]=[[clean(v) for v in r] for r in s.values]
+              elif b.startswith(bytes.fromhex('d0cf11e0a1b11ae1')):
+                  import xlrd
+                  w=xlrd.open_workbook(file_contents=b)
+                  for s in w.sheets():
+                      if s.nrows*s.ncols<=600000:out[s.name]=[[clean(s.cell_value(i,j)) for j in range(s.ncols)] for i in range(s.nrows)]
+              else:raise ValueError('not workbook')
+              return dict(url=u,sha256=h,sheets=out)
+          def run(k,f):
+              try:
+                  v=f();print('RESULT='+json.dumps(dict(key=k,url=v['url'],sha256=v['sha256'],assets=v.get('assets'),groups={k:[len(g['series']),sorted(g['series'].items())[-4:]] for k,g in v.get('groups',{}).items()},sheets=[dict(name=k,shape=[len(s),len(s[0])],head=[r[:12] for r in s[:7]]) for k,s in v.get('sheets',{}).items()]),default=str)[:16000]);return dict(status='FETCHED',**v)
+              except Exception as e:print('ERROR='+json.dumps([k,repr(e)]));return dict(status='FAILED',error=repr(e))
+          specs={'JOBSTAT':jobstat,'CAD':oecd,'METI':meti}
+          with ThreadPoolExecutor(max_workers=3) as ex:out=dict(zip(specs,ex.map(lambda z:run(*z),specs.items())))
+          Path('p014b-archives.json').write_text(json.dumps(out,allow_nan=False,default=str))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p014b-archives
+          path: p014b-archives.json
