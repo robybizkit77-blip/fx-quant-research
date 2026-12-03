@@ -1,0 +1,69 @@
+name: P0.13n - residual exact sources
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013n-exact.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          python -u - <<'PY'
+          import json,hashlib,io,csv,re,math
+          from urllib.request import urlopen,Request
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25) as r:b=r.read(30000001);assert len(b)<=30000000;return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def ecb(key):
+              b,h,u=get('https://data-api.ecb.europa.eu/service/data/'+key.replace('.','/',1)+'?format=csvdata&startPeriod=2016-01')
+              rows=list(csv.DictReader(io.StringIO(b.decode('utf-8-sig'))));s={}
+              for r in rows:
+                  assert r['KEY']==key
+                  if r['OBS_VALUE']:assert r['TIME_PERIOD'] not in s;s[r['TIME_PERIOD']]=float(r['OBS_VALUE'])
+              return dict(url=u,sha256=h,series=s,metadata={k:v for k,v in rows[-1].items() if k not in ('TIME_PERIOD','OBS_VALUE')})
+          def cli():
+              b,h,u=get('https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_CLI,4.1/AUS.M.LI...AA...H?startPeriod=2019-11&dimensionAtObservation=AllDimensions&format=csvfile')
+              rows=list(csv.DictReader(io.StringIO(b.decode('utf-8-sig'))));s={}
+              for r in rows:
+                  assert r['REF_AREA']=='AUS' and r['FREQ']=='M'
+                  if r['OBS_VALUE']:assert r['TIME_PERIOD'] not in s;s[r['TIME_PERIOD']]=float(r['OBS_VALUE'])
+              return dict(url=u,sha256=h,series=s,metadata={k:v for k,v in rows[-1].items() if k not in ('TIME_PERIOD','OBS_VALUE')})
+          def cpi():
+              b,h,u=get('https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=1&statInfId=000040482953')
+              for enc in ['utf-8-sig','cp932']:
+                  try:t=b.decode(enc);break
+                  except UnicodeDecodeError:pass
+              rows=list(csv.reader(io.StringIO(t)));assert rows[2].count('0161')==1;j=rows[2].index('0161');assert rows[1][j]=='All items, less fresh food'
+              s={}
+              for r in rows[6:]:
+                  if not r or not re.fullmatch(r'\d{6}',r[0]) or r[j] in ('','-','...','…'):continue
+                  k=r[0][:4]+'-'+r[0][4:];assert k not in s;s[k]=float(r[j])
+              return dict(url=u,sha256=h,series=s,metadata={'title':rows[1][j],'code':'0161'})
+          def inspect(u):
+              b,h,u=get(u);d=json.loads(b);return dict(url=u,sha256=h,data=d)
+          def qna():
+              u='https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD,/Q.Y.GBR.S1..P51G....PC.L.G1.?startPeriod=2005-Q1&format=csvfile'
+              b,h,u=get(u);rows=list(csv.DictReader(io.StringIO(b.decode('utf-8-sig'))));groups={}
+              for r in rows:
+                  dims={k:v for k,v in r.items() if k in ['FREQ','ADJUSTMENT','REF_AREA','SECTOR','COUNTERPART_SECTOR','TRANSACTION','INSTR_ASSET','ACTIVITY','EXPENDITURE','UNIT_MEASURE','PRICE_BASE','TRANSFORMATION','TABLE_IDENTIFIER']}
+                  g=groups.setdefault(json.dumps(dims,sort_keys=True),{})
+                  if r['OBS_VALUE']:assert r['TIME_PERIOD'] not in g;g[r['TIME_PERIOD']]=float(r['OBS_VALUE'])
+              return dict(url=u,sha256=h,groups=groups)
+          specs={'EUR_HH':lambda:ecb('BSI.M.U2.N.A.A20.A.1.U2.2250.Z01.E'),'EUR_NFC_candidate':lambda:ecb('BSI.M.U2.N.A.A20.A.1.U2.2240.Z01.E'),'AUD_CLI':cli,'JPY_core':cpi,'GBP_GFCF':qna,'CHF_sentiment':lambda:inspect('https://scheduler.swissdatas.ch/scheduled/ch-seco-ks.json'),'CHF_mortgage':lambda:inspect('https://data.snb.ch/api/warehouse/cube/BSTA.SNB.MONA_B.BIL.AKT.HYP/data/json/en?dimSel=KONSOLIDIERUNGSSTUFE%28B%29%2CINLANDAUSLAND%28I%29%2CWAEHRUNG%28T%29%2CFAELLIGKEIT%28T%29%2CBANKENGRUPPE%28A40%29&fromDate=2019-10&toDate=2026-11')}
+          def run(k,f):
+              try:
+                  v=f();s=v.get('series',{});print('RESULT='+json.dumps(dict(key=k,sha256=v['sha256'],count=len(s),latest=sorted(s.items())[-3:],metadata=v.get('metadata'),groups={k:[len(g),sorted(g.items())[-3:]] for k,g in v.get('groups',{}).items()},schema=str(v.get('data',''))[:1000])));return dict(status='FETCHED',**v)
+              except Exception as e:print('ERROR='+json.dumps([k,repr(e)]));return dict(status='FAILED',error=repr(e))
+          with ThreadPoolExecutor(max_workers=5) as ex:out=dict(zip(specs,ex.map(lambda z:run(*z),specs.items())))
+          Path('p013n-exact.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013n-exact
+          path: p013n-exact.json
