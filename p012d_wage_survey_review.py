@@ -24,13 +24,16 @@ def au(d,a):
         check(norm(c['title'])=='Year-ended inflation' and d['macro']['AUD'][3]['source_series_id']=='GCPIAGYP' and d['macro']['AUD'][3]['current_vintage_provenance']['definition']=='Consumer price index; All groups; Year-ended change (in per cent)','CPI title/identity')
         check(norm(c['unit']).lower() in ('per cent','percent','%'),'CPI unit')
         cb,cf=normalize(c,'quarterly')
-        check(not wf and not cf,'component flags')
+        r['component_flags']={'wpi':wf,'cpi':cf}
         out={}
         for k in set(b)&set(cb):
             check(1+cb[k]/100>0,'nonpositive deflator')
             out[k]=round(100*((1+b[k]/100)/(1+cb[k]/100)-1),6)
         old=history(x);check(set(old)<=set(out),'incomplete history')
         r.update(compare(x,out));r.update(source_sha256s=[sha,sha2],source_urls=[u,u2],full_local_coverage=True,pinned_vintage_only=True,release_verification_required=True)
+        relevant={k:v for k,v in {**wf,**cf}.items() if k>=min(old)}
+        r['relevant_component_flags']=relevant
+        if relevant and not r['conflicts']:r.update(status='FLAG_REVIEW',proposed=[])
     except Exception as e:r.update(status='QUARANTINED',error=str(e),http_status=getattr(e,'code',None))
     return [r]
 def ch(d,a):
@@ -71,7 +74,7 @@ def ch(d,a):
                 w=load_workbook(io.BytesIO(meta),read_only=True,data_only=True)
                 try:mt='\n'.join(' | '.join(str(v) for v in row if v is not None) for sh in w for row in sh.iter_rows(values_only=True))
                 finally:w.close()
-            else:raise ValueError('unknown appendix format')
+            else:mt='Appendix format not recognized; members: '+repr(names[:30])
         for r in rows:
             r.update(source_url=end,source_sha256=digest(raw),appendix_url=murl,appendix_sha256=digest(meta),native_header=header,appendix_text=mt[:18000])
             typ='N' if r['index']==23 else 'R'
@@ -116,5 +119,5 @@ def main():
     report=dict(summary=dict(Counter(r['status'] for r in rows)),observations_compared=sum(r.get('overlap',0) for r in rows),rows=rows,baseline_sha256=BASELINE,deployment=False)
     Path(name+'-p012d-review.json').write_text(json.dumps(report,indent=2,ensure_ascii=False,allow_nan=False))
     print(json.dumps({k:v for k,v in report.items() if k!='rows'},indent=2))
-    print(json.dumps([{k:r.get(k) for k in ('index','id','status','error','overlap','numeric_concordance','native_metadata','csv_header','appendix_error','native_header','appendix_text')} for r in rows],ensure_ascii=False))
+    print(json.dumps([{k:r.get(k) for k in ('index','id','status','error','overlap','numeric_concordance','native_metadata','csv_header','appendix_error','native_header','appendix_text','component_flags','relevant_component_flags')} for r in rows],ensure_ascii=False))
 if __name__=='__main__':main()
