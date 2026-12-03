@@ -91,7 +91,36 @@ def mlit(d,aliases):
                 for r in g:
                     s=w[r['sheet']];check(s.max_row*s.max_column<=5_000_000,'sheet dimension limit')
                     previews.append(dict(sheet=s.title,shape=[s.max_row,s.max_column],preview=[[str(v)[:180] if v is not None else None for v in row[:12]] for row in s.iter_rows(min_row=1,max_row=20,values_only=True)]))
-                    out.append({**r,'status':'ARCHIVE_HASH_MATCH_SCHEMA_REVIEW' if sha==r['prior_sha256'] else 'ARCHIVE_CHANGED_SCHEMA_REVIEW','source_sha256':sha,'acquisition_url':end,'value_reconciliation_required':True})
+                    row={**r,'source_sha256':sha,'acquisition_url':end,'automatic_publication':False}
+                    try:
+                        check(sha==r['prior_sha256'],'changed archive needs fresh metadata review')
+                        rows=list(s.values);i=r['index'];x=d['macro']['JPY'][i]
+                        if i==25:
+                            check(rows[4][1]=='Gross' and rows[7][1]=='Number of housing transaction Index (average of 2010=100, seasonal adjusted)','transaction definition')
+                            check(x['unit']=='Index 2010=100, SA','local unit');start,col,precision=8,1,1
+                        else:
+                            check(rows[1][11]=='Nation Wide(Japan)' and rows[5][1]=='Residential Property' and rows[8][1]=='Property Price Index (average of 2010=100)','price definition')
+                            if i==67:
+                                check(rows[8][2]=='change compared to earlier month (%)' and x['unit']=='Index 2010=100, SA','SA index definition');start,col,precision=9,1,4
+                            else:
+                                check(rows[8][2]=='change compared to year-earlier month (%)' and x['unit']=='% YoY, NSA','NSA annual change definition');start,col,precision=9,2,2
+                        b={};seen=set()
+                        for v in rows[start:]:
+                            t=v[0]
+                            if isinstance(t,(dt.date,dt.datetime)):
+                                check(t.day==1,'nonmonthly observation');k=t.strftime('%Y-%m')
+                            elif re.fullmatch(r'\d{6}',str(t)):
+                                k=str(t)[:4]+'-'+str(t)[4:]
+                            else:continue
+                            check(k not in seen,'duplicate observation');seen.add(k)
+                            if v[col] in (None,'','-','..','…'):continue
+                            n=float(v[col]);check(math.isfinite(n),'nonfinite observation')
+                            check(dt.date.fromisoformat(k+'-01')<=TODAY,'future observation')
+                            b[k]=round(n,precision)
+                        a,_=local(x);check(set(a)<=set(b),'incomplete source history')
+                        row.update(comparison(a,b,{},True));row['pinned_vintage_only']=True;row['release_verification_required']=True
+                    except Exception as e:row.update(status='QUARANTINED',error=str(e))
+                    out.append(row)
                 archives.append(dict(url=u,sheets=previews))
             finally:w.close()
         except Exception as e:
