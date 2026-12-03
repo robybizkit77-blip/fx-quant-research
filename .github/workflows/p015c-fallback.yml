@@ -1,0 +1,44 @@
+name: P0.15c - Eurostat targeted fallback
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p015c-fallback.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,base64,datetime
+          from urllib.request import urlopen,Request
+          from urllib.error import HTTPError
+          from urllib.parse import urlencode
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          specs={
+           'sts_inpr_m':{'geo':['EA21','CH'],'freq':'M','indic_bt':'PRD','s_adj':'SCA','unit':['I21','PCH_PRE'],'nace_r2':['B','B-D','C','C10-C12','C13-C15','C16-C18','C21','C22_C23','C24_C25','C26','C27','C28','C29_C30','D','MIG_CAG','MIG_DCOG','MIG_ING','MIG_NDCOG','MIG_NRG_X_E']},
+           'jvs_q_r21':{'geo':['EA21','CH'],'freq':'Q','s_adj':['NSA','SA']},
+           'bop_eu6_m':{'geo':'EA21','freq':'M','unit':'MIO_EUR','partner':'EXT_EA21','s_adj':'SCA'}
+          }
+          def run(item):
+              k,p=item
+              u='https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/'+k+'?'+urlencode({'lang':'EN',**p},doseq=True)
+              try:
+                  with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0','Accept':'application/json'}),timeout=40) as r:
+                      b=r.read(20000001);assert len(b)<=20000000,'response limit'
+                  d=json.loads(b);assert 'dimension' in d and 'value' in d and 'id' in d,str(d)[:300]
+                  h=hashlib.sha256(b).hexdigest();print('RESULT',k,h,d['id'],d['size'],len(d['value']),flush=True)
+                  return k,dict(status='FETCHED',url=u,sha256=h,raw_b64=base64.b64encode(b).decode(),fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+              except Exception as e:
+                  body=e.read(2000).decode('utf-8','replace') if isinstance(e,HTTPError) else None
+                  print('ERROR',k,repr(e),body,flush=True);return k,dict(status='FAILED',url=u,error=repr(e),error_body=body)
+          with ThreadPoolExecutor(max_workers=3) as ex:out=dict(ex.map(run,specs.items()))
+          Path('p015c-fallback.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p015c-fallback
+          path: p015c-fallback.json
