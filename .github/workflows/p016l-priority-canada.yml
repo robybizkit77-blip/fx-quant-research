@@ -1,0 +1,63 @@
+name: P0.16l Canada priority sources
+on:
+  push:
+    branches: [audit/p016l-priority-canada]
+    paths: ['.github/workflows/p016l-priority-canada.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch authoritative keyed series
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.parse,pathlib,hashlib,json,datetime,concurrent.futures
+          p=pathlib.Path('source-staging');p.mkdir()
+          specs={
+            'slos':('https://www.bankofcanada.ca/valet/observations/group/slos/json',None,['SLOS_ML_LEND','SLOS_BUS_LEND']),
+            'business-loans':('https://www.bankofcanada.ca/valet/observations/V122667770/json',None,['V122667770']),
+            'business-rate':('https://www.bankofcanada.ca/valet/observations/V122667816/json',None,['V122667816']),
+            'statcan-data':('https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods',[{'vectorId':v,'latestN':1200} for v in [2062811,41690973]],None),
+            'statcan-meta':('https://www150.statcan.gc.ca/t1/wds/rest/getSeriesInfoFromVector',[{'vectorId':v} for v in [2062811,41690973]],None)
+          }
+          def fetch(entry):
+              name,(url,body,keys)=entry;item={'url':url,'request':body,'status':'FAILED','attempts':[]}
+              for n in range(2):
+                  try:
+                      req=urllib.request.Request(url,data=json.dumps(body).encode() if body else None,headers={'User-Agent':'Mozilla/5.0 (statistical research)','Content-Type':'application/json','Accept':'application/json'})
+                      with urllib.request.urlopen(req,timeout=35) as r:
+                          raw=r.read(30_000_001);final=r.geturl()
+                      host=urllib.parse.urlparse(final).hostname
+                      assert host and any(host==d or host.endswith('.'+d) for d in ['bankofcanada.ca','statcan.gc.ca'])
+                      assert 0<len(raw)<=30_000_000
+                      d=json.loads(raw)
+                      if keys:
+                          assert set(keys)<=set(d['seriesDetail']) and d['observations']
+                      else:
+                          assert all(x['status']=='SUCCESS' for x in d) and {x['object']['vectorId'] for x in d}=={x['vectorId'] for x in body}
+                      f=p/(name+'.json');f.write_bytes(raw)
+                      digest=hashlib.sha256(f.read_bytes()).hexdigest();assert digest==hashlib.sha256(raw).hexdigest()
+                      item.update(status='FETCHED',filename=f.name,bytes=len(raw),sha256=digest,final_url=final,fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                      break
+                  except Exception as e:
+                      item['attempts'].append({'type':type(e).__name__,'error':str(e)})
+              print(name,item['status'],flush=True)
+              return name,item
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              manifest=dict(pool.map(fetch,specs.items()))
+          (p/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2))
+          PY
+      - name: Upload source bytes and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p016l-canada-staging
+          path: source-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check completeness
+        run: |
+          python -c "import json; d=json.load(open('source-staging/manifest.json'))['datasets']; assert all(v['status']=='FETCHED' for v in d.values()), 'Partial acquisition'"
