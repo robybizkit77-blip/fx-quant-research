@@ -1,0 +1,73 @@
+name: P0.15y institutional acquisition staging
+on:
+  push:
+    branches: [audit/p015y-institutional-acquisition]
+    paths: ['.github/workflows/p015y-institutional-acquisition.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Fetch official data, preserve raw bytes
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, pathlib, hashlib, csv, io, json, time, datetime, zipfile, concurrent.futures
+          out=pathlib.Path('institutional-staging'); out.mkdir()
+          specs={k:('https://www.rba.gov.au/statistics/tables/csv/'+k+'-data.csv','csv') for k in ['g1','h3','h4']}
+          query=[('lang','EN'),('geo','EA21'),('freq','M'),('unit','MIO_EUR'),('partner','EXT_EA21'),('s_adj','SCA'),('sector','S1'),('sectpart','S1'),('stk_flow','BAL')]+[('bop_item',k) for k in ['CA','G','IN1','IN2','S']]
+          specs['eurostat-bop']=('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/bop_eu6_m?'+urllib.parse.urlencode(query),'json')
+          for k in ['34100292','34100293']:
+              specs[k]=('https://www150.statcan.gc.ca/n1/tbl/csv/'+k+'-eng.zip','zip')
+          specs['ecfin']=('https://ec.europa.eu/economy_finance/db_indicators/surveys/documents/series/nace2_ecfin_2611/all_surveys_total_sa_nace2.zip','zip')
+          def get(entry):
+              name,(url,kind)=entry
+              item={'url':url,'status':'FAILED','attempts':[]}
+              for n in range(2):
+                  try:
+                      req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (FX Quant statistical research)','Accept':'*/*'})
+                      cap=250_000_000 if kind=='zip' else 20_000_000
+                      with urllib.request.urlopen(req,timeout=75) as r:
+                          raw=r.read(cap+1); final=r.geturl()
+                      if not raw or len(raw)>cap: raise ValueError('invalid length')
+                      host=urllib.parse.urlparse(final).hostname
+                      if not host or not any(host==d or host.endswith('.'+d) for d in ['rba.gov.au','europa.eu','statcan.gc.ca']): raise ValueError('unexpected redirect')
+                      if kind=='csv':
+                          rows=csv.reader(io.StringIO(raw.decode('utf-8-sig')))
+                          ids=next((x for x in rows if x and x[0].strip().lower()=='series id'),None)
+                          if not ids: raise ValueError('missing Series ID metadata')
+                          item['series_ids']=ids[1:]
+                      elif kind=='json':
+                          data=json.loads(raw)
+                          if not data.get('value') or not data.get('dimension'): raise ValueError('no observations: '+str(data)[:500])
+                          item['dimensions']=data['id']
+                      else:
+                          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                              if not z.namelist() or z.testzip() is not None: raise ValueError('bad ZIP')
+                              item['members']=z.namelist()
+                      fn=name+'.'+kind
+                      (out/fn).write_bytes(raw)
+                      item.update(status='FETCHED',filename=fn,final_url=final,sha256=hashlib.sha256(raw).hexdigest(),bytes=len(raw),fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                      break
+                  except Exception as e:
+                      item['attempts'].append({'attempt':n+1,'error':str(e),'type':type(e).__name__})
+                      if n==0: time.sleep(8)
+              print(name,item['status'],item.get('bytes',0),flush=True)
+              return name,item
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              manifest=dict(pool.map(get,specs.items()))
+          (out/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2))
+          PY
+      - name: Upload official raw data and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p015y-institutional-raw-staging
+          path: institutional-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check completeness
+        run: |
+          python -c "import json; d=json.load(open('institutional-staging/manifest.json'))['datasets']; print({k:v['status'] for k,v in d.items()}); assert all(v['status']=='FETCHED' for v in d.values()), 'Partial acquisition: consult manifest'"
