@@ -1,0 +1,64 @@
+name: P0.16e NZ CH CA source staging
+on:
+  push:
+    branches: [audit/p016e-nz-ch-ca]
+    paths: ['.github/workflows/p016e-nz-ch-ca.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Acquire official data
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.parse,pathlib,hashlib,json,datetime,time,zipfile,io,concurrent.futures
+          p=pathlib.Path('source-staging'); p.mkdir()
+          base='https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/'
+          specs={k:(base+v,'xlsx',None) for k,v in {'b1':'b/b1/hb1-daily.xlsx','b2':'b/b2/hb2-daily-close.xlsx','b3':'b/b3/hb3.xlsx','c5':'c/c5/hc5.xlsx','c30':'c/c30/hc30.xlsx','c50':'c/c50/hc50.xlsx','c60':'c/c60/hc60.xlsx','m14':'m/m14/hm14.xlsx','m15':'m/m15/hm15.xlsx','m1':'m/m1/hm1.xlsx','m5':'m/m5/hm5.xlsx','m9':'m/m9/hm9.xlsx','m10':'m/m10/hm10.xlsx','m2':'m/m2/hm2.xlsx'}.items()}
+          for k in ['37063394','37071038','36894291','36506632','37071044','36829770']:
+              specs['fso-'+k]=('https://dam-api.bfs.admin.ch/hub/api/dam/assets/'+k+'/master','xlsx',None)
+          for v in [108785714,108785715,62305752,62305732,41691230,41691108,41691153,41691170]:
+              specs['ca-'+str(v)]=('https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods','json',[{'vectorId':v,'latestN':1200}])
+          def get(entry):
+              name,(url,kind,body)=entry; item={'url':url,'status':'FAILED','attempts':[],'request':body}
+              for n in range(2):
+                  try:
+                      req=urllib.request.Request(url,data=json.dumps(body).encode() if body else None,headers={'User-Agent':'Mozilla/5.0 (statistical research)','Content-Type':'application/json','Accept':'*/*'})
+                      with urllib.request.urlopen(req,timeout=45) as r:
+                          raw=r.read(50_000_001); final=r.geturl()
+                      host=urllib.parse.urlparse(final).hostname
+                      if not host or not any(host==d or host.endswith('.'+d) for d in ['rbnz.govt.nz','admin.ch','statcan.gc.ca']):raise ValueError('unexpected host')
+                      if not raw or len(raw)>50_000_000:raise ValueError('invalid length')
+                      if kind=='xlsx':
+                          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                              assert 'xl/workbook.xml' in z.namelist() and z.testzip() is None
+                      else:
+                          d=json.loads(raw)
+                          assert len(d)==1 and d[0]['status']=='SUCCESS' and d[0]['object']['vectorId']==body[0]['vectorId'] and d[0]['object']['vectorDataPoint']
+                      f=p/(name+'.'+kind);f.write_bytes(raw)
+                      digest=hashlib.sha256(f.read_bytes()).hexdigest();assert digest==hashlib.sha256(raw).hexdigest()
+                      item.update(status='FETCHED',filename=f.name,bytes=len(raw),sha256=digest,final_url=final,fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                      break
+                  except Exception as e:
+                      item['attempts'].append({'type':type(e).__name__,'error':str(e)})
+                      if n==0:time.sleep(5)
+              print(name,item['status'],flush=True)
+              return name,item
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              manifest=dict(pool.map(get,specs.items()))
+          (p/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2))
+          PY
+      - name: Upload source bytes and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p016e-nz-ch-ca-staging
+          path: source-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check completeness
+        run: |
+          python -c "import json; d=json.load(open('source-staging/manifest.json'))['datasets']; print({k:v['status'] for k,v in d.items()}); assert all(v['status']=='FETCHED' for v in d.values()), 'Partial acquisition'"
