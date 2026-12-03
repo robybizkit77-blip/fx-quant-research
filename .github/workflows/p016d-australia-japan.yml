@@ -1,0 +1,62 @@
+name: P0.16d Australia Japan source staging
+on:
+  push:
+    branches: [audit/p016d-australia-japan]
+    paths: ['.github/workflows/p016d-australia-japan.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Acquire official vintage and current data
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.parse,pathlib,hashlib,json,datetime,time,zipfile,io,concurrent.futures
+          p=pathlib.Path('source-staging'); p.mkdir()
+          base='https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/jun-2026/'
+          specs={k:(base+f,'xlsx') for k,f in [('abs-gva','5206006_Industry_GVA.xlsx'),('abs-income','5206020_Household_Income.xlsx'),('abs-industry','5206041_Industry_Indexes.xlsx')]}
+          specs['abs-trade']=('https://www.abs.gov.au/statistics/economy/international-trade/international-trade-goods/sep-2026/536801.xlsx','xlsx')
+          specs['abs-labour']=('https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/oct-2026/62020001.xlsx','xlsx')
+          for k in ['f6','f7','d2']: specs['rba-'+k]=('https://www.rba.gov.au/statistics/tables/csv/'+k+'-data.csv','csv')
+          specs.update({'jgb':('https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/historical/jgbcme_all.csv','csv'),'jp-trade':('https://www.customs.go.jp/toukei/suii/html/data/d41ma.csv','csv'),'jp-bop-sa':('https://www.mof.go.jp/policy/international_policy/reference/balance_of_payments/bp_trend/bpnet/sbp/s-a/6s-a-2.csv','csv'),'jp-bop-nsa':('https://www.mof.go.jp/policy/international_policy/reference/balance_of_payments/bp_trend/bpnet/sbp/s-1/6s-1-4.csv','csv'),'jp-confidence':('https://www.esri.cao.go.jp/en/stat/shouhi/shouhi2.xlsx','xlsx')})
+          def get(entry):
+              name,(url,kind)=entry
+              item={'status':'FAILED','url':url,'attempts':[]}
+              for n in range(2):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (statistical research)'}),timeout=45) as r:
+                          raw=r.read(50_000_001); final=r.geturl()
+                      host=urllib.parse.urlparse(final).hostname
+                      if not host or not any(host==d or host.endswith('.'+d) for d in ['abs.gov.au','rba.gov.au','mof.go.jp','customs.go.jp','cao.go.jp']):raise ValueError('unexpected host')
+                      if not raw or len(raw)>50_000_000:raise ValueError('invalid length')
+                      if kind=='xlsx':
+                          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                              assert 'xl/workbook.xml' in z.namelist() and z.testzip() is None
+                      elif raw.lstrip().startswith(b'<'):raise ValueError('HTML instead of CSV')
+                      f=p/(name+'.'+kind);f.write_bytes(raw)
+                      digest=hashlib.sha256(f.read_bytes()).hexdigest();assert digest==hashlib.sha256(raw).hexdigest()
+                      item.update(status='FETCHED',filename=f.name,bytes=len(raw),sha256=digest,final_url=final,fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                      break
+                  except Exception as e:
+                      item['attempts'].append({'type':type(e).__name__,'error':str(e)})
+                      if n==0:time.sleep(5)
+              print(name,item['status'],flush=True)
+              return name,item
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              manifest=dict(pool.map(get,specs.items()))
+          (p/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2))
+          PY
+      - name: Upload source bytes and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p016d-australia-japan-staging
+          path: source-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check completeness
+        run: |
+          python -c "import json; d=json.load(open('source-staging/manifest.json'))['datasets']; print({k:v['status'] for k,v in d.items()}); assert all(v['status']=='FETCHED' for v in d.values()), 'Partial acquisition'"
