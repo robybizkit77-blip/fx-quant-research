@@ -1,0 +1,49 @@
+{
+  "phase": "P0.14i",
+  "library_read": {
+    "path": "/FX-Quant-Research.html",
+    "version_id": "403",
+    "role": "editor",
+    "bytes": 14861135,
+    "sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+    "current_version_number": null,
+    "is_shared": null,
+    "write_calls": 0
+  },
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "module_sha256": "7da0c6b91c925abfe07f91d9926b8f7ad630def345bc6deb60a5441160c71a73",
+  "tests_sha256": "61c61e4115e8b62d99cf3d1beef95a8da45c4ed346ffb2a9ee1ecf3dcf480335",
+  "report_sha256": "e2136017a202b9c7fa16f31f01e417b58ef061c23c8901ca97d9506f25568cd4",
+  "tests": {
+    "passed": 10,
+    "total": 10,
+    "actual_metadata_checks": 2,
+    "synthetic_metadata_checks": 4,
+    "actual_browser_replays": 2,
+    "proposal_tampering": 1,
+    "broken_javascript": 1
+  },
+  "precommit": {
+    "SNB": {
+      "valid": 162,
+      "aliases": 45,
+      "pages": 8,
+      "errors": 0,
+      "unrelated_models_unchanged": 7
+    },
+    "METI": {
+      "valid": 162,
+      "aliases": 45,
+      "pages": 8,
+      "errors": 0,
+      "unrelated_models_unchanged": 7
+    }
+  },
+  "limitations": [
+    "Observed Library version_id is not the documented current_version_number; shared CAS eligibility unestablished. No remote write or rollback attempted.",
+    "Precommit browser validation implemented only within local replay Store, using pinned archives and synthetic approvals. Covers macro routes only, not full UI or visual verification.",
+    "Local code and tests not committed; audit record only."
+  ],
+  "production_publication": false,
+  "automatic_certified": false
+}
