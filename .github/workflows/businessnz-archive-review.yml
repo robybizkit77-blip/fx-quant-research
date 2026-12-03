@@ -1,0 +1,39 @@
+name: P0.11o - BusinessNZ archive review
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['businessnz_archive_review.py','.github/workflows/businessnz-archive-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install xlrd==2.0.2
+      - name: Restore protected baseline
+        run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Inspect BusinessNZ official archive schemas
+        run: |
+          python -m py_compile businessnz_archive_review.py
+          python businessnz_archive_review.py
+      - name: Verify protected baseline unchanged
+        if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: businessnz-archive-review
+          path: businessnz-archive-review.json
+          if-no-files-found: warn
+          retention-days: 30
