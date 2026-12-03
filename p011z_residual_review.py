@@ -39,7 +39,18 @@ def esri(d,a):
         with zipfile.ZipFile(io.BytesIO(raw)) as z:check(sum(v.file_size for v in z.infolist())<=120_000_000,'archive expansion')
         w=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
         try:
-            r.update(status='ARCHIVE_HASH_MATCH_SCHEMA_REVIEW',source_sha256=sha,acquisition_url=end,local_count=len(x['dates']),schema=[dict(sheet=s.title,shape=[s.max_row,s.max_column],preview=[[str(v)[:200] if v is not None else None for v in row[:12]] for row in s.iter_rows(min_row=1,max_row=15,values_only=True)]) for s in w])
+            g=list(w['先行系列 Leading Indicators'].values)
+            check(g[0][6]=='L4' and g[2][6]=='Machinery Orders at Constant Prices (Manufacturing)' and g[4][6]=='million yen' and g[2][:3]==('Time (Monthly) Code','Calendar year','Month'),'L4 native metadata')
+            b={};seen=set()
+            for v in g[5:]:
+                code=str(v[0]).strip()
+                if not re.fullmatch(r'\d{10}',code):continue
+                year,mon=int(v[1]),int(v[2]);check(1<=mon<=12 and code==f'{year:04}00{mon:02}{mon:02}','L4 date identity')
+                k=period(f'{year:04}-{mon:02}','monthly');check(k not in seen,'duplicate month');seen.add(k)
+                if v[6] in (None,'','-','..','***','…'):continue
+                n=float(v[6]);check(math.isfinite(n),'invalid L4 observation');b[k]=n
+            old=history(x);check(set(old)<=set(b),'incomplete history')
+            r.update(compare(x,b));r.update(source_sha256=sha,acquisition_url=end,full_local_coverage=True,pinned_vintage_only=True,release_verification_required=True)
         finally:w.close()
     except Exception as e:r.update(status='QUARANTINED',error=str(e))
     return [r]
