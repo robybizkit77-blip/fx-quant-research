@@ -9,6 +9,22 @@ from ecfin_xlsx_review import read_key,SECTORS,ECFIN_URL
 from remaining_sources_live import fetch as archive_fetch
 CES={47:('1Y','C1120'),48:('3Y','C1220'),49:('5Y','E2020')}
 ECFIN={41:('INDU_002','INDU.EA.TOT.2.BS.M'),42:('INDU_003','INDU.EA.TOT.3.BS.M'),43:('INDU_005','INDU.EA.TOT.5.BS.M'),44:('BUIL_003','BUIL.EA.TOT.3.BS.M')}
+def parse_ces(raw,sid,code):
+    import csv
+    from engine_primary_review import add,date_key
+    rd=csv.DictReader(io.StringIO(raw.decode('utf-8-sig')))
+    required={'KEY','FREQ','REF_AREA','CES_BREAKDOWN','CES_CUSTOM','CES_VARIABLE','CES_ANSWER','CES_DENOM','TIME_PERIOD','OBS_VALUE','OBS_STATUS','CONF_STATUS','TITLE','UNIT','UNIT_MULT','DECIMALS'}
+    check(rd.fieldnames and len(set(rd.fieldnames))==len(rd.fieldnames) and required<=set(rd.fieldnames),'CES schema mismatch')
+    title={'C1120':'Inflation expectations over the next 12 months (% change), Weighted median','C1220':'Inflation expectations 3 years ahead (% change), Weighted median','E2020':'Inflation expectations 5 years ahead (% change), Weighted median'}[code]
+    b={};seen=set();flags={}
+    for v in rd:
+        check(None not in v and v['KEY']==sid and tuple(v[k] for k in ('FREQ','REF_AREA','CES_BREAKDOWN','CES_CUSTOM','CES_VARIABLE','CES_ANSWER','CES_DENOM'))==('M','Z18','ALL','T',code,'NUM_VAR','WM'),'CES key/dimension mismatch')
+        check(v['TITLE']==title and (v['UNIT'],v['UNIT_MULT'],v['DECIMALS'])==('PN','0','1'),'CES unit/title mismatch')
+        k=date_key(v['TIME_PERIOD'],'monthly',False);add(b,seen,k,v['OBS_VALUE'])
+        if v['OBS_STATUS']!='A' or v['CONF_STATUS']!='F':flags[k]=[v['OBS_STATUS'],v['CONF_STATUS']]
+    check(b,'empty CES history')
+    return b,flags,dict(title=title,unit='PN',unit_mult=0,decimal_places=1,geography='Z18 Euro area 11',confidentiality_field='CONF_STATUS')
+
 def ecb(d,a):
     rows=[];blocked=False
     for i,(h,code) in CES.items():
@@ -23,7 +39,7 @@ def ecb(d,a):
             reader=csv.reader(io.StringIO(raw.decode('utf-8-sig')))
             r['source_schema_preview']=[next(reader,[]) for _ in range(3)]
             r['source_sha256']=digest(raw)
-            b,flags,meta=parse_ecb(raw,sid,'monthly',False)
+            b,flags,meta=parse_ces(raw,sid,code)
             r.update(source_sha256=digest(raw),source_url=end,source_metadata=meta)
             old,_=local(x)
             # Original press releases were transcribed at one decimal, but never silently overwrite.
