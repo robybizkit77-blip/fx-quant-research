@@ -1,0 +1,43 @@
+{
+  "phase": "P0.14b",
+  "as_of": "2026-12-03",
+  "input_sha256": "951225a486e6608266301b18a276745d66ae41b089673ba0a229f3e4b9fe466e",
+  "candidate_sha256": "cf3dd35bdd46ba3d7525ce549d21868a31d3e89e6b4e4dc80d8dafca1569c386",
+  "run": 47127801246,
+  "artifact": 15733586689,
+  "artifact_sha256": "0c4e98502c0c4b9cf0909322897578b3e0d87b4d0a84e25b041cf7e668533fa3",
+  "METI": {
+    "url": "https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&statInfId=000040172363",
+    "source_sha256": "c25e1b00247d9fc24945e980d52df21bbb4f79a41e570dc8cbb83e145f9208a2",
+    "source_id": "ESTAT_METI_IIP_1000000000_SA_2020",
+    "locator": "生産 row 4, item 1000000000, value-added production SA 2020=100",
+    "source_count": 106,
+    "local_overlap": 84,
+    "matches": 84,
+    "revision_count": 0,
+    "appended": 1,
+    "latest": 102.2,
+    "period": "2026-10",
+    "preliminary": true,
+    "release_date": "2026-11-30",
+    "guard_updated": true
+  },
+  "JOBSTAT": "Official release index inspected; current-quarter workbook and public SDMX test-marked route found; no independent full history workbook; hold.",
+  "CAD": "OECD dataflow 4.3 dimensions verified; exact filter HTTP 404; older FRED vintage not used; hold.",
+  "runtime": {
+    "valid": 162,
+    "JPY_score": -23.333333333333336,
+    "CAN": "Margine limitato",
+    "other_models_unchanged": 7,
+    "macro_pages": 8,
+    "aliases": 45,
+    "javascript_errors": 0,
+    "modified_macro": 1,
+    "unchanged_macro": 1239
+  },
+  "limitations": [
+    "No historical backfill; PDF screenshot failed but direct official workbook reconciled.",
+    "No production deployment, automatic certification, PIT or commercial rights clearance."
+  ],
+  "production_publication": false
+}
