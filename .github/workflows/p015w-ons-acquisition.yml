@@ -1,0 +1,64 @@
+name: P0.15w ONS acquisition staging
+on:
+  push:
+    branches: [audit/p015w-ons-acquisition]
+    paths: ['.github/workflows/p015w-ons-acquisition.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch official ONS CSVs and preserve raw bytes
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.error, urllib.parse, pathlib, hashlib, csv, io, json, time, datetime
+          out=pathlib.Path('ons-staging'); out.mkdir(exist_ok=True)
+          paths={
+              'qna':'/economy/grossdomesticproductgdp/datasets/quarterlynationalaccounts/current/',
+              'ukea':'/economy/grossdomesticproductgdp/datasets/unitedkingdomeconomicaccounts/current/',
+              'mret':'/economy/nationalaccounts/balanceofpayments/datasets/tradeingoodsmretsallbopeu2013timeseriesspreadsheet/current/',
+              'ppi':'/economy/inflationandpriceindices/datasets/producerpriceindexstatisticalbulletindataset/current/',
+              'drsi':'/businessindustryandtrade/retailindustry/datasets/retailsales/current/'
+          }
+          manifest={}
+          for key,path in paths.items():
+              url='https://www.ons.gov.uk/file?uri='+path+key+'.csv'
+              item={'url':url,'attempts':[],'status':'FAILED'}
+              for attempt in range(2):
+                  try:
+                      req=urllib.request.Request(url,headers={'User-Agent':'FXQuantResearch/1.0 (statistical research)','Accept':'text/csv,application/octet-stream;q=0.9,*/*;q=0.1'})
+                      with urllib.request.urlopen(req,timeout=40) as res:
+                          raw=res.read(80_000_001)
+                          if len(raw)>80_000_000: raise ValueError('size cap exceeded')
+                          final=res.geturl()
+                          if urllib.parse.urlparse(final).hostname not in ('www.ons.gov.uk','ons.gov.uk'): raise ValueError('unexpected redirect host')
+                          content_type=res.headers.get('Content-Type','')
+                      if not raw or raw.lstrip().startswith(b'<'): raise ValueError('empty or HTML response')
+                      reader=csv.reader(io.StringIO(raw.decode('utf-8-sig')))
+                      header=next(reader); cdid=next((r for r in reader if r and r[0].strip().lower()=='cdid'),None)
+                      if not cdid or len(cdid)<2: raise ValueError('missing CDID metadata row')
+                      (out/(key+'.csv')).write_bytes(raw)
+                      item.update(status='FETCHED',final_url=final,content_type=content_type,sha256=hashlib.sha256(raw).hexdigest(),bytes=len(raw),cdids=cdid[1:],fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                      break
+                  except Exception as e:
+                      item['attempts'].append({'attempt':attempt+1,'error':str(e),'type':type(e).__name__})
+                      if attempt==0: time.sleep(8)
+              manifest[key]=item
+              print(key,item['status'],item.get('bytes',0),flush=True)
+              time.sleep(3)
+          (out/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2))
+          PY
+      - name: Upload raw sources and audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p015w-ons-raw-staging
+          path: ons-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check acquisition status
+        run: |
+          python -c "import json; d=json.load(open('ons-staging/manifest.json'))['datasets']; print({k:v['status'] for k,v in d.items()}); assert all(v['status']=='FETCHED' for v in d.values()), 'One or more datasets not acquired; see manifest'"
