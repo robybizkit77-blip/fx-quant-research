@@ -1,0 +1,56 @@
+name: P0.13i - US model source audit
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013i-us.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Fetch source series in small independent batches
+        run: |
+          python -u - <<'PY'
+          import json,hashlib,io,csv,datetime,math
+          from urllib.request import urlopen,Request
+          from urllib.parse import urlencode
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          groups=[['PCEC96','PCEPILFE','PCEPI','A191RL1Q225SBEA'],['NEWORDER','INDPRO','RRSFS','CFNAI'],['JTSHIR','JTSJOL','JTSQUR','PAYEMS','UNRATE','CUSR0000SASLE'],['CCSA','ICSA','MORTGAGE30US'],['HOUST','PERMIT','HSN1F'],['TOTBKCR','DRTSCILM'],['GACDFSA066MSFRBPHI','NOCDFSA066MSFRBPHI','NOFDFSA066MSFRBPHI']]
+          def fetch(ids):
+              u='https://fred.stlouisfed.org/graph/fredgraph.csv?'+urlencode({'id':','.join(ids),'cosd':'1940-01-01','coed':'2026-12-03'})
+              try:
+                  with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25) as r:b=r.read(12000001);end=r.geturl()
+                  assert len(b)<=12000000
+                  rr=csv.DictReader(io.StringIO(b.decode('utf-8-sig')));assert set(rr.fieldnames[1:])==set(ids),rr.fieldnames
+                  out={k:{} for k in ids}
+                  for row in rr:
+                      t=row[rr.fieldnames[0]];assert datetime.date.fromisoformat(t)<=datetime.date(2026,12,3)
+                      for k in ids:
+                          if row[k] not in ('','.'):
+                              v=float(row[k]);assert t not in out[k] and math.isfinite(v);out[k][t]=v
+                  h=hashlib.sha256(b).hexdigest()
+                  for k,s in out.items():print('RESULT='+json.dumps(dict(id=k,count=len(s),latest=sorted(s.items())[-3:],sha256=h)))
+                  return {k:dict(status='FETCHED',series=s,sha256=h,url=end) for k,s in out.items() if s}
+              except Exception as e:
+                  print('ERROR='+json.dumps(dict(ids=ids,error=repr(e))))
+                  return {k:dict(status='FAILED',error=repr(e),url=u) for k in ids}
+          with ThreadPoolExecutor(max_workers=4) as ex:out={k:v for r in ex.map(fetch,groups) for k,v in r.items()}
+          Path('p013i-us.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013i-us
+          path: p013i-us.json
+          if-no-files-found: error
