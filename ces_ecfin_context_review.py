@@ -19,6 +19,10 @@ def ecb(d,a):
         try:
             u='https://data-api.ecb.europa.eu/service/data/CES/'+sid.removeprefix('CES.')+'?'+urlencode({'format':'csvdata'})
             raw,end=fetch(u,'data-api.ecb.europa.eu')
+            import csv
+            reader=csv.reader(io.StringIO(raw.decode('utf-8-sig')))
+            r['source_schema_preview']=[next(reader,[]) for _ in range(3)]
+            r['source_sha256']=digest(raw)
             b,flags,meta=parse_ecb(raw,sid,'monthly',False)
             r.update(source_sha256=digest(raw),source_url=end,source_metadata=meta)
             old,_=local(x)
@@ -77,5 +81,5 @@ def main():
     report=dict(summary=dict(Counter(r['status'] for r in rows)),observations_compared=sum(r.get('overlap',0) for r in rows),rows=rows,baseline_sha256=BASELINE,deployment=False)
     Path(name+'-p011t-review.json').write_text(json.dumps(report,indent=2,ensure_ascii=False,allow_nan=False))
     print(json.dumps({k:v for k,v in report.items() if k!='rows'},indent=2))
-    print(json.dumps([{k:r.get(k) for k in ('index','status','error','overlap','numeric_status')} for r in rows],ensure_ascii=False))
+    print(json.dumps([{k:r.get(k) for k in ('index','status','error','overlap','numeric_status','source_schema_preview')} for r in rows],ensure_ascii=False))
 if __name__=='__main__':main()
