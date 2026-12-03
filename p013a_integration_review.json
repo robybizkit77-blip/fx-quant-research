@@ -1,0 +1,82 @@
+{
+  "phase": "P0.13a",
+  "as_of": "2026-12-03",
+  "status": "LOCAL_INTEGRATION_TESTED_NOT_DEPLOYED",
+  "canonical_input_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "candidate_sha256": "8a23c30fda5ff158d5b1d4b37aca46fbba0e1a006da510bd79223c429c820a1e",
+  "checks": {
+    "modified_macro_series": 3,
+    "unchanged_macro_series": 1237,
+    "nonmacro_snapshot_keys_unchanged": 11,
+    "macro_countries_rendered": 8,
+    "routes_rendered": 10,
+    "chart_modes_tested": 9,
+    "javascript_errors": 0,
+    "aliases_rebound": 45,
+    "non_CHF_models_unchanged": 7,
+    "css_and_markup_prefix_unchanged": true
+  },
+  "rows": [
+    {
+      "currency": "CHF",
+      "index": 3,
+      "old": 1.5,
+      "new": 1.4,
+      "last_period": "2026-11",
+      "historical_corrections": 38,
+      "source": "https://statistik.admin.ch/en/asset/37071044",
+      "want_stress_plus_half_pp_before": "Restrizione",
+      "want_stress_plus_half_pp_after": "Bilanciato",
+      "inflation_breadth_before": 100,
+      "inflation_breadth_after": 100,
+      "inflation_speed_rank_before": 52.31674579724381,
+      "inflation_speed_rank_after": 54.61243548146853
+    },
+    {
+      "currency": "CHF",
+      "index": 5,
+      "label": "Posti di lavoro — destagionalizzati",
+      "unit": "Jobs",
+      "unchanged_observations": 42,
+      "model_rule_updated": true,
+      "percentage_speed_preserved": true,
+      "latest_candidate_period": "2026Q2",
+      "latest_candidate_value": 5702468,
+      "latest_release_review": {
+        "run": 47103160070,
+        "url": "https://statistik.admin.ch/en/asset/36970898",
+        "sha256": "5ff44303829a613ef4314b6de26f517e81aac65aa99d443a2b4c79694c1fb5a9",
+        "publication": "2026-11-26",
+        "current_vintage_values": {
+          "2025Q3": 5603988,
+          "2025Q4": 5633765,
+          "2026Q1": 5670717,
+          "2026Q2": 5692443,
+          "2026Q3": 5672679
+        },
+        "qoq_percent": -0.3471873,
+        "hold": "New vintage revises previous periods. Obtain entire revised series before integration."
+      }
+    },
+    {
+      "currency": "GBP",
+      "index": 18,
+      "label": "BLS — capitale bancario atteso (prossimi 3 mesi)",
+      "old": -7.6,
+      "new": 23.6,
+      "period": "2026-Q3",
+      "released": "2026-10-08",
+      "actual": -10,
+      "source": "https://www.bankofengland.co.uk/bank-liabilities-survey/2026/2026-q3",
+      "not_promoted_to_scored_family": true
+    }
+  ],
+  "blockers": [
+    "CHF CAN and aggregate score pre-existing missing coverage: mortgage fixed 3–5Y last 2026-08, freshness threshold exceeded.",
+    "Q3 JOBSTAT new vintage requires full history reconciliation; candidate remains Q2.",
+    "Historical cached research outputs not recalculated; current-vintage inputs are not PIT.",
+    "Local Chromium content-injection tests; no deployed preview, visual pixel comparison or live browser production test.",
+    "No automatic source certification, commercial redistribution review still pending."
+  ],
+  "production_publication": false
+}
