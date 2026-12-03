@@ -1,0 +1,58 @@
+name: P0.13h - PAYE and Swiss CPI detailed data
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013h-detail.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,io,csv,datetime
+          from urllib.request import urlopen,Request
+          from openpyxl import load_workbook
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:
+                  b=r.read(30000001);assert len(b)<=30000000
+                  return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def paye():
+              base='https://www.ons.gov.uk/generator?uri=/employmentandlabourmarket/peopleinwork/earningsandworkinghours/bulletins/earningsandemploymentfrompayasyouearnrealtimeinformationuk/november2026/'
+              out=[]
+              for id in ['cbe55fb4','0bde01cd']:
+                  try:
+                      b,h,u=get(base+id+'&format=csv');rows=list(csv.reader(io.StringIO(b.decode('utf-8-sig'))));print('PAYE='+json.dumps(dict(id=id,sha256=h,count=len(rows),first=rows[:15],last=rows[-8:])))
+                      out.append(dict(id=id,sha256=h,url=u,rows=rows))
+                  except Exception as e: print('PAYE_ERROR='+repr(e))
+              return out
+          def swiss():
+              u='https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071038/master'
+              b,h,u=get(u);w=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+              print('SWISS_SHEETS='+json.dumps(w.sheetnames))
+              s=w['VAR_m-12'];out=[]
+              for i,row in enumerate(s.values,1):
+                  if i<12 or any(isinstance(v,str) and (v.strip()=='110_102' or 'core inflation' in v.lower() or 'kerninflation' in v.lower()) for v in row[:12]):
+                      out.append(dict(row=i,values=[str(v) if isinstance(v,datetime.datetime) else v for v in row]))
+              print('SWISS_ROWS='+json.dumps([dict(row=r['row'],head=r['values'][:12],tail=r['values'][-8:]) for r in out]))
+              return dict(url=u,sha256=h,rows=out)
+          with ThreadPoolExecutor(max_workers=2) as ex:
+              a=ex.submit(paye);b=ex.submit(swiss);out={}
+              for k,f in [('PAYE',a),('CHF',b)]:
+                  try:out[k]=f.result()
+                  except Exception as e:print('ERROR='+json.dumps([k,repr(e)]));out[k]=None
+          Path('p013h-detail.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013h-detail
+          path: p013h-detail.json
+          if-no-files-found: error
