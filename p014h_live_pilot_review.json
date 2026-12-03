@@ -1,0 +1,71 @@
+{
+  "phase": "P0.14h",
+  "as_of": "2026-12-03T15:23:12.191627+00:00",
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "canonical_local_copy_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "module_sha256": "f81aa5de101d4b2bd180314aeaf2d60a15f48914ab0d569f7c3dd4ffe1da2f5f",
+  "report_sha256": "c652f8301038eb4fb24b5454b118972328622c2bca40297b0711ad4dd9f43481",
+  "run": 47137863487,
+  "artifact": 15738538982,
+  "artifact_sha256": "2b59d72299c7a3dc02f7099a4083f25ba9efa345e9dc6cba04333f44bda5aa48",
+  "endpoints": {
+    "attempted": 8,
+    "fetched": 7,
+    "failed": 1
+  },
+  "results": [
+    {
+      "source": "SNB amarbma:S1",
+      "status": "NO_CHANGE",
+      "overlap": 84,
+      "backfill_excluded": 598,
+      "release": "2026-11-23T09:00:00+01:00"
+    },
+    {
+      "source": "METI e-Stat 1000000000",
+      "status": "NO_CHANGE",
+      "overlap": 85,
+      "backfill_excluded": 21,
+      "latest": 102.2,
+      "preliminary": true
+    },
+    {
+      "source": "ONS IHYQ QNA",
+      "status": "HOLD_INCOMPLETE_HISTORY",
+      "source_count": 285,
+      "missing": "2026-Q3"
+    },
+    {
+      "source": "SECO ks_i63_index_q/index/csa",
+      "status": "COMPARE_ONLY",
+      "overlap": 44,
+      "matches": 44
+    },
+    {
+      "source": "Eurostat EEI EA21",
+      "status": "COMPARE_ONLY",
+      "overlap": 86,
+      "matches": 86
+    },
+    {
+      "source": "RBNZ C5",
+      "status": "HOLD_FETCH_FAILED",
+      "error": "HTTP 403"
+    }
+  ],
+  "counts": {
+    "matched": 299,
+    "full_gate_no_change": 2,
+    "comparison_only": 2,
+    "holds": 2
+  },
+  "limitations": [
+    "Actual new HTTP acquisition, all successful raw bodies SHA-256 verified; read-only review of three full gate routes and two additional comparison routes, not transactional live write.",
+    "METI release inherited for exact same raw hash only. SNB and ONS final flags assumed for comparison; SECO release, SECO/EEI identity and date normalization pending.",
+    "No weekly live adapter or pre-commit browser gate, live Library compare-and-swap, scheduled operational integration, authentication, PIT or automatic certification.",
+    "No HTML changes, no runtime rerun. Local code and report; audit record only committed."
+  ],
+  "html_writes": 0,
+  "production_publication": false,
+  "automatic_certified": false
+}
