@@ -1,0 +1,54 @@
+{
+  "phase": "P0.14c",
+  "as_of": "2026-12-03",
+  "input_sha256": "cf3dd35bdd46ba3d7525ce549d21868a31d3e89e6b4e4dc80d8dafca1569c386",
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "report_sha256": "d56e7b48b888f3f3c9de63e5a7891fae2df8a9e97ea2e4ced32cce10c651e219",
+  "runs": [
+    47129730280,
+    47129904026
+  ],
+  "artifacts": [
+    15734582675,
+    15735110776
+  ],
+  "CHF": {
+    "source": "https://data.snb.ch/api/cube/amarbma/data/csv/en",
+    "source_sha256": "eccd592d416c89a00d6b1dae9efabb52b6c950b0ec87824bebbd4903edb70f12",
+    "dimension_sha256": "766bcc4033ad796a471423da9062ccdfccb0b89562ac91698dd87e3fa0193d6a",
+    "key": "amarbma:S1",
+    "publication": "2026-11-23 09:00",
+    "source_count": 682,
+    "overlap": 84,
+    "matches_1_decimal": 84,
+    "matches_1e_8": 1,
+    "revisions_1e_8": 83,
+    "max_abs_diff_pp": 0.0040837864122100775,
+    "latest": 3.09398862,
+    "new_observations": 0,
+    "guard_updated": true
+  },
+  "NZD": {
+    "status": "HOLD_CURRENT_FETCH_DENIED",
+    "error": "HTTP 403 on exact official C5 file URL",
+    "prior_provenance": "V310 workbook hash exists in candidate but actual workbook unavailable for independent replay; two 94-point series preserved"
+  },
+  "runtime": {
+    "CHF_score_before": -5.833333333333334,
+    "CHF_score_after": -5.833333333333334,
+    "CAN": "Margine condizionato",
+    "valid": 162,
+    "modified_macro": 1,
+    "unchanged_macro": 1239,
+    "other_models_unchanged": 7,
+    "aliases": 45,
+    "macro_pages": 8,
+    "javascript_errors": 0
+  },
+  "limitations": [
+    "No additional history integrated; no automatic certification, PIT or commercial clearance.",
+    "RBNZ source access denied; existing historical provenance not independently revalidated.",
+    "Canonical local copy unchanged; live Library revision not independently rechecked."
+  ],
+  "production_publication": false
+}
