@@ -1,0 +1,66 @@
+name: P0.12h - Protected baseline identity bridge
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p012h-baseline-bridge.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore and verify pinned baseline
+        run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Compare canonical Library fingerprints against audit baseline
+        run: |
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          from live_reconcile import load,BASELINE
+          d,aliases=load()
+          def digest(x):
+              return hashlib.sha256(json.dumps(x,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+          countries=dict(v.split(':') for v in """USD:dfc9d0e8639d9f0a61a4d84f915f260f48666dde1c0351fcf84cad3634db9939 EUR:c85630e4ee311645ab2559a0c3512068ee22beed096c841a8c600d7193ecf7da GBP:b3241460c29cb3a61bfb2f46d7c71ff5c9daf8094ec28e0fc280127d0d6f173f JPY:cc32f22299c036cace3b194a9ed3403224391621203738d98aa362c9f9882e6f CHF:552f24fdf84cad00d04c0d95294507d685259d0ecc7088cba856d638606fdca5 CAD:45ec1e6322c0ec83eb93adf2952b1132a0811f43dc8e109f5208a2bbc11da5a8 AUD:c312482b22cf9fadfddc265408e0fe8f5f8475b74cc94c3f39a18cffa28652af NZD:ed4d87051bba6da7a9c4235d90f5f3701a1c9d67c3dfb1b32b3355bc1a190051""".split())
+          expected="""GBP 17 9a74653cffb1393e8d442e753f9564de1967a7da2cd078342d14d8ef11a1f830
+          GBP 18 cffd2ecc01644498745ef249dcdfcb60d883f251a1a30fadf3139d878634ab18
+          GBP 19 8ef2724cc2ed4dcdd1f0d538cd7230348a3508eaf88eb851a32dd17e5040dd98
+          GBP 38 5db759a0173ace0e3de65b24f3660c5f333d4651ef45d2a5ac749166363193ad
+          EUR 7 a35194effca73a2228b47512addda8d453b3a93bd2919deba89fb53eecc0dc41
+          EUR 31 7f4184f4d28ce6f5e35ba1d2bf39714941c411fa6751886b25cb1b4bc7909899
+          EUR 32 2f24028120c0e479926cdfaaea39479255d2b9f10a5eeb1c76d3d9e3f5330801
+          EUR 34 4bcad4cf0638351828531602789e6bdba217d305256c338a7d0fcbab447c1887
+          CAD 1 7c934c80b77c4e4b294c42285b896d8ead20d728ad040c8da117e8741d0e7542
+          CAD 3 9b6454946dadb285c593a954cb3365f4f26da6e6cc7f6682e826e16142420939
+          CAD 7 3c3237da7a287fbf82027551ce2324bab4238ffe5433e0e44d0f5c8d7b3a0c7f
+          CAD 26 7e4d63b135655befe5e8c913ada683596244b88ab6c9a0f4099641c9a5b310f8
+          CAD 43 997dcea4866d11faad34dec73ca8d1377bc7b2d8db25cef510d8cbde1405f30b
+          CAD 50 97097cc92855ea978cf45504d7f2297337860e73ee0c76f695d07ee827abada7
+          CHF 21 4bdd746fc3e5ada385857ec31bf456e3372fa105f9339462fade6bafa38a772e
+          CHF 26 2379968240b7b75f0c485ee0c34a5ce9dc4648bf5463ba0bbf8bcd0de7f94354
+          CHF 42 c162081dbed4f158d2ba440ca295a4cdde3f574a6c6f8cf81a07b1743e2bd265
+          CHF 43 b296f4939977ef5eb5d55ce96a08b0d11a3caefd56bdfaa6a4d3f69b540345dd
+          CHF 45 6e82246552ea7cc30af32e43a0b9318942e3f54d93d7333386a8d47c9d3b2280
+          CHF 46 83ca4eb30587b70472f286eb63fd964618c72654a94a4d16685eb3ebece519b4"""
+          country_rows={c:{'count':len(d['macro'][c]),'match':digest([[x['label'],x['dates'],x['values']] for x in d['macro'][c]])==h} for c,h in countries.items()}
+          rows=[]
+          for line in expected.splitlines():
+              c,i,h=line.split();i=int(i);x=d['macro'][c][i]
+              rows.append(dict(currency=c,index=i,label=x['label'],match=digest([x['label'],x['unit'],x['frequency'],x['dates'],x['values']])==h))
+          result=dict(baseline=BASELINE,canonical_sha256='8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991',countries=country_rows,series=rows,automatic_publication=False)
+          Path('p012h-bridge.json').write_text(json.dumps(result,indent=2))
+          print(json.dumps(result))
+          PY
+      - name: Verify unchanged
+        if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p012h-bridge
+          path: p012h-bridge.json
