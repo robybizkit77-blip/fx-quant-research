@@ -1,0 +1,58 @@
+name: P0.14c - CHF labour and RBNZ C5 source verification
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p014c-sources.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install beautifulsoup4==4.13.4 openpyxl==3.1.5
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          python -u - <<'PY'
+          import json,hashlib,io,re,datetime
+          from urllib.request import urlopen,Request
+          from urllib.parse import urljoin
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+          from openpyxl import load_workbook
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25) as r:
+                  b=r.read(30000001);assert len(b)<=30000000;return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def nz():
+              u='https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c5/hc5.xlsx'
+              b,h,u=get(u);assert b.startswith(b'PK');w=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+              s=w['Data'];rows=list(s.values);out={}
+              for k in ['CRDS.MALP2.ay','CRDS.MALP3.ay']:
+                  hits=[(i,j) for i,r in enumerate(rows[:30]) for j,v in enumerate(r) if v==k];assert len(hits)==1,(k,hits)
+                  i,j=hits[0];series={}
+                  for r in rows[i+1:]:
+                      if isinstance(r[0],datetime.datetime) and isinstance(r[j],(int,float)):
+                          t=r[0].strftime('%Y-%m');assert t not in series;series[t]=r[j]
+                  assert series
+                  out[k]=dict(series=series,headers=[str(r[j]) for r in rows[:i+1]])
+              return dict(url=u,sha256=h,series=out)
+          def page(u):
+              b,h,u=get(u);s=BeautifulSoup(b,'html.parser')
+              links=[(a.get_text(' ',strip=True)[:150],urljoin(u,a['href'])) for a in s.select('a[href]') if re.search(r'csv|xlsx|\.xls|zeitreihe|download|amstat|arbeitsmarkt|saisonberein',a.get_text(' ',strip=True)+' '+a['href'],re.I)]
+              return dict(url=u,sha256=h,links=links,text=s.get_text(' ',strip=True)[:60000])
+          def run(k,f):
+              try:
+                  v=f();print('RESULT='+json.dumps(dict(key=k,url=v['url'],sha256=v['sha256'],series={k:dict(count=len(r['series']),last=sorted(r['series'].items())[-3:],headers=r['headers']) for k,r in v.get('series',{}).items()},links=v.get('links',[])[:60]),ensure_ascii=False));return dict(status='FETCHED',**v)
+              except Exception as e:print('ERROR='+json.dumps([k,repr(e)]));return dict(status='FAILED',error=repr(e))
+          specs={'RBNZ_C5':nz,'SECO_release':lambda:page('https://www.seco.admin.ch/de/newnsb/UuA5YIwSJ2xh'),'SECO_methods':lambda:page('https://www.arbeit.swiss/de/informationszentrum/arbeitsmarktstatistik-schweiz'),'SECO_statistics':lambda:page('https://www.seco.admin.ch/de/arbeitsmarktstatistik-berichte-rechtsgrundlagen'),'AMSTAT':lambda:page('https://www.amstat.ch/v2/amstat_it.html')}
+          with ThreadPoolExecutor(max_workers=5) as ex:out=dict(zip(specs,ex.map(lambda z:run(*z),specs.items())))
+          Path('p014c-sources.json').write_text(json.dumps(out,allow_nan=False,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p014c-sources
+          path: p014c-sources.json
