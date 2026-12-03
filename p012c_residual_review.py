@@ -35,7 +35,7 @@ def esri(d,a):
         try:
             g=list(w['先行系列 Leading Indicators'].values);j=15
             r['native_column']=[str(v[j]) for v in g[:5]]
-            check(g[0][j]=='L11' and g[2][j]=='Sales Forecast DI of Small Businesses' and g[4][j] in ('%','DI','% points','percentage points','point','Points','points') and g[2][:3]==('Time (Monthly) Code','Calendar year','Month'),'L11 native metadata: '+repr(r['native_column']))
+            check(g[0][j]=='L11' and g[2][j]=='Sales Forecast DI of Small Businesses' and g[1][j]=='中小企業売上げ見通しDI' and g[3][j] is None and g[4][j] is None and g[2][:3]==('Time (Monthly) Code','Calendar year','Month'),'L11 native metadata: '+repr(r['native_column']))
             b={};seen=set()
             for v in g[5:]:
                 code=str(v[0]).strip()
@@ -45,7 +45,7 @@ def esri(d,a):
                 if v[j] in (None,'','-','..','***','…'):continue
                 n=float(v[j]);check(math.isfinite(n),'invalid observation');b[k]=n
             old=history(x);check(set(old)<=set(b),'incomplete history')
-            r.update(compare(x,b));r.update(source_sha256=sha,acquisition_url=end,full_local_coverage=True,pinned_vintage_only=True,release_verification_required=True)
+            r.update(compare(x,b));r['numeric_status']=r['status'];r.update(source_sha256=sha,acquisition_url=end,full_local_coverage=True,pinned_vintage_only=True,release_verification_required=True,native_unit_missing=True);r['status']='METADATA_REVIEW' if r['numeric_status']!='REVISION_REVIEW' else r['numeric_status'];r['proposed']=[]
         finally:w.close()
     except Exception as e:r.update(status='QUARANTINED',error=str(e))
     return [r]
