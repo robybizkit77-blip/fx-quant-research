@@ -1,0 +1,59 @@
+{
+  "phase": "P0.14e",
+  "as_of": "2026-12-03T15:00:00Z",
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "canonical_local_copy_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "local_module_sha256": "55f73230d0d160400ede2e9cdf159dd6d49ef65e7d3f58bf54abc6796b4875cd",
+  "local_tests_sha256": "6c4a90342a33638173c0d672f3278a7f1e1157c6ab062c52b26dca70017c2d79",
+  "local_report_sha256": "ce068bdf18874491dd8becc1fc254287e39919b528c6535d1981c82988fefd8a",
+  "tests": {
+    "passed": 105,
+    "total": 105,
+    "monthly": 37,
+    "quarterly": 35,
+    "weekly": 33,
+    "hold_cases": 86,
+    "manual_review_cases": 15,
+    "unchanged_cases": 4,
+    "synthetic_cases": 102,
+    "archive_replays": 3
+  },
+  "replays": [
+    {
+      "source": "SNB amarbma:S1",
+      "artifact": 15735110776,
+      "raw_sha256": "eccd592d416c89a00d6b1dae9efabb52b6c950b0ec87824bebbd4903edb70f12",
+      "result": "REVIEW_BACKFILL",
+      "overlap": 84,
+      "older_periods": 598,
+      "revision_count": 0
+    },
+    {
+      "source": "SNB existing-window replay",
+      "result": "NO_CHANGE",
+      "overlap": 84
+    },
+    {
+      "source": "ONS IHYQ QNA",
+      "artifact": 15727250471,
+      "artifact_sha256": "e2625ff8a9120f404141a906ae4ec340db825a12bf3a150cac764ad658c9b307",
+      "result": "HOLD_INCOMPLETE_HISTORY",
+      "missing_local_period": "2026-Q3"
+    }
+  ],
+  "corrections": [
+    "Check complete overlap and future gaps before revision/backfill classification.",
+    "Normalize monthly and quarterly aliases; reject duplicate periods, invalid date formats, nonfinite/bool values, unexpected weekly anchors, and historical weekly date shifts.",
+    "Validate actual evidence bytes against SHA-256; require timezone-aware release time and verified release assertion; block incomplete reference periods by default.",
+    "Preserve separate counts for append, revision, flag changes and preliminary observations."
+  ],
+  "limitations": [
+    "102 synthetic tests plus three offline archive replays; weekly actual source not reacquired.",
+    "Normalized values not cryptographically bound to evidence by generic gate; trusted per-source adapters, release verification, and flags remain prerequisites.",
+    "ONS replay pins parsed CI archive, not original raw HTTP body; flags assumed for replay.",
+    "No production integration, automatic writes, real concurrent write test, transaction rollback, PIT or automatic certification.",
+    "Local code and tests not committed; only this audit record committed."
+  ],
+  "candidate_modified": false,
+  "production_publication": false
+}
