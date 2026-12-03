@@ -1,0 +1,36 @@
+name: P0.14c - SNB labour archive
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p014c-snb.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,io,csv
+          from urllib.request import urlopen,Request
+          from pathlib import Path
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25) as r:b=r.read(15000001);assert len(b)<=15000000;return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          out={}
+          for suffix in ['dimensions/en','data/csv/en']:
+              try:
+                  b,h,u=get('https://data.snb.ch/api/cube/amarbma/'+suffix)
+                  t=b.decode('utf-8-sig')
+                  out[suffix]=dict(url=u,sha256=h,text=t)
+                  print('SNB='+json.dumps(dict(suffix=suffix,sha256=h,preview=t[:7000],tail=t[-2000:])))
+              except Exception as e:print('ERROR='+repr(e));out[suffix]=dict(error=repr(e))
+          Path('p014c-snb.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p014c-snb
+          path: p014c-snb.json
