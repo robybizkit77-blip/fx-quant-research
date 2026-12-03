@@ -1,0 +1,49 @@
+name: P0.12l - FSO CPI exact producer reconciliation
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p012l-cpi.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Compare original published CPI YoY, not recalculated index
+        run: |
+          python -m pip install openpyxl==3.1.5
+          python - <<'PY'
+          import json,io,hashlib,datetime,math
+          from urllib.request import urlopen,Request
+          from openpyxl import load_workbook
+          from live_reconcile import load
+          d,_=load()
+          x=d['macro']['CHF'][3]
+          a=dict(zip([k[:7] for k in x['dates']],x['values']))
+          u='https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071044/master'
+          with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:raw=r.read(15000000)
+          w=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+          s=w['Index_m']
+          assert s.cell(4,15).value=='% m-12'
+          b={}
+          for row in s.iter_rows(min_row=5,max_col=15,values_only=True):
+              t,v=row[0],row[14]
+              if not isinstance(t,datetime.datetime) or not isinstance(v,(int,float)):continue
+              k=t.strftime('%Y-%m')
+              assert k not in b and math.isfinite(v)
+              b[k]=v
+          common=sorted(a.keys()&b.keys())
+          diff=[[k,a[k],b[k]] for k in common if abs(a[k]-b[k])>1e-8]
+          print('FSO_CPI='+json.dumps(dict(overlap=len(common),matches=len(common)-len(diff),missing=sorted(a.keys()-b.keys()),conflicts=diff,latest=[max(b),b[max(b)]],source_sha256=hashlib.sha256(raw).hexdigest(),source_url=u)))
+          assert len(common)==323
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
