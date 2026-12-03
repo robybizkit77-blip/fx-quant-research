@@ -1,0 +1,30 @@
+name: P0.15f - ECFIN current survey archive
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p015f-ecfin.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,zipfile,io
+          from urllib.request import urlopen,Request
+          from pathlib import Path
+          u='https://ec.europa.eu/economy_finance/db_indicators/surveys/documents/series/nace2_ecfin_2611/all_surveys_total_sa_nace2.zip'
+          try:
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=45) as r:b=r.read(80000001);assert len(b)<=80000000
+              z=zipfile.ZipFile(io.BytesIO(b));h=hashlib.sha256(b).hexdigest();Path('ecfin.zip').write_bytes(b);print('RESULT',h,len(b),[(x.filename,x.file_size) for x in z.infolist()][:50],flush=True);d=dict(status='FETCHED',url=u,sha256=h)
+          except Exception as e:print('ERROR',repr(e));d=dict(status='HOLD',url=u,error=repr(e))
+          Path('manifest.json').write_text(json.dumps(d))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p015f-ecfin
+          path: |
+            manifest.json
+            ecfin.zip
