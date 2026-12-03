@@ -1,0 +1,57 @@
+name: P0.16u targeted official sources
+on:
+  push:
+    branches: [audit/p016u-targeted-native]
+    paths: ['.github/workflows/p016u-targeted-native.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch exact official workbook URLs
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.parse,pathlib,hashlib,json,datetime,zipfile,io,concurrent.futures
+          p=pathlib.Path('source-staging');p.mkdir()
+          specs={
+            'abs-mhsi':'https://www.abs.gov.au/statistics/economy/finance/monthly-household-spending-indicator/sep-2026/5682016.xlsx',
+            'rbnz-b3':'https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/b/b3/hb3.xlsx'
+          }
+          def fetch(entry):
+              name,url=entry;item={'url':url,'status':'FAILED','attempts':[]}
+              for n in range(2):
+                  try:
+                      req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (statistical research)','Accept':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*'})
+                      with urllib.request.urlopen(req,timeout=35) as r:
+                          raw=r.read(15_000_001); final=r.geturl()
+                      host=urllib.parse.urlparse(final).hostname
+                      assert host and any(host==d or host.endswith('.'+d) for d in ['abs.gov.au','rbnz.govt.nz'])
+                      assert 0<len(raw)<=15_000_000
+                      with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                          assert 'xl/workbook.xml' in z.namelist() and z.testzip() is None
+                      f=p/(name+'.xlsx');f.write_bytes(raw)
+                      digest=hashlib.sha256(f.read_bytes()).hexdigest();assert digest==hashlib.sha256(raw).hexdigest()
+                      item.update(status='FETCHED',filename=f.name,bytes=len(raw),sha256=digest,final_url=final,fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                      break
+                  except Exception as e:
+                      item['attempts'].append({'type':type(e).__name__,'error':str(e)})
+              print(name,item['status'],flush=True)
+              return name,item
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              manifest=dict(pool.map(fetch,specs.items()))
+          (p/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2))
+          PY
+      - name: Upload source bytes and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p016u-targeted-staging
+          path: source-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check completeness
+        run: |
+          python -c "import json; d=json.load(open('source-staging/manifest.json'))['datasets']; assert all(v['status']=='FETCHED' for v in d.values()), 'Partial acquisition'"
