@@ -1,0 +1,152 @@
+{
+  "phase": "P0.13c",
+  "as_of": "2026-12-03",
+  "candidate": "FX-Quant-Research_P0_13b_CANDIDATE.html",
+  "runtime": {
+    "series": 162,
+    "admitted": 162,
+    "standard_at_limit": 43,
+    "verified_exceptions": 2,
+    "by_currency": {
+      "USD": [
+        25,
+        1
+      ],
+      "EUR": [
+        21,
+        6
+      ],
+      "GBP": [
+        20,
+        7
+      ],
+      "JPY": [
+        24,
+        7
+      ],
+      "CHF": [
+        17,
+        7
+      ],
+      "AUD": [
+        17,
+        5
+      ],
+      "NZD": [
+        18,
+        4
+      ],
+      "CAD": [
+        20,
+        6
+      ]
+    },
+    "static_snapshot_stress": [
+      [
+        "2026-12-03",
+        162,
+        8
+      ],
+      [
+        "2026-12-20",
+        159,
+        7
+      ],
+      [
+        "2026-12-21",
+        157,
+        6
+      ],
+      [
+        "2026-12-30",
+        157,
+        6
+      ],
+      [
+        "2026-12-31",
+        156,
+        5
+      ],
+      [
+        "2027-01-01",
+        107,
+        0
+      ]
+    ],
+    "javascript_errors": 0
+  },
+  "release_checks": {
+    "total": 11,
+    "new_release": 8,
+    "scheduled_not_released": 3,
+    "remaining_unchecked": 151,
+    "priority": [
+      {
+        "currency": "EUR",
+        "label": "Disoccupazione",
+        "source": "https://ec.europa.eu/eurostat/en/web/products-euro-indicators/w/3-02122026-ap",
+        "period": "2026-10"
+      },
+      {
+        "currency": "AUD",
+        "labels": [
+          "PIL reale QoQ",
+          "Consumi privati reali · crescita trimestrale (conti nazionali)",
+          "Investimenti fissi lordi reali · crescita trimestrale"
+        ],
+        "source": "https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/sep-2026",
+        "period": "2026Q3"
+      },
+      {
+        "currency": "CAD",
+        "label": "Consumi privati reali · crescita trimestrale (conti nazionali)",
+        "source": "https://www150.statcan.gc.ca/n1/daily-quotidien/261130/dq261130a-eng.htm",
+        "period": "2026Q3"
+      },
+      {
+        "currency": "GBP",
+        "label": "Approvazioni mutui acquisto casa",
+        "source": "https://www.bankofengland.co.uk/statistics/money-and-credit/2026/october-2026",
+        "period": "2026-10"
+      },
+      {
+        "currency": "NZD",
+        "label": "Permessi per nuove abitazioni",
+        "source": "https://www.stats.govt.nz/information-releases/building-consents-issued-October-2026/",
+        "period": "2026-10"
+      },
+      {
+        "currency": "CHF",
+        "label": "Posti di lavoro — destagionalizzati",
+        "source": "https://statistik.admin.ch/en/news/2026-0250",
+        "period": "2026Q3",
+        "hold": true
+      }
+    ],
+    "NZD_national_accounts": {
+      "series": 3,
+      "next_release": "2026-12-17",
+      "source": "https://www.stats.govt.nz/methods/2026-preview-of-national-accounts-improvements-and-updates/"
+    }
+  },
+  "jobstat": {
+    "run": 47106404922,
+    "asset": "https://statistik.admin.ch/en/asset/37038333",
+    "licence": "OPEN-BY",
+    "official_api_link": true,
+    "exact_observations": 43,
+    "test_header": true,
+    "pxweb_http_status": [
+      400,
+      400
+    ],
+    "status": "HOLD_AUTO_CERTIFICATION"
+  },
+  "decisions": [
+    "Do not change freshness thresholds",
+    "Separate model eligibility from source release freshness",
+    "No numerical revisions until full-series reconciliation"
+  ],
+  "production_modified": false,
+  "automatic_certified": false
+}
