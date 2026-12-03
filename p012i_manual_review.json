@@ -1,0 +1,125 @@
+{
+  "phase": "P0.12i",
+  "as_of": "2026-12-03",
+  "baseline_sha256": "6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c",
+  "canonical_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "bridge_run": 47098197703,
+  "bridge_matches": 14,
+  "bridge_total": 14,
+  "coverage": {
+    "total": 1240,
+    "previous": 1169,
+    "source_identified_or_candidate": 1183,
+    "independent_residual": 12,
+    "shared_aliases": 45
+  },
+  "observations_compared": 82,
+  "matches": 81,
+  "full_history_certifications": 0,
+  "automatic_certified": 0,
+  "production_publication": false,
+  "rows": [
+    [
+      "AUD",
+      31,
+      2,
+      2,
+      "NAB confidence"
+    ],
+    [
+      "AUD",
+      32,
+      2,
+      2,
+      "NAB conditions"
+    ],
+    [
+      "AUD",
+      33,
+      2,
+      2,
+      "NAB forward orders"
+    ],
+    [
+      "AUD",
+      38,
+      3,
+      3,
+      "ABS MHSI Table 16"
+    ],
+    [
+      "AUD",
+      40,
+      2,
+      2,
+      "Melbourne Institute TM30"
+    ],
+    [
+      "JPY",
+      24,
+      1,
+      1,
+      "MLIT housing starts SAAR"
+    ],
+    [
+      "JPY",
+      26,
+      15,
+      14,
+      "FIES real YoY; 2026-01 local -1.1 source JILPT -1.0; revision unresolved"
+    ],
+    [
+      "JPY",
+      30,
+      14,
+      14,
+      "MHLW active ratio SA; October release December 1"
+    ],
+    [
+      "NZD",
+      0,
+      1,
+      1,
+      "Stats NZ real GDP same quarter previous year"
+    ],
+    [
+      "NZD",
+      16,
+      8,
+      8,
+      "RBNZ B2 5Y; benchmark roll November 17"
+    ],
+    [
+      "NZD",
+      24,
+      14,
+      14,
+      "RBNZ B3 advertised floating mortgage"
+    ],
+    [
+      "NZD",
+      25,
+      14,
+      14,
+      "RBNZ B3 new SME overdraft base"
+    ],
+    [
+      "NZD",
+      42,
+      2,
+      2,
+      "ANZ confidence"
+    ],
+    [
+      "NZD",
+      43,
+      2,
+      2,
+      "ANZ own activity outlook"
+    ]
+  ],
+  "notes": [
+    "Source mapping only; sample comparisons; unresolved conflict not accepted into numerical concordance.",
+    "Commercial redistribution review required for private surveys and market data."
+  ]
+}
