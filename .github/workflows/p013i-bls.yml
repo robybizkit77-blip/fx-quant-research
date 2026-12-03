@@ -1,0 +1,46 @@
+name: P0.13i - Native BLS historical fallback
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013i-bls.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch native BLS histories with exact series keys
+        run: |
+          python -u - <<'PY'
+          import json,hashlib,io,csv,math
+          from urllib.request import urlopen,Request
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          groups=[('jt','jt.data.1.AllItems',['JTS000000000000000JOR','JTS000000000000000JOL','JTS000000000000000HIR','JTS000000000000000QUR']),('ce','ce.data.0.AllCESSeries',['CES0000000001']),('ln','ln.data.1.AllData',['LNS14000000']),('cu','cu.data.1.AllItems',['CUSR0000SASLE'])]
+          def fetch(group):
+              folder,file,ids=group;u='https://download.bls.gov/pub/time.series/'+folder+'/'+file
+              try:
+                  with urlopen(Request(u,headers={'User-Agent':'FX Quant Research data validation contact research'}),timeout=30) as r:b=r.read(80000001);end=r.geturl()
+                  assert len(b)<=80000000
+                  rr=csv.DictReader(io.StringIO(b.decode('utf-8-sig')),delimiter='\t');out={k:{} for k in ids};flags={k:{} for k in ids}
+                  for row in rr:
+                      r={k.strip():v.strip() for k,v in row.items() if k and v is not None};sid=r.get('series_id');p=r.get('period','')
+                      if sid not in out or p not in [f'M{i:02}' for i in range(1,13)]:continue
+                      k=r['year']+'-'+p[1:];v=r['value']
+                      if v and v!='-':
+                          assert k not in out[sid] and math.isfinite(float(v));out[sid][k]=float(v);flags[sid][k]=r.get('footnote_codes','')
+                  h=hashlib.sha256(b).hexdigest()
+                  for k,s in out.items():print('RESULT='+json.dumps(dict(id=k,count=len(s),latest=sorted(s.items())[-3:],sha256=h)))
+                  return {k:dict(status='FETCHED',series=s,flags=flags[k],sha256=h,url=end) for k,s in out.items() if s}
+              except Exception as e:print('ERROR='+json.dumps(dict(file=file,error=repr(e))));return {k:dict(status='FAILED',error=repr(e),url=u) for k in ids}
+          with ThreadPoolExecutor(max_workers=2) as ex:out={k:v for r in ex.map(fetch,groups) for k,v in r.items()}
+          Path('p013i-bls.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013i-bls
+          path: p013i-bls.json
