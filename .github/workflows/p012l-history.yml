@@ -1,0 +1,50 @@
+name: P0.12l - Swiss exact history and CPI producer
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p012l-history.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Compare original producer tables
+        run: |
+          python -m pip install openpyxl==3.1.5
+          python - <<'PY'
+          import json,io,hashlib,datetime,re
+          from urllib.request import urlopen,Request
+          from openpyxl import load_workbook
+          from live_reconcile import load
+          d,_=load()
+          def get(asset):
+              u=f'https://dam-api.bfs.admin.ch/hub/api/dam/assets/{asset}/master'
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:raw=r.read(15000000)
+              print('SOURCE='+json.dumps(dict(url=u,sha256=hashlib.sha256(raw).hexdigest())))
+              return load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+          a=dict(zip(d['macro']['CHF'][5]['dates'],d['macro']['CHF'][5]['values']))
+          w=get(36829770)
+          for name in ['Total','Seasonally adjusted total']:
+              s=w[name];rows=list(s.iter_rows(min_row=1,max_row=9,max_col=144,values_only=True))
+              assert rows[8][:3]==('B-S','5-96','Total')
+              year=None;b={}
+              for y,q,v in zip(rows[5],rows[6],rows[8]):
+                  if isinstance(y,int) or isinstance(y,str) and re.fullmatch(r'\d{4}',y):year=int(y)
+                  if year and q in ['I','II','III','IV'] and isinstance(v,(int,float)):b[f'{year}Q{["I","II","III","IV"].index(q)+1}']=v
+              common=sorted(a.keys()&b.keys());diff=[[k,a[k],b[k]] for k in common if abs(a[k]-b[k])>.5]
+              print('JOBS='+json.dumps(dict(sheet=name,overlap=len(common),rounded_matches=len(common)-len(diff),max_abs=max(abs(a[k]-b[k]) for k in common),last=[max(b),b[max(b)]],differences=diff,first=common[:2])))
+          w=get(37071044)
+          for s in w:
+              print('CPI_HEADER='+json.dumps(dict(sheet=s.title,shape=[s.max_row,s.max_column],rows=[(i+1,[(j+1,str(v)) for j,v in enumerate(r) if v is not None]) for i,r in enumerate(s.iter_rows(min_row=1,max_row=min(20,s.max_row),max_col=min(30,s.max_column),values_only=True))]),ensure_ascii=False))
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
