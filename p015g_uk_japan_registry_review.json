@@ -1,0 +1,41 @@
+{
+  "phase": "P0.15g",
+  "as_of": "2026-12-03",
+  "scope": 66,
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "runs": [
+    47159288544,
+    47159617832
+  ],
+  "artifacts": [
+    {
+      "id": 15751359279,
+      "sha256": "8b1c2103731d82a4467663c3435d086cef0edc4d7b6d8832f1936dc3d9a8a9ac"
+    },
+    {
+      "id": 15753536665,
+      "sha256": "58701b0059c0abcacb54d12ce7adbc2c18afa9e01609a9af74c27a900230c447"
+    }
+  ],
+  "counts": {
+    "LIVE_FULL_HISTORY_MATCH": 48,
+    "LIVE_FULL_HISTORY_APPEND_REVIEW": 8,
+    "LIVE_REVISION_REVIEW": 3,
+    "MIXED_VINTAGE_MAPPING_REVIEW": 4,
+    "LIVE_FETCH_HOLD": 3
+  },
+  "observations_compared": 11403,
+  "observations_matched": 11397,
+  "new_observations_available": 11,
+  "registry_untested_route_and_id": 178,
+  "registry_sha256": "2b34a914e6396d4aebea6f5deed56dbeb5fed806ec6c896c4ccc7bb96cecebc7",
+  "registry_csv_sha256": "8e0d0e365ebf3e69cabba1b0071ce5b5643d24838597621971a03c19014c9e21",
+  "report_sha256": "495fc46c237516a49a8e44dc25aae50dde6e16d47bc478dcce2565ddbd2958ee",
+  "script_sha256": "26a56b127ae5972cee31367634a3b4c725d68596001fffcea8dc0a11966355e9",
+  "limitations": [
+    "Three Tankan API requests failed twice; four IAS contractor-specific series held.",
+    "Survey releases pinned; future release discovery and flags not certified.",
+    "No HTML changes, no live Library recheck, no automated production certification."
+  ],
+  "production_publication": false
+}
