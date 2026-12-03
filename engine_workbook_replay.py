@@ -23,7 +23,10 @@ def axis(b,dates,values):
     for t,v in zip(dates,values):
         k=month(t)
         if k:number(b,k,v)
-        else:check(v in (None,'','-','..','...','…','***','X'),'unknown dated cell')
+        else:
+            # Annual and quarterly aggregates are explicitly not part of this monthly series.
+            label=str(t).strip()
+            check(v in (None,'','-','..','...','…','***','X') or re.fullmatch(r'\d{4}(?:Q[1-4]|CY|FY)',label) is not None,'unknown dated cell: '+repr((t,v)))
 def replay(w,c,i,x):
     b={}
     if c=='JPY' and i==0:
@@ -42,10 +45,25 @@ def replay(w,c,i,x):
     elif c=='JPY':
         g=list(w['季節調整値'].values)
         check(g[3][5]=='(ten thousand persons)' and 'Seasonally adjusted series' in g[4][4] and g[6][7]=='Employed person' and g[8][7]=='Both sexes' and x['unit']=='10k persons','LFS definition')
+        year=None;last=None;pending=[]
         for r in g[10:]:
-            y=str(r[0]);m=re.fullmatch(r'(\d{1,2})月',str(r[1]))
-            if not m or not re.fullmatch(r'\d{4}',y):continue
-            number(b,y+'-'+m[1].zfill(2),r[7])
+            y=str(r[0]).strip();m=re.fullmatch(r'(\d{1,2})月',str(r[1]).strip())
+            if not m:continue
+            m=int(m[1]);check(1<=m<=12,'invalid LFS month')
+            if re.fullmatch(r'\d{4}',y):
+                declared=int(y)
+                if year is not None:
+                    check(declared==year+(1 if last==12 and m==1 else 0),'inconsistent explicit year')
+                year=declared
+                for pm,pv in pending:
+                    check(pm<m,'unresolved first-year month');number(b,f'{year:04}-{pm:02}',pv)
+                pending=[]
+            elif year is not None and last==12 and m==1:year+=1
+            if last is not None:check(m==last%12+1,'nonconsecutive LFS month')
+            last=m
+            if year is None:pending.append((m,r[7]));continue
+            number(b,f'{year:04}-{m:02}',r[7])
+        check(not pending,'missing explicit year')
     elif i==0:
         g=list(w['Indices'].values)
         check(g[0][0]=='Monthly indices industry (seasonally adjusted)' and g[1][0]=='Annual average 2021 = 100' and x['unit']=='Index 2021=100','industry definition')
