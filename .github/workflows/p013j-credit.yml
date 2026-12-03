@@ -1,0 +1,56 @@
+name: P0.13j - ECB credit identity and HICP metadata
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013j-credit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          python -u - <<'PY'
+          import json,hashlib,io,csv,math
+          from urllib.request import urlopen,Request
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from urllib.parse import urlencode
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25) as r:
+                  b=r.read(15000001);assert len(b)<=15000000
+                  return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def ecb(key):
+              ds=key.split('.')[0]
+              b,h,u=get('https://data-api.ecb.europa.eu/service/data/'+ds+'/'+key[len(ds)+1:]+'?startPeriod=2003&format=csvdata')
+              rows=list(csv.DictReader(io.StringIO(b.decode('utf-8-sig'))));assert rows
+              s={};flags={}
+              for r in rows:
+                  assert r['KEY']==key
+                  if r['OBS_VALUE']:assert r['TIME_PERIOD'] not in s;s[r['TIME_PERIOD']]=float(r['OBS_VALUE']);flags[r['TIME_PERIOD']]=r.get('OBS_STATUS')
+              return dict(url=u,sha256=h,metadata={k:v for k,v in rows[-1].items() if k not in ('TIME_PERIOD','OBS_VALUE')},series=s,flags=flags)
+          keys={'demand_actual':'BLS.Q.U2.ALL.O.E.Z.B3.ZZ.D.WFNET','demand_expected':'BLS.Q.U2.ALL.O.E.Z.F3.ZZ.D.WFNET','standards_actual':'BLS.Q.U2.ALL.O.E.Z.B3.ST.S.WFNET','standards_expected':'BLS.Q.U2.ALL.O.E.Z.F3.ST.S.WFNET'}
+          def run(k,key):
+              try:
+                  v=ecb(key);s=v['series'];assert s and all(math.isfinite(x) for x in s.values())
+                  print('RESULT='+json.dumps(dict(key=k,count=len(s),latest=sorted(s.items())[-5:],title=v['metadata'].get('TITLE_COMPL'),sha256=v['sha256'])));return dict(status='FETCHED',**v)
+              except Exception as e:print('ERROR='+json.dumps(dict(key=k,error=repr(e))));return dict(status='FAILED',error=repr(e))
+          with ThreadPoolExecutor(max_workers=4) as ex:
+              fs={k:ex.submit(run,k,v) for k,v in keys.items()};out={k:f.result() for k,f in fs.items()}
+          try:
+              b,h,u=get('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=EN&geo=EA21&time=2026-11')
+              d=json.loads(b);print('HICP_DIMENSIONS='+json.dumps(dict(ids=d['id'],size=d['size'],dimensions={k:list(d['dimension'][k]['category']['index'])[:20] for k in d['id']})))
+              out['hicp_schema']=dict(url=u,sha256=h,data=d)
+          except Exception as e:print('HICP_ERROR='+repr(e))
+          Path('p013j-credit.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013j-credit
+          path: p013j-credit.json
+          if-no-files-found: error
