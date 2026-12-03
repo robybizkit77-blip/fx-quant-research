@@ -105,6 +105,13 @@ def rba_unpack(raw,ids):
         if label in ('notes','note','source','sources') or any(label.startswith(p) for p in ('note:','notes:','source:','sources:')):
             continue
         if not label and all(not v.strip() for v in row[1:]):continue
+        # The bank may include empty future calendar placeholders.
+        # Ignore only a syntactically valid future date with ALL data cells blank.
+        try:date=dt.datetime.strptime(row[0].strip(),'%d/%m/%Y').date()
+        except ValueError:date=None
+        if date is not None and date>TODAY:
+            check(all(not v.strip() for v in row[1:]),'future row contains data')
+            continue
         for sid,i in cols.items():
             if len(row)<=i:
                 # A missing trailing field is not an observation. Verify the date;
@@ -178,7 +185,12 @@ def selftest():
     rev=reconcile(x,rr,pp);check(rev['status']=='REVISION_REVIEW' and rev['revision_candidate']['full_local_coverage'] and rev['revision_candidate']['new_observations']==[{'date':'2020-07','value':7.0}] and not rev['revision_candidate']['approved'],'revision proposal including append')
     pp['rows'][2]=('2020-03','TRAILING_FIELD_NOT_PROVIDED')
     out=reconcile(x,rr,pp);check(out['status']=='METADATA_OR_FLAG_REVIEW' and '2020-03' in out['source_flags'] and not out['proposed'],'missing local observation never promoted')
-    print('Australian metadata selftests: 11/11 PASS',flush=True)
+    future=(TODAY+dt.timedelta(days=365)).strftime('%d/%m/%Y').encode()
+    p=rba_unpack(raw+future+b'\n',{'ABC123'});check(len(p['ABC123']['rows'])==1,'empty future calendar placeholder')
+    try:rba_unpack(raw+future+b',1.25\n',{'ABC123'})
+    except ValueError as e:check('future row contains data' in str(e),'future observation rejected')
+    else:raise ValueError('future data admitted')
+    print('Australian metadata selftests: 13/13 PASS',flush=True)
 def main():
     selftest();d,a=load();rs=mapping(d,a);groups=defaultdict(list);out=[];blocked=set()
     for r in rs:groups[r['url']].append(r)
