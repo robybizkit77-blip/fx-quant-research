@@ -1,0 +1,65 @@
+name: P0.14d - US source fallback BLS API FRED text
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p014d-us.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          python -u - <<'PY'
+          import json,hashlib,math,re,datetime
+          from urllib.request import urlopen,Request
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          def get(u,p=None):
+              req=Request(u,data=json.dumps(p).encode() if p else None,headers={'User-Agent':'Mozilla/5.0',**({'Content-Type':'application/json'} if p else {})})
+              with urlopen(req,timeout=18) as r:b=r.read(8000001);assert len(b)<=8000000;return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          ids=['JTS000000000000000HIR','JTS000000000000000JOL','JTS000000000000000QUR','CES0000000001','LNS14000000','CUSR0000SASLE']
+          def bls(a,z):
+              b,h,u=get('https://api.bls.gov/publicAPI/v2/timeseries/data/',dict(seriesid=ids,startyear=str(a),endyear=str(z)))
+              d=json.loads(b);assert d['status']=='REQUEST_SUCCEEDED',d
+              out={}
+              for r in d['Results']['series']:
+                  sid=r['seriesID'];assert sid in ids and sid not in out
+                  s={};flags={}
+                  for v in r['data']:
+                      if not re.fullmatch(r'M(0[1-9]|1[0-2])',v['period']):continue
+                      t=v['year']+'-'+v['period'][1:];assert a<=int(v['year'])<=z and t not in s
+                      if v['value'] in ('-','',None):continue
+                      s[t]=float(v['value']);flags[t]=v.get('footnotes',[])
+                  out[sid]=dict(series=s,flags=flags)
+              return dict(url=u,sha256=h,series=out,message=d.get('message'),request=[a,z])
+          def fred(sid):
+              b,h,u=get('https://fred.stlouisfed.org/data/'+sid+'.txt')
+              t=b.decode('utf-8-sig');assert re.search(r'^Series ID:\s*'+sid+r'\s*$',t,re.M),t[:400]
+              s={}
+              for line in t.splitlines():
+                  m=re.fullmatch(r'(\d{4}-\d{2}-\d{2})\s+([-+0-9.eE]+|\.)\s*',line)
+                  if not m or m[2]=='.':continue
+                  k=m[1];assert datetime.date.fromisoformat(k)<=datetime.date(2026,12,3) and k not in s;s[k]=float(m[2])
+              assert s
+              return dict(url=u,sha256=h,series={sid:dict(series=s)},metadata=t[:t.index('DATE')][:2000] if 'DATE' in t else t[:2000])
+          def run(k,f):
+              try:
+                  v=f();print('RESULT='+json.dumps(dict(key=k,sha256=v['sha256'],series={k:[len(r['series']),sorted(r['series'].items())[-2:]] for k,r in v['series'].items()},message=v.get('message'))));return dict(status='FETCHED',**v)
+              except Exception as e:print('ERROR='+json.dumps([k,repr(e)]));return dict(status='FAILED',error=repr(e))
+          specs={**{f'BLS_{a}_{z}':lambda a=a,z=z:bls(a,z) for a,z in [(1939,1948),(1949,1958),(1959,1968),(1969,1978),(1979,1988),(1989,1998),(1999,2008),(2009,2018),(2019,2026)]},**{s:lambda s=s:fred(s) for s in ['PCEC96','NEWORDER','INDPRO','RRSFS','PCEPILFE','PCEPI','CCSA','ICSA','HOUST','MORTGAGE30US','PERMIT','HSN1F','TOTBKCR','DRTSCILM','CFNAI','A191RL1Q225SBEA','GACDFSA066MSFRBPHI','NOCDFSA066MSFRBPHI','NOFDFSA066MSFRBPHI']}}
+          with ThreadPoolExecutor(max_workers=5) as ex:out=dict(zip(specs,ex.map(lambda z:run(*z),specs.items())))
+          Path('p014d-us.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - if: always()
+        run: echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p014d-us
+          path: p014d-us.json
+          if-no-files-found: error
