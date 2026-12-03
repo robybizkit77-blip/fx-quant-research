@@ -1,0 +1,175 @@
+{
+  "phase": "P0.13i",
+  "as_of": "2026-12-03, before scheduled 14:30 CET weekly claims",
+  "candidate_sha256": "5839bd15d39aa9bfa56dab5211f3a9a1c25d1e2916c81693eb8daa2f6a23ff64",
+  "source_runs": [
+    47114797188,
+    47115062075
+  ],
+  "source_attempts": {
+    "FRED": {
+      "batch_count": 7,
+      "series": 25,
+      "read_timeouts": 7,
+      "successful_series": 0
+    },
+    "BLS": {
+      "file_count": 4,
+      "http403": 4,
+      "successful_files": 0
+    }
+  },
+  "latest_observations": [
+    [
+      "PCEC96",
+      "2026-10",
+      17003
+    ],
+    [
+      "NEWORDER",
+      "2026-10",
+      89383
+    ],
+    [
+      "INDPRO",
+      "2026-10",
+      102.2421
+    ],
+    [
+      "RRSFS",
+      "2026-10",
+      221711
+    ],
+    [
+      "PCEPILFE",
+      "2026-10",
+      131.312
+    ],
+    [
+      "PCEPI",
+      "2026-10",
+      132.703
+    ],
+    [
+      "JTSHIR",
+      "2026-10",
+      3.4
+    ],
+    [
+      "JTSJOL",
+      "2026-10",
+      7739
+    ],
+    [
+      "JTSQUR",
+      "2026-10",
+      2.1
+    ],
+    [
+      "PAYEMS",
+      "2026-10",
+      159293
+    ],
+    [
+      "CCSA",
+      "2026-11-14",
+      1697000
+    ],
+    [
+      "ICSA",
+      "2026-11-21",
+      189000
+    ],
+    [
+      "HOUST",
+      "2026-10",
+      1309
+    ],
+    [
+      "MORTGAGE30US",
+      "2026-11-25",
+      7.21
+    ],
+    [
+      "PERMIT",
+      "2026-10",
+      1297
+    ],
+    [
+      "HSN1F",
+      "2026-10",
+      701
+    ],
+    [
+      "TOTBKCR",
+      "2026-11-18",
+      20147.3554
+    ],
+    [
+      "DRTSCILM",
+      "2026Q4",
+      1.7
+    ],
+    [
+      "CFNAI",
+      "2026-10",
+      -0.06
+    ],
+    [
+      "UNRATE",
+      "2026-10",
+      4.1
+    ],
+    [
+      "A191RL1Q225SBEA",
+      "2026Q3",
+      4.3
+    ],
+    [
+      "GACDFSA066MSFRBPHI",
+      "2026-11",
+      6.3
+    ],
+    [
+      "NOCDFSA066MSFRBPHI",
+      "2026-11",
+      -0.4
+    ],
+    [
+      "NOFDFSA066MSFRBPHI",
+      "2026-11",
+      31.7
+    ],
+    [
+      "BLS services less energy MoM SA",
+      "2026-10",
+      0.3
+    ]
+  ],
+  "source_urls": [
+    "https://www.bls.gov/news.release/jolts.htm",
+    "https://www.philadelphiafed.org/surveys-and-data/regional-economic-analysis/mbos-2026-11",
+    "https://fred.stlouisfed.org/series/",
+    "https://www.freddiemac.com/pmms/archive",
+    "https://www.census.gov/economic-indicators/c30",
+    "https://www.bls.gov/news.release/archives/cpi_11102026.htm"
+  ],
+  "checks": {
+    "latest_matches": 25,
+    "additional_recent_matches": 33,
+    "observations_compared": 58,
+    "discrepancies": 0,
+    "full_histories_reconciled": 0,
+    "new_updates": 0,
+    "model_release_checks_cumulative": 65,
+    "total": 162,
+    "remaining": 97
+  },
+  "limitations": [
+    "Only public release/series pages, not complete historical archives.",
+    "Weekly claims audit precedes today's scheduled release; no confirmation of new claims.",
+    "P0.13h candidate unchanged; no new HTML build, no new runtime test.",
+    "No automated certification or commercial clearance."
+  ],
+  "production_publication": false
+}
