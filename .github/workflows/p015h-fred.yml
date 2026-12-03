@@ -1,0 +1,54 @@
+name: P0.15h - FRED and residual official archives
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p015h-fred.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,datetime
+          from urllib.request import urlopen,Request
+          from urllib.parse import urlencode,urlparse
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          root=Path('raw');root.mkdir()
+          ids='AMDMUO,AMTMNO,ANXAVS,AWHAETP,CDSP,CES0500000003,CIVPART,CLV10MNACB1GQSCAEA20Q,CP0000EZCCM086NEST,CPALTT01JPM659N,CPALTT01NZQ659N,CPIAUCSL,CPILFESL,CSINFT02CHQ460S,DFII10,DGS10,DGS2,DGS30,DGS5,DRCCLACBS,DRCLACBS,DRSDCILM,DRSDCIS,DRTSCIS,DRTSCLCC,DSPIC96,ECIWAG,GDPC1,HPIPONM226S,JTSJOR,JTSLDR,LCEAMN01CAQ659S,LCEAMN01JPQ659S,LRAC64TTAUQ156S,LRAC64TTCAQ156S,LRAC64TTCHQ156S,LRAC64TTGBQ156S,LRAC64TTJPQ156S,LRAC64TTNZQ156S,LRAC64TTUSQ156S,LRUNTTTTCAM156S,LRUNTTTTJPM156S,LRUNTTTTNZQ156S,MDSP,MSACSR,NAEXKP01NZQ657S,NAEXKP02NZQ657S,NAEXKP04NZQ657S,NBJPBIS,NFCI,ODCNPI03NZQ657S,OPHNFB,PNFIC1,PRCNTO01GBQ657S,PRFIC1,PSAVERT,QAUHAM770A,QAUN628BIS,QCAHAM770A,QCAN628BIS,QCHHAM770A,QCHN628BIS,QGBHAM770A,QGBN628BIS,QJPHAM770A,QJPN628BIS,QNZHAM770A,QNZN628BIS,QUSHAM770A,QUSN628BIS,QXMHAM770A,QXMN628BIS,RRPONTSYD,T10YIE,T5YIE,T5YIFR,TDSP,U6RATE,ULCNFB,WALCL,WDTGAL,WRESBAL'.split(',')
+          routes={'FRED:'+str(i):('https://fred.stlouisfed.org/graph/fredgraph.csv?'+urlencode({'id':','.join(ids[i:i+8]),'cosd':'1900-01-01','coed':'2026-12-03'}),None) for i in range(0,len(ids),8)}
+          routes.update({'NYFED:SCE':('https://www.newyorkfed.org/medialibrary/interactives/sce/sce/downloads/data/frbny-sce-data.xlsx',None),'FSO:households':('https://dam-api.bfs.admin.ch/hub/api/dam/assets/36813567/master',None)})
+          bls=['CUSR0000SA0','CUSR0000SA0L1E','CES0500000003','LNS11300000','CES0500000002','JTS000000000000000JOR','JTS000000000000000LDR','LNS13327709']
+          for y in range(1947,2027,10):
+              routes['BLS:'+str(y)]=('https://api.bls.gov/publicAPI/v2/timeseries/data/',{'seriesid':bls,'startyear':str(y),'endyear':str(min(y+9,2026))})
+          def get(kv):
+              k,(u,p)=kv
+              try:
+                  headers={'User-Agent':'Mozilla/5.0','Accept':'*/*'}
+                  if p:headers['Content-Type']='application/json'
+                  with urlopen(Request(u,data=json.dumps(p).encode() if p else None,headers=headers),timeout=18) as r:
+                      b=r.read(20000001);assert 0<len(b)<=20000000;end=r.geturl()
+                      assert urlparse(end).scheme=='https' and urlparse(end).hostname==urlparse(u).hostname
+                  h=hashlib.sha256(b).hexdigest();(root/h).write_bytes(b);print('RESULT',k,len(b),h,flush=True)
+                  return k,dict(status='FETCHED',url=u,final_url=end,sha256=h,bytes=len(b),file=h,request=p,fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+              except Exception as e:print('ERROR',k,repr(e),flush=True);return k,dict(status='HOLD',url=u,error=repr(e),request=p)
+          # Avoid parallel requests against FRED; other sources independent.
+          fred=[x for x in routes.items() if x[0].startswith('FRED:')]
+          other=[x for x in routes.items() if not x[0].startswith('FRED:')]
+          def fred_run():
+              out={}
+              for item in fred:
+                  k,v=get(item);out[k]=v
+                  if v.get('status')=='HOLD' and ('429' in v.get('error','') or '403' in v.get('error','')):break
+              return out
+          with ThreadPoolExecutor(max_workers=3) as ex:
+              future=ex.submit(fred_run);out=dict(ex.map(get,other));out.update(future.result())
+          (root/'manifest.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p015h-fred
+          path: raw/
