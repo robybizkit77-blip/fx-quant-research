@@ -38,15 +38,16 @@ def seco_series(r,data):
         check(r['unit']=='% YoY SA','YoY unit mismatch');return growth(b,12)
     raise ValueError('unsupported transformation')
 HEADERS={1:'GDP(Expenditure Approach)',2:'PrivateConsumption',5:'PrivateResidentialInvestment',6:'Private Non-Resi.Investment',12:'Exports',13:'Imports',22:'DomesticDemand',26:'Gross Fixed CapitalFormation'}
-DERIVED={27:(1,'qoq'),31:(1,'quarter_level'),33:(2,'yoy'),34:(26,'qoq6')}
+DERIVED={27:(1,'qoq'),31:(1,'quarter_level'),33:(2,'yoy'),34:(27,'qoq6')}
 def esri_csv(raw,url):
     rows=list(csv.reader(io.StringIO(raw.decode('cp932'))))
     file=url.rsplit('/',1)[1]
     expected={'gaku-jk2631.csv':'Real, Seasonally Adjusted Series','ritu-jk2631.csv':'Real, Seasonally Adjusted Series (Quarter-to-Quarter Percent Change)','ritu-jg2631.csv':'Real, Original Series (Year-over-Year Percent Change)'}[file]
     check(rows[1][0]==expected,'ESRI table title mismatch')
-    for col,name in HEADERS.items():check((rows[6][col] if col in (12,13) else rows[5][col])==name,'ESRI header mismatch')
+    columns={1:HEADERS[1],2:HEADERS[2],27:'Gross Fixed CapitalFormation'} if file.startswith('gaku') else {c:n for c,n in HEADERS.items() if c!=26}
+    for col,name in columns.items():check((rows[6][col] if col in (12,13) else rows[5][col])==name,'ESRI header mismatch at '+str(col))
     check(('(Billions of Chained (2020) Yen)' if file.startswith('gaku') else '(%)') in rows[1],'ESRI unit mismatch')
-    data={c:{} for c in HEADERS};year=None;prev=None;started=False
+    data={c:{} for c in columns};year=None;prev=None;started=False
     for row in rows[7:]:
         if not row or not any(v.strip() for v in row):continue
         m=re.fullmatch(r'\s*(?:(\d{4})/\s*)?(1|4|7|10)\s*-\s*(3|6|9|12)\.\s*',row[0])
@@ -57,7 +58,7 @@ def esri_csv(raw,url):
         if m[1]:year=int(m[1])
         mo=int(m[2]);check(year is not None and int(m[3])==mo+2,'quarter marker mismatch')
         k=period(f'{year}-{mo:02}','quarterly');check(prev is None or shift(prev,3)==k,'noncontinuous quarterly dates');prev=k
-        for col in HEADERS:
+        for col in columns:
             check(len(row)>col,'short data row');v=row[col].strip()
             if v in ('','***','-'):continue
             data[col][k]=number(v)
