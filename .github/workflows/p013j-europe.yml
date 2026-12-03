@@ -1,0 +1,78 @@
+name: P0.13j - European primary source reconciliation
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013j-europe.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+      - name: Fetch exact published histories
+        run: |
+          python -u - <<'PY'
+          import json,hashlib,io,csv,datetime,math
+          from urllib.request import urlopen,Request
+          from urllib.parse import urlencode
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=22) as r:
+                  b=r.read(15000001);assert len(b)<=15000000
+                  return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def ons(code,ds,area,freq):
+              b,h,u=get(f'https://www.ons.gov.uk/{area}/timeseries/{code.lower()}/{ds}/data')
+              d=json.loads(b);m=d['description'];assert m['cdid'].upper()==code
+              s={}
+              for r in d[freq]:
+                  if r['value'] in ('','..'):continue
+                  k=datetime.datetime.strptime(r['date'],'%Y %b').strftime('%Y-%m') if freq=='months' else r['date'].replace(' ','-')
+                  assert k not in s;s[k]=float(r['value'])
+              return dict(url=u,sha256=h,metadata=m,series=s)
+          def eu(ds,p):
+              b,h,u=get('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/'+ds+'?'+urlencode(dict(lang='EN',**p)))
+              d=json.loads(b);assert d['id'][-1]=='time' and all(x==1 for x in d['size'][:-1])
+              for k,v in p.items():
+                  if k in d['id']:assert list(d['dimension'][k]['category']['index'])==[v]
+              s={k:d['value'][str(i)] for k,i in d['dimension']['time']['category']['index'].items() if str(i) in d['value']}
+              return dict(url=u,sha256=h,metadata={k:d['dimension'][k]['category']['label'] for k in d['id'][:-1]},updated=d.get('updated'),series=s,flags={k:d.get('status',{}).get(str(i),'') for k,i in d['dimension']['time']['category']['index'].items()})
+          def oecd(sector,trans):
+              key='.'.join(['Q','Y','GBR',sector,'S1',trans,'_Z','_Z','_T','PC','L','G1','T0102'])
+              b,h,u=get('https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD,/'+key+'?startPeriod=2005-Q1&format=csvfile')
+              rr=list(csv.DictReader(io.StringIO(b.decode('utf-8-sig'))));assert rr
+              dims=['FREQ','ADJUSTMENT','REF_AREA','SECTOR','COUNTERPART_SECTOR','TRANSACTION','INSTR_ASSET','ACTIVITY','EXPENDITURE','UNIT_MEASURE','PRICE_BASE','TRANSFORMATION','TABLE_IDENTIFIER']
+              s={};flags={}
+              for r in rr:
+                  assert '.'.join(r[k] for k in dims)==key
+                  if r['OBS_VALUE']:assert r['TIME_PERIOD'] not in s;s[r['TIME_PERIOD']]=float(r['OBS_VALUE']);flags[r['TIME_PERIOD']]=r.get('OBS_STATUS')
+              return dict(url=u,sha256=h,metadata=dict(zip(dims,key.split('.'))),series=s,flags=flags)
+          def boe():
+              from boe_live_review import parse_csv
+              b,h,u=get('https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?'+urlencode({'csv.x':'yes','Datefrom':'01/Jan/2019','Dateto':'03/Dec/2026','SeriesCodes':'IUMBV34','CSVF':'TN','UsingCodes':'Y','VPD':'N','VFD':'N'}))
+              v,flags=parse_csv(b,['IUMBV34']);return dict(url=u,sha256=h,metadata={'code':'IUMBV34','identity_pending':True},series=v['IUMBV34'],flags=flags)
+          specs={'GBP30':lambda:ons('IHYQ','qna','economy/grossdomesticproductgdp','quarters'),'GBP1':lambda:ons('J5EK','drsi','businessindustryandtrade/retailindustry','months'),'GBP32':lambda:oecd('S1M','P3'),'GBP33':lambda:oecd('S1','P51G'),'GBP9':boe,'EUR35':lambda:eu('namq_10_gdp',dict(freq='Q',unit='CLV_PCH_PRE',s_adj='SCA',na_item='B1GQ',geo='EA20',sinceTimePeriod='2005-Q1')),'EUR6':lambda:eu('namq_10_pe',dict(freq='Q',unit='THS_PER',s_adj='SCA',na_item='EMP_DC',geo='EA21',sinceTimePeriod='2016-Q1'))}
+          for idx,coicop in [(168,'TOTAL'),(170,'TOT_X_NRG_FOOD'),(167,'SERV')]:
+              specs['EUR'+str(idx)]=lambda coicop=coicop:eu('prc_hicp_minr',dict(freq='M',unit='RCH_A',coicop=coicop,geo='EA21',sinceTimePeriod='2019-01'))
+          def run(k,fn):
+              try:
+                  v=fn();s=v['series'];assert s and all(math.isfinite(x) for x in s.values())
+                  print('RESULT='+json.dumps(dict(key=k,count=len(s),latest=sorted(s.items())[-3:],metadata=v['metadata'],sha256=v['sha256']),default=str));return dict(status='FETCHED',**v)
+              except Exception as e:print('ERROR='+json.dumps(dict(key=k,error=repr(e))));return dict(status='FAILED',error=repr(e))
+          with ThreadPoolExecutor(max_workers=5) as ex:
+              fs={k:ex.submit(run,k,v) for k,v in specs.items()};out={k:f.result() for k,f in fs.items()}
+          Path('p013j-europe.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - if: always()
+        run: echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013j-europe
+          path: p013j-europe.json
+          if-no-files-found: error
