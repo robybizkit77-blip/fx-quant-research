@@ -53,8 +53,20 @@ def main():
             if name=='rba':
                 raw,end=fetch(u);p=rba_unpack(raw,{sid for i,x,ids in g for sid in ids})
             else:
-                end='https://fred.stlouisfed.org/graph/fredgraph.csv?'+urlencode({'id':u,'cosd':'1990-01-01','coed':TODAY.isoformat()})
-                raw=fred_fetch(end,'fred.stlouisfed.org');p=fred_parse(raw,u,'quarterly')
+                # Full native history first; one bounded retry only for a transient timeout.
+                # Denials and rate limits propagate without retry.
+                import socket
+                from urllib.error import URLError
+                end='https://fred.stlouisfed.org/graph/fredgraph.csv?'+urlencode({'id':u})
+                try:raw=fred_fetch(end,'fred.stlouisfed.org')
+                except (TimeoutError, socket.timeout, URLError) as exc:
+                    if not isinstance(exc,(TimeoutError,socket.timeout)) and not isinstance(getattr(exc,'reason',None),(TimeoutError,socket.timeout)):raise
+                    earliest=min(min(history(x)) for i,x,ids in g)
+                    from seco_esri_value_replay import shift
+                    start=shift(earliest,-3)+'-01'
+                    end='https://fred.stlouisfed.org/graph/fredgraph.csv?'+urlencode({'id':u,'cosd':start})
+                    raw=fred_fetch(end,'fred.stlouisfed.org')
+                p=fred_parse(raw,u,'quarterly')
             sha=digest(raw)
         except Exception as e:
             out.extend(dict(currency=c,index=i,status='QUARANTINED',error=str(e),http_status=getattr(e,'code',None)) for i,x,ids in g)
