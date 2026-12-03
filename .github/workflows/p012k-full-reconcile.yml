@@ -1,0 +1,67 @@
+name: P0.12k - Full BoE and SNB reconciliation
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p012k-full-reconcile.yml']
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Reconcile CHF CPI and BoE expectations
+        run: |
+          python -m pip install openpyxl==3.1.5
+          python - <<'PY'
+          import json,hashlib,io,csv,math
+          from urllib.request import urlopen,Request
+          from openpyxl import load_workbook
+          from live_reconcile import load,check
+          from snb_live_reconcile import parse
+          d,_=load()
+          def fp(x):
+              return hashlib.sha256(json.dumps(x,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+          x=d['macro']['CHF'][3]
+          print('CHF_PREFIX='+json.dumps(dict(matches=fp([x['label'],x['unit'],x['frequency'],x['dates'][:-1],x['values'][:-1]])=='867184d2baa08b5c9b366faa2fb736a025fc173af61c6f6fd3da848269e850c3',count=len(x['dates'])-1,extra=[x['dates'][-1],x['values'][-1]])))
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:
+                  return r.read(10000000)
+          try:
+              raw=get('https://data.snb.ch/api/cube/plkopr/data/csv/en')
+              b,meta=parse(raw,'plkopr',('VVP',),'monthly')
+              a=dict(zip([k[:7] for k in x['dates']],x['values']))
+              common=sorted(a.keys()&b.keys())
+              diff=[[k,a[k],b[k]] for k in common if abs(a[k]-b[k])>1e-8]
+              print('SNB_CPI='+json.dumps(dict(overlap=len(common),missing=sorted(a.keys()-b.keys()),conflicts=diff,latest=[max(b),b[max(b)]],source_sha256=hashlib.sha256(raw).hexdigest(),metadata=meta),ensure_ascii=False))
+          except Exception as e:print('SNB_ERROR='+repr(e))
+          try:
+              raw=get('https://www.bankofengland.co.uk/-/media/boe/files/bank-liabilities-survey/2026/bls-2026-q3-annex.xlsx')
+              w=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+              rows=list(w['Full Results Annex'].values)
+              ix=[i for i,r in enumerate(rows) if any(isinstance(v,str) and 'how has the level of total capital changed' in v.lower() for v in r)]
+              check(len(ix)==1,'question not unique')
+              i=ix[0];past,forecast=rows[i],rows[i+1]
+              check(past[2]=='Past three months' and forecast[2]=='Next three months','row identity mismatch')
+              x=d['macro']['GBP'][18]
+              headers=[(j+1,[(k+1,str(v)) for k,v in enumerate(r) if v is not None and v!='']) for j,r in enumerate(rows[:30])]
+              print('BOE_HEADER='+json.dumps(headers))
+              # 2013 Q1 through 2026 Q3, with one separator between years.
+              cols={f'{y}-Q{q}':5+(y-2013)*5+(q-1) for y in range(2013,2027) for q in range(1,5) if (y,q)<=(2026,3)}
+              check(forecast[cols['2026-Q3']]==23.6 and past[cols['2026-Q3']]==-10,'published Q3 anchor mismatch')
+              a=dict(zip(x['dates'],x['values']))
+              out=[]
+              for k,v in a.items():
+                  j=cols[k];out.append([k,v,past[j],forecast[j],abs(v-forecast[j])<1e-8,abs(v-past[j])<1e-8])
+              print('BOE_COMPARE='+json.dumps(dict(overlap=len(out),forecast_matches=sum(r[4] for r in out),actual_matches=sum(r[5] for r in out),forecast_mismatches=[r for r in out if not r[4]],latest_survey='2026-Q3',latest_actual=past[cols['2026-Q3']],latest_expectation=forecast[cols['2026-Q3']],source_sha256=hashlib.sha256(raw).hexdigest())))
+          except Exception as e:print('BOE_ERROR='+repr(e))
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
