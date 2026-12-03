@@ -1,0 +1,57 @@
+{
+  "phase": "P0.14a",
+  "as_of": "2026-12-03",
+  "candidate_sha256": "951225a486e6608266301b18a276745d66ae41b089673ba0a229f3e4b9fe466e",
+  "canonical_local_copy_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "report_sha256": "2a3bd0339a672d9ffd71872b0ffce1c01e1b2e0caa9c9426ae25e0a222e593f5",
+  "source_run": 47126664772,
+  "artifact": 15733995427,
+  "artifact_sha256": "68f367ebaff165b89b6d7c532f3fe60210368eebcf651115fdf32f8b0f02f15c",
+  "resolved": [
+    {
+      "currency": "EUR",
+      "index": 24,
+      "source": "Eurostat ei_bsee_m_r2",
+      "dimensions": "M.BS-EEI-I.SA.INX.EA21",
+      "source_sha256": "f4cf2590f500d7c6e14e0328df1435a22cacb59626e4a9be14a05476370d761c",
+      "source_count": 95,
+      "local_overlap": 86,
+      "matches": 86,
+      "latest": 96.5,
+      "decision": "Preserve 96.5 from API; ECFIN text 96.8 discrepancy remains unexplained."
+    },
+    {
+      "currency": "CHF",
+      "index": 19,
+      "source": "https://scheduler.swissdatas.ch/scheduled/ks-seco.csv",
+      "key": "ks_i63_index_q/index/csa",
+      "source_sha256": "e2660ae5898c114c70f986ac341b1045df736fcb05ecf178f97fc59218725553",
+      "source_count": 217,
+      "local_overlap": 44,
+      "matches": 44,
+      "latest": -41.8186807344107,
+      "decision": "Preserve normalization window; 173 extra periods available."
+    }
+  ],
+  "holds": [
+    "JOBSTAT: public OPEN-BY asset links same previously tested SDMX test-marked endpoint; no production certification",
+    "JPY industrial production: METI HTTP 403",
+    "CAD permits: vintage discrepancy",
+    "RBNZ C5: recent only",
+    "US histories: FRED/BLS acquisition failures",
+    "CHF unemployment: rounded comparison only"
+  ],
+  "counts": {
+    "full_history_matches": 2,
+    "observations_matched": 130,
+    "new_observations": 0
+  },
+  "candidate_modified": false,
+  "production_publication": false,
+  "automatic_certified": false,
+  "limitations": [
+    "No runtime rerun because candidate unchanged; previous P0.13n runtime 162/162.",
+    "Local canonical copy checksum verified, not live library revision.",
+    "No PIT or commercial redistribution clearance except JOBSTAT OPEN-BY metadata."
+  ]
+}
