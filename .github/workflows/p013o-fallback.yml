@@ -1,0 +1,44 @@
+name: P0.13o - residual fallback OECD SNB
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013o-fallback.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,io,csv
+          from urllib.request import urlopen,Request
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=20) as r:b=r.read(15000001);assert len(b)<=15000000;return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def oecd(flow,key):
+              u='https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@'+flow+',/'+key+'?startPeriod=1994-01&format=csvfile'
+              b,h,u=get(u);r=list(csv.DictReader(io.StringIO(b.decode('utf-8-sig'))));assert r
+              print('OECD_SCHEMA='+json.dumps([key,list(r[0]),r[-1]]))
+              return dict(url=u,sha256=h,rows=r)
+          def snb():
+              u='https://data.snb.ch/api/warehouse/cube/BSTA.SNB.MONA_B.BIL.AKT.FKU/data/json/en?dimSel=KONSOLIDIERUNGSSTUFE%28B%29%2CINLANDAUSLAND%28T%29%2CWAEHRUNG%28T%29%2CFAELLIGKEIT%28T%29%2CDECKUNG%28T%29%2CSEKTORDECKUNG%28T%29%2CBANKENGRUPPE%28A40%29&fromDate=2016-01&toDate=2026-12'
+              b,h,u=get(u);d=json.loads(b);assert len(d['timeseries'])==1;t=d['timeseries'][0];assert t['metadata']=={'key':'BSTA@SNB.MONA_B.BIL.AKT.FKU{B,T,T,T,T,T,A40}','frequency':'P1M','scale':'3','unit':'CHF'}
+              s={r['date']:r['value']/1000 for r in t['values'] if r['value'] is not None};print('SNB='+json.dumps(dict(count=len(s),latest=sorted(s.items())[-3:],metadata=t['metadata'])))
+              return dict(url=u,sha256=h,series=s,metadata=t['metadata'])
+          def run(k,f):
+              try:return dict(status='FETCHED',**f())
+              except Exception as e:print('ERROR='+json.dumps([k,repr(e)]));return dict(status='FAILED',error=repr(e))
+          specs={'CHF_credit':snb,'CHF_employment':lambda:oecd('DF_BTS','CHE.M.EM.PB.C.Y._Z.FT.N'),'CHF_orders':lambda:oecd('DF_BTS','CHE.M.OB.PB.F.Y._Z.C.N'),'CAD_permits':lambda:oecd('DF_INDSERV','CAN.Q.NODW.GR.F41.Y.GY._Z.N')}
+          with ThreadPoolExecutor(max_workers=4) as ex:out=dict(zip(specs,ex.map(lambda z:run(*z),specs.items())))
+          Path('p013o-fallback.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013o-fallback
+          path: p013o-fallback.json
