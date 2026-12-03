@@ -1,0 +1,67 @@
+name: P0.15d - ONS grouped archive acquisition
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p015d-ons.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,base64,datetime,csv,io,re
+          from urllib.request import urlopen,Request
+          from urllib.parse import urljoin,urlparse
+          from html.parser import HTMLParser
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          root='https://www.ons.gov.uk'
+          specs={
+           'mgdp':('/economy/grossdomesticproductgdp/datasets/gdpmonthlyestimateuktimeseriesdataset/current','ECY4,ECY2,ECY3,ECY5,ECY6,ECY7,ECY8,ECY9,ECYC,ECYD,ECYG,ECYH,ECYI,ECYJ,ECYK,ECYL,ECYP,ECYQ,ECYR,ECYS,ECYT,ECYU,ECYX,ED2R,ED3H,ECYZ,ED2T,ECZA,ECZE,ECZG,ED2Z'),
+           'lms':('/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/datasets/labourmarketstatistics/current','MGSX,LF24,KAI9,MGRZ,MGSC,LF2M,LF2S,YBUS,YBUV,YCBE,YCBH,YCDA,AP2Y,JP9I,JP9Z,A2FA,A3WW,KAC3,KAJ4,KAJ7'),
+           'qna':('/economy/grossdomesticproductgdp/datasets/quarterlynationalaccounts/current','ABMI,IHYR,N3Y7,N3Y8,KGZ7,ABJR,KG7T,KG7P,KG7S,NPEL,DFEG,DLWO,DLWF,EQDO,KHC4,KHD8,KHG8,IHYU,YBFP,KGI5,KH5B,ZZ5M,ZZ5N,ZZ5O,ZZ5P,ZZ5Q,ZZ5R,ZZ5U,CAFU,ZZ8U,KGA3,KGD5,KGG5,KGH3,KGJ8,KGL4,KHC5,KHD9,KHG9,L655,L656,L636'),
+           'mm23':('/economy/inflationandpriceindices/datasets/consumerpriceindices/current','D7NM,D7G8,D7G9,D7GA,D7GB,D7GC,D7GD,D7GE,D7GF,D7GG,D7GH,D7GI,D7GJ,DKK3,DKL5,DKL6,DKL2,DKK9,L55O,L5P7,D7OE,DKI7'),
+           'ukea':('/economy/grossdomesticproductgdp/datasets/unitedkingdomeconomicaccounts/current','DGD8,CRYA,CRXX,CRXZ,CRXV,CSF2,CSGH,CT8P,CT8J,HBOP,AA6H,HBOJ,IKBP,HBOM,FNVQ'),
+           'ppi':('/economy/inflationandpriceindices/datasets/producerpriceindexstatisticalbulletindataset/current','GHIP,GB7S,GD74,GHIO'),
+           'mret':('/economy/nationalaccounts/balanceofpayments/datasets/tradeingoodsmretsallbopeu2013timeseriesspreadsheet/current','IKBH,IKBI,IKBJ,BOKG,BOKH,BOKI,IKBB,IKBC,IKBD,CPLZ,BOPN,BQAT,IKBK,IKBL,IKBE,IKBF,CTSL'),
+           'drsi':('/businessindustryandtrade/retailindustry/datasets/retailsales/current','J467,EAPT,EAPV,EAPU,EAPW,EAPX,EAPY,J5DZ,JO5A')
+          }
+          class Links(HTMLParser):
+              def __init__(self):super().__init__();self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='a':
+                      h=dict(attrs).get('href','')
+                      if re.search(r'\.csv(?:$|[?&#])',h,re.I):self.links.append(h)
+          def fetch(u,limit=80000000):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=45) as r:
+                  b=r.read(limit+1);assert len(b)<=limit,'size limit';return b,r.geturl()
+          def run(kv):
+              ds,(path,ids)=kv
+              try:
+                  page,pu=fetch(root+path,3000000);p=Links();p.feed(page.decode('utf-8','replace'))
+                  urls=list(dict.fromkeys(urljoin(pu,x) for x in p.links if re.search(r'/'+ds+r'\.csv(?:$|[?&#])',x,re.I)))
+                  assert len(urls)==1,(ds,urls,p.links[:30])
+                  u=urls[0];assert urlparse(u).hostname=='www.ons.gov.uk'
+                  b,fu=fetch(u);h=hashlib.sha256(b).hexdigest();rd=csv.reader(io.StringIO(b.decode('utf-8-sig')))
+                  header=next(rd);meta=next(rd);assert meta[0].strip().upper()=='CDID',(header[:5],meta[:5]);targets=ids.split(',');ix={x:meta.index(x) for x in targets if x in meta};assert ix
+                  rows=[];metadata=[]
+                  for r in rd:
+                      if not r:continue
+                      rr=[r[0]]+[r[i] if i<len(r) else '' for i in ix.values()]
+                      if re.match(r'^\d{4}(?: [A-Z]{3}| Q[1-4])?$',r[0].strip()):rows.append(rr)
+                      else:metadata.append(rr)
+                  print('RESULT',ds,len(ix),len(targets),len(rows),len(b),h,flush=True)
+                  return ds,dict(status='FETCHED',url=u,final_url=fu,sha256=h,raw_size=len(b),page_sha256=hashlib.sha256(page).hexdigest(),cdids=list(ix),titles=[header[i] for i in ix.values()],metadata=metadata,rows=rows,missing_ids=sorted(set(targets)-set(ix)),fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+              except Exception as e:
+                  print('ERROR',ds,repr(e),flush=True);return ds,dict(status='FAILED',error=repr(e),page=root+path)
+          with ThreadPoolExecutor(max_workers=4) as ex:out=dict(ex.map(run,specs.items()))
+          Path('p015d-ons.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p015d-ons
+          path: p015d-ons.json
+          if-no-files-found: error
