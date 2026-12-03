@@ -1,0 +1,68 @@
+{
+  "phase": "P0.12l",
+  "as_of": "2026-12-03",
+  "coverage": {
+    "total": 1240,
+    "independent_identified_or_candidate": 1195,
+    "verified_aliases": 45,
+    "independent_residual": 0
+  },
+  "baseline_sha256": "6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c",
+  "canonical_copy_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "rows": [
+    {
+      "currency": "CHF",
+      "index": 5,
+      "identity": "FSO je-e-06.02.00.01.02; Seasonally adjusted total; B-S, 5-96, Total",
+      "source": "https://statistik.admin.ch/en/asset/36829770",
+      "sha256": "af786702ad6130cb09829b5c0ea91f29605ff9c8c2470604669893b7fefafc52",
+      "workflow_run": 47101960674,
+      "overlap": 42,
+      "matches_within_half_job": 42,
+      "max_absolute_difference_jobs": 0.5,
+      "unadjusted_matches": 0,
+      "proposed_label": "Posti di lavoro — destagionalizzati",
+      "proposed_unit": "Jobs"
+    },
+    {
+      "currency": "CHF",
+      "index": 3,
+      "identity": "FSO cc-e-05.02.08, Index_m column O (% m-12)",
+      "source": "https://statistik.admin.ch/en/asset/37071044",
+      "sha256": "472146860db819422fb54b14f4d9188b87a8440399ec3c4f29817ec7a924cf6f",
+      "workflow_run": 47102100116,
+      "overlap_pinned": 323,
+      "matches": 285,
+      "conflicts": 38,
+      "latest": [
+        "2026-11",
+        1.4
+      ]
+    },
+    {
+      "currency": "GBP",
+      "index": 18,
+      "identity": "BoE Bank Liabilities Survey question 1 Next three months, survey quarter",
+      "workflow_run": 47100122391,
+      "forecast_matches": 42,
+      "actual_matches": 0,
+      "proposed_label": "BLS — capitale bancario atteso (prossimi 3 mesi)"
+    }
+  ],
+  "dry_run": {
+    "targeted_series_changed": 3,
+    "all_other_macro_series_unchanged": 1237,
+    "cpi_historical_changes": 38,
+    "cpi_appended": 1,
+    "jobs_values_unchanged": 42,
+    "boe_values_unchanged": 42,
+    "canonical_hash_unchanged": true
+  },
+  "limitations": [
+    "Dry-run on local snapshot data only; label-dependent UI, scores and cached narratives require integration tests.",
+    "Q3 JOBSTAT and Q3 BoE not appended.",
+    "Candidate coverage is not automatic certification."
+  ],
+  "automatic_certified": 0,
+  "production_publication": false
+}
