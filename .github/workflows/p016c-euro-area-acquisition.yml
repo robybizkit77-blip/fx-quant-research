@@ -1,0 +1,85 @@
+name: P0.16c euro area source staging
+on:
+  push:
+    branches: [audit/p016c-euro-area-acquisition]
+    paths: ['.github/workflows/p016c-euro-area-acquisition.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch ECB and Eurostat sources, plus ECFIN archived vintage
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.parse,pathlib,hashlib,csv,io,json,datetime,time,zipfile,concurrent.futures
+          out=pathlib.Path('euro-area-staging'); out.mkdir()
+          specs={}
+          ecb={'EUR008':'BLS.Q.U2.ALL.O.E.Z.B3.ZZ.D.WFNET','EUR031':'BLS.Q.U2.ALL.Z.H.H.B3.ZZ.D.WFNET','EUR033':'MIR.M.U2.B.A2C.AM.R.A.2250.EUR.N','EUR013':'ILM.D.U2.C.EXLIQ.U2.EUR'}
+          ecb.update({'EUR%03d'%i:'YC.B.U2.EUR.4F.G_N_A.SV_C_YM.SR_'+n+'Y' for i,n in [(17,'10'),(18,'2'),(19,'30'),(20,'5')]})
+          ecb.update({'EUR%03d'%i:'CES.M.Z18.ALL.T.'+k+'.NUM_VAR.WM' for i,k in [(47,'C1120'),(48,'C1220'),(49,'E2020')]})
+          for name,key in ecb.items():
+              flow,series=key.split('.',1)
+              specs[name]=('https://data-api.ecb.europa.eu/service/data/'+flow+'/'+series+'?startPeriod=2000&format=csvdata','ecb',key)
+          es={
+          'EUR005':('une_rt_m',dict(freq='M',s_adj='SA',age='TOTAL',unit='PC_ACT',sex='T',geo='EA21')),
+          'EUR045':('nasq_10_ki',dict(freq='Q',unit='PC',s_adj='SCA',na_item='SRG_S14_S15',sector='S14_S15',geo='EA21')),
+          'EUR046':('nasq_10_ki',dict(freq='Q',unit='PC',s_adj='SCA',na_item='B7G_R_HAB_GR',sector='S14_S15',geo='EA21'))}
+          for name,(ds,q) in es.items(): specs[name]=('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/'+ds+'?'+urllib.parse.urlencode(dict(lang='EN',**q)),'eurostat',q)
+          specs['ecfin-2026-09']=('https://ec.europa.eu/economy_finance/db_indicators/surveys/documents/series/nace2_ecfin_2609/all_surveys_total_sa_nace2.zip','ecfin','candidate vintage path 2609')
+          def get(entry):
+              name,(url,kind,key)=entry; item={'url':url,'kind':kind,'key':key,'status':'FAILED','attempts':[]}
+              for n in range(2):
+                  try:
+                      cap=40_000_000
+                      with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (FX Quant statistical research)','Accept':'*/*'}),timeout=45) as r:
+                          raw=r.read(cap+1); final=r.geturl()
+                      host=urllib.parse.urlparse(final).hostname
+                      if not host or not (host.endswith('.ecb.europa.eu') or host.endswith('.europa.eu')): raise ValueError('unexpected host')
+                      if not raw or len(raw)>cap: raise ValueError('invalid length')
+                      if kind=='ecb':
+                          reader=csv.DictReader(io.StringIO(raw.decode('utf-8-sig')))
+                          assert {'KEY','TIME_PERIOD','OBS_VALUE'}<=set(reader.fieldnames)
+                          count=0
+                          for row in reader:
+                              if row['KEY']!=key: raise ValueError('mismatched series key: '+row['KEY'])
+                              if row['OBS_VALUE']: count+=1
+                          if not count: raise ValueError('no observations')
+                          item['observations']=count; ext='csv'
+                      elif kind=='eurostat':
+                          d=json.loads(raw)
+                          if not d.get('value') or not d.get('dimension'): raise ValueError('no observations')
+                          for dim,code in key.items():
+                              assert code in d['dimension'][dim]['category']['index'],(dim,code)
+                          item['dimensions']=d['id']; ext='json'
+                      else:
+                          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                              assert z.testzip() is None
+                              item['members']=z.namelist()
+                          ext='zip'
+                      p=out/(name+'.'+ext); p.write_bytes(raw)
+                      digest=hashlib.sha256(p.read_bytes()).hexdigest(); assert digest==hashlib.sha256(raw).hexdigest()
+                      item.update(status='FETCHED',filename=p.name,final_url=final,bytes=len(raw),sha256=digest,fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                      break
+                  except Exception as e:
+                      item['attempts'].append({'type':type(e).__name__,'error':str(e)})
+                      if n==0: time.sleep(5)
+              print(name,item['status'],flush=True)
+              return name,item
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              manifest=dict(pool.map(get,specs.items()))
+          (out/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2))
+          PY
+      - name: Upload source bytes and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p016c-euro-area-staging
+          path: euro-area-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check acquisition completeness
+        run: |
+          python -c "import json; d=json.load(open('euro-area-staging/manifest.json'))['datasets']; print({k:v['status'] for k,v in d.items()}); assert all(v['status']=='FETCHED' for v in d.values()), 'Partial acquisition: consult manifest'"
