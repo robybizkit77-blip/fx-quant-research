@@ -1,0 +1,150 @@
+{
+  "phase": "P0.13g",
+  "as_of": "2026-12-03",
+  "input_sha256": "8e564963cc1e171c31d4821955cb047d287a71fa125707f3a95cd680a64383ae",
+  "candidate_sha256": "e9ddf6109d0890daf7a33aaac3238fcce62b13a69510ad6ef08f71ef900f020f",
+  "source_run": 47111826144,
+  "artifact": 15723416202,
+  "artifact_sha256": "83fd7f628c747745cebd8ceb574f870daa88efbaaa6ecb5d41fc63be12491b38",
+  "direct_checks": [
+    [
+      "EUR",
+      33,
+      "ECB MIR.M.U2.B.A2C.AM.R.A.2250.EUR.N",
+      93,
+      0,
+      "2026-10",
+      3.71,
+      "integrated"
+    ],
+    [
+      "AUD",
+      11,
+      "RBA FLRHOOTA",
+      87,
+      0,
+      "2026-09",
+      6.2,
+      "latest confirmed"
+    ],
+    [
+      "AUD",
+      14,
+      "RBA FLRBFOMBT",
+      87,
+      0,
+      "2026-09",
+      6.3,
+      "latest confirmed"
+    ],
+    [
+      "EUR",
+      141,
+      "Eurostat sts_inpr_m",
+      93,
+      0,
+      "2026-09",
+      97.5,
+      "partial history; 336 older local observations not compared"
+    ],
+    [
+      "EUR",
+      1,
+      "Eurostat sts_trtu_m",
+      84,
+      0,
+      "2026-09",
+      103.9,
+      "latest confirmed; 9 earlier source observations not integrated"
+    ],
+    [
+      "EUR",
+      30,
+      "Eurostat sts_copr_m",
+      93,
+      0,
+      "2026-09",
+      -4,
+      "latest confirmed"
+    ]
+  ],
+  "release_only": [
+    [
+      "GBP",
+      0,
+      "2026-09",
+      "period only"
+    ],
+    [
+      "GBP",
+      5,
+      "2026-10",
+      "new provisional PAYE, source historical file needed"
+    ],
+    [
+      "GBP",
+      6,
+      "2026-09",
+      "75.4 matches"
+    ],
+    [
+      "GBP",
+      4,
+      "2026-09",
+      "4.6 matches"
+    ],
+    [
+      "GBP",
+      37,
+      "2026Q3",
+      "ONS construction output -0.7%, candidate OECD definition check required; not new orders +1.2%"
+    ],
+    [
+      "JPY",
+      26,
+      "2026-09",
+      "-6.8 matches"
+    ],
+    [
+      "JPY",
+      39,
+      "2026-09",
+      "-0.3 matches"
+    ],
+    [
+      "CAD",
+      0,
+      "2026-09",
+      "period only, next December 23"
+    ],
+    [
+      "CAD",
+      1,
+      "2026-09",
+      "period only, next December 18"
+    ]
+  ],
+  "counts": {
+    "new_release_checks": 15,
+    "cumulative": 26,
+    "total": 162,
+    "remaining": 136,
+    "overlap": 537,
+    "discrepancies": 0,
+    "integrated_new": 1
+  },
+  "runtime": {
+    "EUR_score_before": -28.88888888888888,
+    "EUR_score_after": -28.88888888888888,
+    "CAN": "Margine limitato",
+    "other_models_unchanged": 7,
+    "macro_unchanged": 1239,
+    "macro_pages": 8,
+    "aliases": 45,
+    "javascript_errors": 0
+  },
+  "limitations": [
+    "Release-only checks not full history validation; construction OECD definition pending; no automated certification; no commercial reuse clearance; no PIT validation; no production publication."
+  ],
+  "production_publication": false
+}
