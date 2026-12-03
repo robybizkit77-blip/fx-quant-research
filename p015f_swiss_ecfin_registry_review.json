@@ -1,0 +1,63 @@
+{
+  "phase": "P0.15f",
+  "as_of": "2026-12-03",
+  "scope": 101,
+  "initial_host_group_estimate": 95,
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "canonical_local_copy_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "runs": [
+    47156985320,
+    47157320220
+  ],
+  "artifacts": [
+    {
+      "id": 15750463874,
+      "sha256": "b329c895c51e66b739490ec8614f9ec6e59b612cf9cc8ee7f19c128729753cc3"
+    },
+    {
+      "id": 15751644020,
+      "sha256": "54384554e0a529befe0817d16f7d228602521d2ecc0a5e161a284ad785f60051"
+    }
+  ],
+  "counts": {
+    "MIXED_VINTAGE_MAPPING_REVIEW": 4,
+    "LIVE_REVISION_REVIEW": 33,
+    "LIVE_FULL_HISTORY_APPEND_REVIEW": 7,
+    "LIVE_FULL_HISTORY_MATCH": 55,
+    "NATIVE_MAPPING_PENDING": 2
+  },
+  "observations_compared": 64191,
+  "observations_matched": 60440,
+  "new_observations_available": 167,
+  "providers": {
+    "ECFIN": {
+      "scope": 39,
+      "overlap": 13903,
+      "matched": 10152,
+      "new_observations": 62
+    },
+    "SECO": {
+      "scope": 34,
+      "overlap": 5447,
+      "matched": 5447,
+      "new_observations": 0
+    },
+    "SNB": {
+      "scope": 28,
+      "overlap": 44841,
+      "matched": 44841,
+      "new_observations": 105
+    }
+  },
+  "registry_untested_route_and_id": 244,
+  "registry_sha256": "f35993a8c1e8563d7bc944917d713a48171e7311383f319eaf9242f14e78fd4b",
+  "registry_csv_sha256": "5b63d2b37709185cd3e07c782579027a2beae8d031dec109a78fe536bfad4766",
+  "report_sha256": "12e89a3fd804c9556ec4bb369fdd194d10e6917938e011cf05bd106fc0d60f4e",
+  "script_sha256": "95ecc7fc558ff09e38cedaed4bce804558e2fcd680557a7a72b39cc018c83f52",
+  "limitations": [
+    "Official raw archives and hashes verified locally; 4 candidate ECFIN bulletin mappings and 1 rounded SECO registered jobless series compared to SNB T1.",
+    "Full statistical flags, release eligibility, exact definitions and PIT timing not certified; ECFIN discrepancies not automatically certified as genuine revisions.",
+    "Two SNB business cycle survey series lack verified numeric native route.",
+    "No integration, no production publication, no live Library recheck; only summary committed."
+  ]
+}
