@@ -1,0 +1,66 @@
+name: P0.15b - StatCan bulk vector acquisition
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p015b-statcan.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,base64,datetime
+          from urllib.request import urlopen,Request
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          groups={
+          '36100434':'65201210,65201211,65201212,65201219,65201225,65201229,65201236,65201237,65201254,65201258,65201263,65201358,65201368,65201381,65201398,65201407,65201419,65201429,65201442,65201452,65201457,65201463,65201468,65201471,65201476',
+          '10100139':'39055,39051,39053,39056,39057,39052,39054,39065,39067,39079,39050',
+          '34100292':'1675217265',
+          '34100158':'52300157,52300158,52300163,52300164,52300165,52300169,52300159,52300160,52300161,52300162,52300166,52300167,52300168',
+          '36100104':'62305752,62305724,62305725,62305726,62305729,62305731,62305734,62305736,62305737,62305738,62305745,62305748,62305753',
+          '16100047':'800913,803189,800450,801800,802263,802726,803227,803313,803337',
+          '18100004':'41691222,41690974,41691052,41691056,41691108,41691128,41691136,41691153,41691170,41691206,41691233,41691239,41691223,41691224,41691225,41691063,41691065',
+          '36100112':'62305981,62305984,62305952,62305955,62305960,62305961,62305968,62305976,62305982,62305985',
+          '14100287':'2062809,2062810,2062812,2062813,2062814,2062816,2062817,2062842,2062844,2062843,2062950,2062952,2062951,2062977,2062979,2062978,21581039',
+          '14100432':'1481212145,1481212146,1481212147',
+          '38100238':'1038036698,1038036699,1038036700,1038036701,1038036702,1038036703,95701115,95701116,95701117,95701118',
+          '18100205':'111955442,111955443,111955444',
+          '14100222':'54027308,54027312,54027306,54027309,54532238,54027310,54027313,54027307,54027305,54027311,54027315',
+          '11100065':'1001696813,1001696814,1001696815,1001696816,1001696817,1001696818,1001696819,1001696804,1001696805,1001696806,1001696807,1001696808,1001696809,1001696810,1001696811,1001696812',
+          '38100235':'62698062,62698063,62698066,62698067,62698068,62698069,62698070,62698071,62698072,62698073,62698074,62698075,1806944994,1806944995,1806944996',
+          '34100136':'15817836,15817792,15817803,15817814,15817825',
+          '36100108':'62143962,62143963,62143964,62143966,62143967,62143985',
+          '18100256':'112593702,1675033092,108785713,112593705,1675033093,1481215115,1481215116'}
+          def request(method,payload):
+              url='https://www150.statcan.gc.ca/t1/wds/rest/'+method
+              body=json.dumps(payload).encode()
+              with urlopen(Request(url,data=body,headers={'Content-Type':'application/json','Accept':'application/json','User-Agent':'FX-Quant-Research/1.0'}),timeout=45) as r:
+                  b=r.read(35000001);assert len(b)<=35000000
+              d=json.loads(b);assert isinstance(d,list),str(d)[:300]
+              return dict(url=url,request=payload,sha256=hashlib.sha256(b).hexdigest(),raw_b64=base64.b64encode(b).decode(),response_count=len(d),success=sum(x.get('status')=='SUCCESS' for x in d),fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+          tasks=[]
+          for table,vectors in groups.items():
+              vs=list(map(int,vectors.split(',')))
+              for i in range(0,len(vs),6):
+                  ids=vs[i:i+6]
+                  tasks.append((table+'_'+str(i),'getDataFromVectorsAndLatestNPeriods',[{'vectorId':v,'latestN':1000} for v in ids]))
+                  tasks.append((table+'_'+str(i)+'_meta','getSeriesInfoFromVector',[{'vectorId':v} for v in ids]))
+          def run(t):
+              k,m,p=t
+              try:
+                  v=request(m,p);print('RESULT',k,v['success'],v['response_count'],v['sha256'],flush=True)
+                  return k,dict(status='FETCHED',**v)
+              except Exception as e:
+                  print('ERROR',k,repr(e),flush=True);return k,dict(status='FAILED',error=repr(e),request=p)
+          with ThreadPoolExecutor(max_workers=3) as ex:out=dict(ex.map(run,tasks))
+          Path('p015b-statcan.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p015b-statcan
+          path: p015b-statcan.json
+          if-no-files-found: error
