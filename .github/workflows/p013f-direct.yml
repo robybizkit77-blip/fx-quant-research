@@ -1,0 +1,76 @@
+name: P0.13f - OECD direct and Stats NZ exact release
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013f-direct.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install beautifulsoup4==4.13.4
+      - name: Discover original data routes and compare metadata
+        run: |
+          python -u - <<'PY'
+          import json,hashlib,io,csv,re,zipfile,xml.etree.ElementTree as ET
+          from urllib.request import urlopen,Request
+          from urllib.parse import urljoin
+          from concurrent.futures import ThreadPoolExecutor
+          from bs4 import BeautifulSoup
+          from pathlib import Path
+          def get(u,accept=None,limit=40000000):
+              headers={'User-Agent':'Mozilla/5.0'}
+              if accept:headers['Accept']=accept
+              with urlopen(Request(u,headers=headers),timeout=20) as r:
+                  b=r.read(limit+1);assert len(b)<=limit
+                  return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def nz():
+              u='https://www.stats.govt.nz/information-releases/building-consents-issued-October-2026/'
+              try:
+                  b,h,end=get(u);soup=BeautifulSoup(b,'html.parser')
+                  print('NZ_PAGE='+json.dumps(dict(url=end,sha256=h,title=soup.title.get_text() if soup.title else '',size=len(b))))
+                  links=[(a.get_text(' ',strip=True),urljoin(end,a['href'])) for a in soup.select('a[href]') if re.search(r'\.csv(?:\?|$)|\.zip(?:\?|$)|\.xlsx(?:\?|$)',a['href'],re.I)]
+                  print('NZ_LINKS='+json.dumps(links))
+                  for t in soup.find_all('table'):
+                      rows=[[c.get_text(' ',strip=True) for c in r.find_all(['td','th'])] for r in t.find_all('tr')]
+                      if not rows or not any('Seasonally adjusted' in ' '.join(r) for r in rows[:3]):continue
+                      s={r[0][:7]:int(r[2].replace(',','')) for r in rows if len(r)>=3 and re.fullmatch(r'\d{4}-\d{2}-\d{2}',r[0]) and r[2].replace(',','').isdigit()}
+                      print('NZ_TABLE='+json.dumps(dict(count=len(s),last=sorted(s.items())[-10:])))
+                      if s.get('2026-10')==3168 and s.get('2026-09')==3204:return dict(url=end,sha256=h,series=s,route='published_html_table')
+              except Exception as e:print('NZ_ERROR='+repr(e))
+              return None
+          def ca():
+              base='https://sdmx.oecd.org/public/rest/v1/'
+              for flow in ['DSD_STES@DF_NA','DSD_STES@DF_STES']:
+                  try:
+                      u=base+'dataflow/OECD.SDD.STES/'+flow+'/latest?references=all'
+                      b,h,end=get(u);root=ET.fromstring(b)
+                      dims=[e.attrib['id'] for e in root.iter() if e.tag.endswith('}Dimension') and 'id' in e.attrib]
+                      print('OECD_FLOW='+json.dumps(dict(flow=flow,dims=dims,sha256=h)))
+                      codes=dict(REF_AREA='CAN',MEASURE='P3_S1M_Q',UNIT_MEASURE='GR',ACTIVITY='_T',ADJUSTMENT='Y',TRANSFORMATION='G1',FREQ='Q')
+                      if set(dims)!=set(codes):continue
+                      key='.'.join(codes[x] for x in dims)
+                      u=base+'data/OECD.SDD.STES,'+flow+',/'+key+'?startPeriod=2005-Q1&format=csvfile'
+                      b,h,end=get(u,'text/csv');rr=csv.DictReader(io.StringIO(b.decode('utf-8-sig')))
+                      s={};flags={}
+                      for r in rr:
+                          assert all(r[k]==v for k,v in codes.items())
+                          k=r['TIME_PERIOD'];v=r['OBS_VALUE']
+                          if v:s[k]=float(v);flags[k]=r.get('OBS_STATUS')
+                      print('OECD_DATA='+json.dumps(dict(url=end,count=len(s),last=sorted(s.items())[-5:],sha256=h)))
+                      if s:return dict(url=end,sha256=h,series=s,flags=flags,key=codes)
+                  except Exception as e:print('OECD_ERROR='+json.dumps([flow,repr(e)]))
+              return None
+          with ThreadPoolExecutor(max_workers=2) as ex:
+              a=ex.submit(nz);b=ex.submit(ca);out={'NZD':a.result(),'CAD':b.result()}
+          Path('p013f-direct.json').write_text(json.dumps(out))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013f-direct
+          path: p013f-direct.json
