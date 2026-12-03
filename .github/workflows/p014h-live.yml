@@ -1,0 +1,54 @@
+name: P0.14h - Live read-only sync pilot
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p014h-live.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          python -u - <<'PY'
+          import json,hashlib,base64,datetime
+          from urllib.request import urlopen,Request
+          from urllib.parse import urlparse
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          routes={
+            'SNB_data':'https://data.snb.ch/api/cube/amarbma/data/csv/en',
+            'SNB_dimensions':'https://data.snb.ch/api/cube/amarbma/dimensions/en',
+            'METI':'https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&statInfId=000040172363',
+            'ONS':'https://www.ons.gov.uk/economy/grossdomesticproductgdp/timeseries/ihyq/qna/data',
+            'RBNZ':'https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c5/hc5.xlsx',
+            'SECO':'https://scheduler.swissdatas.ch/scheduled/ks-seco.csv',
+            'SECO_page':'https://www.seco.admin.ch/en/consumer-sentiment',
+            'EEI':'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ei_bsee_m_r2?lang=EN&geo=EA21&sinceTimePeriod=2019-01'
+          }
+          def fetch(item):
+              k,u=item
+              try:
+                  with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=20) as r:
+                      end=r.geturl()
+                      assert urlparse(end).scheme=='https' and urlparse(end).hostname==urlparse(u).hostname,'redirect identity'
+                      b=r.read(12000001);assert 0<len(b)<=12000000
+                      v=dict(status='FETCHED',url=u,final_url=end,sha256=hashlib.sha256(b).hexdigest(),size=len(b),content_type=r.headers.get('Content-Type'),fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),raw_b64=base64.b64encode(b).decode())
+              except Exception as e:v=dict(status='FAILED',url=u,error=repr(e),http_status=getattr(e,'code',None))
+              print(k,json.dumps({a:b for a,b in v.items() if a!='raw_b64'}),flush=True)
+              return k,v
+          with ThreadPoolExecutor(max_workers=5) as pool:out=dict(pool.map(fetch,routes.items()))
+          Path('p014h-live.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - if: always()
+        run: echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p014h-live
+          path: p014h-live.json
+          if-no-files-found: error
