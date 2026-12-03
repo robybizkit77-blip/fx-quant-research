@@ -1,0 +1,59 @@
+name: P0.15c - Eurostat grouped official data
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p015c-eurostat.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,base64,datetime
+          from urllib.request import urlopen,Request
+          from urllib.parse import urlencode
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          # Each filter uses published Eurostat dimension codes; returned dimensions checked downstream.
+          specs={
+           'sts_inppd_m':{'geo':'EA21','freq':'M','indic_bt':'PRC_PRR_DOM','s_adj':'NSA','unit':['PCH_PRE','PCH_SM'],'nace_r2':['B-E36','B_C_X_MIG_NRG','MIG_CAG','MIG_DCOG','MIG_ING','MIG_NDCOG','MIG_NRG']},
+           'ext_st_easitc':{'geo':'EA21','freq':'M','partner':['CN_X_HK','EXT_EA21','US']},
+           'jvs_q_r21':{'geo':['EA21','CH'],'freq':'Q','nace_r2':['B-F','B-T','G-O'],'s_adj':['NSA','SA']},
+           'namq_10_gdp':{'geo':['EA21','CH'],'freq':'Q','unit':['CLV20_MEUR','CLV_PCH_PRE','CLV_PCH_SM','CON_PPCH_PRE','CP_MNAC','PD_PCH_SM_EUR'],'s_adj':['SA','SCA'],'na_item':['B1GQ','B2A3G','D1','D11','P3','P31_S14_S15','P3_P5','P3_S13','P51G','P52_P53','P6','P61','P62','P6X7','P7','P71','P72']},
+           'lc_lci_r2_q':{'geo':'EA21','freq':'Q','s_adj':'CA','unit':'PCH_SM','nace_r2':'B-S'},
+           'nasq_10_ki':{'geo':'EA21','freq':'Q'},
+           'namq_10_a10_e':{'geo':'EA21','freq':'Q','unit':['THS_HW','THS_PER'],'nace_r2':'TOTAL','s_adj':'SCA'},
+           'lfsi_emp_q':{'geo':['EA21','CH'],'freq':'Q','sex':'T','s_adj':'SA','age':['Y15-24','Y15-64','Y15-74','Y20-64','Y25-54','Y55-64'],'unit':['PC_POP','THS_PER']},
+           'lfsi_sla_q':{'geo':['EA21','CH'],'freq':'Q','sex':'T','s_adj':'SA','age':'Y15-74','unit':'PC_ELF'},
+           'namq_10_lp_ulc':{'geo':'EA21','freq':'Q','unit':['PCH_PRE','PCH_SM'],'s_adj':'SCA'},
+           'prc_hpi_q':{'geo':'EA21','freq':'Q'},
+           'sts_cobp_q':{'geo':'EA21','freq':'Q','s_adj':'SCA','unit':'I21'},
+           'sts_copr_m':{'geo':'EA21','freq':'M','s_adj':'SCA','unit':'I21'},
+           'sts_inpr_m':{'geo':['EA21','CH'],'freq':'M','s_adj':'SCA','unit':['I21','PCH_PRE']},
+           'namq_10_a10':{'geo':'EA21','freq':'Q','unit':'CLV_PCH_PRE','s_adj':'SCA'},
+           'prc_hicp_minr':{'geo':['EA21','CH'],'freq':'M','unit':'RCH_A','coicop18':['CP01','CP02','CP03','CP04','CP05','CP06','CP07','CP08','CP09','CP10','CP11','CP12','CP13','ELC_GAS','FOOD','FOOD_NP','FOOD_P','FUEL','GD','IGD_NNRG','NRG','SERV','TOTAL','TOT_X_NRG','TOT_X_NRG_FOOD']},
+           'bop_eu6_m':{'geo':'EA21','freq':'M','unit':'MIO_EUR','partner':'EXT_EA21','s_adj':'SCA','bop_item':['CA','G','IN1','IN2','S']}
+          }
+          def run(item):
+              k,p=item
+              u='https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/'+k+'?'+urlencode({'lang':'EN',**p},doseq=True)
+              try:
+                  with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0','Accept':'application/json'}),timeout=45) as r:
+                      b=r.read(20000001);assert len(b)<=20000000,'response limit'
+                  d=json.loads(b);assert 'dimension' in d and 'value' in d and 'id' in d,str(d)[:300]
+                  h=hashlib.sha256(b).hexdigest()
+                  print('RESULT',k,h,d['id'],d['size'],len(d['value']),flush=True)
+                  return k,dict(status='FETCHED',url=u,sha256=h,raw_b64=base64.b64encode(b).decode(),fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+              except Exception as e:
+                  print('ERROR',k,repr(e),flush=True);return k,dict(status='FAILED',url=u,error=repr(e))
+          with ThreadPoolExecutor(max_workers=4) as ex:out=dict(ex.map(run,specs.items()))
+          Path('p015c-eurostat.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p015c-eurostat
+          path: p015c-eurostat.json
+          if-no-files-found: error
