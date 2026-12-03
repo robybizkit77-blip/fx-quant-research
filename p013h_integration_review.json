@@ -1,0 +1,122 @@
+{
+  "phase": "P0.13h",
+  "as_of": "2026-12-03",
+  "input_sha256": "e9ddf6109d0890daf7a33aaac3238fcce62b13a69510ad6ef08f71ef900f020f",
+  "candidate_sha256": "5839bd15d39aa9bfa56dab5211f3a9a1c25d1e2916c81693eb8daa2f6a23ff64",
+  "runs": [
+    47112613894,
+    47112761858
+  ],
+  "artifacts": [
+    15722556806,
+    15724010145
+  ],
+  "direct": [
+    [
+      "GBP",
+      3,
+      "D7G7",
+      454,
+      "2026-10",
+      3.6,
+      false
+    ],
+    [
+      "GBP",
+      2,
+      "DKO8",
+      454,
+      "2026-10",
+      2.8,
+      false
+    ],
+    [
+      "GBP",
+      39,
+      "D7NN",
+      454,
+      "2026-10",
+      3.7,
+      false
+    ],
+    [
+      "CHF",
+      3,
+      "UST Index_m col O",
+      323,
+      "2026-11",
+      1.4,
+      false
+    ],
+    [
+      "GBP",
+      5,
+      "ONS PAYE UK SA Figure 1",
+      83,
+      "2026-10",
+      30247443,
+      true
+    ],
+    [
+      "CHF",
+      2,
+      "UST 1170_103",
+      84,
+      "2026-11",
+      0.6,
+      true
+    ],
+    [
+      "CHF",
+      39,
+      "UST 110_102",
+      94,
+      "2026-11",
+      1.2,
+      true
+    ]
+  ],
+  "archive_checks": {
+    "JPY": [
+      27,
+      33,
+      34,
+      53,
+      66
+    ],
+    "hashes_match": true,
+    "next_release": "2026-12-08",
+    "not_recomputed": true
+  },
+  "calendar_checks": {
+    "GBP": [
+      20,
+      21,
+      25
+    ],
+    "next_release": "2026-12-04"
+  },
+  "counts": {
+    "observations_compared": 1946,
+    "discrepancies": 0,
+    "updated": 3,
+    "unchanged_macro": 1237,
+    "new_release_checks": 14,
+    "cumulative": 40,
+    "remaining": 122
+  },
+  "runtime": {
+    "GBP_score": 52.5,
+    "CHF_score": -8.333333333333334,
+    "GBP_CAN": "Maggiore tenuta relativa",
+    "CHF_CAN": "Margine condizionato",
+    "other_models_unchanged": 6,
+    "macro_pages": 8,
+    "aliases": 45,
+    "javascript_errors": 0
+  },
+  "limitations": [
+    "PAYE latest preliminary; no backfill of older values in this pass to isolate update effects; Japan hashes only; DMP calendar only; no automatic certification, no commercial clearance, no production publication."
+  ],
+  "production_publication": false
+}
