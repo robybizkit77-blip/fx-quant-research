@@ -34,7 +34,15 @@ def replay(w,c,i,x):
         check(g[0][0]=='項目：総合季節調整済指数【月次】付加価値額生産（2020＝100.0）' and g[2][:3]==('品目番号','品目名称','付加生産ウエイト'),'IIP definition')
         hits=[r for r in g[3:] if str(r[0])=='1000000000' and r[1]=='鉱工業']
         check(len(hits)==1 and x['unit']=='Index 2020=100','IIP identity')
-        axis(b,g[2][3:],hits[0][3:])
+        # A leading p denotes a provisional month, never a final observation.
+        preliminary={}
+        dates=list(g[2][3:])
+        for j,t in enumerate(dates):
+            m=re.fullmatch(r'p\s+(\d{6})',str(t).strip(),re.I)
+            if m:
+                dates[j]=m[1];preliminary[month(m[1])]='P'
+        axis(b,dates,hits[0][3:])
+        return b,preliminary
     elif c=='JPY' and i==1:
         g=list(w['季調済指数(Seasonaly adjusted)（月次M）'].values)
         check(g[2][1]=='(2) Seasonal adjustment indices' and g[3][0]=='月(Monthly)' and g[5][20]=='C.Y.2020=100' and g[6][20]=='小売業計' and g[7][20]=='Retail' and x['unit']=='Index 2020=100','retail definition')
@@ -82,7 +90,7 @@ def replay(w,c,i,x):
         hits=[r for r in g[4:] if isinstance(r[6],str) and re.fullmatch(r'Kerninflation\s*1',r[6].strip(),re.I)]
         check(len(hits)==1,'core 1 identity: '+repr([(r[0],r[6],r[12]) for r in g[4:] if isinstance(r[6],str) and 'kerninflation' in r[6].lower()])[:500])
         axis(b,g[3][14:],hits[0][14:])
-    return b
+    return b,{}
 def main():
     name=sys.argv[1];check(name in ('fso','estat'),'group');d,a=load();c='CHF' if name=='fso' else 'JPY'
     p=json.loads(Path('p011v_engine_residual_routes.json').read_text());check(p['engine_blob_sha']=='48d40ec9fe56c3a9a9b034d8a9d378d942eb967a','engine vintage')
@@ -98,9 +106,11 @@ def main():
             raw,end=fetch(u,host);row.update(source_sha256=digest(raw),acquisition_url=end)
             with zipfile.ZipFile(io.BytesIO(raw)) as z:check(sum(v.file_size for v in z.infolist())<=180_000_000,'archive expansion')
             w=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
-            try:b=replay(w,c,i,x)
+            try:b,flags=replay(w,c,i,x)
             finally:w.close()
-            old,_=local(x);row.update(comparison(old,b,{},True))
+            old,_=local(x);row.update(comparison(old,b,flags,True));row['source_flags']=flags
+            if flags and row.get('proposed'):
+                row['proposals_pending_flag_review']=row.pop('proposed');row['proposed']=[];row['status']='FLAG_REVIEW'
             row['full_local_coverage']=set(old)<=set(b)
         except Exception as e:
             row.update(status='QUARANTINED',error=str(e),http_status=getattr(e,'code',None))
