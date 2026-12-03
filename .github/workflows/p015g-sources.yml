@@ -1,0 +1,43 @@
+name: P0.15g - BoE BoJ ESRI official archives
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p015g-sources.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,datetime
+          from urllib.request import urlopen,Request
+          from urllib.parse import urlencode,urlparse
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          root=Path('raw');root.mkdir()
+          boe='https://www.bankofengland.co.uk/'
+          esri='https://www.esri.cao.go.jp/jp/'
+          routes={'BOE:rates':boe+'boeapps/database/_iadb-fromshowcolumns.asp?'+urlencode({'csv.x':'yes','Datefrom':'01/Jan/1990','Dateto':'now','SeriesCodes':'XUMLBK67,CFMZ6JM,CFMZ6K6,CFMZ6K5,CFMBJ82,CFMHSDC','CSVF':'TN','UsingCodes':'Y','VPD':'N','VFD':'N'}),'BOE:ccs':boe+'- /media/boe/files/credit-conditions-survey/2026/ccs-2026-q3-annex.xlsx'.replace(' ',''),'BOE:ias_aug':boe+'inflation-attitudes-survey/2026/august-2026','BOE:ias_may':boe+'inflation-attitudes-survey/2026/may-2026','BOE:dmp':boe+'decision-maker-panel/2026/october-2026','BOJ:opinion':'https://www.boj.or.jp/en/research/o_survey/survey04.csv','BOJ:tankan':'https://www.boj.or.jp/en/statistics/tk/yoshi/tk2609.htm','ESRI:orders':esri+'stat/juchu/2026/2609chouki-1.xlsx','ESRI:ci':esri+'stat/di/1126ci.xlsx','ESRI:L4':esri+'stat/di/202609rsummary.pdf'}
+          for file in ['gaku-jk2631.csv','ritu-jk2631.csv','ritu-jg2631.csv']:routes['ESRI:'+file]=esri+'sna/data/data_list/sokuhou/files/2026/qe263/tables/'+file
+          for db in ['md11','md13','ir04','pr01']:routes['BOJ:'+db]='https://www.stat-search.boj.or.jp/ssi/mtshtml/'+db+'_m_1_en.html'
+          for code in ['TK99F0000204HCQ00000','TK99F0000205HCQ00000','TK99F0000206HCQ00000']:routes['BOJ:'+code]='https://www.stat-search.boj.or.jp/api/v1/getDataCode?'+urlencode({'format':'json','lang':'en','db':'CO','startDate':'198301','endDate':'202612','code':code})
+          def get(kv):
+              k,u=kv
+              try:
+                  with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:
+                      b=r.read(40000001);assert 0<len(b)<=40000000;end=r.geturl()
+                      assert urlparse(end).scheme=='https' and urlparse(end).hostname==urlparse(u).hostname
+                  h=hashlib.sha256(b).hexdigest();(root/h).write_bytes(b);print('RESULT',k,len(b),h,flush=True)
+                  return k,dict(status='FETCHED',url=u,final_url=end,sha256=h,bytes=len(b),file=h,fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+              except Exception as e:print('ERROR',k,repr(e),flush=True);return k,dict(status='HOLD',url=u,error=repr(e))
+          with ThreadPoolExecutor(max_workers=3) as ex:out=dict(ex.map(get,routes.items()))
+          (root/'manifest.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p015g-sources
+          path: raw/
+          if-no-files-found: error
