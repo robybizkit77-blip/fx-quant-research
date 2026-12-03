@@ -74,6 +74,12 @@ def ch(d,a):
                 w=load_workbook(io.BytesIO(meta),read_only=True,data_only=True)
                 try:mt='\n'.join(' | '.join(str(v) for v in row if v is not None) for sh in w for row in sh.iter_rows(values_only=True))
                 finally:w.close()
+            elif 'content.xml' in names and 'mimetype' in names:
+                from xml.etree import ElementTree as ET
+                mime=z.read('mimetype').decode('ascii')
+                check(mime in ('application/vnd.oasis.opendocument.text','application/vnd.oasis.opendocument.spreadsheet'),'unknown ODF type')
+                tree=ET.fromstring(z.read('content.xml'))
+                mt='\n'.join(''.join(t.itertext()) for t in tree.iter() if t.tag in ('{urn:oasis:names:tc:opendocument:xmlns:text:1.0}p','{urn:oasis:names:tc:opendocument:xmlns:text:1.0}h'))
             else:mt='Appendix format not recognized; members: '+repr(names[:30])
         for r in rows:
             r.update(source_url=end,source_sha256=digest(raw),appendix_url=murl,appendix_sha256=digest(meta),native_header=header,appendix_text=mt[:18000])
