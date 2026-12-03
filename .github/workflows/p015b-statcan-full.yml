@@ -1,0 +1,56 @@
+name: P0.15b - StatCan full daily and construction archive
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p015b-statcan-full.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,io,csv,zipfile,datetime
+          from urllib.request import urlopen,Request
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          daily={'v39055','v39051','v39053','v39056','v39057','v39052','v39054','v39065','v39067','v39079','v39050'}
+          structs={'Total residential and non-residential','Total residential','Single dwelling building total','Multiple dwelling building total','Apartment','Total non-residential','Total industrial','Total commercial','Total institutional and governmental'}
+          def run(pid):
+              u='https://www150.statcan.gc.ca/n1/tbl/csv/'+pid+'-eng.zip'
+              try:
+                  with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:
+                      b=r.read(80000001);assert len(b)<=80000000,'archive exceeds 80MB bound'
+                  h=hashlib.sha256(b).hexdigest();z=zipfile.ZipFile(io.BytesIO(b));name=pid+'.csv';assert name in z.namelist(),z.namelist()
+                  assert z.getinfo(name).file_size<1400000000,'uncompressed archive too large'
+                  series={};headers=None
+                  with z.open(name) as f:
+                      rd=csv.DictReader(io.TextIOWrapper(f,encoding='utf-8-sig',newline=''));headers=rd.fieldnames
+                      for r in rd:
+                          vid=r['VECTOR']
+                          if pid=='10100139':
+                              if vid not in daily:continue
+                          elif pid in ('34100292','34100293'):
+                              if r.get('GEO')!='Canada' or r.get('Type of structure') not in structs or r.get('Type of work')!='Types of work, total':continue
+                              if r.get('Adjustment')!=('Seasonally adjusted, current' if pid=='34100292' else 'Unadjusted - current') or r.get('UOM')!='Dollars':continue
+                          else:
+                              if r.get('GEO')!='Canada' or r.get('Products and product groups')!='Services':continue
+                          meta={k:v for k,v in r.items() if k not in ('REF_DATE','VALUE','STATUS','SYMBOL','TERMINATED','DECIMALS')}
+                          s=series.setdefault(vid,dict(metadata=meta,series={},flags={}))
+                          assert s['metadata']==meta,(vid,meta,s['metadata'])
+                          if r['VALUE']=='' or r['VALUE'] is None:continue
+                          t=r['REF_DATE'];assert t not in s['series'];s['series'][t]=float(r['VALUE']);s['flags'][t]=r.get('STATUS')
+                  print('RESULT',pid,h,len(series),[(v,len(x['series']),x['metadata'],sorted(x['series'].items())[-1:]) for v,x in series.items()],flush=True)
+                  return pid,dict(status='FETCHED',url=u,sha256=h,headers=headers,series=series)
+              except Exception as e:
+                  print('ERROR',pid,repr(e),flush=True);return pid,dict(status='FAILED',url=u,error=repr(e))
+          with ThreadPoolExecutor(max_workers=4) as ex:out=dict(ex.map(run,['10100139','34100292','34100293','18100004']))
+          Path('p015b-statcan-full.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p015b-statcan-full
+          path: p015b-statcan-full.json
+          if-no-files-found: error
