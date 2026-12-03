@@ -1,0 +1,47 @@
+name: P0.13n - secured lending and SECO exact CSV
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013n-csv.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,io,csv
+          from urllib.request import urlopen,Request
+          from urllib.parse import urlencode
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from boe_live_review import parse_csv
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=20) as r:b=r.read(15000001);assert len(b)<=15000000;return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def boe():
+              b,h,u=get('https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?'+urlencode({'csv.x':'yes','Datefrom':'01/Jan/1993','Dateto':'03/Dec/2026','SeriesCodes':'LPMVTYI','CSVF':'TN','UsingCodes':'Y','VPD':'N','VFD':'N'}))
+              v,flags=parse_csv(b,['LPMVTYI']);s=v['LPMVTYI'];assert s['2026-10']==3.4
+              return dict(url=u,sha256=h,series=s,flags=flags)
+          def seco():
+              b,h,u=get('https://scheduler.swissdatas.ch/scheduled/ks-q.csv')
+              rows=list(csv.DictReader(io.StringIO(b.decode('utf-8-sig'))));print('SECO_HEADER='+json.dumps(list(rows[0])))
+              s={}
+              for r in rows:
+                  if r.get('structure')=='ks_i63_index_q' and r.get('type')=='index' and r.get('seas_adj')=='csa':
+                      k=r['date'][:7];assert k not in s;s[k]=float(r['value'])
+              return dict(url=u,sha256=h,series=s)
+          def run(k,f):
+              try:
+                  v=f();s=v['series'];print('RESULT='+json.dumps(dict(key=k,count=len(s),latest=sorted(s.items())[-3:],sha256=v['sha256'])));return dict(status='FETCHED',**v)
+              except Exception as e:print('ERROR='+json.dumps([k,repr(e)]));return dict(status='FAILED',error=repr(e))
+          specs={'GBP_secured':boe,'CHF_sentiment':seco}
+          with ThreadPoolExecutor(max_workers=2) as ex:out=dict(zip(specs,ex.map(lambda z:run(*z),specs.items())))
+          Path('p013n-csv.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013n-csv
+          path: p013n-csv.json
