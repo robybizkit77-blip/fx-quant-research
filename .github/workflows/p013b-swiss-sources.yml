@@ -1,0 +1,53 @@
+name: P0.13b - Swiss source freshness and revised jobs
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013b-swiss-sources.yml']
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Probe native BNS and FSO sources
+        run: |
+          python - <<'PY'
+          import json,hashlib,io,csv
+          from urllib.request import urlopen,Request
+          from live_reconcile import load
+          from snb_live_reconcile import parse
+          d,_=load()
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:
+                  b=r.read(15000001)
+                  print('SOURCE='+json.dumps(dict(url=r.geturl(),size=len(b),sha256=hashlib.sha256(b).hexdigest(),mime=r.headers.get('Content-Type'))))
+                  return b
+          try:
+              raw=get('https://data.snb.ch/api/cube/zikredlauf/data/csv/en')
+              b,m=parse(raw,'zikredlauf',('FH','L35J','MP0'),'monthly')
+              x=d['macro']['CHF'][7];a=dict(zip([k[:7] for k in x['dates']],x['values']))
+              common=sorted(a.keys()&b.keys());diff=[[k,a[k],b[k]] for k in common if abs(a[k]-b[k])>1e-8]
+              print('MORTGAGE='+json.dumps(dict(overlap=len(common),matches=len(common)-len(diff),conflicts=diff,missing=sorted(a.keys()-b.keys()),new={k:v for k,v in b.items() if k>max(a)},latest=[max(b),b[max(b)]],meta=m)))
+          except Exception as e: print('MORTGAGE_ERROR='+repr(e))
+          for url in ['https://disseminate.stats.swiss/rest/dataflow/CH1.BESTA/DF_BESTA_EMPL1/1.0.0?references=all','https://dam-api.bfs.admin.ch/hub/api/dam/assets/36970974/master','https://disseminate.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/B-S...Q?startPeriod=2025-Q2']:
+              try:
+                  raw=get(url)
+                  print('PROBE='+json.dumps(dict(url=url,head=raw[:2500].decode('utf-8','replace'))))
+                  if 'dataflow' in url:
+                      import xml.etree.ElementTree as ET
+                      root=ET.fromstring(raw)
+                      for el in root.iter():
+                          if el.tag.split('}')[-1] in ('Dimension','TimeDimension','Codelist'):
+                              print('META='+json.dumps(dict(tag=el.tag,id=el.attrib.get('id'),refs=[a.attrib for a in el.iter() if a.tag.split('}')[-1]=='Ref'][:3],codes=[(a.attrib.get('id'),next((n.text for n in a if n.tag.split('}')[-1]=='Name' and n.attrib.get('{http://www.w3.org/XML/1998/namespace}lang')=='en'),None)) for a in el if a.tag.split('}')[-1]=='Code'][:25])))
+              except Exception as e: print('PROBE_ERROR='+repr(e))
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
