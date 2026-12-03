@@ -1,0 +1,49 @@
+name: P0.15f - Swiss and ECFIN source archives
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p015f-sources.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,datetime
+          from urllib.request import urlopen,Request
+          from urllib.parse import urljoin,urlparse
+          from html.parser import HTMLParser
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          root=Path('raw');root.mkdir()
+          routes={'SECO:gdp':'https://scheduler.swissdatas.ch/scheduled/ch-seco-gdp.csv','SECO:expectations':'https://scheduler.swissdatas.ch/scheduled/ks-exp-seco.csv','ECFIN:page':'https://economy-finance.ec.europa.eu/economic-forecast-and-surveys/business-and-consumer-surveys/download-business-and-consumer-survey-data/time-series_en'}
+          for k in ['amarbma','rendeiduebd','devwkieffim','snbmonagg','bopoverq','bakredbetgrbm']:
+              for suffix in ['data/csv/en','dimensions/en']:routes['SNB:'+k+':'+suffix]='https://data.snb.ch/api/cube/'+k+'/'+suffix
+          class Links(HTMLParser):
+              def __init__(self):super().__init__();self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='a':self.links.append(dict(attrs).get('href',''))
+          def get(kv):
+              k,u=kv
+              try:
+                  with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=40) as r:
+                      b=r.read(80000001);assert 0<len(b)<=80000000,'size limit';end=r.geturl()
+                      assert urlparse(end).scheme=='https' and urlparse(end).hostname==urlparse(u).hostname
+                  h=hashlib.sha256(b).hexdigest();(root/h).write_bytes(b)
+                  v=dict(status='FETCHED',url=u,final_url=end,sha256=h,bytes=len(b),file=h,fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                  if k=='ECFIN:page':
+                      p=Links();p.feed(b.decode('utf-8','replace'));v['links']=sorted(set(urljoin(end,x) for x in p.links if any(t in x.lower() for t in ('.zip','.xlsx','.csv','document/download'))));print('LINKS',json.dumps(v['links']),flush=True)
+                  print('RESULT',k,len(b),h,flush=True)
+                  return k,v
+              except Exception as e:print('ERROR',k,repr(e),flush=True);return k,dict(status='HOLD',url=u,error=repr(e))
+          with ThreadPoolExecutor(max_workers=3) as ex:out=dict(ex.map(get,routes.items()))
+          (root/'manifest.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p015f-sources
+          path: raw/
+          if-no-files-found: error
