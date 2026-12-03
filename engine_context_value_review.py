@@ -75,9 +75,19 @@ def main():
                 old,_=local(x);row.update(comparison(old,b,{},True));row.update(full_local_coverage=set(old)<=set(b),source_unit='CHF thousands',local_unit='CHF millions',scale_conversion='divide by 1000',pinned_vintage_only=True)
             if name=='seco':
                 # Inspect any native data container without choosing a series by numeric similarity.
-                row['top_level_keys']=list(q)
-                row['data_containers']={k:summarize(v) for k,v in q.items() if k not in ('title','source_name','source_url','units','dim_order','hierarchy','labels','details','updated_utc')}
-                row.update(status='NATIVE_SCHEMA_REVIEW',value_reconciliation_required=True)
+                check(q['labels']['structure']['ks_i63_index_q']['en']=='6.3 Consumer sentiment index' and q['units']['type']['index']['en']=='Index' and q['labels']['seas_adj']['csa']['en']=='Seasonally and calendar adjusted' and x['frequency']=='quarterly','SECO metadata')
+                url='https://scheduler.swissdatas.ch/scheduled/ks-seco.csv'
+                data,data_end=fetch(url,host);rd=csv.DictReader(io.StringIO(data.decode('utf-8-sig')))
+                check(rd.fieldnames and len(set(rd.fieldnames))==len(rd.fieldnames) and set(rd.fieldnames)=={'structure','type','seas_adj','date','value'},'SECO CSV header: '+repr(rd.fieldnames))
+                b={};seen=set()
+                for v in rd:
+                    if (v['structure'],v['type'],v['seas_adj'])!=('ks_i63_index_q','index','csa'):continue
+                    check(re.fullmatch(r'\d{4}-(01|04|07|10)-01',v['date']),'SECO date')
+                    k=date_key(v['date'],'quarterly',False);check(k not in seen,'duplicate period');seen.add(k)
+                    if v['value'] in ('','-','..','NA'):continue
+                    n=float(v['value']);check(math.isfinite(n),'invalid value');b[k]=n
+                old,_=local(x);check(set(old)<=set(b),'incomplete source history')
+                row.update(comparison(old,b,{},False));row.update(value_source_url=data_end,value_source_sha256=digest(data),native_definition='Quarterly consumer sentiment index, seasonally and calendar adjusted',native_unit='Index',metadata_proposal={'unit':'Punti indice','frequency':'quarterly','approved':False},full_local_coverage=True)
     except Exception as e:row.update(status='QUARANTINED',error=str(e),http_status=getattr(e,'code',None))
     check(digest(Path('baseline.html').read_bytes())==BASELINE,'baseline changed')
     report=dict(summary={row['status']:1},observations_compared=row.get('overlap',0),rows=[row],baseline_sha256=BASELINE,deployment=False)
