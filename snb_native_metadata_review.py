@@ -5,7 +5,7 @@ from collections import Counter
 from live_reconcile import load,check,digest,BASELINE
 from engine_primary_review import fetch,local,comparison
 from snb_live_reconcile import parse
-SPECS={12:('snbbipo',('T0',),'CHF millions','P1M'),13:('devwkieffid',('N','G','I'),'Index, Dec 2000=100','P1D')}
+SPECS={12:('snbbipo',('T0',),'CHF millions','P1M'),13:('devwkieffid',('N','G','I'),'Index, Dec 2000=100','P1D_L')}
 def main():
     d,a=load();p=json.loads(Path('p011v_engine_residual_routes.json').read_text());check(p['engine_blob_sha']=='48d40ec9fe56c3a9a9b034d8a9d378d942eb967a','engine vintage')
     out=[];blocked=False
@@ -28,7 +28,10 @@ def main():
             row.update(comparison(old,b,{},False));row.update(source_sha256=digest(raw),acquisition_url=end,source_metadata=cm)
             if i==12 and meta.get('unit')=='In CHF millions' and meta.get('scale')=='' and row.get('numeric_concordance'):
                 row['metadata_review_proposal']={'unit':unit,'frequency':x['frequency'],'approved':False,'exact_native_metadata_match':True}
-            if i==13:row['index_base_review_required']=True
+            if i==13:
+                check(meta.get('unit')=='December 2000 = 100' and meta.get('scale')=='' and headers==[{'dim':'Real/Nominal','dimItem':'Nominal'},{'dim':'Index country group','dimItem':'Overall index'},{'dim':'Index/Change','dimItem':'Index'}],'NEER native metadata')
+                if row.get('numeric_concordance'):
+                    row['metadata_review_proposal']={'unit':unit,'frequency':x['frequency'],'native_frequency_code':freq,'approved':False,'exact_native_metadata_match':True}
         except Exception as e:
             row.update(status='QUARANTINED',error=str(e),http_status=getattr(e,'code',None))
             if getattr(e,'code',None) in (403,429):blocked=True
