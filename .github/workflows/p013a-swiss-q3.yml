@@ -1,0 +1,39 @@
+name: P0.13a - Swiss latest jobs workbook
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013a-swiss-q3.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Inspect exact current quarter table
+        run: |
+          python -m pip install openpyxl==3.1.5
+          python - <<'PY'
+          import json,io,hashlib
+          from urllib.request import urlopen,Request
+          from openpyxl import load_workbook
+          u='https://dam-api.bfs.admin.ch/hub/api/dam/assets/36970898/master'
+          with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:
+              raw=r.read(10000000)
+          w=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+          print('SOURCE='+json.dumps(dict(url=u,sha256=hashlib.sha256(raw).hexdigest(),sheets=w.sheetnames)))
+          for s in w:
+              rows=list(s.iter_rows(min_row=1,max_row=min(s.max_row,100),max_col=min(s.max_column,30),values_only=True))
+              for i,row in enumerate(rows):
+                  vals=[(j+1,str(v)) for j,v in enumerate(row) if v is not None and v!='']
+                  if vals: print('ROW='+json.dumps(dict(sheet=s.title,row=i+1,cells=vals),ensure_ascii=False))
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
