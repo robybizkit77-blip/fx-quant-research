@@ -1,0 +1,74 @@
+{
+  "phase": "P0.14g",
+  "as_of": "2026-12-03T15:00:00Z",
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "canonical_local_copy_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "module_sha256": "d9223eb57b034ae81bc6cd554d03f2174fa9ba7c3ead418adb57acaafd8430cb",
+  "test_sha256": "78bef0e354bc08564c4b3cc54806f58899f34f021001f6b2e560067460cc3e66",
+  "report_sha256": "0d50a8004eb6b809242ce189a730700d1c272a6c584db7b7f7a28929257da06e",
+  "tests": {
+    "passed": 15,
+    "total": 15,
+    "source_archive_replays": [
+      "SNB revision",
+      "METI preliminary append",
+      "SNB idempotence",
+      "METI idempotence",
+      "ONS incomplete vintage",
+      "SNB unauthorized backfill",
+      "METI future release"
+    ],
+    "adversarial": [
+      "tampered archive",
+      "wrong archive",
+      "unauthorized migration",
+      "wrong approval",
+      "tampered plan",
+      "stale base",
+      "rollback",
+      "write fault"
+    ]
+  },
+  "sources": [
+    {
+      "name": "SNB",
+      "artifact": 15735110776,
+      "overlap": 84,
+      "revisions": 83,
+      "backfill_excluded": 598,
+      "replay_sha256": "2becc4959eeeeaffd346a8fdaad965bc276b44f55781691bde91c30ff45d47a7"
+    },
+    {
+      "name": "METI",
+      "artifact": 15733586689,
+      "overlap": 84,
+      "new": 1,
+      "preliminary": true,
+      "backfill_excluded": 21,
+      "replay_sha256": "20aadd4b57d9f752d76390fbffdc1e14f91a62f611315e74392877128b00552f"
+    },
+    {
+      "name": "ONS",
+      "artifact": 15727250471,
+      "status": "HOLD_INCOMPLETE_HISTORY"
+    }
+  ],
+  "runtime": {
+    "replay_proposals_tested": 2,
+    "valid_indicators_each": 162,
+    "aliases_each": 45,
+    "macro_pages_each": 8,
+    "javascript_errors": 0,
+    "other_models_unchanged_each": 7
+  },
+  "limitations": [
+    "Offline pinned archive replays, not live retrieval. SNB raw bytes verified, METI/ONS parsed CI archives only.",
+    "Release metadata pinned; METI/ONS conservative end-of-day timestamp; final flags assumed for SNB/ONS replay.",
+    "Synthetic approvals, test-only POSIX Store; no real authentication, live Library compare-and-swap or deployment.",
+    "Runtime checks performed after local commit, not a blocking pre-commit production gate. Full source adapters, source-name normalization and full historical observation flags still need production work.",
+    "Local code bundle and test report; only audit record committed."
+  ],
+  "candidate_modified": false,
+  "production_publication": false,
+  "automatic_certified": false
+}
