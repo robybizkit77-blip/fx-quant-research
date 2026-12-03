@@ -1,0 +1,57 @@
+{
+  "phase": "P0.15e",
+  "as_of": "2026-12-03",
+  "scope": 132,
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "canonical_local_copy_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "run": 47155866869,
+  "artifact": {
+    "id": 15748984135,
+    "sha256": "af553f0dc98ab8d4671b67efa8fb403a3167495d7b85d6a1391efe3f0c59e4b8"
+  },
+  "archives_fetched": 36,
+  "source_routes_page_only": 2,
+  "counts": {
+    "LIVE_FULL_HISTORY_MATCH": 91,
+    "NATIVE_MAPPING_PENDING": 3,
+    "LIVE_REVISION_REVIEW": 38
+  },
+  "providers": {
+    "ABS": {
+      "scope": 80,
+      "full_match": 44,
+      "revision_review": 33,
+      "mapping_pending": 3,
+      "new_observations": 33
+    },
+    "RBA": {
+      "scope": 52,
+      "full_match": 47,
+      "revision_review": 5,
+      "new_observations": 5
+    }
+  },
+  "observations_compared": 38366,
+  "observations_matched": 34909,
+  "observations_different": 3457,
+  "new_observations_available": 38,
+  "unit_reconciliation": {
+    "series": "A84426277X",
+    "native": "000 Hours",
+    "local": "Milioni di ore, SA",
+    "factor": 0.001,
+    "matched": 580
+  },
+  "registry_untested_route_and_id": 345,
+  "registry_sha256": "bf6e1443f528bab4d55ac3dca67fe4a7747ec5a1ab7ba055c584942163aba29f",
+  "registry_csv_sha256": "3b0cecd46143782d0bd51fc13b5c30693b88b90e2c226ffe11a47aa5d2542c39",
+  "report_sha256": "59039ffcb9416f49b9a4c174a350a8af9bdefc004bc6206ad2ce062437271214",
+  "script_sha256": "13627ce52a777a5ea71799e1645d0dbb76e8a8642477f1dbe0b1aa87f2eb2e39",
+  "limitations": [
+    "Official current release filenames resolved from ABS latest-release pages; all 36 raw body hashes independently verified locally.",
+    "Numerical comparison and known transformations, not independent review of every metadata field or flag. Differences including possible index rebasing not automatically certified as genuine revisions.",
+    "Three page-based series need native mappings: monthly goods and services CPI, real household spending MHSI quarterly.",
+    "No integration of new observations, no production changes, no live Library recheck or operational certification. Local full registry, audit and code; summary committed."
+  ],
+  "production_publication": false
+}
