@@ -1,0 +1,111 @@
+{
+  "phase": "P0.13n",
+  "as_of": "2026-12-03",
+  "input_sha256": "e47f680895c19a44fa5933f147f9b460d25ffed3d6a46440acb37cc18a8118e4",
+  "candidate_sha256": "951225a486e6608266301b18a276745d66ae41b089673ba0a229f3e4b9fe466e",
+  "report_sha256": "8230a5fbe1a03477020f328375fcc7960f81a559dc818e879d50661a4d042213",
+  "canonical_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "runs": [
+    47121883208,
+    47122229369
+  ],
+  "artifacts": [
+    15731432171,
+    15729467694
+  ],
+  "counts": {
+    "new_release_checks": 8,
+    "cumulative": 153,
+    "remaining": 9,
+    "full_history_series": 7,
+    "full_history_overlap": 1269,
+    "full_history_matches_at_precision": 1269,
+    "partial_release_overlap": 10,
+    "new_observations": 1,
+    "unchanged_macro": 1239
+  },
+  "boe": {
+    "id": "LPMVTYI",
+    "source_sha256": "01ad8207248b1c03be52c6c8657bc2639d346d4c0b5db7ff3b6e6b64fea5d139",
+    "period": "2026-10",
+    "value": 3.4,
+    "overlap": 129,
+    "revisions": 0
+  },
+  "guards": [
+    {
+      "currency": "GBP",
+      "label": "Approvazioni mutui acquisto casa",
+      "old": "UK_MORTGAGE_APPROVALS_HOUSE_PURCHASE_SA_history_value",
+      "new": "LPMVTVX"
+    },
+    {
+      "currency": "CAD",
+      "label": "Consumi privati reali · crescita trimestrale (conti nazionali)",
+      "old": "NAEXKP02CAQ657S",
+      "new": "OECD.QNA.CAN.S1M.P3.L.G1"
+    }
+  ],
+  "runtime": {
+    "admitted_before": 159,
+    "admitted_after": 162,
+    "GBP": {
+      "score_before": 52.5,
+      "score_after": 39.166666666666664,
+      "CAN_before": "Maggiore tenuta relativa",
+      "CAN_after": "Margine condizionato"
+    },
+    "CAD": {
+      "score_before": 23.333333333333332,
+      "score_after": 13.333333333333332,
+      "CAN": "Margine condizionato"
+    },
+    "other_models_unchanged": 6,
+    "macro_pages": 8,
+    "aliases": 45,
+    "javascript_errors": 0
+  },
+  "remaining": [
+    [
+      "CAD",
+      "Permessi residenziali · crescita annua OCSE"
+    ],
+    [
+      "CHF",
+      "Credito bancario"
+    ],
+    [
+      "CHF",
+      "Disoccupazione"
+    ],
+    [
+      "CHF",
+      "Occupazione attesa manifattura · survey OCSE (proxy)"
+    ],
+    [
+      "CHF",
+      "Ordini correnti costruzioni · survey OCSE (proxy edilizia)"
+    ],
+    [
+      "CHF",
+      "Produzione industriale"
+    ],
+    [
+      "CHF",
+      "SECO — consumer sentiment"
+    ],
+    [
+      "JPY",
+      "Occupati"
+    ],
+    [
+      "JPY",
+      "Vendite attese piccole imprese — DI"
+    ]
+  ],
+  "limitations": [
+    "SECO quarterly CSV returned 404; metadata only. RBNZ October search extract matched five monthly observations each, opened webpage returned June vintage; not full-history validation. CAD permits only period identified, excluded from count. EEI, JOBSTAT and Japan industrial updates remain open. No PIT, automatic sync certification, commercial rights clearance, or production deployment.",
+    "Initial runtime test exposed two pre-existing exclusions from prior source identifier changes. Repaired two exact config IDs, no formulas or weights changed; all 162 now admitted."
+  ],
+  "production_publication": false
+}
