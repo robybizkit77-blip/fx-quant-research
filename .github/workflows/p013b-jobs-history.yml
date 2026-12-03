@@ -1,0 +1,43 @@
+name: P0.13b - Exact JOBSTAT SDMX history
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013b-jobs-history.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Validate exact key and compare current-quarter workbook anchors
+        run: |
+          python - <<'PY'
+          import json,hashlib,xml.etree.ElementTree as ET,math
+          from urllib.request import urlopen,Request
+          from live_reconcile import load
+          u='https://disseminate.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/B-S.7._T.Q?startPeriod=1991-Q3'
+          with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:raw=r.read(10000000)
+          root=ET.fromstring(raw);n={'g':'http://www.sdmx.org/resources/sdmxml/schemas/v2_1/data/generic','m':'http://www.sdmx.org/resources/sdmxml/schemas/v2_1/message'}
+          ss=root.findall('.//g:Series',n);assert len(ss)==1
+          s=ss[0];key={v.attrib['id']:v.attrib['value'] for v in s.findall('g:SeriesKey/g:Value',n)}
+          assert key=={'NOGA':'B-S','OCCUPATION_RATE':'7','SEX':'_T','FREQ':'Q'}
+          b={};flags={}
+          for o in s.findall('g:Obs',n):
+              k=o.find('g:ObsDimension',n).attrib['value'].replace('-','');v=float(o.find('g:ObsValue',n).attrib['value']);assert k not in b and math.isfinite(v)
+              b[k]=v;flags[k]={a.attrib['id']:a.attrib['value'] for a in o.findall('g:Attributes/g:Value',n)}
+          anchors={'2025Q3':5603988,'2025Q4':5633765,'2026Q1':5670717,'2026Q2':5692443,'2026Q3':5672679}
+          d,_=load();x=d['macro']['CHF'][5];a=dict(zip(x['dates'],x['values']));common=sorted(a.keys()&b.keys())
+          result=dict(key=key,source=u,sha256=hashlib.sha256(raw).hexdigest(),test_header=root.findtext('m:Header/m:Test',namespaces=n),overlap=len(common),matches=sum(abs(a[k]-b[k])<=.5 for k in common),missing=sorted(a.keys()-b.keys()),anchors={k:[v,b.get(k)] for k,v in anchors.items()},series={k:b[k] for k in sorted(b) if k>='2016Q1'},flags={k:v for k,v in flags.items() if k>='2016Q1'},first=min(b),last=max(b),count=len(b))
+          print('JOBS_SDMX='+json.dumps(result))
+          assert len(common)==42 and all(abs(v-b[k])<=.5 for k,v in anchors.items())
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
