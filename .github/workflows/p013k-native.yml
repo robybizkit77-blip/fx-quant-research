@@ -1,0 +1,106 @@
+name: P0.13k - Canada Australia New Zealand native archives
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013k-native.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5 beautifulsoup4==4.13.4
+      - name: Fetch and parse native series
+        run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          python -u - <<'PY'
+          import json,hashlib,io,csv,math,datetime,zipfile,re
+          from urllib.request import urlopen,Request
+          from urllib.parse import urljoin
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+          from australia_live_reconcile import abs_unpack,rba_unpack
+          from boc_valet_review import remote_quarter
+          def get(u,limit=40000000):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30) as r:
+                  b=r.read(limit+1);assert len(b)<=limit
+                  return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def stats(table,ids):
+              b,h,u=get(f'https://www150.statcan.gc.ca/n1/tbl/csv/{table}-eng.zip')
+              z=zipfile.ZipFile(io.BytesIO(b));name=table+'.csv';assert z.getinfo(name).file_size<300000000
+              out={k:{} for k in ids};meta={};flags={k:{} for k in ids}
+              with z.open(name) as f:
+                  for r in csv.DictReader(io.TextIOWrapper(f,encoding='utf-8-sig')):
+                      k=r['VECTOR']
+                      if k not in out:continue
+                      m={a:v for a,v in r.items() if a not in ['REF_DATE','VALUE','STATUS','SYMBOL','TERMINATED','DECIMALS']}
+                      if k in meta:assert m==meta[k],k
+                      meta[k]=m
+                      if r['VALUE']:
+                          t=r['REF_DATE'];assert t not in out[k];out[k][t]=float(r['VALUE']);flags[k][t]=r.get('STATUS')
+              return {k:dict(url=u,sha256=h,metadata=meta[k],series=v,flags=flags[k]) for k,v in out.items() if v}
+          def bos():
+              b,h,u=get('https://www.bankofcanada.ca/valet/observations/group/Business_Outlook_Survey/json');p=json.loads(b);out={}
+              for k in ['FSI','FUTURESALES','INVESTMACHEQUIP','EMPLOY']:
+                  s={}
+                  for r in p['observations']:
+                      v=r.get(k,{}).get('v')
+                      if v not in (None,'','..','-'):
+                          t=remote_quarter(r['d']);assert t not in s;s[t]=float(v)
+                  out[k]=dict(url=u,sha256=h,metadata=p['seriesDetail'][k],series=s)
+              return out
+          def absf():
+              b,h,u=get('https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/latest-release/62020001.xlsx')
+              out={}
+              for k,v in abs_unpack(b,{'A84423043C','A84423050A'}).items():
+                  s={t:float(n) for t,n in v.pop('rows') if n not in (None,'','..','-')}
+                  out[k]=dict(url=u,sha256=h,metadata=v,series=s)
+              return out
+          def rba(table,ids):
+              b,h,u=get('https://www.rba.gov.au/statistics/tables/csv/'+table+'-data.csv');out={}
+              for k,v in rba_unpack(b,set(ids)).items():
+                  s={}
+                  for t,n in v.pop('rows'):
+                      try:date=datetime.datetime.strptime(t,'%d/%m/%Y').strftime('%Y-%m');value=float(n)
+                      except (TypeError,ValueError):continue
+                      assert date not in s;s[date]=value
+                  out[k]=dict(url=u,sha256=h,metadata=v,series=s)
+              return out
+          def rbnz():
+              from openpyxl import load_workbook
+              b,h,u=get('https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c5/hc5.xlsx')
+              w=load_workbook(io.BytesIO(b),read_only=True,data_only=True);s=w['Data'];rows=list(s.values)
+              ids=['CRDS.MALP3.ay','CRDS.MALP2.ay'];out={}
+              for k in ids:
+                  hits=[(i,j) for i,r in enumerate(rows[:30]) for j,v in enumerate(r) if v==k];assert len(hits)==1,(k,hits)
+                  i,j=hits[0];series={}
+                  for r in rows[i+1:]:
+                      if isinstance(r[0],datetime.datetime) and isinstance(r[j],(int,float)):
+                          t=r[0].strftime('%Y-%m');assert t not in series;series[t]=r[j]
+                  out[k]=dict(url=u,sha256=h,metadata=[str(r[j]) for r in rows[:i+1]],series=series)
+              return out
+          specs={'CAD_gdp':lambda:stats('36100104',['v62305752','v62305732']),'CAD_cpi':lambda:stats('18100256',['v108785714','v108785715']),'CAD_bos':bos,'AUD_lfs':absf,'AUD_credit':lambda:rba('d2',['DLCACSFBS']),'AUD_cpi':lambda:rba('g1',['GCPIAGYP','GCPIOCPMTMYP']),'NZ_credit':rbnz}
+          def run(k,fn):
+              try:
+                  v=fn()
+                  for sid,r in v.items():
+                      s=r['series'];assert s and all(math.isfinite(x) for x in s.values())
+                      print('RESULT='+json.dumps(dict(group=k,id=sid,count=len(s),latest=sorted(s.items())[-3:],metadata=r['metadata'],sha256=r['sha256']),default=str))
+                  return dict(status='FETCHED',series=v)
+              except Exception as e:print('ERROR='+json.dumps(dict(group=k,error=repr(e))));return dict(status='FAILED',error=repr(e))
+          with ThreadPoolExecutor(max_workers=5) as ex:
+              fs={k:ex.submit(run,k,v) for k,v in specs.items()};out={k:f.result() for k,f in fs.items()}
+          Path('p013k-native.json').write_text(json.dumps(out,allow_nan=False,default=str))
+          PY
+      - if: always()
+        run: echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013k-native
+          path: p013k-native.json
+          if-no-files-found: error
