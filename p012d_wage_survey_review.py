@@ -21,7 +21,7 @@ def au(d,a):
         c=rba_unpack(raw,{'GCPIAGYP'})['GCPIAGYP']
         r['native_metadata']={'wpi':{k:w[k] for k in ('title','unit','type','frequency')},'cpi':{k:c[k] for k in ('title','unit','type','frequency')}}
         check(frequency(c['frequency'])=='quarterly' and norm(c['type']).lower()=='original','CPI adjustment/frequency')
-        check(norm(c['title']).casefold()==norm(d['macro']['AUD'][3]['current_vintage_provenance']['definition']).casefold(),'CPI title')
+        check(norm(c['title'])=='Year-ended inflation' and d['macro']['AUD'][3]['source_series_id']=='GCPIAGYP' and d['macro']['AUD'][3]['current_vintage_provenance']['definition']=='Consumer price index; All groups; Year-ended change (in per cent)','CPI title/identity')
         check(norm(c['unit']).lower() in ('per cent','percent','%'),'CPI unit')
         cb,cf=normalize(c,'quarterly')
         check(not wf and not cf,'component flags')
@@ -46,15 +46,47 @@ def ch(d,a):
         for enc in ('utf-8-sig','cp1252'):
             try:s=raw.decode(enc);break
             except UnicodeDecodeError:pass
-        dialect=csv.Sniffer().sniff(s[:8192],delimiters=';,\t')
-        records=list(csv.reader(io.StringIO(s),dialect))
-        check(records and len(records)<10000,'CSV size')
-        for r in rows:r.update(status='NATIVE_SCHEMA_REVIEW',source_url=end,source_sha256=digest(raw),csv_header=records[:12],row_count=len(records),delimiter=dialect.delimiter)
-        try:
-            meta,murl=fetch(root+'appendix','dam-api.bfs.admin.ch')
-            for r in rows:r.update(appendix_sha256=digest(meta),appendix_url=murl,appendix_content_type_hint=meta[:20].hex())
-        except Exception as e:
-            for r in rows:r['appendix_error']=str(e)
+        header=['YEAR','SEX','WAGE_TYPE','VALUE','VALUE_P','CPI','OBS_STATUS_VALUE']
+        records=list(csv.reader(io.StringIO(s),delimiter=','))
+        if records and all(len(v)==1 for v in records):
+            records=[next(csv.reader([v[0]],delimiter=',')) for v in records]
+        if not records or records[0]!=header:
+            # Alternate issuer export: CSV inside a fully quoted outer field.
+            rr=[next(csv.reader([line],delimiter=',')) for line in s.splitlines() if line.strip()]
+            if rr and all(len(v)==1 for v in rr):
+                records=[next(csv.reader([v[0]],delimiter=',')) for v in rr]
+        check(records and records[0]==header,'CSV header mismatch: '+repr(s[:350]))
+        check(len(records)<10000 and all(len(v)==len(header) for v in records),'CSV row width')
+        meta,murl=fetch(root+'appendix','dam-api.bfs.admin.ch')
+        import zipfile
+        with zipfile.ZipFile(io.BytesIO(meta)) as z:
+            check(sum(v.file_size for v in z.infolist())<=30_000_000,'appendix expansion')
+            names=z.namelist()
+            if 'word/document.xml' in names:
+                from xml.etree import ElementTree as ET
+                tree=ET.fromstring(z.read('word/document.xml'))
+                mt=' '.join(t.text or '' for t in tree.iter() if t.tag.endswith('}t'))
+            elif 'xl/workbook.xml' in names:
+                from openpyxl import load_workbook
+                w=load_workbook(io.BytesIO(meta),read_only=True,data_only=True)
+                try:mt='\n'.join(' | '.join(str(v) for v in row if v is not None) for sh in w for row in sh.iter_rows(values_only=True))
+                finally:w.close()
+            else:raise ValueError('unknown appendix format')
+        for r in rows:
+            r.update(source_url=end,source_sha256=digest(raw),appendix_url=murl,appendix_sha256=digest(meta),native_header=header,appendix_text=mt[:18000])
+            typ='N' if r['index']==23 else 'R'
+            x=d['macro']['CHF'][r['index']]
+            old=dict(zip(x['dates'],x['values']));check(len(old)==len(x['dates']) and all(re.fullmatch(r'\d{4}-12',k) for k in old),'annual date convention')
+            vals={};flags={};seen=set()
+            for v in records[1:]:
+                rec=dict(zip(header,v))
+                if (rec['SEX'],rec['WAGE_TYPE'])!=('T',typ):continue
+                y=rec['YEAR'];check(re.fullmatch(r'\d{4}',y) and int(y)<=2025 and y not in seen,'year identity');seen.add(y)
+                k=y+'-12'
+                if rec['VALUE_P'] in ('','-','..','NA'):continue
+                n=float(rec['VALUE_P']);check(math.isfinite(n),'invalid rate');vals[k]=n
+                if rec['OBS_STATUS_VALUE']!='A':flags[k]=rec['OBS_STATUS_VALUE']
+            r.update(comparison(old,vals,flags,False));r.update(historical_values_review_required=False,annual_reference_period_not_monthly=True,metadata_appendix_review_required=True,source_latest=max(vals))
     except Exception as e:
         for r in rows:r.update(status='QUARANTINED',error=str(e),http_status=getattr(e,'code',None))
     return rows
@@ -84,5 +116,5 @@ def main():
     report=dict(summary=dict(Counter(r['status'] for r in rows)),observations_compared=sum(r.get('overlap',0) for r in rows),rows=rows,baseline_sha256=BASELINE,deployment=False)
     Path(name+'-p012d-review.json').write_text(json.dumps(report,indent=2,ensure_ascii=False,allow_nan=False))
     print(json.dumps({k:v for k,v in report.items() if k!='rows'},indent=2))
-    print(json.dumps([{k:r.get(k) for k in ('index','id','status','error','overlap','numeric_concordance','native_metadata','csv_header','appendix_error')} for r in rows],ensure_ascii=False))
+    print(json.dumps([{k:r.get(k) for k in ('index','id','status','error','overlap','numeric_concordance','native_metadata','csv_header','appendix_error','native_header','appendix_text')} for r in rows],ensure_ascii=False))
 if __name__=='__main__':main()
