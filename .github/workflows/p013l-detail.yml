@@ -1,0 +1,61 @@
+name: P0.13l - ESRI full confidence series and Tankan detail
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013l-detail.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5 beautifulsoup4==4.13.4
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib,io,re,math
+          from urllib.request import urlopen,Request
+          from openpyxl import load_workbook
+          from bs4 import BeautifulSoup
+          from pathlib import Path
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25) as r:b=r.read(20000001);assert len(b)<=20000000;return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          out={}
+          u='https://www.esri.cao.go.jp/en/stat/shouhi/shouhi2.xlsx'
+          b,h,u=get(u);w=load_workbook(io.BytesIO(b),read_only=True,data_only=True);s=w.worksheets[0];rows=list(s.values)
+          assert 'Households of two or more persons, seasonally adjusted series' in rows[2][0] and rows[5][4]=='Consumer Confidence Index'
+          v={}
+          for r in rows[6:]:
+              k=str(r[0]);m=re.fullmatch(r'(\d{4})00(\d{2})\2',k)
+              if not m or not isinstance(r[4],(int,float)):continue
+              t=m[1]+'-'+m[2];assert t not in v and math.isfinite(r[4]);v[t]=r[4]
+          assert v['2026-10']==35 and v['2026-11']==34.5
+          out['confidence']=dict(url=u,sha256=h,series=v,title=rows[2][0],column='E')
+          print('CONFIDENCE='+json.dumps(dict(count=len(v),last=sorted(v.items())[-3:],sha256=h)))
+          u='https://www.stat-search.boj.or.jp/ssi/mtshtml/co_q_1_en.html'
+          b,h,u=get(u);soup=BeautifulSoup(b,'html.parser');spec=['TK99F1000601GCQ11000','TK99F2000601GCQ11000','TK99F0000612GCQ00000'];out['tankan']={}
+          for k in spec:
+              try:
+                  gs=[]
+                  for t in soup.find_all('table'):
+                      g=[[' '.join(c.stripped_strings) for c in tr.find_all(['td','th'],recursive=False)] for tr in t.find_all('tr')]
+                      if any(r and r[0]=='Series code' and any(k in v for v in r) for r in g):gs.append(g)
+                  g=min(gs,key=len);head=next(r for r in g if r and r[0]=='Series code');j=next(j for j,v in enumerate(head) if v.replace('[Input]','').strip().split("'")[-1]==k)
+                  title=next(r[j] for r in g if r and 'Name of time-series' in r[0]);unit=next(r[j] for r in g if r and r[0]=='Unit');updated=next(r[j] for r in g if r and r[0]=='Last update');assert unit=='% points'
+                  v={}
+                  for r in g:
+                      if not r or not re.fullmatch(r'\d{4}/(03|06|09|12)',r[0]) or len(r)<=j or r[j] in ('ND','NA','','-','..'):continue
+                      t=r[0].replace('/','-');assert t not in v;v[t]=float(r[j])
+                  out['tankan'][k]=dict(url=u,sha256=h,series=v,title=title,unit=unit,updated=updated)
+                  print('TANKAN='+json.dumps(dict(id=k,count=len(v),last=sorted(v.items())[-4:],title=title,updated=updated)))
+              except Exception as e:print('TANKAN_ERROR='+json.dumps([k,repr(e)]))
+          Path('p013l-detail.json').write_text(json.dumps(out,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013l-detail
+          path: p013l-detail.json
+          if-no-files-found: error
