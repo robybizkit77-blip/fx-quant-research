@@ -48,7 +48,7 @@ def replay(raw,u,name,r,x):
                     k=period(t[:4]+'-'+t[4:],'monthly');n=cell(v[c]);put(b,seen,k,round(n,1) if n is not None else None)
             elif i in (38,39):
                 rows=list(w['季調・月次'].values);c=3 if i==38 else 9
-                check(rows[2][3]=='Machinery Orders by Sectors, Sales and Remainders(Seasonally adjusted, Monthly)' and rows[2][16]=='(mil.Yen)','orders table identity')
+                check(rows[2][3]=='Machinery Orders by Sectors, Sales and Remainders(Seasonally adjusted, Monthly)' and rows[2][15]=='(mil.Yen)' and rows[2][22]=='(mil.Yen)','orders table identity')
                 check(rows[6][3]=='Total' and rows[7][9]=='(Exc. Volatile' and rows[8][9]=='orders*)','orders column identity')
                 for v in rows[9:]:
                     if not isinstance(v[1],(int,float)) or not isinstance(v[2],(int,float)):continue
