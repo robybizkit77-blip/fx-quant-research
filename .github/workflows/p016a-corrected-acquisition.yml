@@ -1,0 +1,95 @@
+name: P0.16a corrected institutional acquisition
+on:
+  push:
+    branches: [audit/p016a-corrected-acquisition]
+    paths: ['.github/workflows/p016a-corrected-acquisition.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Acquire corrected Eurostat and filtered StatCan data
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, pathlib, hashlib, csv, io, json, time, datetime, zipfile, concurrent.futures
+          out=pathlib.Path('corrected-staging'); out.mkdir()
+          targets=['Total residential and non-residential','Total residential','Single dwelling building total','Multiple dwelling building total','Total non-residential','Total industrial','Total commercial','Total institutional and governmental']
+          def hashfile(p):
+              h=hashlib.sha256()
+              with p.open('rb') as f:
+                  for chunk in iter(lambda:f.read(1024*1024),b''): h.update(chunk)
+              return h.hexdigest()
+          def download(url,p,domain,cap):
+              request=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (FX Quant statistical research)','Accept':'*/*'})
+              with urllib.request.urlopen(request,timeout=100) as r,p.open('wb') as f:
+                  host=urllib.parse.urlparse(r.geturl()).hostname
+                  if not host or not (host==domain or host.endswith('.'+domain)): raise ValueError('unexpected host')
+                  total=0
+                  for chunk in iter(lambda:r.read(1024*1024),b''):
+                      total+=len(chunk)
+                      if total>cap: raise ValueError('size cap exceeded')
+                      f.write(chunk)
+                  if not total: raise ValueError('empty response')
+                  return r.geturl(),total,hashfile(p)
+          def euro():
+              item={'status':'FAILED','attempts':[]}
+              for n in range(2):
+                  try:
+                      q=[('lang','EN'),('geo','EA21'),('freq','M'),('currency','MIO_EUR'),('partner','EXT_EA21'),('s_adj','SCA'),('sector10','S1'),('sectpart','S1'),('stk_flow','BAL')]+[('bop_item',k) for k in ['CA','G','IN1','IN2','S']]
+                      url='https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/bop_eu6_m?'+urllib.parse.urlencode(q)
+                      p=out/'eurostat-bop.json'
+                      final,size,digest=download(url,p,'europa.eu',30_000_000)
+                      data=json.loads(p.read_bytes())
+                      if not data.get('value') or not data.get('dimension'): raise ValueError('missing observations')
+                      assert set(['freq','currency','bop_item','sector10','s_adj','sectpart','stk_flow','partner','geo','time'])==set(data['id'])
+                      item.update(status='FETCHED',url=url,final_url=final,filename=p.name,bytes=size,sha256=digest,dimensions=data['id'])
+                      return item
+                  except Exception as e:
+                      item['attempts'].append({'type':type(e).__name__,'error':str(e)})
+                      if n==0: time.sleep(8)
+              return item
+          def canada():
+              item={'status':'FAILED','attempts':[]}
+              url='https://www150.statcan.gc.ca/n1/tbl/csv/34100292-eng.zip'
+              p=pathlib.Path('building-permits.zip')
+              for n in range(2):
+                  try:
+                      final,size,digest=download(url,p,'statcan.gc.ca',1_500_000_000)
+                      dest=out/'34100292-canada-filtered.csv'
+                      count=0; vectors={k:set() for k in targets}
+                      with zipfile.ZipFile(p) as z:
+                          fn=next(k for k in z.namelist() if k.endswith('34100292.csv'))
+                          with z.open(fn) as raw, dest.open('w',encoding='utf-8',newline='') as f:
+                              r=csv.DictReader(io.TextIOWrapper(raw,encoding='utf-8-sig',newline=''))
+                              assert all(k in r.fieldnames for k in ['GEO','Seasonal adjustment, value type','Type of work','Variables','Type of building','VALUE','VECTOR','UOM','SCALAR_FACTOR','REF_DATE']),r.fieldnames
+                              w=csv.DictWriter(f,fieldnames=r.fieldnames);w.writeheader()
+                              for x in r:
+                                  k=x['Type of building']
+                                  if x['GEO']=='Canada' and x['Seasonal adjustment, value type']=='Seasonally adjusted, current' and x['Type of work']=='Types of work, total' and x['Variables']=='Value of permits' and k in vectors:
+                                      w.writerow(x);count+=1;vectors[k].add(x['VECTOR'])
+                      if not count or any(len(v)!=1 for v in vectors.values()): raise ValueError('incomplete or ambiguous vector selection: '+str(vectors))
+                      item.update(status='FETCHED',url=url,final_url=final,original_bytes=size,original_sha256=digest,filename=dest.name,bytes=dest.stat().st_size,sha256=hashfile(dest),rows=count,vectors={k:list(v) for k,v in vectors.items()},filter='Canada / Seasonally adjusted, current / Types of work, total / Value of permits / eight exact building labels')
+                      return item
+                  except Exception as e:
+                      item['attempts'].append({'type':type(e).__name__,'error':str(e)})
+                      if n==0: time.sleep(8)
+              return item
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              a=pool.submit(euro); b=pool.submit(canada); manifest={'eurostat-bop':a.result(),'statcan-permits':b.result()}
+          (out/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2))
+          print({k:v['status'] for k,v in manifest.items()},flush=True)
+          PY
+      - name: Upload filtered sources and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p016a-corrected-staging
+          path: corrected-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check completeness
+        run: |
+          python -c "import json; d=json.load(open('corrected-staging/manifest.json'))['datasets']; assert all(v['status']=='FETCHED' for v in d.values()), 'Partial acquisition: consult manifest'"
