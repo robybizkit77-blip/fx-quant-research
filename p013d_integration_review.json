@@ -1,0 +1,49 @@
+{
+  "phase": "P0.13d",
+  "as_of": "2026-12-03",
+  "source_run": 47107530548,
+  "source_artifact": 15721246642,
+  "source_bundle_sha256": "7ff2dfb5f9e91095fe5086ea8387dc103fd9500bc8822937e1d12499a65333ab",
+  "candidate_sha256": "688ae56ecadf619893fffab83d9916bc6ab6c249a38ea04f3294ba340e63b9f4",
+  "source_hashes": {
+    "ABS": "dcb09dee6670745def73299a8782e1e560fdc844615a7418dc46e79de6eda043",
+    "Eurostat": "2ed2cf650bd77dd4618a6ac49938fe869de3d7a3391e14efcfe0b8b8fec5fa13"
+  },
+  "local_comparison": {
+    "series": 12,
+    "overlap": 2912,
+    "changed_historical_values": 1597,
+    "appended": 12,
+    "unchanged_other_macro": 1228,
+    "other_models_unchanged": 6,
+    "alias_matches": 45,
+    "macro_pages_rendered": 8,
+    "javascript_errors": 0
+  },
+  "models": {
+    "AUD": {
+      "score_before": -100,
+      "score_after": -93.33333333333333,
+      "activity_before": -100,
+      "activity_after": -66.66666666666666,
+      "CAN": "Margine limitato",
+      "WANT": "Restrizione"
+    },
+    "EUR": {
+      "score_before": -28.88888888888888,
+      "score_after": -28.88888888888888,
+      "CAN": "Margine limitato",
+      "WANT": "Restrizione"
+    }
+  },
+  "decisions": [
+    "Replace all eleven ABS expenditure series with a consistent Q3 reference-year 2024-25 vintage; preserve old report and candidate.",
+    "Retain Eurostat prior 2019 archive with separate provenance.",
+    "No weight change; runtime score is experimental, not trade recommendation."
+  ],
+  "limitations": [
+    "Current-vintage not PIT; cached historical research not recalculated; production not published; automatic certification not completed; JOBSTAT remains on hold.",
+    "Initial workflow assertion failed because pinned baseline included October; corrected and reran, compared local input separately."
+  ],
+  "production_publication": false
+}
