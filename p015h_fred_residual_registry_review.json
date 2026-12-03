@@ -1,0 +1,49 @@
+{
+  "phase": "P0.15h",
+  "as_of": "2026-12-03",
+  "scope": 97,
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "run": 47164885658,
+  "artifact": {
+    "id": 15755976793,
+    "sha256": "5802c7c01e3deae6ffbe0580ec5199c5c1719c46bcbb8f37cc036e1b568c892f"
+  },
+  "fred": {
+    "series": 83,
+    "unique_codes": 82,
+    "batches_attempted": 11,
+    "batches_succeeded": 0,
+    "errors": "read timeout"
+  },
+  "counts": {
+    "LIVE_FULL_HISTORY_MATCH": 22,
+    "LIVE_FETCH_HOLD": 75
+  },
+  "providers": {
+    "BLS": {
+      "series": 8,
+      "observations": 4250
+    },
+    "NYFED": {
+      "series": 3,
+      "observations": 380
+    },
+    "FSO": {
+      "series": 11,
+      "observations": 337
+    }
+  },
+  "observations_compared": 4967,
+  "observations_matched": 4967,
+  "new_observations_available": 0,
+  "registry_untested_route_and_id": 81,
+  "registry_sha256": "887252128bd641966d48b9ed20676813319ffc517de82f988a5497fbbed8406b",
+  "registry_csv_sha256": "3f93c2ac1580f278b6862515c71d4509f1054e1c7b744b790a4cb2082b123d00",
+  "report_sha256": "c612179135d079819b0286d3a6c071c83bea5e35cf014cc52e5c6e5159ec91a5",
+  "script_sha256": "e5f330fd89f57ca6c8722260e9497c91e40139be3fbe19d7b2a5f61994e211be",
+  "limitations": [
+    "FRED all eleven requests timed out. Eight BLS candidate mappings numerically matched, full metadata review pending.",
+    "FSO fixed asset requires future release discovery; NYFed commercial licensing review pending.",
+    "No production changes, live Library recheck or operational certification."
+  ]
+}
