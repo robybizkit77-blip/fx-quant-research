@@ -1,0 +1,55 @@
+name: P0.17c ONS and StatCan staging
+on:
+  push:
+    branches: [audit/p017c-ons-statcan]
+    paths: ['.github/workflows/p017c-ons-statcan.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch official historical archives
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.parse,pathlib,hashlib,json,datetime,zipfile,io,concurrent.futures
+          p=pathlib.Path('source-staging'); p.mkdir()
+          specs={'ons-orders':('https://www.ons.gov.uk/file?uri=%2Fbusinessindustryandtrade%2Fconstructionindustry%2Fdatasets%2Fnewordersintheconstructionindustry%2Fcurrent%2Fbulletindataset7.xlsx','xlsx','ons.gov.uk'),'statcan-retail':('https://www150.statcan.gc.ca/n1/tbl/csv/20100067-eng.zip','zip','statcan.gc.ca')}
+          def fetch(entry):
+              name,(url,kind,domain)=entry;item={'url':url,'status':'FAILED','attempts':[]}
+              for n in range(2):
+                  try:
+                      req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (statistical research)','Accept':'*/*'})
+                      with urllib.request.urlopen(req,timeout=60) as r:
+                          raw=r.read(120_000_001); final=r.geturl()
+                      host=urllib.parse.urlparse(final).hostname
+                      assert host and (host==domain or host.endswith('.'+domain))
+                      assert 0<len(raw)<=120_000_000
+                      with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                          assert z.testzip() is None
+                          assert ('xl/workbook.xml' in z.namelist()) if kind=='xlsx' else any(x.endswith('20100067.csv') for x in z.namelist())
+                      f=p/(name+'.'+kind); f.write_bytes(raw)
+                      digest=hashlib.sha256(f.read_bytes()).hexdigest(); assert digest==hashlib.sha256(raw).hexdigest()
+                      item.update(status='FETCHED',filename=f.name,bytes=len(raw),sha256=digest,final_url=final,fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                      break
+                  except Exception as e:
+                      item['attempts'].append({'type':type(e).__name__,'error':str(e)})
+              print(name,item['status'],flush=True)
+              return name,item
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              manifest=dict(pool.map(fetch,specs.items()))
+          (p/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2))
+          PY
+      - name: Upload source bytes and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p017c-ons-statcan-staging
+          path: source-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check completeness
+        run: |
+          python -c "import json; d=json.load(open('source-staging/manifest.json'))['datasets']; assert all(v['status']=='FETCHED' for v in d.values()), 'Partial acquisition'"
