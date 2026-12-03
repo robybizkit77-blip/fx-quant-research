@@ -1,0 +1,47 @@
+{
+  "phase": "P0.15c",
+  "as_of": "2026-12-03",
+  "scope": 183,
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "runs": [
+    47145531514,
+    47145885254
+  ],
+  "artifacts": [
+    {
+      "id": 15746790575,
+      "sha256": "81782a9d5433af73549a3afd921e812a5036d0d0e9955f851f86eda0eec21fb0"
+    },
+    {
+      "id": 15745604324,
+      "sha256": "2d7061bb7c45d931f1c01418fafb1279c0a5d956dc09d393fbb33f842b9f14b3"
+    }
+  ],
+  "dataset_requests": 20,
+  "distinct_datasets_fetched": 16,
+  "distinct_datasets_requested": 17,
+  "counts": {
+    "LIVE_FULL_HISTORY_MATCH": 164,
+    "LIVE_FULL_HISTORY_APPEND_REVIEW": 3,
+    "LIVE_REVISION_REVIEW": 9,
+    "MIXED_VINTAGE_MAPPING_REVIEW": 2,
+    "LIVE_FETCH_HOLD": 5
+  },
+  "observations_compared": 31634,
+  "observations_matched": 31593,
+  "observations_different": 41,
+  "new_observations": 8,
+  "quarter_start_normalizations": 22,
+  "registry_untested_route_and_id": 645,
+  "registry_sha256": "8c1f846c406fd33d0d2716d5c4aceaf1fa699f50612c3714f0c77cb164cbec69",
+  "registry_csv_sha256": "c3f46961cbce8bb9981d5beccbc67eacb83ba2922a6047c015aa8dd9218cd981",
+  "report_sha256": "89a4a754a7debb440ddc2fa8f376553f62a0735365afa22b828fed109d369f7c",
+  "script_sha256": "af74e53c1a53466b2f1bc4d8e259c8367eb965fe11524170835bfc1b73b80be7",
+  "hold": "bop_eu6_m: HTTP 413 ASYNCHRONOUS_RESPONSE after fallback",
+  "limitations": [
+    "Read-only acquisition and numeric reconciliation; all successful raw body hashes verified.",
+    "Two mixed-vintage household series mapped to candidate official keys but precision and revision differences held for review.",
+    "Source release eligibility and complete statistical flag reconciliation pending.",
+    "No new HTML write, no publication, no operational certification. Full registry and code local, summary committed."
+  ]
+}
