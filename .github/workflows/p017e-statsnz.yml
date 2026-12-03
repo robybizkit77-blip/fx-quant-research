@@ -1,0 +1,69 @@
+name: P0.17e Stats NZ official archives
+on:
+  push:
+    branches: [audit/p017e-statsnz]
+    paths: ['.github/workflows/p017e-statsnz.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Discover and fetch official release archives
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.parse,pathlib,hashlib,json,datetime,zipfile,io,concurrent.futures,html.parser
+          p=pathlib.Path('source-staging'); p.mkdir()
+          specs={'retail':'https://www.stats.govt.nz/information-releases/retail-trade-survey-september-2026-quarter/','labour':'https://www.stats.govt.nz/information-releases/labour-market-statistics-september-2026-quarter/'}
+          class Links(html.parser.HTMLParser):
+              def __init__(self):super().__init__();self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='a':
+                      h=dict(attrs).get('href')
+                      if h:self.links.append(h)
+          def fetch(url,cap):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (statistical research)','Accept':'*/*'}),timeout=50) as r:
+                  raw=r.read(cap+1);final=r.geturl()
+              host=urllib.parse.urlparse(final).hostname
+              assert host and (host=='stats.govt.nz' or host.endswith('.stats.govt.nz')) and 0<len(raw)<=cap
+              return raw,final
+          def job(entry):
+              name,url=entry;item={'url':url,'status':'FAILED','attempts':[],'files':[]}
+              try:
+                  page,final=fetch(url,5_000_000); h=Links();h.feed(page.decode('utf-8',errors='replace'))
+                  urls=sorted(set(urllib.parse.urljoin(final,x) for x in h.links if urllib.parse.urlparse(x).path.lower().endswith(('.zip','.xlsx'))))
+                  item['discovered']=urls
+                  for i,u in enumerate(urls):
+                      path=urllib.parse.unquote(urllib.parse.urlparse(u).path).lower()
+                      if '2026' not in path or 'september' not in path:continue
+                      if name=='retail' and ('retail-trade-survey' not in path or 'deflator' in path):continue
+                      if name=='labour' and 'labour-market-statistics' not in path:continue
+                      try:
+                          raw,final=fetch(u,80_000_000)
+                          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                              assert z.testzip() is None
+                              members=z.namelist()
+                          ext=path.rsplit('.',1)[-1]; f=p/(name+'-'+str(i)+'.'+ext);f.write_bytes(raw)
+                          digest=hashlib.sha256(f.read_bytes()).hexdigest();assert digest==hashlib.sha256(raw).hexdigest()
+                          item['files'].append(dict(url=u,final_url=final,filename=f.name,bytes=len(raw),sha256=digest,members=members[:30]))
+                      except Exception as e:item['attempts'].append({'url':u,'error':str(e),'type':type(e).__name__})
+                  if item['files']:item['status']='FETCHED'
+              except Exception as e:item['attempts'].append({'error':str(e),'type':type(e).__name__})
+              print(name,item['status'],len(item['files']),flush=True)
+              return name,item
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:manifest=dict(pool.map(job,specs.items()))
+          (p/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2))
+          PY
+      - name: Upload source bytes and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p017e-statsnz-staging
+          path: source-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check completeness
+        run: |
+          python -c "import json; d=json.load(open('source-staging/manifest.json'))['datasets']; assert all(v['status']=='FETCHED' for v in d.values()), 'Partial acquisition'"
