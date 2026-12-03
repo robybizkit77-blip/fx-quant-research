@@ -1,0 +1,114 @@
+{
+  "phase": "P0.14d",
+  "as_of": "2026-12-03",
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "canonical_local_copy_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "report_sha256": "4d49c5ee82a9de90e57ad05a6cc921e0f877defe9e0ce4f2a4c073d45e1d8b36",
+  "runs": [
+    47132923318,
+    47133276968
+  ],
+  "artifacts": [
+    {
+      "id": 15740040296,
+      "sha256": "aec6960eea55b15823cb8b1d19581c23f04b77cd80f9ee493cc846f1a92a7c17"
+    },
+    {
+      "id": 15740000369,
+      "sha256": "f3eb05803abf63bb86a37cba86304e1ae1dce43b36dd00053c8c11fae0aef2b7"
+    }
+  ],
+  "BLS": {
+    "requests_succeeded": 9,
+    "direct_full_matches": [
+      [
+        "JTS000000000000000HIR",
+        311
+      ],
+      [
+        "JTS000000000000000JOL",
+        311
+      ],
+      [
+        "JTS000000000000000QUR",
+        311
+      ],
+      [
+        "CES0000000001",
+        1054
+      ],
+      [
+        "LNS14000000",
+        945
+      ]
+    ],
+    "CPI": {
+      "id": "CUSR0000SASLE",
+      "derived_MoM_overlap": 92,
+      "matches": 89,
+      "differences": [
+        [
+          "2024-06",
+          0.1,
+          0.2
+        ],
+        [
+          "2024-10",
+          0.3,
+          0.4
+        ],
+        [
+          "2024-12",
+          0.3,
+          0.2
+        ]
+      ],
+      "decision": "Hold: derived from published index, not direct published rates; cause unverified."
+    }
+  },
+  "Philadelphia": {
+    "source": "https://www.philadelphiafed.org/-/media/FRBP/Assets/Surveys-And-Data/MBOS/Historical-Data/Diffusion-Indexes/bos_dif.csv?sc_lang=en",
+    "source_sha256": "94e4da9f44cc6f4137c4cb173190f512697fcfdd31ff4b6214db73268998115a",
+    "full_local_matches": [
+      [
+        "GAC",
+        131
+      ],
+      [
+        "NOC",
+        131
+      ],
+      [
+        "NOF",
+        131
+      ]
+    ],
+    "source_count_each": 703
+  },
+  "counts": {
+    "direct_full_matches": 8,
+    "observations_compared": 3417,
+    "matches": 3414,
+    "derived_conflicts": 3,
+    "fred_timeouts": 19
+  },
+  "preflight": {
+    "tests_passed": 24,
+    "total": 24,
+    "scope": "single monthly CHF unemployment series with synthetic adversarial fixtures and actual baseline; read-only prototype",
+    "operational_integration": false,
+    "limitations": [
+      "Trusted release metadata ingestion not implemented; release_verified is input.",
+      "No actual concurrent write or rollback integration test.",
+      "Source hash format checked, not independently authenticated by prototype.",
+      "Series-specific period and range rules."
+    ]
+  },
+  "candidate_modified": false,
+  "production_publication": false,
+  "automatic_certified": false,
+  "limitations": [
+    "No live library revision recheck, no new browser test, no PIT or commercial certification.",
+    "16 US model series still without full numeric reconciliation after eight direct matches and one derived partial; prior other audits may exist."
+  ]
+}
