@@ -1,0 +1,60 @@
+name: P0.17i final public archive attempts
+on:
+  push:
+    branches: [audit/p017h-oecd-mhlw]
+    paths: ['.github/workflows/p017i-final-public-archives.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Acquire official data, retain integrity evidence
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.parse,pathlib,hashlib,json,datetime,concurrent.futures,zipfile,io,csv
+          p=pathlib.Path('source-staging');p.mkdir()
+          root='https://www.stats.govt.nz/assets/Uploads/'
+          specs={
+            'oecd-ea':('oecd.org','csv',['https://sdmx.oecd.org/public/rest/v1/data/OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD,1.1/Q..EA..........?startPeriod=1999-Q1&format=csvfile-with-labels','https://sdmx.oecd.org/public/rest/v1/data/OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD,1.1/Q..EA..........?startPeriod=1999-Q1&format=csvfile']),
+            'nz-retail':('stats.govt.nz','zip',[root+'Retail-trade-survey/Retail-trade-survey-September-2026-quarter/Download-data/'+x for x in ['retail-trade-survey-september-2026-quarter-csv.zip','retail-trade-survey-september-2026-quarter.zip']]),
+            'nz-labour':('stats.govt.nz','zip',[root+'Labour-market-statistics/Labour-market-statistics-September-2026-quarter/Download-data/'+x for x in ['labour-market-statistics-september-2026-quarter-csv.zip','labour-market-statistics-september-2026-quarter.zip']]),
+            'nz-b3':('rbnz.govt.nz','xlsx',['https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/b/b3/hb3.xlsx','https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/b/b3/hb3.xlsx?sc_lang=en'])
+          }
+          def fetch(entry):
+              name,(domain,kind,urls)=entry;item={'status':'FAILED','attempts':[]}
+              for url in urls:
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (statistical research)','Accept':'*/*'}),timeout=45) as r:
+                          raw=r.read(80_000_001);final=r.geturl()
+                      host=urllib.parse.urlparse(final).hostname
+                      assert host and (host==domain or host.endswith('.'+domain)) and 0<len(raw)<=80_000_000
+                      if kind=='csv':
+                          reader=csv.DictReader(io.StringIO(raw.decode('utf-8-sig')));assert {'REF_AREA','TIME_PERIOD','OBS_VALUE'}<=set(reader.fieldnames)
+                          assert any(x['REF_AREA']=='EA' and x['OBS_VALUE'] for x in reader)
+                      else:
+                          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                              assert z.testzip() is None
+                              if kind=='xlsx':assert 'xl/workbook.xml' in z.namelist()
+                              else:assert any(x.lower().endswith('.csv') for x in z.namelist())
+                      f=p/(name+'.'+kind);f.write_bytes(raw)
+                      digest=hashlib.sha256(f.read_bytes()).hexdigest();assert digest==hashlib.sha256(raw).hexdigest()
+                      item.update(status='FETCHED',url=url,final_url=final,filename=f.name,bytes=len(raw),sha256=digest,fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                      break
+                  except Exception as e:item['attempts'].append({'url':url,'type':type(e).__name__,'error':str(e)})
+              print(name,item['status'],flush=True)
+              return name,item
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:manifest=dict(pool.map(fetch,specs.items()))
+          (p/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p017i-public-staging
+          path: source-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check completeness
+        run: |
+          python -c "import json; d=json.load(open('source-staging/manifest.json'))['datasets']; assert all(v['status']=='FETCHED' for v in d.values()), 'Partial acquisition'"
