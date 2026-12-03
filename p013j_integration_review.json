@@ -1,0 +1,107 @@
+{
+  "phase": "P0.13j",
+  "as_of": "2026-12-03",
+  "input_sha256": "5839bd15d39aa9bfa56dab5211f3a9a1c25d1e2916c81693eb8daa2f6a23ff64",
+  "candidate_sha256": "42f705adbbf7b1e8889c09849a3ce621870937e8767c337a72e330922cdf5635",
+  "canonical_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "runs": [
+    47116204272,
+    47116498680
+  ],
+  "artifacts": [
+    15727250471,
+    15727177015
+  ],
+  "counts": {
+    "compared": 1046,
+    "matched": 1045,
+    "revision": 1,
+    "new_release_checks": 15,
+    "cumulative": 80,
+    "remaining_unchecked": 82,
+    "modified_macro": 1,
+    "unchanged_macro": 1239
+  },
+  "direct": [
+    [
+      "GBP30",
+      285
+    ],
+    [
+      "GBP1",
+      370
+    ],
+    [
+      "GBP32",
+      87
+    ],
+    [
+      "GBP9",
+      84
+    ],
+    [
+      "EUR35",
+      87
+    ],
+    [
+      "EUR6",
+      43
+    ]
+  ],
+  "BLS": {
+    "demand_key": "BLS.Q.U2.ALL.O.E.Z.B3.ZZ.D.WFNET",
+    "standards_key": "BLS.Q.U2.ALL.O.E.Z.B3.ST.S.WFNET",
+    "demand_same_survey_quarter_matches": 42,
+    "overlap": 43,
+    "expected_matches": 0,
+    "standards_reference_quarter_matches": 44,
+    "standards_overlap": 44,
+    "correction": "Shift 43 previous demand observation dates back one quarter, reconcile one value, append Q4 survey result as Q3 reference. Preserve original periods and release date. Adjust exact pilot source ID, no weights changed.",
+    "previous": 2.5906617367677502,
+    "previous_revised": 2.589916779021878,
+    "new": -6.3884053632586015,
+    "last_release": "2026-10-27",
+    "guard_tests": [
+      [
+        "2026-10-26",
+        false
+      ],
+      [
+        "2026-10-27",
+        true
+      ],
+      [
+        "2026-12-03",
+        true
+      ]
+    ]
+  },
+  "HICP": {
+    "latest": "2026-11",
+    "flag": "e",
+    "headline": 3.7,
+    "core": 2.4,
+    "services": 3.1,
+    "dimension": "coicop18",
+    "history_not_reconciled": true
+  },
+  "runtime": {
+    "EUR_valid": 21,
+    "EUR_score_before": -28.88888888888888,
+    "EUR_score_after": -28.88888888888888,
+    "EUR_credit": -33.33333333333333,
+    "CAN": "Margine limitato",
+    "other_models_unchanged": 7,
+    "macro_pages": 8,
+    "aliases": 45,
+    "javascript_errors": 0
+  },
+  "limitations": [
+    "GBP gross fixed capital formation direct key returned 404, still unverified.",
+    "DG ECFIN EEI release excerpt 96.8 vs dashboard and candidate 96.5: hold for annex reconciliation.",
+    "80/162 checked includes calendar-only, flash, and unresolved source conflicts; not certified.",
+    "ONS GDP QNA archive ends Q2, Q3 confirmed by first release.",
+    "Latest BLS availability gate tested; current vintage not PIT; no automatic certification or production deployment."
+  ],
+  "production_publication": false
+}
