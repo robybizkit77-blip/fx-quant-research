@@ -1,0 +1,29 @@
+name: P0.14d - native Philadelphia Fed history
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p014d-philly.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          python -u - <<'PY'
+          import json,hashlib
+          from urllib.request import urlopen,Request
+          from pathlib import Path
+          u='https://www.philadelphiafed.org/-/media/FRBP/Assets/Surveys-And-Data/MBOS/Historical-Data/Diffusion-Indexes/bos_dif.csv?sc_lang=en'
+          try:
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=15) as r:b=r.read(8000001);assert len(b)<=8000000;u=r.geturl()
+              t=b.decode('utf-8-sig');h=hashlib.sha256(b).hexdigest();print('CSV='+json.dumps(dict(url=u,sha256=h,head=t[:2500],tail=t[-2000:])))
+              d=dict(status='FETCHED',url=u,sha256=h,text=t)
+          except Exception as e:print('ERROR='+repr(e));d=dict(status='FAILED',url=u,error=repr(e))
+          Path('p014d-philly.json').write_text(json.dumps(d,allow_nan=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p014d-philly
+          path: p014d-philly.json
