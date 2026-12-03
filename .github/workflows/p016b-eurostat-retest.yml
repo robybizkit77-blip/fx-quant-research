@@ -1,0 +1,54 @@
+name: P0.16b Eurostat integrity retest
+on:
+  push:
+    branches: [audit/p016a-corrected-acquisition]
+    paths: ['.github/workflows/p016b-eurostat-retest.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  eurostat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Acquire Eurostat and hash after closing file
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, pathlib, hashlib, json, datetime, time
+          out=pathlib.Path('eurostat-staging'); out.mkdir()
+          q=[('lang','EN'),('geo','EA21'),('freq','M'),('currency','MIO_EUR'),('partner','EXT_EA21'),('s_adj','SCA'),('sector10','S1'),('sectpart','S1'),('stk_flow','BAL')]+[('bop_item',k) for k in ['CA','G','IN1','IN2','S']]
+          url='https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/bop_eu6_m?'+urllib.parse.urlencode(q)
+          p=out/'eurostat-bop.json'
+          item={'status':'FAILED','attempts':[],'url':url}
+          for n in range(2):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (FX Quant statistical research)'}),timeout=45) as r:
+                      raw=r.read(30_000_001); final=r.geturl()
+                  host=urllib.parse.urlparse(final).hostname
+                  if not host or not (host=='europa.eu' or host.endswith('.europa.eu')): raise ValueError('unexpected host')
+                  if not raw or len(raw)>30_000_000: raise ValueError('invalid length')
+                  data=json.loads(raw)
+                  if not data.get('value') or not data.get('dimension'): raise ValueError('missing observations')
+                  assert set(['freq','currency','bop_item','sector10','s_adj','sectpart','stk_flow','partner','geo','time'])==set(data['id'])
+                  p.write_bytes(raw)
+                  digest=hashlib.sha256(p.read_bytes()).hexdigest()
+                  assert digest==hashlib.sha256(raw).hexdigest()
+                  item.update(status='FETCHED',filename=p.name,final_url=final,bytes=p.stat().st_size,sha256=digest,dimensions=data['id'],fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                  break
+              except Exception as e:
+                  item['attempts'].append({'type':type(e).__name__,'error':str(e)})
+                  if n==0: time.sleep(5)
+          (out/'manifest.json').write_text(json.dumps({'datasets':{'eurostat-bop':item},'publication_authorized':False},indent=2))
+          print(item['status'],item.get('sha256'),flush=True)
+          PY
+      - name: Upload source and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p016b-eurostat-staging
+          path: eurostat-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check completeness and hash
+        run: |
+          python -c "import json,hashlib,pathlib; p=pathlib.Path('eurostat-staging'); d=json.loads((p/'manifest.json').read_text())['datasets']['eurostat-bop']; assert d['status']=='FETCHED'; assert hashlib.sha256((p/d['filename']).read_bytes()).hexdigest()==d['sha256']"
