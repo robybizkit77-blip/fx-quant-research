@@ -1,0 +1,80 @@
+name: P0.13o - final residual exact source audit
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013o-residual.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5 xlrd==2.0.2
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          python -u - <<'PY'
+          import json,hashlib,io,csv,datetime,re,math
+          from urllib.request import urlopen,Request
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from openpyxl import load_workbook
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25) as r:b=r.read(30000001);assert len(b)<=30000000;return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def oecd(flow,key,expected,start):
+              u='https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@'+flow+',/'+key+'?startPeriod='+start+'&format=csvfile'
+              b,h,u=get(u);rr=list(csv.DictReader(io.StringIO(b.decode('utf-8-sig'))));assert rr
+              s={};flags={}
+              for r in rr:
+                  assert all(r[k]==v for k,v in expected.items()),r
+                  if r['OBS_VALUE']:
+                      k=r['TIME_PERIOD'];assert k not in s;s[k]=float(r['OBS_VALUE']);flags[k]=r.get('OBS_STATUS')
+              return dict(url=u,sha256=h,series=s,flags=flags,metadata={k:v for k,v in rr[-1].items() if k not in ('TIME_PERIOD','OBS_VALUE')})
+          def seco():
+              b,h,u=get('https://scheduler.swissdatas.ch/scheduled/ch-seco-ks.csv');rows=list(csv.DictReader(io.StringIO(b.decode('utf-8-sig'))));s={}
+              print('SECO_HEADER='+json.dumps(list(rows[0])))
+              for r in rows:
+                  if r.get('structure')=='ks_i63_index_q' and r.get('type')=='index' and r.get('seas_adj')=='csa':
+                      k=r['date'][:7];assert k not in s;s[k]=float(r['value'])
+              assert s
+              return dict(url=u,sha256=h,series=s)
+          def workbook(u):
+              b,h,u=get(u)
+              def clean(v):
+                  return str(v) if isinstance(v,(datetime.date,datetime.datetime)) else v
+              out={}
+              if b.startswith(b'PK'):
+                  w=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+                  for s in w:
+                      if s.max_row*s.max_column<=500000:out[s.title]=[[clean(v) for v in r] for r in s.values]
+              elif b.startswith(bytes.fromhex('d0cf11e0a1b11ae1')):
+                  import xlrd
+                  w=xlrd.open_workbook(file_contents=b)
+                  for s in w.sheets():
+                      if s.nrows*s.ncols<=500000:out[s.name]=[[clean(s.cell_value(i,j)) for j in range(s.ncols)] for i in range(s.nrows)]
+              else:raise ValueError('not workbook')
+              print('WORKBOOK='+json.dumps(dict(url=u,sheets=[dict(name=k,rows=len(r),columns=len(r[0]),head=[x[:18] for x in r[:8]],tail=[x[:18] for x in r[-3:]]) for k,r in out.items()]),default=str)[:14000])
+              return dict(url=u,sha256=h,sheets=out)
+          specs={
+           'CAD_permits':lambda:oecd('DF_INDSERV','CAN.Q.NODW.GR.F41.Y.GY..',dict(REF_AREA='CAN',FREQ='Q',MEASURE='NODW',UNIT_MEASURE='GR',ACTIVITY='F41',ADJUSTMENT='Y',TRANSFORMATION='GY'),'2005-Q1'),
+           'CHF_employment':lambda:oecd('DF_BTS','CHE.M.EM.PB.C.Y._Z.FT.N',dict(REF_AREA='CHE',FREQ='M',MEASURE='EM',UNIT_MEASURE='PB',ACTIVITY='C',ADJUSTMENT='Y',TRANSFORMATION='_Z',TIME_HORIZON='FT',METHODOLOGY='N'),'2019-01'),
+           'CHF_orders':lambda:oecd('DF_BTS','CHE.M.OB.PB.F.Y._Z.C.N',dict(REF_AREA='CHE',FREQ='M',MEASURE='OB',UNIT_MEASURE='PB',ACTIVITY='F',ADJUSTMENT='Y',TRANSFORMATION='_Z',TIME_HORIZON='C',METHODOLOGY='N'),'1995-01'),
+           'CHF_sentiment':seco,
+           'CHF_production':lambda:workbook('https://dam-api.bfs.admin.ch/hub/api/dam/assets/37030901/master'),
+           'JPY_employed':lambda:workbook('https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=0&statInfId=000031831358'),
+           'JPY_L11':lambda:workbook('https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=0&statInfId=000040534406')
+          }
+          def run(k,f):
+              try:
+                  v=f();s=v.get('series',{});print('RESULT='+json.dumps(dict(key=k,sha256=v['sha256'],count=len(s),latest=sorted(s.items())[-3:],metadata=v.get('metadata'),sheets=list(v.get('sheets',{})))));return dict(status='FETCHED',**v)
+              except Exception as e:print('ERROR='+json.dumps([k,repr(e)]));return dict(status='FAILED',error=repr(e))
+          with ThreadPoolExecutor(max_workers=5) as ex:out=dict(zip(specs,ex.map(lambda z:run(*z),specs.items())))
+          Path('p013o-residual.json').write_text(json.dumps(out,allow_nan=False,default=str))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013o-residual
+          path: p013o-residual.json
