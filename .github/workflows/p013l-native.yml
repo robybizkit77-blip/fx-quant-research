@@ -1,0 +1,81 @@
+name: P0.13l - Swiss Japan native data audit
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013l-native.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5 beautifulsoup4==4.13.4 xlrd==2.0.2
+      - name: Acquire and verify official series
+        run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          python -u - <<'PY'
+          import json,hashlib,io,csv,re,math,datetime
+          from urllib.request import urlopen,Request
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+          from openpyxl import load_workbook
+          from snb_live_reconcile import parse
+          from seco_esri_value_replay import seco_parse,growth
+          def get(u):
+              with urlopen(Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25) as r:
+                  b=r.read(30000001);assert len(b)<=30000000
+                  return b,hashlib.sha256(b).hexdigest(),r.geturl()
+          def seco():
+              b,h,u=get('https://scheduler.swissdatas.ch/scheduled/ch-seco-gdp.csv');p=seco_parse(b)
+              return dict(url=u,sha256=h,series={k:growth(p[k],3) for k in ['gdp/real/cssa','cons_priv/real/csa','inv_gfcf/real/csa']})
+          def snb():
+              b,h,u=get('https://data.snb.ch/api/cube/zikredlauf/data/csv/en');s,m=parse(b,'zikredlauf',('FH','L35J','MP0'),'monthly')
+              return dict(url=u,sha256=h,series={'FH/L35J/MP0':s},metadata=m)
+          def boj(path,spec):
+              b,h,u=get('https://www.stat-search.boj.or.jp/ssi/mtshtml/'+path);soup=BeautifulSoup(b,'html.parser')
+              tables=[]
+              for t in soup.find_all('table'):
+                  g=[[' '.join(c.stripped_strings) for c in tr.find_all(['td','th'],recursive=False)] for tr in t.find_all('tr')]
+                  if any(r and r[0]=='Series code' and all(any(k in v for v in r) for k in spec) for r in g):tables.append(g)
+              g=min(tables,key=len);head=next(r for r in g if r and r[0]=='Series code')
+              names=next(r for r in g if r and 'Name of time-series' in r[0]);units=next(r for r in g if r and r[0]=='Unit')
+              updates=next(r for r in g if r and r[0]=='Last update');out={};m={}
+              for k in spec:
+                  cols=[j for j,v in enumerate(head) if v.replace('[Input]','').strip().split("'")[-1]==k];assert len(cols)==1,(k,cols)
+                  j=cols[0];s={}
+                  for r in g:
+                      if not r or not re.fullmatch(r'\d{4}/\d{2}',r[0]) or len(r)<=j or r[j] in ('ND','NA','','-','..'):continue
+                      key=r[0].replace('/','-');assert key not in s;s[key]=float(r[j].replace(',',''))
+                  out[k]=s;m[k]=dict(title=names[j],unit=units[j],updated=updates[j])
+              return dict(url=u,sha256=h,series=out,metadata=m)
+          def inspect(u,oldhash=None):
+              b,h,u=get(u);out=dict(url=u,sha256=h,prior_hash_match=h==oldhash,size=len(b))
+              if b.startswith(b'PK'):
+                  w=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+                  out['sheets']=[dict(name=s.title,shape=[s.max_row,s.max_column],head=[[str(v) if v is not None else None for v in r[:12]] for r in s.iter_rows(max_row=10,values_only=True)],tail=[[str(v) if v is not None else None for v in r[:12]] for r in s.iter_rows(min_row=max(1,s.max_row-5),values_only=True)]) for s in w.worksheets[:4]]
+              else:out['preview']=b[:1600].decode('utf-8','replace')
+              return out
+          def jil():
+              b,h,u=get('https://www.jil.go.jp/english/estatis/eshuyo/e0208.html');soup=BeautifulSoup(b,'html.parser')
+              return dict(url=u,sha256=h,tables=[[[' '.join(c.stripped_strings) for c in r.find_all(['td','th'])] for r in t.find_all('tr')] for t in soup.find_all('table')])
+          specs={'SECO_GDP':seco,'SNB_mortgage':snb,'BOJ_Tankan':lambda:boj('co_q_1_en.html',['TK99F1000601GCQ11000','TK99F2000601GCQ11000','TK99F0000612GCQ00000']),'BOJ_credit':lambda:boj('md11_m_1_en.html',['DLCLAEDBLTTO']),'BOJ_rate':lambda:boj('ir04_m_1_en.html',['DLLR2CIDBNL1']),'ESRI_confidence':lambda:inspect('https://www.esri.cao.go.jp/en/stat/shouhi/shouhi2.xlsx','96e9c83cf0e5321fde40303721e02245706173e102f3dc17c587ffc43de55986'),'MLIT_sales':lambda:inspect('https://www.mlit.go.jp/totikensangyo/content/002048197.xlsx','33b85a7a0abe91dc2076c60e398876f89c69727b425cdf2687ad08e064f6c11a'),'JPY_wages':lambda:inspect('https://www.e-stat.go.jp/stat-search/file-download?fileKind=1&statInfId=000032189777','6b3c6cf3dc54df118b56e67766a3511dbad0cfdc9d3735559d4f6af84ae5e5cd'),'JPY_CPI':lambda:inspect('https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=1&statInfId=000040482953','bff8cb2c35514f2f1ec7302a82636692436a7a1ed6ed7cbdcb94d65ddf11e040'),'JIL_jobs':jil}
+          def run(k,f):
+              try:
+                  v=f();print('RESULT='+json.dumps(dict(group=k,sha256=v['sha256'],metadata=v.get('metadata'),series={a:dict(count=len(s),latest=sorted(s.items())[-3:]) for a,s in v.get('series',{}).items()},prior_hash_match=v.get('prior_hash_match'),sheets=v.get('sheets')),default=str));return dict(status='FETCHED',**v)
+              except Exception as e:print('ERROR='+json.dumps(dict(group=k,error=repr(e))));return dict(status='FAILED',error=repr(e))
+          with ThreadPoolExecutor(max_workers=5) as ex:
+              fs={k:ex.submit(run,k,v) for k,v in specs.items()};out={k:f.result() for k,f in fs.items()}
+          Path('p013l-native.json').write_text(json.dumps(out,allow_nan=False,default=str))
+          PY
+      - if: always()
+        run: echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p013l-native
+          path: p013l-native.json
+          if-no-files-found: error
