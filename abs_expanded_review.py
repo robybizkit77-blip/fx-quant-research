@@ -7,7 +7,7 @@ from australia_live_reconcile import mapping,fetch,abs_unpack,frequency,key,norm
 from seco_esri_value_replay import growth
 INDICES=[27,28,39,42,73,74,85,86,87,88,89,*range(105,116)]
 QOQ={27,28,88,89};YOY={85,86,87};SUM={112:15,113:15,114:30}
-DIRECT_UNITS={42:'$ Millions',73:'000',74:'000',105:'Millions',106:'000',107:'Percent',108:'Percent',109:'$ Millions',110:'$ Thousands',111:'000',115:'Index Numbers'}
+DIRECT_UNITS={42:'$ Millions',73:'000',74:'000',105:'000 Hours',106:'000',107:'Percent',108:'Percent',109:'$ Millions',110:"$'000",111:'000',115:'Index Numbers'}
 def candidates(d,aliases):
     old={r['index'] for r in mapping(d,aliases) if r['provider']=='ABS'}
     rs=[]
@@ -60,7 +60,13 @@ def reconcile(x,r,data):
         if i in SUM:
             check('transfer' in norm(s['title']).lower(),'transfer identity mismatch')
         elif isinstance(expected_title,str):
-            expected_title=expected_title.split(' | ')[0].split(';;')[0]
+            expected_title=expected_title.split(' | ')[0]
+            # In these eight stored definitions the final semicolon belongs to the title.
+            if i in (105,106,107,108,109,110,111,115):
+                title,sep,adjustment=expected_title.rpartition(';;')
+                check(sep and norm(adjustment)==typ,'stored adjustment mismatch')
+                expected_title=title+';'
+            else:expected_title=expected_title.split(';;')[0]
             check(norm(s['title'])==norm(expected_title),'title mismatch: '+repr(s['title']))
         elif i in (73,74):
             check(norm(s['title'])==norm(p['source_table'].removeprefix('Table 001: ')),'title mismatch: '+repr(s['title']))
