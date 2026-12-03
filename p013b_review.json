@@ -1,0 +1,277 @@
+{
+  "phase": "P0.13b",
+  "as_of": "2026-12-03",
+  "source_runs": [
+    47105668705,
+    47105866765
+  ],
+  "mortgage": {
+    "source": "https://data.snb.ch/en/topics/ziredev/cube/zikredlauf",
+    "source_sha256": "23741a5f8a4ab5f252547a372c6c80fe6665b3937adc56160baf1641d87986d2",
+    "identity": "FH/L35J/MP0",
+    "overlap": 208,
+    "matches": 208,
+    "last_period": "2026-08",
+    "last_value": 1.513,
+    "published": "2026-11-23",
+    "next_economic_release": "2026-12-21",
+    "candidate_rule": {
+      "valid_from": "2026-12-03",
+      "valid_through": "2026-12-20",
+      "max_month_lag": 4,
+      "scope": "CHF exact identity, frequency, unit, period"
+    },
+    "commercial_reuse_pending": true
+  },
+  "jobs": {
+    "key": {
+      "NOGA": "B-S",
+      "OCCUPATION_RATE": "7",
+      "SEX": "_T",
+      "FREQ": "Q"
+    },
+    "source": "https://disseminate.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/B-S.7._T.Q?startPeriod=1991-Q3",
+    "sha256": "9f6541ce6fc8cee0ddcd4886e2595c248f3d9b1422de6fabb97b283fef40a3d5",
+    "test_header": "true",
+    "overlap": 42,
+    "matches": 0,
+    "missing": [],
+    "anchors": {
+      "2025Q3": [
+        5603988,
+        5603988
+      ],
+      "2025Q4": [
+        5633765,
+        5633765
+      ],
+      "2026Q1": [
+        5670717,
+        5670717
+      ],
+      "2026Q2": [
+        5692443,
+        5692443
+      ],
+      "2026Q3": [
+        5672679,
+        5672679
+      ]
+    },
+    "series": {
+      "2016Q1": 4897885,
+      "2016Q2": 4910116,
+      "2016Q3": 4912598,
+      "2016Q4": 4940711,
+      "2017Q1": 4934862,
+      "2017Q2": 4946157,
+      "2017Q3": 4968417,
+      "2017Q4": 4998512,
+      "2018Q1": 5029437,
+      "2018Q2": 5039649,
+      "2018Q3": 5045346,
+      "2018Q4": 5062648,
+      "2019Q1": 5099427,
+      "2019Q2": 5122588,
+      "2019Q3": 5135756,
+      "2019Q4": 5143172,
+      "2020Q1": 5142403,
+      "2020Q2": 5091519,
+      "2020Q3": 5121556,
+      "2020Q4": 5139869,
+      "2021Q1": 5142296,
+      "2021Q2": 5169654,
+      "2021Q3": 5218593,
+      "2021Q4": 5256359,
+      "2022Q1": 5285172,
+      "2022Q2": 5311647,
+      "2022Q3": 5341658,
+      "2022Q4": 5378258,
+      "2023Q1": 5403719,
+      "2023Q2": 5423866,
+      "2023Q3": 5440503,
+      "2023Q4": 5466726,
+      "2024Q1": 5486272,
+      "2024Q2": 5514398,
+      "2024Q3": 5544784,
+      "2024Q4": 5567229,
+      "2025Q1": 5587519,
+      "2025Q2": 5587996,
+      "2025Q3": 5603988,
+      "2025Q4": 5633765,
+      "2026Q1": 5670717,
+      "2026Q2": 5692443,
+      "2026Q3": 5672679
+    },
+    "flags": {
+      "2016Q1": {
+        "OBS_STATUS": "A"
+      },
+      "2016Q2": {
+        "OBS_STATUS": "A"
+      },
+      "2016Q3": {
+        "OBS_STATUS": "A"
+      },
+      "2016Q4": {
+        "OBS_STATUS": "A"
+      },
+      "2017Q1": {
+        "OBS_STATUS": "A"
+      },
+      "2017Q2": {
+        "OBS_STATUS": "A"
+      },
+      "2017Q3": {
+        "OBS_STATUS": "A"
+      },
+      "2017Q4": {
+        "OBS_STATUS": "A"
+      },
+      "2018Q1": {
+        "OBS_STATUS": "A"
+      },
+      "2018Q2": {
+        "OBS_STATUS": "A"
+      },
+      "2018Q3": {
+        "OBS_STATUS": "A"
+      },
+      "2018Q4": {
+        "OBS_STATUS": "A"
+      },
+      "2019Q1": {
+        "OBS_STATUS": "A"
+      },
+      "2019Q2": {
+        "OBS_STATUS": "A"
+      },
+      "2019Q3": {
+        "OBS_STATUS": "A"
+      },
+      "2019Q4": {
+        "OBS_STATUS": "A"
+      },
+      "2020Q1": {
+        "OBS_STATUS": "A"
+      },
+      "2020Q2": {
+        "OBS_STATUS": "A"
+      },
+      "2020Q3": {
+        "OBS_STATUS": "A"
+      },
+      "2020Q4": {
+        "OBS_STATUS": "A"
+      },
+      "2021Q1": {
+        "OBS_STATUS": "A"
+      },
+      "2021Q2": {
+        "OBS_STATUS": "A"
+      },
+      "2021Q3": {
+        "OBS_STATUS": "A"
+      },
+      "2021Q4": {
+        "OBS_STATUS": "A"
+      },
+      "2022Q1": {
+        "OBS_STATUS": "A"
+      },
+      "2022Q2": {
+        "OBS_STATUS": "A"
+      },
+      "2022Q3": {
+        "OBS_STATUS": "A"
+      },
+      "2022Q4": {
+        "OBS_STATUS": "A"
+      },
+      "2023Q1": {
+        "OBS_STATUS": "A"
+      },
+      "2023Q2": {
+        "OBS_STATUS": "A"
+      },
+      "2023Q3": {
+        "OBS_STATUS": "A"
+      },
+      "2023Q4": {
+        "OBS_STATUS": "A"
+      },
+      "2024Q1": {
+        "OBS_STATUS": "A"
+      },
+      "2024Q2": {
+        "OBS_STATUS": "A"
+      },
+      "2024Q3": {
+        "OBS_STATUS": "A"
+      },
+      "2024Q4": {
+        "OBS_STATUS": "A"
+      },
+      "2025Q1": {
+        "OBS_STATUS": "A"
+      },
+      "2025Q2": {
+        "OBS_STATUS": "A"
+      },
+      "2025Q3": {
+        "OBS_STATUS": "A"
+      },
+      "2025Q4": {
+        "OBS_STATUS": "A"
+      },
+      "2026Q1": {
+        "OBS_STATUS": "A"
+      },
+      "2026Q2": {
+        "OBS_STATUS": "A"
+      },
+      "2026Q3": {
+        "OBS_STATUS": "A"
+      }
+    },
+    "first": "1991Q3",
+    "last": "2026Q3",
+    "count": 141,
+    "status": "QUARANTINED_TEST_HEADER_TRUE",
+    "five_workbook_anchors_match": true,
+    "automatic_publication": false
+  },
+  "local_runtime": {
+    "before_CAN": "Non determinabile",
+    "after_CAN": "Margine condizionato",
+    "after_score": -8.333333333333334,
+    "other_currency_models_unchanged": 7,
+    "alias_matches": 45,
+    "errors": 0,
+    "tests": [
+      [
+        "2026-12-02",
+        false
+      ],
+      [
+        "2026-12-03",
+        true
+      ],
+      [
+        "2026-12-20",
+        true
+      ],
+      [
+        "2026-12-21",
+        false
+      ]
+    ],
+    "snapshot_unchanged": true
+  },
+  "production_publication": false,
+  "blockers": [
+    "Official FSO SDMX dataflow metadata NonProductionDataflow=true, response Test=true; do not integrate jobs revised history until production source is confirmed.",
+    "Mortgage age waiver is provisional, expires before next scheduled release, not point-in-time certification.",
+    "SNB commercial use rights unresolved."
+  ]
+}
