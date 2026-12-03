@@ -1,0 +1,42 @@
+name: P0.13c - JOBSTAT public release crosscheck
+on:
+  push:
+    branches: [p010e-source-probe]
+    paths: ['.github/workflows/p013c-jobstat-public.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'b8cf6fcd6a32459f767ac8c7428643117e76e2da6c4e2312f576a58c6767e3d9  baseline.html.gz' | sha256sum --check
+          gzip -dc baseline.html.gz > baseline.html
+          echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
+      - name: Probe public release and alternative PXWeb data
+        run: |
+          python - <<'PY'
+          import json,hashlib,xml.etree.ElementTree as ET
+          from urllib.request import urlopen,Request
+          def get(u,body=None):
+              req=Request(u,data=body,headers={'User-Agent':'FX Quant Research read-only','Content-Type':'application/json'} if body else {'User-Agent':'FX Quant Research read-only'})
+              with urlopen(req,timeout=25) as r:
+                  b=r.read(10000000);print('SOURCE='+json.dumps(dict(url=r.geturl(),sha256=hashlib.sha256(b).hexdigest(),mime=r.headers.get('Content-Type'))));return b
+          u='https://disseminate.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/B-S.7._T.Q?dimensionAtObservation=AllDimensions&startPeriod=2016-Q1'
+          try:
+              raw=get(u);r=ET.fromstring(raw)
+              print('PUBLIC_QUERY='+json.dumps(dict(test=[e.text for e in r.iter() if e.tag.endswith('}Test')],obs=sum(e.tag.endswith('}Obs') for e in r.iter()))))
+          except Exception as e: print('PUBLIC_ERROR='+repr(e))
+          for host in ['www.pxweb.bfs.admin.ch','www.pxweb-admin-a.bfs.admin.ch']:
+              u='https://'+host+'/api/v1/en/px-x-0602000000_101/px-x-0602000000_101/px-x-0602000000_101.px'
+              try:
+                  d=json.loads(get(u))
+                  print('PX_META='+json.dumps(dict(title=d.get('title'),variables=[dict(code=v['code'],text=v['text'],first=list(zip(v['values'],v['valueTexts']))[:12],last=list(zip(v['values'],v['valueTexts']))[-5:]) for v in d['variables']])))
+              except Exception as e:print('PX_ERROR='+repr(e))
+          PY
+      - if: always()
+        run: echo '6bf48cc5dfb1fe84330d917e5e487ce62e957471754c767a6a0fe21816cc062c  baseline.html' | sha256sum --check
