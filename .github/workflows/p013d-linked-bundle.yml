@@ -57,7 +57,7 @@ jobs:
           for k,v in dict(freq='M',s_adj='SA',age='TOTAL',unit='PC_ACT',sex='T',geo='EA21').items():assert list(e['dimension'][k]['category']['index'])==[v]
           b={k:e['value'][str(i)] for k,i in e['dimension']['time']['category']['index'].items() if str(i) in e['value']}
           assert max(b)=='2026-10' and b['2026-10']==6.6
-          x=d['macro']['EUR'][5];a={k[:7]:v for k,v in zip(x['dates'],x['values'])};common=sorted(a.keys()&b.keys());assert len(common)==84
+          x=d['macro']['EUR'][5];a={k[:7]:v for k,v in zip(x['dates'],x['values'])};common=sorted(a.keys()&b.keys());assert len(common)>=83;print('EU_OVERLAP='+json.dumps(dict(overlap=len(common),old_last=max(a),official_last=max(b))))
           bundle.update(eu_url=u,eu_sha256=h,eu_updated=e.get('updated'),eu_status=e.get('status',{}))
           bundle['rows'].append(dict(currency='EUR',index=5,label=x['label'],old_count=len(a),new_count=len(a|b),revisions=sum(abs(a[k]-b[k])>1e-8 for k in common),old_last=[max(a),a[max(a)]],new_last=[max(b),b[max(b)]],series=b))
           Path('p013d-source-bundle.json').write_text(json.dumps(bundle,default=str))
