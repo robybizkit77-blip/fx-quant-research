@@ -1,0 +1,73 @@
+{
+  "phase": "P0.15d",
+  "as_of": "2026-12-03",
+  "scope": 168,
+  "candidate_sha256": "6f3493d634aacd381fe88fad79a366cd77a875f939771de8ecd7c19bed6a58ed",
+  "canonical_local_copy_sha256": "8fa8096b77ccddf9ec70081a227e8a099281d978756c0dd1632f38ad86871991",
+  "runs": [
+    47153782690,
+    47153886125
+  ],
+  "artifact": {
+    "id": 15750226669,
+    "sha256": "7242c67e6000083c3c53eff13f20d58c2c3ac2ba02b8f0eff07086b62081ca5e"
+  },
+  "counts": {
+    "LIVE_FULL_HISTORY_MATCH": 73,
+    "LIVE_FETCH_HOLD": 94,
+    "MIXED_VINTAGE_MAPPING_REVIEW": 1
+  },
+  "datasets": {
+    "mgdp": {
+      "series": 31,
+      "matched": 11021,
+      "sha256": "1c56a874fec8086aac6f8ee7e7b97c38d7e6252088f15e55dde09ff08212efa8"
+    },
+    "lms": {
+      "series": 20,
+      "matched": 9078,
+      "sha256": "d044ae80681fe834816ed07707e52f46d0e2eaa91baf3e55c949bd358b4be5eb"
+    },
+    "mm23": {
+      "series": 22,
+      "matched": 10010,
+      "sha256": "e7530d25cc10716c515e58a549724eb8f1d1ed08725b8da5cd57fbede6f65c1f"
+    },
+    "qna": {
+      "series": 42,
+      "error": "TLS handshake timeout"
+    },
+    "ukea": {
+      "series": 15,
+      "error": "HTTP 429"
+    },
+    "ppi": {
+      "series": 11,
+      "error": "HTTP 429"
+    },
+    "mret": {
+      "series": 17,
+      "error": "HTTP 429"
+    },
+    "drsi": {
+      "series": 9,
+      "error": "HTTP 429"
+    }
+  },
+  "observations_compared": 30109,
+  "observations_matched": 30109,
+  "new_observations": 0,
+  "registry_untested_route_and_id": 477,
+  "registry_sha256": "ddce16c96b2f3ed33f737cb3cf86d9fdddc511ffc2976e1f4720b56dcb58c110",
+  "registry_csv_sha256": "21af2233c8155aaca2b9f01a2662ab1d84c8fd6859a4b2ac6d11f9c93c936972",
+  "report_sha256": "271192f4ee409d38d2176fd5c861265966499f897dfd78422c46c95ef9da4024",
+  "script_sha256": "fb937ecae6f0b523464af6d171763f77d771f79f9e5b062f4dbbe090acc60cb0",
+  "limitations": [
+    "First discovery run failed because archived version links were not excluded; corrected on second run.",
+    "No repeated immediate requests after rate limit. Retry later using serial requests and provider Retry-After.",
+    "Original archive SHA-256 computed in CI; local verification covers extracted artifact.",
+    "No numerical comparison for 94 fetch holds or one mixed-vintage construction series; moved to explicit pending categories, not certified.",
+    "No HTML changes, no live Library recheck, no operational certification. Registry and audit local; summary committed."
+  ],
+  "production_publication": false
+}
