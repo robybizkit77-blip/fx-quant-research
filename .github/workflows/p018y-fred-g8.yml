@@ -1,0 +1,105 @@
+name: P0.18y - G8 FRED expansion audit group 2
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/p018y-fred-g8.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fxquant-p018y-fred-g8
+  cancel-in-progress: false
+jobs:
+  fred-g8:
+    if: ${{ github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Acquire and reconcile 24 G8 series from official API
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os,json,hashlib,time,datetime,urllib.request,urllib.parse,urllib.error
+          from decimal import Decimal
+          from pathlib import Path
+          assert os.environ.get("GITHUB_REPOSITORY")=="robybizkit77-blip/fx-quant-research"
+          assert os.environ.get("GITHUB_REF")=="refs/heads/p0-18v-network-smoke"
+          key=os.environ.get("FRED_API_KEY","").strip()
+          if not key: raise SystemExit("FRED_API_KEY not configured")
+
+          routes="EUR:039|QXMHAM770A|quarterly|2005-01-01|2026-01-01|85|eb25d9e76bdad454f99fa9d852afadef45783d3d60916891c9730a3ef571c7de|% del PIL\nJPY:012|JPNASSETS|monthly|2019-11-01|2026-11-01|85|dddbc2a4a6e746ec7ee9b7886edc4c805250d526cbaa063d7a89ab14b9f4d36b|100 million yen\nAUD:030|QAUHAM770A|quarterly|2005-01-01|2026-01-01|85|f2b8ceea9a57be27a736781ae10264e18e74f863e4b59c3262412e80b75abf95|% del PIL\nNZD:036|NAEXKP04NZQ657S|quarterly|2005-01-01|2026-04-01|86|12ec0df4907f8bbdc826e6bf0bfce8d29a43a9119323bafd035575b0bf86f1f3|% QoQ, SA\nNZD:037|NAEXKP02NZQ657S|quarterly|2005-01-01|2026-04-01|86|62c40e28111c028c7c79bdbf4599256b89e396cb58f4eb2d4086bcb68fc81699|% QoQ, SA\nUSD:009|PCEPILFE|monthly|1959-01-01|2026-10-01|814|6a4e246414d14ae5c9104e38579ccb201b5be34564646266b96a92db613425f6|Index 2017=100 SA\nUSD:010|PCEPI|monthly|1959-01-01|2026-10-01|814|7962d37fce9c9600df466b8ddae141ebb60abbe9729b3041c3f8cda3f30529d3|Index 2017=100 SA\nUSD:012|JTSHIR|monthly|2000-12-01|2026-10-01|311|a8c6c69f8996929459dad49fdbc309c60dca138c29a9fd853221daaee0eaf1b4|Rate, seasonally adjusted\nUSD:013|JTSJOL|monthly|2000-12-01|2026-10-01|311|b134368320678f7cd3ae1b9cbd9d2dd2cdbc0cb754343c759e099173301dfcf3|Thousands of job openings, seasonally adjusted\nUSD:014|JTSQUR|monthly|2000-12-01|2026-10-01|311|9a754c9c89b2432a706fda365667a067f6c3640babf7f287b2ab0c557e20118f|Rate, seasonally adjusted\nUSD:015|PAYEMS|monthly|1939-01-01|2026-10-01|1054|1f67c34d8928541b185a8914fa78b06851cae32c8a220f24342f08d1a0983747|Thousands of persons\nUSD:018|CCSA|weekly|1967-01-07|2026-11-14|3124|fbe0c00509371161404a9e031739b1863e72d35384a6ce89dde14d5e03d3eea1|Number\nUSD:019|ICSA|weekly|1967-01-07|2026-11-21|3125|d4fdba913a5bcfae8c0e2f39905ff19a0fe839b1c2925aeba5e8dcc8c029384d|Persons\nUSD:020|HOUST|monthly|1959-01-01|2026-10-01|814|242ac63fb924896e34fac37152685676fe47fc49671a7f22d95af159172235ab|Thousands of Units\nUSD:022|PERMIT|monthly|1960-01-01|2026-10-01|802|f9baf7027582552a7a365f80198548b78c15d14ab3db167e2dc70fb36a145af6|Thousands of Units\nUSD:023|HSN1F|monthly|1963-01-01|2026-10-01|766|1d59d62f7301c83a71fdad1553438b3754cbd01a1c3f92e7073704630737eefd|Thousands, seasonally adjusted annual rate\nUSD:024|TOTBKCR|weekly|2019-01-02|2026-11-18|412|99eb894dbe453172b274b6349bef4de14008f211ddccfb380c0ec08cb184b610|Billions of U.S. Dollars\nUSD:025|DRTSCILM|quarterly|1990-04-01|2026-10-01|147|ef366ffc3ef888e7d91d9eab6e7e7c3b30fbeb15b2c28033cd2adede854a7d7c|Percent, not seasonally adjusted\nUSD:039|UNRATE|monthly|1948-01-01|2026-10-01|945|ce9ace7f0df652e79984769982637262eb4d8e509b6b714fdc467437e319e0fe|%\nUSD:040|A191RL1Q225SBEA|quarterly|2005-01-01|2026-07-01|87|cc8be3c08df322cb1f01983f80998b149e326849f6a80e92d205c2907b9ef80f|% QoQ SAAR\nUSD:048|GACDFSA066MSFRBPHI|monthly|2016-01-01|2026-11-01|131|de331cfd2f2245e13a4c7a35e494ba6949e8ec5389ba9a95edd9e4148752114b|Punti di diffusione\nUSD:049|NOCDFSA066MSFRBPHI|monthly|2016-01-01|2026-11-01|131|79a4b7cc090843d673561be393cc8ef7beb964109183f58a3f6b5a309250c48a|Punti di diffusione\nUSD:050|NOFDFSA066MSFRBPHI|monthly|2016-01-01|2026-11-01|131|afca5a92cec19ef779c77fe39a1c63a3aefe052009ffd14cd9ee4d88c882c154|Punti di diffusione\nCAD:032|LRAC64TTCAQ156S|quarterly|2005-01-01|2026-07-01|87|5a02b017788fa31572e9bcbc7ce83f96e3404fa1e425f88b9d4c6b4ff58235fd|%, SA".splitlines()
+          asof=datetime.date.today().isoformat()
+          calls=0
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def get(endpoint,params):
+              global calls
+              if calls>=48: raise RuntimeError("request cap")
+              if calls: time.sleep(0.7)
+              calls+=1
+              url="https://api.stlouisfed.org/fred/"+endpoint+"?"+urllib.parse.urlencode(dict(params,api_key=key,file_type="json"))
+              with opener.open(url,timeout=20) as res:
+                  raw=res.read(3000001)
+                  if res.status!=200 or len(raw)>3000000: raise ValueError("invalid response")
+              return json.loads(raw),hashlib.sha256(raw).hexdigest()
+          def norm(v):
+              x=Decimal(v)
+              if not x.is_finite(): raise ValueError("nonfinite")
+              return format(x.normalize(),"f") if x else "0"
+          def period(d,f):
+              dt=datetime.date.fromisoformat(d)
+              if f=="monthly": return dt.replace(day=1).isoformat()
+              if f=="quarterly": return dt.replace(month=1+(dt.month-1)//3*3,day=1).isoformat()
+              return dt.isoformat()
+          report={"phase":"P0.18y","mode":"read_only_FRED_API_batch","baseline_sha256":"aa9e4151811506394d4a0ff8e57189031e6409920d6a64007cda6e5726d3adcb","asof":asof,"publication":False,"firecrawl_calls":0,"fmp_calls":0,"series":[]}
+          for row in routes:
+              rid,code,f,first,last,n,digest,unit=row.split("|")
+              item={"id":rid,"code":code,"expected_count":int(n),"baseline_first":first,"baseline_last":last,"local_unit":unit,"baseline_hash":digest}
+              try:
+                  meta,mh=get("series",{"series_id":code})
+                  m=meta["seriess"][0]
+                  if len(meta["seriess"])!=1 or m["id"]!=code: raise ValueError("identity mismatch")
+                  item.update(metadata_sha256=mh,title=m["title"],units=m["units"],seasonal=m["seasonal_adjustment"],frequency=m["frequency"],last_updated=m["last_updated"])
+                  if m["frequency"].lower() not in {f, f+", end of period", f+", end of quarter", f+", ending saturday", f+", ending wednesday", f+", ending friday", f+", ending thursday"}: raise ValueError("frequency mismatch")
+                  obs,oh=get("series/observations",{"series_id":code,"observation_start":first,"observation_end":asof,"sort_order":"asc","limit":100000,"offset":0})
+                  rows=obs["observations"]
+                  if not rows or obs["count"]!=len(rows) or obs["offset"]!=0: raise ValueError("incomplete observations")
+                  ds=[period(r["date"],f) for r in rows]
+                  if ds!=sorted(set(ds)) or any(not first<=d<=asof for d in ds): raise ValueError("invalid dates")
+                  missing=[d for d,r in zip(ds,rows) if r["value"]=="."]
+                  valid=[(d,norm(r["value"])) for d,r in zip(ds,rows) if r["value"]!="."]
+                  old=[(d,v) for d,v in valid if d<=last]
+                  new=[{"date":d,"value":v} for d,v in valid if d>last]
+                  got=hashlib.sha256("".join(d+","+v+"\n" for d,v in old).encode()).hexdigest()
+                  match=got==digest and len(old)==int(n)
+                  item.update(source_sha256=oh,observations=len(valid),overlap_count=len(old),overlap_sha256=got,baseline_match=match,missing=missing,new=new,source_last=valid[-1][0],metadata_review_required=True)
+                  item["state"]="EXACT_HISTORY_REVIEW_METADATA" if match and not new else "REVIEW_ONLY"
+                  if valid[-1][0]<last: item["state"]="STALE_SOURCE_HOLD"
+              except Exception as e:
+                  item.update(state="HOLD",error_type=type(e).__name__,http_code=getattr(e,"code",None))
+                  report["series"].append(item)
+                  print(json.dumps(item),flush=True)
+                  if isinstance(e,(urllib.error.URLError,TimeoutError)): break
+                  continue
+              report["series"].append(item)
+              print(json.dumps(item),flush=True)
+          report["calls"]=calls
+          report["complete"]=len(report["series"])==len(routes) and all("source_sha256" in i for i in report["series"])
+          report["status"]="ACQUIRED_REVIEW_REQUIRED" if report["complete"] else "PARTIAL_OR_FAILED"
+          Path("fred-p018y-report.json").write_text(json.dumps(report,indent=2))
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+              out.write("## P0.18y G8 FRED batch\n\n"+json.dumps({"status":report["status"],"calls":calls,"series":len(report["series"]),"matches":sum(i.get("baseline_match",False) for i in report["series"]),"observations":sum(i.get("observations",0) for i in report["series"])},indent=2)+"\n")
+          print("P018Y_FINAL "+json.dumps(report,separators=(",",":")),flush=True)
+          raise SystemExit(0 if report["complete"] else 1)
+          PY
+      - name: Retain private audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fred-p018y-audit
+          path: fred-p018y-report.json
+          retention-days: 7
+          if-no-files-found: warn
