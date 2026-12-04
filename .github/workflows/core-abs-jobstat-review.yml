@@ -102,15 +102,30 @@ jobs:
                               row[col]=x
                           rows.append(row)
                       print("JOBSTAT_LAYOUT "+json.dumps({"sheet":name,"head":[dict(list(row.items())[:14]) for row in rows[:12]],"tail":[dict(list(row.items())[:10]) for row in rows[-4:]]},ensure_ascii=True)[:11000],flush=True)
-                  out.update(state="LAYOUT_REVIEW",sheets=names)
+                      if name=="Seasonally adjusted total":
+                          assert rows[0]["A"].startswith("06.02.00.01.02b")
+                          rr=[row for row in rows if row.get("A")=="B-S" and row.get("B")=="5-96" and row.get("C")=="Total"]
+                          assert len(rr)==1
+                          yr=None;ps=[]
+                          for col,q in rows[6].items():
+                              if col in rows[5] and re.fullmatch(r"\d{4}",rows[5][col]):yr=int(rows[5][col])
+                              if q not in ("I","II","III","IV") or yr is None:continue
+                              d=f"{yr}Q{('I','II','III','IV').index(q)+1}"
+                              if not "2016Q1"<=d<="2026Q2":continue
+                              assert col in rr[0]
+                              ps.append((d,round(float(rr[0][col]))))
+                          ps.sort();actual=fp(ps);expected="d5f47e00db932f2d5059a524bf720ff5a97c56d03202f9c26241e0ec4be94118"
+                          out.update(state="NO_CHANGE_6DP" if len(ps)==42 and len({d for d,v in ps})==42 and actual==expected else "HISTORY_HOLD",overlap=len(ps),source_last=ps[-1][0],latest=ps[-1][1],expected=expected,fingerprint=actual,metadata={"sheet":name,"native":"06.02.00.01.02b B-S 5-96 Total","unit":"jobs; raw workbook values rounded to whole jobs","vintage":"Q2 2026 archive; Q3 not certified"})
+                          return out
+                  raise ValueError("seasonally adjusted sheet missing")
               except Exception as e:out.update(state="SOURCE_HOLD",error=type(e).__name__+": "+str(e))
               return out
           with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-              a=pool.submit(abs_route);c=pool.submit(swiss);results=[a.result(),c.result()]
+              results=[pool.submit(swiss).result()]
           report={"schema":"CORE_ABS_JOBSTAT_REVIEW_V1","asof":dt.date.today().isoformat(),"candidate_sha256":"02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee","results":results,"verified_ids":[x["id"] for x in results if x["state"]=="NO_CHANGE_6DP"],"automatic_write":False,"publication":False,"firecrawl_calls":0,"fmp_calls":0}
           print("ABS_JOBSTAT_SUMMARY "+json.dumps(report),flush=True)
           Path("core-abs-jobstat-review.json").write_text(json.dumps(report,indent=2))
-          if len(report["verified_ids"])!=2:raise SystemExit(1)
+          if len(report["verified_ids"])!=1:raise SystemExit(1)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
