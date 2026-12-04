@@ -1,0 +1,104 @@
+name: P0.18w - official FRED batch audit
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/p018w-fred-batch.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fxquant-p018w-fred-batch
+  cancel-in-progress: false
+jobs:
+  fred-audit:
+    if: ${{ github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Acquire and reconcile 15 series from official API
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os,json,hashlib,time,datetime,urllib.request,urllib.parse,urllib.error
+          from decimal import Decimal
+          from pathlib import Path
+          assert os.environ.get("GITHUB_REPOSITORY")=="robybizkit77-blip/fx-quant-research"
+          assert os.environ.get("GITHUB_REF")=="refs/heads/p0-18v-network-smoke"
+          key=os.environ.get("FRED_API_KEY","").strip()
+          if not key: raise SystemExit("FRED_API_KEY not configured")
+          routes="USD:003|DSPIC96|1959-01-01|2026-10-01|814|ee2f8d916fde65092ad803f2b59f14af63d240a286bd0169de08f9936e7455f1|Billions of Chained 2017 Dollars|Seasonally Adjusted Annual Rate\nUSD:006|PSAVERT|1959-01-01|2026-10-01|814|ac53de9e304d6e08c4125f95f010a2e8572b4315206f3ecffcbac72c17257dd2|Percent|Seasonally Adjusted Annual Rate\nUSD:007|CPILFESL|1957-01-01|2026-10-01|837|250c8c1fe2f845c0678f26bdb4a1ea1e0da55a634630751c463f610470e8c6a5|Index 1982-1984=100|Seasonally Adjusted\nUSD:008|CPIAUCSL|1947-01-01|2026-10-01|957|7bbf93206d6c3a720e897b06fb5352ba7065f86c6a467a02ec4b3e34a4a17187|Index 1982-1984=100|Seasonally Adjusted\nUSD:017|CES0500000003|2006-03-01|2026-10-01|248|acf40dac38d8c3bf37381ef341f23a05ad42a3d2aae94b74cef0af1cfc9bfca4|Dollars per Hour|Seasonally Adjusted\nUSD:043|CIVPART|1948-01-01|2026-10-01|945|049ea45bb6b0a876b3a91d982c6e8e03ea1af18afa2b85d1d1d02c73effa82e1|Percent|Seasonally Adjusted\nUSD:046|AMTMNO|1992-02-01|2026-10-01|417|e34565c2796a54e728b2e18a9406d90c65369efc9476af15641d286e82296acc|Millions of Dollars|Seasonally Adjusted\nUSD:062|AWHAETP|2006-03-01|2026-10-01|248|fb2db5e59194e393eb7be8eb1a9f51266867d3962ed09d93bf0dc9e134710edc|Hours|Seasonally Adjusted\nUSD:069|JTSJOR|2000-12-01|2026-10-01|311|60afd4ddca527963b5c40c213876962d5b76006fdf22e357e0afd9542cf38d8f|Rate|Seasonally Adjusted\nUSD:070|JTSLDR|2000-12-01|2026-10-01|311|78c7c5fee22f40ca5377a92e82bb4b7b8199a179f6b7835e6f29aeeb9a442dec|Rate|Seasonally Adjusted\nUSD:071|ANXAVS|1992-01-01|2026-10-01|418|8786047ab0e5019106115b51d89e7a390e724b428aa45de502d2bd2b1561fc96|Millions of Dollars|Seasonally Adjusted\nUSD:072|MSACSR|1963-01-01|2026-10-01|766|8ef34516026901febc1e5af126755706f4079ad5a9879f82362232bacfaa67b5|Months' Supply|Seasonally Adjusted\nUSD:073|HPIPONM226S|1991-01-01|2026-09-01|429|5898167ae84b942ca857d38b91cf1e220b0c7df5173f14aa12d532a315c09ada|Index Jan 1991=100|Seasonally Adjusted\nUSD:078|U6RATE|1994-01-01|2026-10-01|393|4ac5ba58207fe46aeb16500b5d6fd6268d79b75499d3914b31d045aac8a8a743|Percent|Seasonally Adjusted\nJPY:015|NBJPBIS|2019-01-01|2026-10-01|94|ade2e51daee84a15c3b28530d8bba53803475d3a3fde8fdab4e6569a3e6187a7|Index 2020=100|Not Seasonally Adjusted".splitlines()
+          asof=datetime.date.today().isoformat()
+          calls=0
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def get(endpoint,params):
+              global calls
+              if calls>=30: raise RuntimeError("request cap")
+              if calls: time.sleep(1)
+              calls+=1
+              url="https://api.stlouisfed.org/fred/"+endpoint+"?"+urllib.parse.urlencode(dict(params,api_key=key,file_type="json"))
+              with opener.open(url,timeout=20) as res:
+                  raw=res.read(3000001)
+                  if res.status!=200 or len(raw)>3000000: raise ValueError("invalid response")
+              return json.loads(raw),hashlib.sha256(raw).hexdigest()
+          def norm(v):
+              x=Decimal(v)
+              if not x.is_finite(): raise ValueError("nonfinite")
+              return format(x.normalize(),"f") if x else "0"
+          report={"phase":"P0.18w","mode":"read_only_FRED_API_batch","baseline":"P0.18o","baseline_sha256":"aa9e4151811506394d4a0ff8e57189031e6409920d6a64007cda6e5726d3adcb","asof":asof,"publication":False,"firecrawl_calls":0,"fmp_calls":0,"series":[]}
+          for row in routes:
+              rid,code,first,last,n,digest,units,seasonal=row.split("|")
+              item={"id":rid,"code":code,"expected_count":int(n),"baseline_first":first,"baseline_last":last}
+              try:
+                  meta,mh=get("series",{"series_id":code})
+                  m=meta["seriess"][0]
+                  if len(meta["seriess"])!=1 or m["id"]!=code: raise ValueError("identity mismatch")
+                  item.update(metadata_sha256=mh,units=m["units"],seasonal=m["seasonal_adjustment"],frequency=m["frequency"],last_updated=m["last_updated"])
+                  item["metadata_match"]=(m["frequency"],m["units"],m["seasonal_adjustment"])==("Monthly",units,seasonal)
+                  obs,oh=get("series/observations",{"series_id":code,"observation_start":first,"observation_end":asof,"sort_order":"asc","limit":100000,"offset":0})
+                  rows=obs["observations"]
+                  if not rows or obs["count"]!=len(rows) or obs["offset"]!=0: raise ValueError("incomplete observations")
+                  ds=[r["date"] for r in rows]
+                  if ds!=sorted(set(ds)) or any(not first<=d<=asof or datetime.date.fromisoformat(d).day!=1 for d in ds): raise ValueError("invalid dates")
+                  if ds[-1]!=m["observation_end"]: raise ValueError("does not reach source end")
+                  missing=[r["date"] for r in rows if r["value"]=="."]
+                  known={"2025-10-01"} if code in {"CPILFESL","CPIAUCSL","CIVPART","U6RATE"} else set()
+                  # Missing months may be returned explicitly or absent, never interpolate.
+                  def mon(d): return int(d[:4])*12+int(d[5:7])-1
+                  gaps=set(range(mon(first),mon(ds[-1])+1))-{mon(d) for d in ds}
+                  if set(missing)-known or gaps-{mon(d) for d in known}: raise ValueError("unexpected missing month")
+                  valid=[(r["date"],norm(r["value"])) for r in rows if r["value"]!="."]
+                  old=[(d,v) for d,v in valid if d<=last]
+                  new=[{"date":d,"value":v} for d,v in valid if d>last]
+                  got=hashlib.sha256("".join(d+","+v+"\n" for d,v in old).encode()).hexdigest()
+                  item.update(source_sha256=oh,observations=len(valid),overlap_count=len(old),overlap_sha256=got,baseline_match=got==digest and len(old)==int(n),missing=missing,new=new,source_last=valid[-1][0])
+                  item["state"]="NO_CHANGE" if item["baseline_match"] and item["metadata_match"] and not new else "REVIEW_ONLY"
+                  # Save only in private job audit; no raw histories or publication.
+              except Exception as e:
+                  item.update(state="HOLD",error_type=type(e).__name__,http_code=getattr(e,"code",None))
+                  report["series"].append(item)
+                  print(json.dumps(item),flush=True)
+                  if isinstance(e,(urllib.error.URLError,TimeoutError)): break
+                  continue
+              report["series"].append(item)
+              print(json.dumps(item),flush=True)
+          report["calls"]=calls
+          report["complete"]=len(report["series"])==15 and all("source_sha256" in i for i in report["series"])
+          report["status"]="PASS_BATCH" if report["complete"] and all(i["state"]=="NO_CHANGE" for i in report["series"]) else "REVIEW_REQUIRED"
+          Path("fred-p018w-report.json").write_text(json.dumps(report,indent=2))
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+              out.write("## P0.18w official FRED batch\n\n"+json.dumps({"status":report["status"],"calls":calls,"series":len(report["series"]),"matches":sum(i.get("baseline_match",False) for i in report["series"]),"observations":sum(i.get("observations",0) for i in report["series"])},indent=2)+"\n")
+          print("P018W_FINAL "+json.dumps(report,separators=(",",":")),flush=True)
+          raise SystemExit(0 if report["status"]=="PASS_BATCH" else 1)
+          PY
+      - name: Retain private audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fred-p018w-audit
+          path: fred-p018w-report.json
+          retention-days: 7
+          if-no-files-found: warn
