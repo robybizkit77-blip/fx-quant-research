@@ -3,9 +3,9 @@
   "asof": "2026-12-04",
   "candidate_sha256": "02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee",
   "scope": 162,
-  "verified_acquisition_review": 133,
+  "verified_acquisition_review": 135,
   "intermediary_only": 4,
-  "unverified_in_scope": 29,
+  "unverified_in_scope": 27,
   "rights_hold_ids": [
     "AUD:031",
     "AUD:032",
@@ -16,7 +16,7 @@
   "counts": {
     "FRED": 33,
     "ENGINE": 46,
-    "OFFICIAL": 26,
+    "OFFICIAL": 28,
     "NATIONAL": 28
   },
   "runs": [
@@ -124,6 +124,24 @@
       "group": "MIXED",
       "status": "PASS_TANKAN_GDP_REVIEW",
       "accepted": 3
+    },
+    {
+      "run_id": 47338146088,
+      "job_id": 145058715433,
+      "group": "OFFICIAL",
+      "status": "PARTIAL_DIRECT_REVIEW",
+      "accepted": 1,
+      "held_ids": [
+        "NZD:050",
+        "CAD:043"
+      ]
+    },
+    {
+      "run_id": 47338254384,
+      "job_id": 145059087067,
+      "group": "OFFICIAL",
+      "status": "PASS_DIRECT_REVIEW",
+      "accepted": 1
     }
   ],
   "limitations": [
@@ -136,7 +154,8 @@
     "Seven additional G8 inputs accepted as exact re-acquisition of prior archive, not a fresh numeric parser replay. RBNZ B3 HTTP 403, BOJ two changed source archives require numerical reconciliation; no automatic revisions.",
     "Six additional upstream series matched exact native identity and complete candidate fingerprint at 8 decimal places. One additional SECO series uses Swissdatas intermediary. Blank upstream unit or frequency metadata remains an operational certification gate.",
     "KOF and BOJ three direct official histories fully matched at candidate precision; prior two BOJ HTML byte-change holds resolved numerically; recurring production not certified.",
-    "Two Tankan official API series reproduce all 91 stored quarterly observations each; Q4 forward forecasts +21 and +30 retained outside the active model. EA20 GDP FRED levels reproduce 87 stored quarterly growth observations, rounded to one decimal. Recurring production not certified; Tankan request end quarter needs rolling configuration."
+    "Two Tankan official API series reproduce all 91 stored quarterly observations each; Q4 forward forecasts +21 and +30 retained outside the active model. EA20 GDP FRED levels reproduce 87 stored quarterly growth observations, rounded to one decimal. Recurring production not certified; Tankan request end quarter needs rolling configuration.",
+    "Direct Statistics Canada headline CPI vector and Stats NZ seasonally adjusted dwelling consents chart reproduce 644 stored observations. Canadian services CPI derived growth differs historically; NZ nontradeables current chart too short for full history. Both held. Recurring dynamic release discovery and production not certified."
   ],
   "entries": [
     {
@@ -467,6 +486,32 @@
       "commercial_reuse_verified": false,
       "automatic_write": false,
       "publication": false
+    },
+    {
+      "id": "CAD:003",
+      "group": "OFFICIAL",
+      "provider": "Statistics Canada",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47338146088,
+      "job_id": 145058715433,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "bace1ffb34581b6096f70e06c959307a72c73a12",
+      "source_sha256": "2e34f244bd467a8faf2e95c7b6fe7c6d0ba5a04d66b8adce386f1af3a399310e",
+      "source_url": "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods",
+      "source_last": "2026-10",
+      "overlap": 262,
+      "fingerprint": "c41bf4428fc822c76469fb4e911cc585d273371769593d3f72d87bd7b44f54bb",
+      "source_metadata": "{\"vector\":41690973,\"product\":18100004,\"coordinate\":\"2.2.0.0.0.0.0.0.0.0\",\"transform\":\"year-on-year change in published CPI index\"}",
+      "metadata_only": false,
+      "numeric_recomputed": true,
+      "full_checked_asof": "2026-12-04",
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false,
+      "native": "41690973"
     },
     {
       "id": "CAD:004",
@@ -2665,6 +2710,32 @@
       "commercial_reuse_verified": false,
       "automatic_write": false,
       "publication": false
+    },
+    {
+      "id": "NZD:017",
+      "group": "OFFICIAL",
+      "provider": "Stats NZ",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47338254384,
+      "job_id": 145059087067,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "8ccb2ec02b9af5efcfb52e654d11888abeb3b2a6",
+      "source_sha256": "1a316d7290ef83ad34ffacdb99ed44f35e5767ca56ff4adea1ef777da9bf2b27",
+      "source_url": "https://www.stats.govt.nz/information-releases/building-consents-issued-october-2026/",
+      "source_last": "2026-10",
+      "overlap": 382,
+      "fingerprint": "432264650ccdb42c42493792de66444f7a69aeb3cf3b99c816125c9646c428d4",
+      "source_metadata": "{\"chart_metadata\":\"{\\\"group\\\": {\\\"ID\\\": 36013, \\\"Title\\\": \\\"Seasonally adjusted\\\", \\\"ClassName\\\": \\\"SeriesGroup\\\", \\\"Type\\\": \\\"timeseries\\\"}, \\\"parents\\\": [{\\\"ID\\\": \\\"80735\\\", \\\"Title\\\": \\\"Building consents issued: October 2026\\\", \\\"ClassName\\\": \\\"BlockPage\\\", \\\"BackgroundColor\\\": \\\"white\\\", \\\"IsPublishing\\\": false, \\\"MediaPosition\\\": \\\"\\\", \\\"PageLayout\\\": \\\"info\\\", \\\"PageLink\\\": \\\"/information-releases/building-consents-issued-october-2026/\\\", \\\"PageDate\\\": \\\"2026-12-02 10:45:00\\\", \\\"TagPosition\\\": \\\"bottom\\\", \\\"MetaDescription\\\": \\\"The seasonally adjusted number of new dwellings consented fell 1.1 percent in October 2026, after falling 8.0 percent in September 2026.\\\", \\\"DefaultView\\\": \\\"Grid\\\"}, {\\\"ID\\\": 136146, \\\"GraphType\\\": \\\"timeSeries\\\", \\\"GraphHeading\\\": \\\"New dwellings consented, monthly, January 1995\\\\u2013October 2026\\\", \\\"ClassName\\\": \\\"GraphTableBlock\\\"}]}\",\"method\":\"Complete GraphCsvData series; exact unique historical fingerprint\"}",
+      "metadata_only": false,
+      "numeric_recomputed": true,
+      "full_checked_asof": "2026-12-04",
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false,
+      "chart_sha256": "f531f17aba504167fc6b221d3a331593f3af4d25b9dea4c82611516049021638"
     },
     {
       "id": "NZD:031",
