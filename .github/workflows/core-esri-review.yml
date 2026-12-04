@@ -1,0 +1,66 @@
+name: Core - ESRI archive replay
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-esri-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fxquant-core-esri-review
+  cancel-in-progress: false
+jobs:
+  review:
+    if: ${{ github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Replay two official ESRI archives in read-only mode
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.parse,csv,io,json,datetime
+          from pathlib import Path
+          base="https://www.esri.cao.go.jp/jp/sna/data/data_list/sokuhou/files/2026/qe263/tables/"
+          contracts={
+            "gaku-jk2631.csv":("0e2733c14feaa653ae51afbeb4f310693b3ee907495f6bce8619426d5923ff9c",["JPY:027","JPY:033","JPY:034"]),
+            "ritu-jk2631.csv":("845855c9eddba137325931f1abfb8f3108f2ac68758cf0967d4a3f5e1b0aa91e",["JPY:053","JPY:066"])}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in {"www.esri.cao.go.jp","www.esri.cao.go.jp"}:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          opener=urllib.request.build_opener(SafeRedirect())
+          report={"schema":"CORE_ESRI_ARCHIVE_REPLAY_V1","asof":datetime.date.today().isoformat(),"candidate_sha256":"02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee","automatic_write":False,"publication":False,"firecrawl_calls":0,"fmp_calls":0,"results":[]}
+          for name,(expected,ids) in contracts.items():
+              row={"source":base+name,"expected_sha256":expected,"ids":ids}
+              try:
+                  with opener.open(urllib.request.Request(base+name,headers={"User-Agent":"FXQuant-private-review/1.0","Accept":"text/csv,*/*"}),timeout=30) as resp:
+                      b=resp.read(4000001);assert resp.status==200 and 0<len(b)<=4000000
+                  got=hashlib.sha256(b).hexdigest()
+                  row.update(actual_sha256=got,bytes=len(b),state="EXACT_PRIOR_ARCHIVE_REPLAY" if got==expected else "ARCHIVE_CHANGED_HOLD")
+                  for enc in ("utf-8-sig","cp932"):
+                      try: decoded=b.decode(enc);break
+                      except UnicodeDecodeError:continue
+                  else: raise ValueError("CSV encoding")
+                  rows=list(csv.reader(io.StringIO(decoded)))
+                  row["rows"]=len(rows)
+                  row["header_preview"]=[r[:18] for r in rows[:8]]
+                  row["last_rows"]=[r[:18] for r in rows[-4:]]
+              except Exception as e:row.update(state="SOURCE_HOLD",error=str(e))
+              report["results"].append(row)
+              print(json.dumps(row,ensure_ascii=True),flush=True)
+          report["exact_archive_replay_ids"]=[i for r in report["results"] if r["state"]=="EXACT_PRIOR_ARCHIVE_REPLAY" for i in r["ids"]]
+          report["numeric_recomputed"]=False
+          report["operational_certified"]=False
+          report["status"]="PASS_ARCHIVE_REPLAY" if len(report["exact_archive_replay_ids"])==5 else "PARTIAL_ARCHIVE_REPLAY"
+          Path("esri-review.json").write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding="utf-8")
+          print("ESRI_REPLAY "+json.dumps({k:v for k,v in report.items() if k!="results"}),flush=True)
+          if report["status"]!="PASS_ARCHIVE_REPLAY":raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-esri-archive-replay
+          path: esri-review.json
+          retention-days: 7
+          if-no-files-found: error
