@@ -325,3 +325,5 @@ jobs:
             p020i-next-checkpoint.json
           retention-days: 30
           if-no-files-found: warn
+
+# P0.20j: second independent run to verify reuse of the prior checkpoint artifact.
