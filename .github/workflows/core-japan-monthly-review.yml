@@ -1,0 +1,67 @@
+name: Core - Japanese producer archive acquisition
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-japan-monthly-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fxquant-core-japan-monthly
+  cancel-in-progress: false
+jobs:
+  review:
+    if: ${{ github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch six previously reconciled official archives
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.parse,json,datetime,concurrent.futures,io,zipfile,csv
+          from pathlib import Path
+          contracts=json.loads("[{\"url\":\"https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=1&statInfId=000040482953\",\"sha\":\"bff8cb2c35514f2f1ec7302a82636692436a7a1ed6ed7cbdcb94d65ddf11e040\",\"ids\":[\"JPY:003\",\"JPY:044\"]},{\"url\":\"https://www.e-stat.go.jp/stat-search/file-download?fileKind=1&statInfId=000032189777\",\"sha\":\"6b3c6cf3dc54df118b56e67766a3511dbad0cfdc9d3735559d4f6af84ae5e5cd\",\"ids\":[\"JPY:029\"]},{\"url\":\"https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040533420&fileKind=0\",\"sha\":\"7d1dd941fdb1cc2cc829f73c309069a1216a1cf53966bba955173a7537130c49\",\"ids\":[\"JPY:030\"]},{\"url\":\"https://www.esri.cao.go.jp/jp/stat/juchu/2026/2609chouki-1.xlsx\",\"sha\":\"f1a7376eaa52131eecd6ee07cbd7fd152127e6a60d8679861b094608ef7475c1\",\"ids\":[\"JPY:039\"]},{\"url\":\"https://www.esri.cao.go.jp/en/stat/shouhi/shouhi2.xlsx\",\"sha\":\"1e6d1a5abfa3bbde97d6f3b78156a684ea67a23639367df3287cec6578d3ebd2\",\"ids\":[\"JPY:042\"]},{\"url\":\"https://www.mlit.go.jp/totikensangyo/content/002048197.xlsx\",\"sha\":\"33b85a7a0abe91dc2076c60e398876f89c69727b425cdf2687ad08e064f6c11a\",\"ids\":[\"JPY:025\"]}]")
+          hosts={"www.e-stat.go.jp","www.esri.cao.go.jp","www.mlit.go.jp"}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in hosts:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def fetch(c):
+              row=dict(c)
+              try:
+                  u=urllib.parse.urlsplit(c["url"]);assert u.scheme=="https" and u.hostname in hosts
+                  opener=urllib.request.build_opener(SafeRedirect())
+                  with opener.open(urllib.request.Request(c["url"],headers={"User-Agent":"FXQuant-private-review/1.0","Accept":"*/*"}),timeout=30) as resp:
+                      b=resp.read(16000001);assert resp.status==200 and 0<len(b)<=16000000
+                  got=hashlib.sha256(b).hexdigest()
+                  row.update(actual_sha256=got,bytes=len(b),state="EXACT_PRIOR_ARCHIVE_REPLAY" if got==c["sha"] else "ARCHIVE_CHANGED_HOLD")
+                  if b.startswith(b"PK"):
+                      z=zipfile.ZipFile(io.BytesIO(b));assert sum(i.file_size for i in z.infolist())<150000000
+                      row["format"]="xlsx";row["sheets"]=len([n for n in z.namelist() if n.startswith("xl/worksheets/sheet") and n.endswith(".xml")])
+                  elif b.startswith(bytes.fromhex("d0cf11e0")):row["format"]="xls"
+                  else:
+                      for enc in ("utf-8-sig","cp932"):
+                          try:decoded=b.decode(enc);break
+                          except UnicodeDecodeError:continue
+                      else:raise ValueError("unsupported encoding")
+                      row["format"]="csv";row["rows"]=sum(1 for _ in csv.reader(io.StringIO(decoded)))
+                      assert row["rows"]>10
+              except Exception as e:row.update(state="SOURCE_HOLD",error=str(e))
+              return row
+          # Two concurrent requests maximum; no provider API credits.
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(fetch,contracts))
+          for row in results:print("JP_ARCHIVE "+json.dumps(row,ensure_ascii=True),flush=True)
+          ids=[i for r in results if r["state"]=="EXACT_PRIOR_ARCHIVE_REPLAY" for i in r["ids"]]
+          report={"schema":"CORE_JAPAN_MONTHLY_ARCHIVE_REPLAY_V1","asof":datetime.date.today().isoformat(),"candidate_sha256":"02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee","results":results,"exact_archive_replay_ids":ids,"numeric_recomputed":False,"automatic_write":False,"publication":False,"operational_certified":False,"firecrawl_calls":0,"fmp_calls":0,"status":"PASS_ARCHIVE_REPLAY" if len(ids)==7 else "PARTIAL_ARCHIVE_REPLAY"}
+          Path("japan-monthly-review.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+          print("JP_SUMMARY "+json.dumps({k:v for k,v in report.items() if k!="results"}),flush=True)
+          if len(ids)!=7:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-japan-monthly-review
+          path: japan-monthly-review.json
+          retention-days: 7
+          if-no-files-found: error
