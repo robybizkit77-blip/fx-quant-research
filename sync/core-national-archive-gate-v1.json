@@ -1,0 +1,153 @@
+{
+  "schema": "FXQUANT_NATIONAL_ARCHIVE_GATE_V1",
+  "candidate_sha256": "02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee",
+  "registry_blob": "000843678f4030c2d59fe2bf9cc72a983fd3a6fe",
+  "residual_blob": "2a2dc4696682090c4c8ec27e5a0cd71774d5da6b",
+  "parent_blob": "82fd62735d35483d8b8ebdd9332ce3e4531dd6d9",
+  "automatic_write": false,
+  "publication": false,
+  "operational_certified": false,
+  "archive_routes": [
+    {
+      "url": "https://www.abs.gov.au/statistics/economy/finance/monthly-household-spending-indicator/sep-2026/5682016.xlsx",
+      "sha": "e99f386089bf23037dba106f167ff2608e4f3aafd204ea326c1715ab4b187eb7",
+      "ids": [
+        "AUD:038"
+      ]
+    },
+    {
+      "url": "https://dam-api.bfs.admin.ch/hub/api/dam/assets/37063394/master",
+      "sha": "08425778b628ae6e4365398aab759734a871b7396b4308dd327bd2439ce51f08",
+      "ids": [
+        "CHF:001"
+      ]
+    },
+    {
+      "url": "https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071038/master",
+      "sha": "e306d59648ccda3e74c037495a4ce7ed1a2bf38b80e29d1408473ceda596bc5e",
+      "ids": [
+        "CHF:002",
+        "CHF:039"
+      ]
+    },
+    {
+      "url": "https://www.ons.gov.uk/generator?uri=/employmentandlabourmarket/peopleinwork/earningsandworkinghours/bulletins/earningsandemploymentfrompayasyouearnrealtimeinformationuk/november2026/cbe55fb4&format=csv",
+      "sha": "82884421fcbcaeb920350cd59650d582aa9f302b702922bf8cf3638c97991d86",
+      "ids": [
+        "GBP:005"
+      ]
+    },
+    {
+      "url": "https://www.ons.gov.uk/file?uri=%2Fbusinessindustryandtrade%2Fconstructionindustry%2Fdatasets%2Fnewordersintheconstructionindustry%2Fcurrent%2Fbulletindataset7.xlsx",
+      "sha": "1e2049d3f1196fed0c9bc58aacc84c95a10ba1175ce0fbe235eababbfb7fa67c",
+      "ids": [
+        "GBP:038"
+      ]
+    },
+    {
+      "url": "https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&statInfId=000040172363",
+      "sha": "c25e1b00247d9fc24945e980d52df21bbb4f79a41e570dc8cbb83e145f9208a2",
+      "ids": [
+        "JPY:000"
+      ]
+    },
+    {
+      "url": "https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=1&statInfId=000040482953",
+      "sha": "bff8cb2c35514f2f1ec7302a82636692436a7a1ed6ed7cbdcb94d65ddf11e040",
+      "ids": [
+        "JPY:003",
+        "JPY:044"
+      ]
+    },
+    {
+      "url": "https://www.mlit.go.jp/totikensangyo/content/002048197.xlsx",
+      "sha": "33b85a7a0abe91dc2076c60e398876f89c69727b425cdf2687ad08e064f6c11a",
+      "ids": [
+        "JPY:025"
+      ]
+    },
+    {
+      "url": "https://www.e-stat.go.jp/stat-search/file-download?fileKind=1&statInfId=000040270648",
+      "sha": "d7121af4373ad725003e0a95d9de463aa995be4c4854d6979f5d81676c439193",
+      "ids": [
+        "JPY:026"
+      ]
+    },
+    {
+      "url": "https://www.e-stat.go.jp/stat-search/file-download?fileKind=1&statInfId=000032189777",
+      "sha": "6b3c6cf3dc54df118b56e67766a3511dbad0cfdc9d3735559d4f6af84ae5e5cd",
+      "ids": [
+        "JPY:029"
+      ]
+    },
+    {
+      "url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040533420&fileKind=0",
+      "sha": "7d1dd941fdb1cc2cc829f73c309069a1216a1cf53966bba955173a7537130c49",
+      "ids": [
+        "JPY:030"
+      ]
+    },
+    {
+      "url": "https://www.esri.cao.go.jp/jp/stat/juchu/2026/2609chouki-1.xlsx",
+      "sha": "f1a7376eaa52131eecd6ee07cbd7fd152127e6a60d8679861b094608ef7475c1",
+      "ids": [
+        "JPY:039"
+      ]
+    },
+    {
+      "url": "https://www.esri.cao.go.jp/en/stat/shouhi/shouhi2.xlsx",
+      "sha": "1e6d1a5abfa3bbde97d6f3b78156a684ea67a23639367df3287cec6578d3ebd2",
+      "ids": [
+        "JPY:042"
+      ]
+    }
+  ],
+  "esri": [
+    {
+      "id": "JPY:027",
+      "file": "gaku-jk2631.csv",
+      "first": "1994-04-01",
+      "col": 1,
+      "lag": 1,
+      "last": "2026-07-01",
+      "n": 130,
+      "hash": "2ab1010022bf2bb6f1af7836fc09d9292671dba5860138101adab62bcc9de537",
+      "source_sha256": "0e2733c14feaa653ae51afbeb4f310693b3ee907495f6bce8619426d5923ff9c"
+    },
+    {
+      "id": "JPY:033",
+      "file": "gaku-jk2631.csv",
+      "first": "1995-01-01",
+      "col": 2,
+      "lag": 4,
+      "last": "2026-07-01",
+      "n": 127,
+      "hash": "179214b034c26877079192e2defd1a2811925628a0fd810dc2c83683b71dbf56",
+      "source_sha256": "0e2733c14feaa653ae51afbeb4f310693b3ee907495f6bce8619426d5923ff9c"
+    },
+    {
+      "id": "JPY:053",
+      "file": "ritu-jk2631.csv",
+      "first": "1994-04-01",
+      "col": 12,
+      "lag": 0,
+      "last": "2026-07-01",
+      "n": 130,
+      "hash": "f34520418e54c5a422c69d299d260c75fb87312582707cb9723534c20b19d23a",
+      "source_sha256": "845855c9eddba137325931f1abfb8f3108f2ac68758cf0967d4a3f5e1b0aa91e"
+    },
+    {
+      "id": "JPY:066",
+      "file": "ritu-jk2631.csv",
+      "first": "1994-04-01",
+      "col": 5,
+      "lag": 0,
+      "last": "2026-07-01",
+      "n": 130,
+      "hash": "133eb90b70a9f389f3319ebad2cfaa0124111b62c53f20e5f7aa0c625b28de11",
+      "source_sha256": "845855c9eddba137325931f1abfb8f3108f2ac68758cf0967d4a3f5e1b0aa91e"
+    }
+  ],
+  "archive_policy": "Exact archive equality verifies access and prior vintage only; no latest-release certification or numeric recomputation.",
+  "esri_policy": "Recompute complete baseline and classify new periods; fixed archive does not verify release discovery."
+}
