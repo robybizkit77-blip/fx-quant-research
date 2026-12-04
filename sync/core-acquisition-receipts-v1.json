@@ -3,9 +3,9 @@
   "asof": "2026-12-04",
   "candidate_sha256": "02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee",
   "scope": 162,
-  "verified_acquisition_review": 142,
+  "verified_acquisition_review": 143,
   "intermediary_only": 4,
-  "unverified_in_scope": 20,
+  "unverified_in_scope": 19,
   "rights_hold_ids": [
     "AUD:031",
     "AUD:032",
@@ -17,7 +17,7 @@
     "FRED": 33,
     "ENGINE": 46,
     "OFFICIAL": 34,
-    "NATIONAL": 29
+    "NATIONAL": 30
   },
   "runs": [
     {
@@ -174,6 +174,18 @@
         "JPY:004",
         "JPY:024"
       ]
+    },
+    {
+      "run_id": 47342455395,
+      "job_id": 145073517069,
+      "group": "NATIONAL",
+      "status": "PARTIAL_EXACT_ARCHIVE_REPLAY",
+      "accepted": 1,
+      "held_ids": [
+        "NZD:018",
+        "NZD:023"
+      ],
+      "numeric_recomputed": false
     }
   ],
   "limitations": [
@@ -190,7 +202,8 @@
     "Direct Statistics Canada headline CPI vector and Stats NZ seasonally adjusted dwelling consents chart reproduce 644 stored observations. Canadian services CPI derived growth differs historically; NZ nontradeables current chart too short for full history. Both held. Recurring dynamic release discovery and production not certified.",
     "CAD:043 matches 778 observations using documented Decimal ROUND_HALF_UP convention; NZD:050 matches 31 quarters by merging three official release charts, mixed vintages, not PIT. Dynamic release discovery and production still gated.",
     "ESRI L11, ABS services CPI and FSO headline CPI reproduce 435 observations at candidate precision. Swiss CPI Excel date parsing fixed. ABS services CPI only 19 monthly readings, below model minimum; no interpolation. Recurring latest-release discovery and operational certification still gated.",
-    "NZ headline CPI 139 quarters fully reconciled using OECD FRED and official Stats NZ chart; mixed vintages. JPY real wages archive exactly re-acquired after increasing byte cap to 64 MB; 429 stored observations from candidate prior extraction, not newly recalculated. FRED unemployment through September only; MLIT XLS differs from prior XLSX bytes, needs numeric parsing. Recurrence not certified."
+    "NZ headline CPI 139 quarters fully reconciled using OECD FRED and official Stats NZ chart; mixed vintages. JPY real wages archive exactly re-acquired after increasing byte cap to 64 MB; 429 stored observations from candidate prior extraction, not newly recalculated. FRED unemployment through September only; MLIT XLS differs from prior XLSX bytes, needs numeric parsing. Recurrence not certified.",
+    "JPY:026 FIES official archive exact byte replay; 309 observations previously extracted, not newly recalculated. Both RBNZ C5 credit series held due to HTTP 403. Recurrence not certified."
   ],
   "entries": [
     {
@@ -2526,6 +2539,32 @@
       "commercial_reuse_verified": false,
       "automatic_write": false,
       "publication": false
+    },
+    {
+      "id": "JPY:026",
+      "group": "NATIONAL",
+      "provider": "Statistics Bureau of Japan via e-Stat",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "EXACT_PRIOR_ARCHIVE_REPLAY",
+      "run_id": 47342455395,
+      "job_id": 145073517069,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "dc0e84c40409ccd11fe9aef9da0ddda6db16438f",
+      "source_sha256": "d7121af4373ad725003e0a95d9de463aa995be4c4854d6979f5d81676c439193",
+      "source_url": "https://www.e-stat.go.jp/stat-search/file-download?fileKind=1&statInfId=000040270648",
+      "source_last": "2026-09-01",
+      "overlap": 309,
+      "fingerprint": null,
+      "source_metadata": "{\"native\":\"FIES two-or-more-person households, real YoY total consumption expenditure, row 11\"}",
+      "metadata_only": false,
+      "numeric_recomputed": false,
+      "full_checked_asof": null,
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false,
+      "verification_basis": "Exact byte equality to FIES candidate history_extension_20261202_v400 archive, which records 309 stored readings including 93 prior overlap observations. No fresh numeric replay."
     },
     {
       "id": "JPY:027",
