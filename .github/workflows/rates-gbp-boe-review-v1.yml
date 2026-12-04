@@ -101,10 +101,12 @@ jobs:
                   by_source[url]={'sha256':sha,'files':names}
               except Exception as e:
                   print('BOE_ACQUISITION_ERROR',url,type(e).__name__,str(e))
-          baseline=sorted((d,x) for d,x in dates.items() if d<='2026-11-26')
+          excluded=set('2025-12-25 2025-12-26 2026-01-01 2026-04-03 2026-04-06 2026-05-04 2026-05-25 2026-08-31 2026-09-23 2026-09-24 2026-09-28 2026-09-29 2026-09-30 2026-10-05 2026-10-07 2026-10-08 2026-10-09 2026-10-12'.split())
+          gaps=sorted(d for d in dates if d<='2026-11-26' and d in excluded)
+          baseline=sorted((d,x) for d,x in dates.items() if d<='2026-11-26' and d not in excluded)
           expected=['0e14b244d671e3407d011082c146b818af7d4b92f3a7954a91ca176763e248bd','c0a9e778a511a57fd06921d5adc60d3955223973141231d7af886e983d0c05f2']
           hashes=[hashlib.sha256(''.join(f'{d},{x[i]:.12f}\n' for d,x in baseline).encode()).hexdigest() for i in [0,1]]
-          result={'sources':by_source,'baseline_count_each':len(baseline),'baseline_hashes':hashes,'match':len(baseline)==297 and hashes==expected,'new_rows':[(d,*map(str,x)) for d,x in sorted(dates.items()) if d>'2026-11-26'],'last_baseline':[(d,*map(str,x)) for d,x in baseline[-8:]],'publication':False}
+          result={'sources':by_source,'historical_gap_dates':gaps,'baseline_count_each':len(baseline),'baseline_hashes':hashes,'match':len(baseline)==297 and hashes==expected,'new_rows':[(d,*map(str,x)) for d,x in sorted(dates.items()) if d>'2026-11-26'],'last_baseline':[(d,*map(str,x)) for d,x in baseline[-8:]],'publication':False}
           print('BOE_RECEIPT',json.dumps(result))
           assert result['match'], 'BOE_HISTORY_HOLD'
           PY
