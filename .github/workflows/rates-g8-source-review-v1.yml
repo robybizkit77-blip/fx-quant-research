@@ -103,11 +103,31 @@ jobs:
                   h=hashlib.sha256(''.join(f'{d},{x:.10f}\n' for d,x in p).encode()).hexdigest()
                   result[k]={'count':len(p),'hash':h,'match':len(p)==307 and h==expected,'new':[(d,str(x)) for d,x in sorted(out[k].items()) if '2026-11-26'<d<=today]}
               return {'source':url,'sha256':sha,'metadata':meta,'series':result}
+          def chf():
+              url='https://data.snb.ch/api/cube/rendeiduebd/data/csv/en'
+              raw,sha=acquire(url)
+              txt=raw.decode('utf-8-sig')
+              rows=list(csv.reader(io.StringIO(txt),delimiter=';'))
+              if not any(len(r)>=4 and r[0]=='Date' for r in rows):
+                  rows=list(csv.reader(io.StringIO(txt),delimiter=','))
+              idx=next(i for i,row in enumerate(rows) if len(row)>=4 and row[0]=='Date')
+              header=rows[idx]; print('SNB_HEADER',header,rows[idx+1:idx+3])
+              expected={'2J':('1988-01-04',7848,'e1d1bdea3779e3e563ba730ee61e1e4642a41867b21cd7a029f82590a99ef6e5'),'5J':('1988-01-04',7848,'8ce2f688197a66cf51a90ac266cb8d89b0fe88e98e34ac55fe577fbb9393c713'),'10J':('1988-01-04',7848,'13a625967287183d91241c7989c245f0c801ac86279adaa06c89581aa02957df'),'20J':('1988-01-04',7848,'cc2f9cf7e09b57833bc652235683f2726ff4b487e5a105d97f6ad259f4174247'),'30J':('1997-12-29',7227,'8abfcb9f2fb98907fc4f669b1be05c55edd79e275fb55426557eff1de585f128')}
+              out={k:{} for k in expected}
+              for row in rows[idx+1:]:
+                  if len(row)<4 or 'CHF' not in row[1:-1]:continue
+                  k=next((x for x in row[1:-1] if x in out),None)
+                  if not k:continue
+                  d=date(row[0]);x=num(row[-1])
+                  if d and x is not None:
+                      assert d not in out[k],(d,k)
+                      out[k][d]=x
+              return review(out,expected,'2026-10-30',url,sha,header)
           def run(k,fn):
               try:return k,fn()
               except Exception as e:return k,{'error':type(e).__name__+': '+str(e)}
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-              futures=[pool.submit(run,k,fn) for k,fn in [('EUR',eur)]]
+              futures=[pool.submit(run,k,fn) for k,fn in [('EUR',eur),('CHF',chf)]]
               for f in futures:
                   k,res=f.result()
                   print('G8_REVIEW',k,json.dumps(res,ensure_ascii=False))
