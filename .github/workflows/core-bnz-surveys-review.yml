@@ -1,0 +1,82 @@
+name: Core - BNZ survey history replay
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-bnz-surveys-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: python3 -m pip install --quiet xlrd==2.0.2
+      - name: Review official survey spreadsheets
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.parse,datetime as dt,json,re,math,concurrent.futures
+          import xlrd
+          from pathlib import Path
+          hosts={"businessnz.org.nz","www.businessnz.org.nz"}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in hosts:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def fetch(url):
+              u=urllib.parse.urlsplit(url);assert u.scheme=="https" and u.hostname in hosts
+              with urllib.request.build_opener(SafeRedirect()).open(urllib.request.Request(url,headers={"User-Agent":"FXQuant-private-review/1.0"}),timeout=25) as resp:
+                  b=resp.read(12000001);assert resp.status==200 and 0<len(b)<=12000000
+              return b
+          def period(v,mode):
+              if isinstance(v,(float,int)) and 20000<=v<=65000:return xlrd.xldate_as_datetime(v,mode).strftime("%Y-%m")
+              s=str(v).strip()
+              for fmt in ("%Y-%m","%Y-%m-%d","%b-%y","%b-%Y","%b %Y","%B %Y","%m/%Y","%d/%m/%Y","%b %y"):
+                  try:return dt.datetime.strptime(s,fmt).strftime("%Y-%m")
+                  except ValueError:pass
+              return None
+          def fp(ps):return hashlib.sha256("".join(f"{d},{float(v):.6f}\n" for d,v in ps).encode()).hexdigest()
+          routes=[
+              ("NZD:044","https://businessnz.org.nz/__data/assets/excel_doc/0003/73875/PMI-Time-Series-Data.xls","Seasonally Adjusted","62c70d067d80be9589dedf08a533cb38c7b342bb3d554a91a898b48869e5dfec"),
+              ("NZD:046","https://businessnz.org.nz/__data/assets/excel_doc/0008/73916/PSI-Time-Series-Data.xls?v=10.26","PSI Seasonally Adjusted","8b0fa08d6396e7e752f50291c6b11f1062574301ec4ac8332e05b39eb6edf974")]
+          def check(c):
+              id,url,name,expected=c;out=dict(id=id,url=url,expected=expected)
+              try:
+                  b=fetch(url);out["source_sha256"]=hashlib.sha256(b).hexdigest();book=xlrd.open_workbook(file_contents=b);sh=book.sheet_by_name(name)
+                  rows=[sh.row_values(i) for i in range(sh.nrows)]
+                  print("BNZ_LAYOUT "+json.dumps(dict(id=id,head=[r[:12] for r in rows[:12]],tail=[r[:12] for r in rows[-4:]]),default=str)[:8000],flush=True)
+                  hits=[];attempts=[]
+                  for dc in range(min(sh.ncols,4)):
+                      for vc in range(min(sh.ncols,15)):
+                          if dc==vc:continue
+                          ps=[]
+                          for row in rows:
+                              d=period(row[dc],book.datemode)
+                              if not d or not "2019-01"<=d<="2026-10":continue
+                              try:
+                                  v=round(float(row[vc]),1)
+                                  if math.isfinite(v):ps.append((d,v))
+                              except (ValueError,TypeError):pass
+                          ps.sort()
+                          if len(ps)!=94 or len({d for d,v in ps})!=94:continue
+                          actual=fp(ps);attempts.append(dict(date_col=dc,value_col=vc,fingerprint=actual))
+                          if actual==expected:hits.append((dc,vc,ps))
+                  if len(hits)!=1:
+                      out.update(state="HISTORY_HOLD",attempts=attempts);return out
+                  dc,vc,ps=hits[0]
+                  out.update(state="NO_CHANGE_6DP",overlap=len(ps),source_last=ps[-1][0],latest=ps[-1][1],fingerprint=fp(ps),metadata=dict(sheet=name,date_col=dc,value_col=vc,headers=[r[vc] for r in rows[:8]],rounding="one decimal"))
+              except Exception as e:out.update(state="SOURCE_HOLD",error=type(e).__name__+": "+str(e))
+              return out
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(check,routes))
+          report={"schema":"CORE_BNZ_SURVEY_REVIEW_V1","asof":dt.date.today().isoformat(),"candidate_sha256":"02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee","results":results,"verified_ids":[x["id"] for x in results if x["state"]=="NO_CHANGE_6DP"],"automatic_write":False,"publication":False,"commercial_reuse_verified":False,"firecrawl_calls":0,"fmp_calls":0}
+          print("BNZ_SUMMARY "+json.dumps(report),flush=True)
+          Path("core-bnz-survey-review.json").write_text(json.dumps(report,indent=2))
+          if len(report["verified_ids"])!=2:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-bnz-survey-review
+          path: core-bnz-survey-review.json
+          retention-days: 7
