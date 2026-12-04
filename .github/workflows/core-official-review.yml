@@ -1,0 +1,229 @@
+name: Core - grouped official producer review
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-official-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fxquant-core-official-review
+  cancel-in-progress: false
+jobs:
+  review:
+    if: ${{ github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Review 21 essential series from 7 official producers
+        env:
+          CONTRACT_BLOB: 'c50c86b5a1ea1c69d817b032202a855c9453c907'
+        run: |
+          python3 - <<'PY'
+          import os,json,hashlib,datetime as dt,urllib.request,urllib.parse,urllib.error,math,re,csv,io,zipfile,collections
+          from pathlib import Path
+          assert os.environ["GITHUB_REPOSITORY"]=="robybizkit77-blip/fx-quant-research" and os.environ["GITHUB_REF"]=="refs/heads/p0-18v-network-smoke"
+          raw=Path("sync/core-official-contract.json").read_bytes()
+          assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw).hexdigest()==os.environ["CONTRACT_BLOB"]
+          c=json.loads(raw);routes=c["routes"]
+          assert c["schema"]=="FXQUANT_CORE_OFFICIAL_REVIEW_V1" and c["automatic_write"] is False and c["publication"] is False
+          assert len(routes)==len({r["id"] for r in routes})==21 and sum(r["n"] for r in routes)==5141
+          assert all(r["automatic_write"] is False and r["precision"]==6 for r in routes)
+          def sha(x):return hashlib.sha256(x).hexdigest()
+          asof=dt.date.today()
+          cache={};calls=0
+          hosts={"ec.europa.eu","data-api.ecb.europa.eu","www.rba.gov.au","www.ons.gov.uk","www.bankofengland.co.uk","data.snb.ch","www150.statcan.gc.ca"}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in hosts:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          opener=urllib.request.build_opener(SafeRedirect())
+          def fetch(url,cap=6000000):
+              global calls
+              assert urllib.parse.urlsplit(url).hostname in hosts and url.startswith("https://")
+              if url in cache:
+                  b=cache[url]
+                  if isinstance(b,Exception):raise b
+                  return b
+              assert calls<22
+              calls+=1
+              try:
+                  with opener.open(urllib.request.Request(url,headers={"User-Agent":"FXQuant-private-review/1.0","Accept":"*/*"}),timeout=30) as resp:
+                      b=resp.read(cap+1)
+                      assert resp.status==200 and len(b)<=cap
+                  cache[url]=b
+                  return b
+              except Exception as ex:
+                  cache[url]=ex;raise
+          def normdate(v,f):
+              x=str(v).strip()
+              q=re.fullmatch(r"(\d{4})-?Q([1-4])",x)
+              if q and f=="quarterly":return q[1]+"-Q"+q[2]
+              m=re.match(r"^(\d{4})-(\d{2})(?:$|-\d{2}$)",x)
+              if m:
+                  y,mo=map(int,m.groups());dt.date(y,mo,1)
+              else:
+                  for fmt in ("%d/%m/%Y","%d %b %Y","%d-%b-%Y","%b-%Y","%b-%y","%Y %b","%Y %B"):
+                      try:d=dt.datetime.strptime(x,fmt);y,mo=d.year,d.month;break
+                      except ValueError:pass
+                  else:raise ValueError("unrecognized period")
+              return f"{y}-Q{(mo+2)//3}" if f=="quarterly" else f"{y}-{mo:02d}"
+          def qordinal(q):return int(q[:4])*4+int(q[-1])-1
+          def qstr(n):return f"{n//4}-Q{n%4+1}"
+          def val(x):
+              v=float(x)
+              if not math.isfinite(v):raise ValueError("nonfinite")
+              return v
+          def fp(ps):return sha("".join(f"{d},{float(v):.6f}\n" for d,v in ps).encode())
+          def jsonstat(j,filters):
+              axes=j["id"];sizes=j["size"]
+              assert len(axes)==len(sizes) and "time" in axes and len(set(axes))==len(axes)
+              indexes=[]
+              for a,n in zip(axes,sizes):
+                  ix=j["dimension"][a]["category"]["index"]
+                  if isinstance(ix,list):ix={k:i for i,k in enumerate(ix)}
+                  assert sorted(ix.values())==list(range(n))
+                  if a!="time":assert a in filters and filters[a] in ix
+                  indexes.append(ix)
+              assert set(filters)<=set(axes)
+              out=[];values=j["value"];flags=j.get("status",{})
+              for k,i in indexes[axes.index("time")].items():
+                  offset=0
+                  for a,n,ix in zip(axes,sizes,indexes):
+                      offset=offset*n+(i if a=="time" else ix[filters[a]])
+                  v=values.get(str(offset)) if isinstance(values,dict) else values[offset]
+                  flag=flags.get(str(offset),"") if isinstance(flags,dict) else ""
+                  if v is not None:out.append((k,val(v),flag))
+              return out
+          def eurostat(r):
+              filters=dict(urllib.parse.parse_qsl(r["selector"]))
+              args=list(filters.items())
+              if r["dataset"]=="prc_hicp_minr":
+                  args=[(k,v) for k,v in args if k!="coicop"]+[("coicop",x) for x in ("SERV","TOTAL","TOT_X_NRG_FOOD")]
+              url="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"+r["dataset"]+"?"+urllib.parse.urlencode(sorted(args)+[("lang","EN")])
+              b=fetch(url);j=json.loads(b);return jsonstat(j,filters),sha(b)
+          def ecb(r):
+              # Each exact series has a separate selector. No approximate joins.
+              url="https://data-api.ecb.europa.eu/service/data/"+r["dataset"]+"/"+r["selector"]+"?format=csvdata&startPeriod=2000"
+              b=fetch(url);rows=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));out=[]
+              for x in rows:
+                  key=x.get("KEY")
+                  assert key in (r["dataset"]+"."+r["selector"],r["selector"])
+                  if x.get("OBS_VALUE") in ("",None):continue
+                  d=normdate(x["TIME_PERIOD"],r["frequency"]);v=val(x["OBS_VALUE"])
+                  if r["transform"].startswith("previous_quarter"):d=qstr(qordinal(d)-1)
+                  if r["transform"]=="previous_quarter_integer":v=round(v)
+                  out.append((d,v,x.get("OBS_STATUS","")))
+              return out,sha(b)
+          def rba(r):
+              b=fetch("https://www.rba.gov.au/statistics/tables/csv/"+r["dataset"])
+              rows=list(csv.reader(io.StringIO(b.decode("utf-8-sig"))))
+              heads=[(i,x) for i,x in enumerate(rows) if x and x[0].strip().lower()=="series id"]
+              assert len(heads)==1
+              i,h=heads[0];assert h.count(r["selector"])==1
+              k=h.index(r["selector"]);out=[]
+              for x in rows[i+1:]:
+                  if not x or not x[0].strip():continue
+                  d=normdate(x[0],r["frequency"])
+                  if len(x)>k and x[k].strip() not in ("","-",".."):out.append((d,val(x[k]),""))
+              return out,sha(b)
+          ons_paths={"mm23":"economy/inflationandpriceindices","lms":"employmentandlabourmarket/peopleinwork/employmentandemployeetypes","qna":"economy/grossdomesticproductgdp"}
+          def ons(r):
+              url="https://www.ons.gov.uk/"+ons_paths[r["dataset"]]+"/timeseries/"+r["selector"].lower()+"/"+r["dataset"]+"/data"
+              b=fetch(url);j=json.loads(b);desc=j["description"]
+              assert desc["cdid"].upper()==r["selector"]
+              out=[]
+              for x in j["quarters" if r["frequency"]=="quarterly" else "months"]:
+                  if x["value"] in ("","..","-"):continue
+                  d=f'{x["year"]}-Q{str(x["quarter"]).replace("Q","")}' if r["frequency"]=="quarterly" else normdate(x["date"],"monthly")
+                  out.append((d,val(x["value"]),""))
+              return out,sha(b)
+          def boe(r):
+              args={"csv.x":"yes","Datefrom":"01/Jan/1993","Dateto":asof.strftime("%d/%b/%Y"),"SeriesCodes":"LPMVTVX,LPMVTYI","CSVF":"TN","UsingCodes":"Y","VPD":"N","VFD":"N"}
+              b=fetch("https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?"+urllib.parse.urlencode(args))
+              rows=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));assert r["selector"] in rows.fieldnames
+              datekey=next(k for k in rows.fieldnames if k.strip().upper()=="DATE")
+              return [(normdate(x[datekey],"monthly"),val(x[r["selector"]]),"") for x in rows if x[r["selector"]] not in ("","..",None)],sha(b)
+          def snb(r):
+              b=fetch("https://data.snb.ch/api/cube/"+r["dataset"]+"/data/csv/en")
+              rows=list(csv.reader(io.StringIO(b.decode("utf-8-sig")),delimiter=";"))
+              heads=[i for i,x in enumerate(rows) if {"Date","D0","Value"}<=set(x)]
+              assert len(heads)==1
+              h=heads[0];fields=rows[h];out=[]
+              for row in rows[h+1:]:
+                  x=dict(zip(fields,row))
+                  if x.get("D0")==r["selector"] and x.get("Value") not in ("",None):out.append((normdate(x["Date"],"monthly"),val(x["Value"]),""))
+              return out,sha(b)
+          stat_cache={}
+          def statcan(r):
+              ds=r["dataset"];b=fetch("https://www150.statcan.gc.ca/n1/tbl/csv/"+ds+"-eng.zip",35000000)
+              if ds not in stat_cache:
+                  wanted={x["selector"] for x in routes if x["provider"]=="statcan" and x["dataset"]==ds}
+                  z=zipfile.ZipFile(io.BytesIO(b));members=[x for x in z.infolist() if x.filename==ds+".csv"]
+                  assert len(members)==1 and members[0].file_size<200000000
+                  d={k:[] for k in wanted}
+                  with z.open(members[0]) as stream:
+                      for x in csv.DictReader(io.TextIOWrapper(stream,encoding="utf-8-sig")):
+                          k=x["VECTOR"]
+                          if k in wanted and x["VALUE"]!="":d[k].append((x["REF_DATE"],val(x["VALUE"]),x.get("STATUS",""),x.get("SCALAR_FACTOR",""),x.get("UOM","")))
+                  stat_cache[ds]=d
+              data=stat_cache[ds][r["selector"]]
+              assert data and len({(x[3],x[4]) for x in data})==1
+              ps=sorted((normdate(d,r["frequency"]),v,flag) for d,v,flag,_,_ in data)
+              if r["transform"]=="qoq":
+                  assert len({d for d,v,f in ps})==len(ps)
+                  ps=[(d,100*(v/pv-1),flag) for (p,pv,pflag),(d,v,flag) in zip(ps,ps[1:]) if qordinal(d)==qordinal(p)+1 and pv!=0]
+              return ps,sha(b)
+          parsers=dict(eurostat=eurostat,ecb=ecb,rba=rba,ons=ons,boe=boe,snb=snb,statcan=statcan)
+          def review(r,rows):
+              ps=sorted((normdate(d,r["frequency"]),val(v),flag) for d,v,flag in rows)
+              if not ps or len({d for d,v,f in ps})!=len(ps):raise ValueError("empty or duplicate")
+              if ps[-1][0]>normdate(asof.isoformat(),r["frequency"]):raise ValueError("future observation")
+              overlap=[(d,v) for d,v,f in ps if r["first"]<=d<=r["last"]]
+              new=[{"date":d,"value":v,"flag":f} for d,v,f in ps if d>r["last"]]
+              exact=len(overlap)==r["n"] and fp(overlap)==r["hash"]
+              state="STALE_HOLD" if ps[-1][0]<r["last"] else "HISTORY_HOLD" if not exact else "APPEND_REVIEW" if new else "NO_CHANGE_6DP"
+              return dict(state=state,overlap=len(overlap),expected=r["n"],source_last=ps[-1][0],source_observations=len(ps),fingerprint=fp(overlap),new=new,flags={d:f for d,v,f in ps if f},last_value=ps[-1][1])
+          test=dict(frequency="monthly",first="2026-01",last="2026-02",n=2,hash=fp([("2026-01",1),("2026-02",2)]))
+          assert review(test,[("2026-01",1,""),("2026-02",2,"")])["state"]=="NO_CHANGE_6DP"
+          assert review(test,[("2026-01",1,""),("2026-02",3,"")])["state"]=="HISTORY_HOLD"
+          assert review(test,[("2026-01",1,"")])["state"]=="STALE_HOLD"
+          assert review(test,[("2026-01",1,""),("2026-02",2,""),("2026-03",3,"e")])["state"]=="APPEND_REVIEW"
+          for bad in [[("2026-01",1,""),("2026-01",2,"")],[("2026-01",float("nan"),"")]]:
+              try:review(test,bad)
+              except ValueError:pass
+              else:raise AssertionError("invalid input")
+          assert qstr(qordinal("2026-Q1")-1)=="2025-Q4"
+          assert normdate("30/09/2026","quarterly")=="2026-Q3"
+          report=dict(phase="CORE_OFFICIAL_REVIEW",asof=asof.isoformat(),candidate_sha256=c["candidate_sha256"],contract_sha256=sha(raw),automatic_write=False,publication=False,tests_passed=8,results=[],firecrawl_calls=0,fmp_calls=0,fred_calls=0)
+          for r in routes:
+              item=dict(id=r["id"],provider=r["provider"],dataset=r["dataset"],selector=r["selector"])
+              try:
+                  ps,h=parsers[r["provider"]](r)
+                  item.update(review(r,ps),source_sha256=h)
+                  # Keep raw numerical receipts for manual reconciliation of held vintages.
+                  Path("receipts").mkdir(exist_ok=True)
+                  Path("receipts/"+r["id"].replace(":","_")+".json").write_text(json.dumps({"id":r["id"],"sha256":h,"observations":ps},separators=(",",":")))
+              except Exception as ex:item.update(state="ACQUISITION_HOLD",error_type=type(ex).__name__,http_code=getattr(ex,"code",None),reason=str(ex)[:180])
+              report["results"].append(item)
+              print(json.dumps({k:v for k,v in item.items() if k!="flags"}),flush=True)
+          report["calls"]=calls
+          report["counts"]=dict(collections.Counter(x["state"] for x in report["results"]))
+          report["verified_overlap"]=sum(x.get("overlap",0) for x in report["results"] if x["state"] in ("NO_CHANGE_6DP","APPEND_REVIEW"))
+          report["status"]="PASS_CORE_OFFICIAL_REVIEW" if all(x["state"] in ("NO_CHANGE_6DP","APPEND_REVIEW") for x in report["results"]) else "PARTIAL_CORE_OFFICIAL_REVIEW"
+          Path("core-official-review.json").write_text(json.dumps(report,indent=2))
+          print("CORE_OFFICIAL_FINAL "+json.dumps({**report,"results":[{k:v for k,v in x.items() if k!="flags"} for x in report["results"]]},separators=(",",":")),flush=True)
+          raise SystemExit(0 if report["status"]=="PASS_CORE_OFFICIAL_REVIEW" else 1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-official-review
+          path: |
+            core-official-review.json
+            receipts/
+          retention-days: 30
