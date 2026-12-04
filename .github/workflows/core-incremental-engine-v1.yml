@@ -169,7 +169,7 @@ jobs:
                   report["results"].append(dict(id=r["id"],**item))
               report["counts"]=dict(collections.Counter(x["state"] for x in report["results"]))
               report["verified_overlap"]=sum(x.get("overlap_count",0) for x in report["results"] if x["state"] in ("NO_CHANGE","NEW_DATA_REVIEW"))
-              report["status"]="PASS_CORE_REVIEW" if len(report["results"])==40 and all(x["state"] in ("NO_CHANGE","NEW_DATA_REVIEW") for x in report["results"]) else "PARTIAL_CORE_REVIEW"
+              report["status"]="PASS_CORE_REVIEW" if len(report["results"])==47 and all(x["state"] in ("NO_CHANGE","NEW_DATA_REVIEW") for x in report["results"]) else "PARTIAL_CORE_REVIEW"
           except Exception as ex:
               report["status"]="ACQUISITION_HOLD";report["error_type"]=type(ex).__name__
           report["partition"]={"verified_acquisition":145,"held":17,"selected_engine":47,"other_verified_not_run":98,"held_ids":sorted(held),"other_verified_ids":sorted(set(allowed)-{r["id"] for r in routes})}
