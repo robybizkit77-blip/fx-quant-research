@@ -1,0 +1,118 @@
+{
+  "schema": "FXQUANT_CORE_GROUPED_NATIONAL_V1",
+  "candidate_sha256": "02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee",
+  "automatic_write": false,
+  "publication": false,
+  "routes": [
+    {
+      "id": "CAD:036",
+      "first": "2019-Q1",
+      "last": "2026-Q3",
+      "n": 31,
+      "hash": "38607d9f1276f22a1d8b850631d7c2aa364080b17492dde5d1309727979abf93",
+      "provider": "boc",
+      "selector": "FSI",
+      "transform": "identity"
+    },
+    {
+      "id": "CAD:037",
+      "first": "2019-Q1",
+      "last": "2026-Q3",
+      "n": 31,
+      "hash": "e64d788de26328d18815f88ff991375ec1ed8e4cf425a0b149374717d3375041",
+      "provider": "boc",
+      "selector": "FUTURESALES",
+      "transform": "identity"
+    },
+    {
+      "id": "CAD:038",
+      "first": "2019-Q1",
+      "last": "2026-Q3",
+      "n": 31,
+      "hash": "734e2d5359fa483365cf7526e4b7268715120916914867be69a519993fb642bd",
+      "provider": "boc",
+      "selector": "INVESTMACHEQUIP",
+      "transform": "identity"
+    },
+    {
+      "id": "CAD:039",
+      "first": "2019-Q1",
+      "last": "2026-Q3",
+      "n": 31,
+      "hash": "3462d4ac735b4739d758b4d9d8cdbdf53be1c8d39413669a6d43b94b30cccc94",
+      "provider": "boc",
+      "selector": "EMPLOY",
+      "transform": "identity"
+    },
+    {
+      "id": "AUD:000",
+      "first": "1959-Q4",
+      "last": "2026-Q3",
+      "n": 268,
+      "hash": "99e2715e43a3e6f445e752a860dd9dab001e4891891ad5932479954435d75da8",
+      "provider": "abs",
+      "selector": "A2304370T",
+      "transform": "identity"
+    },
+    {
+      "id": "AUD:027",
+      "first": "1959-Q4",
+      "last": "2026-Q3",
+      "n": 268,
+      "hash": "b01855559290739e60c88ac0f8029a6d92f1340bacc1bec072b930d06ee5010f",
+      "provider": "abs",
+      "selector": "A2304110W",
+      "transform": "qoq"
+    },
+    {
+      "id": "AUD:028",
+      "first": "1959-Q4",
+      "last": "2026-Q3",
+      "n": 268,
+      "hash": "87e4539bf1c0a5afb3104a0d4701f268995eb8d3eb4fcd5edc02ab66fa6346bf",
+      "provider": "abs",
+      "selector": "A2304081W",
+      "transform": "qoq"
+    },
+    {
+      "id": "CHF:022",
+      "first": "1980-Q2",
+      "last": "2026-Q3",
+      "n": 186,
+      "hash": "6ce802504f8ffbdebda7638f7affa547e5c0c32a07bd6efb2a99d92f1ecdcfab",
+      "provider": "seco",
+      "selector": "gdp/real/cssa",
+      "transform": "qoq"
+    },
+    {
+      "id": "CHF:027",
+      "first": "1980-Q2",
+      "last": "2026-Q3",
+      "n": 186,
+      "hash": "b9c1086bbb1d3bbb135b1365ae179993819e8e6ef7bde8c3285bd3952cb4c231",
+      "provider": "seco",
+      "selector": "cons_priv/real/csa",
+      "transform": "qoq"
+    },
+    {
+      "id": "CHF:028",
+      "first": "1980-Q2",
+      "last": "2026-Q3",
+      "n": 186,
+      "hash": "12c0a1980e15e616f9e5c84266c0aa377394be6c11f043747eca8933cf282454",
+      "provider": "seco",
+      "selector": "inv_gfcf/real/csa",
+      "transform": "qoq"
+    },
+    {
+      "id": "CAD:031",
+      "first": "2005-Q1",
+      "last": "2026-Q3",
+      "n": 87,
+      "hash": "245dead5519e6477a57e76d86f1dfa5c2cb0e025d8eda05969e498bef1997c84",
+      "provider": "oecd",
+      "selector": "CAN/S1M/P3/G1",
+      "transform": "identity"
+    }
+  ]
+}
