@@ -1,0 +1,120 @@
+name: Core - ABS approvals and FSO JOBSTAT
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-abs-jobstat-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Acquire two official ABS vintages and Swiss workbook
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.parse,datetime as dt,json,re,io,zipfile,concurrent.futures,xml.etree.ElementTree as ET
+          from html.parser import HTMLParser
+          from pathlib import Path
+          hosts={"www.abs.gov.au","dam-api.bfs.admin.ch"}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in hosts:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def fetch(url):
+              u=urllib.parse.urlsplit(url);assert u.scheme=="https" and u.hostname in hosts
+              with urllib.request.build_opener(SafeRedirect()).open(urllib.request.Request(url,headers={"User-Agent":"FXQuant-private-review/1.0"}),timeout=30) as resp:
+                  b=resp.read(16000001);assert resp.status==200 and 0<len(b)<=16000000
+              return b
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def fp(ps):return sha("".join(f"{d},{float(v):.6f}\n" for d,v in ps).encode())
+          class Tables(HTMLParser):
+              def __init__(self):super().__init__(convert_charrefs=True);self.tables=[];self.tab=None;self.row=None;self.cell=None;self.depth=0
+              def handle_starttag(self,tag,attrs):
+                  if tag=="table":
+                      self.depth+=1
+                      if self.depth==1:self.tab=[]
+                  elif self.depth==1 and tag=="tr":self.row=[]
+                  elif self.depth==1 and self.row is not None and tag in ("td","th"):self.cell=[]
+              def handle_data(self,d):
+                  if self.cell is not None:self.cell.append(d)
+              def handle_endtag(self,tag):
+                  if self.depth==1 and tag in ("td","th") and self.cell is not None:self.row.append(" ".join("".join(self.cell).split()));self.cell=None
+                  elif self.depth==1 and tag=="tr" and self.row is not None:self.tab.append(self.row);self.row=None
+                  elif tag=="table":
+                      if self.depth==1:self.tables.append(self.tab);self.tab=None
+                      self.depth-=1
+          def abs_route():
+              out={"id":"AUD:024"}
+              try:
+                  urls=["https://www.abs.gov.au/statistics/industry/building-and-construction/building-approvals-australia/sep-2026","https://www.abs.gov.au/media-centre/media-releases/total-dwelling-approvals-fall-11-october"]
+                  ps={};receipts=[]
+                  for i,url in enumerate(urls):
+                      b=fetch(url);p=Tables();p.feed(b.decode("utf-8-sig"))
+                      wanted="seasonally adjusted (no.)" if i==0 else "total dwellings"
+                      hits=[]
+                      for t in p.tables:
+                          for ix,row in enumerate(t[:6]):
+                              for k,title in enumerate(row):
+                                  if title.lower().strip()!=wanted:continue
+                                  vals={}
+                                  for r in t[ix+1:]:
+                                      if len(r)<=k:continue
+                                      try:d=dt.datetime.strptime(r[0].strip(),"%b-%y").date().isoformat();v=int(r[k].replace(",","").strip())
+                                      except (ValueError,TypeError):continue
+                                      if d in vals:raise ValueError("duplicate period")
+                                      vals[d]=v
+                                  if len(vals)>=14:hits.append(vals)
+                      assert len(hits)==1,("table hits",len(hits),wanted)
+                      vals=hits[0];window={d:v for d,v in vals.items() if ("2011-09-01"<=d<="2025-08-01" if i==0 else "2025-09-01"<=d<="2026-10-01")}
+                      assert len(window)==(168 if i==0 else 14),len(window)
+                      assert not set(window)&set(ps);ps.update(window)
+                      receipts.append(dict(url=url,sha256=sha(b),observations=len(window),header=wanted))
+                  expected="535a2bed8b27bf3e75d122e58a282a7e7e251216e7d737463254694a83e58a54";actual=fp(sorted(ps.items()))
+                  out.update(state="NO_CHANGE_6DP" if len(ps)==182 and actual==expected else "HISTORY_HOLD",overlap=len(ps),fingerprint=actual,expected=expected,source_last=max(ps),latest=ps[max(ps)],source_sha256=sha(json.dumps(receipts,sort_keys=True).encode()),source_receipts=receipts,url=urls[-1],metadata={"native":"Total dwelling units approved, national, SA, number","mixed_vintages":True})
+              except Exception as e:out.update(state="SOURCE_HOLD",error=type(e).__name__+": "+str(e))
+              return out
+          def swiss():
+              url="https://dam-api.bfs.admin.ch/hub/api/dam/assets/36829770/master";out={"id":"CHF:005","url":url}
+              try:
+                  b=fetch(url);out["source_sha256"]=sha(b)
+                  z=zipfile.ZipFile(io.BytesIO(b));assert sum(i.file_size for i in z.infolist())<100000000
+                  ns={"m":"http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+                  ss=[]
+                  if "xl/sharedStrings.xml" in z.namelist():
+                      ss=["".join(t.text or "" for t in s.findall(".//m:t",ns)) for s in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si",ns)]
+                  names=[s.attrib["name"] for s in ET.fromstring(z.read("xl/workbook.xml")).findall(".//m:sheet",ns)]
+                  for p in z.namelist():
+                      m=re.fullmatch(r"xl/worksheets/sheet(\d+)\.xml",p)
+                      if not m:continue
+                      name=names[int(m[1])-1]
+                      rows=[]
+                      for rr in ET.fromstring(z.read(p)).findall(".//m:sheetData/m:row",ns):
+                          row={}
+                          for c in rr.findall("m:c",ns):
+                              col=re.match("[A-Z]+",c.attrib["r"])[0];v=c.find("m:v",ns)
+                              if c.get("t")=="inlineStr":x="".join(t.text or "" for t in c.findall(".//m:t",ns))
+                              elif v is None or v.text is None:continue
+                              elif c.get("t")=="s":x=ss[int(v.text)]
+                              else:x=v.text
+                              row[col]=x
+                          rows.append(row)
+                      print("JOBSTAT_LAYOUT "+json.dumps({"sheet":name,"head":[dict(list(row.items())[:14]) for row in rows[:12]],"tail":[dict(list(row.items())[:10]) for row in rows[-4:]]},ensure_ascii=True)[:11000],flush=True)
+                  out.update(state="LAYOUT_REVIEW",sheets=names)
+              except Exception as e:out.update(state="SOURCE_HOLD",error=type(e).__name__+": "+str(e))
+              return out
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              a=pool.submit(abs_route);c=pool.submit(swiss);results=[a.result(),c.result()]
+          report={"schema":"CORE_ABS_JOBSTAT_REVIEW_V1","asof":dt.date.today().isoformat(),"candidate_sha256":"02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee","results":results,"verified_ids":[x["id"] for x in results if x["state"]=="NO_CHANGE_6DP"],"automatic_write":False,"publication":False,"firecrawl_calls":0,"fmp_calls":0}
+          print("ABS_JOBSTAT_SUMMARY "+json.dumps(report),flush=True)
+          Path("core-abs-jobstat-review.json").write_text(json.dumps(report,indent=2))
+          if len(report["verified_ids"])!=2:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-abs-jobstat-review
+          path: core-abs-jobstat-review.json
+          retention-days: 7
