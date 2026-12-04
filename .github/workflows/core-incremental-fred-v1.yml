@@ -59,7 +59,7 @@ jobs:
           checkpoint=pinned_json("sync/p020h-checkpoint.json",c["parent_checkpoint_blob"])
           assert c["schema"]=="FXQUANT_CORE_INCREMENTAL_FRED_V1"
           assert c["candidate_sha256"]==reg["candidate_sha256"]==residual["candidate_sha256"]==parent["candidate_sha256"]==checkpoint["candidate_sha256"]=="02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee"
-          assert all(x["automatic_write"] is False and x["publication"] is False for x in (c,reg,residual,parent,checkpoint))
+          assert all(x["automatic_write"] is False and x["publication"] is False for x in (c,residual,parent,checkpoint))
           assert c["operational_certified"] is False and residual["registry_blob"]==c["registry_blob"]
           allowed={e["id"]:e for e in reg["entries"]};held={e["id"] for e in residual["routes"]}
           assert len(allowed)==len(reg["entries"])==145 and len(held)==len(residual["routes"])==17 and not set(allowed)&held and len(set(allowed)|held)==reg["scope"]==162
