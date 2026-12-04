@@ -1,0 +1,184 @@
+name: Core incremental - 47 engine routes, protected partition
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-incremental-engine-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fxquant-core-incremental-engine-v1
+  cancel-in-progress: false
+jobs:
+  review:
+    if: ${{ github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Review essential upstream series
+        env:
+          CONTRACT_BLOB: '3405f5ecb63264a53ac6b1c522f840f3e504af56'
+        run: |
+          python3 - <<'PY'
+          import os,json,hashlib,datetime as dt,urllib.request,re,math,collections
+          from pathlib import Path
+          assert os.environ["GITHUB_REPOSITORY"]=="robybizkit77-blip/fx-quant-research"
+          assert os.environ["GITHUB_REF"]=="refs/heads/p0-18v-network-smoke"
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          raw=Path("sync/core-incremental-engine-v1.json").read_bytes()
+          assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw).hexdigest()==os.environ["CONTRACT_BLOB"]
+          c=json.loads(raw)
+          assert c["schema"]=="FXQUANT_CORE_INCREMENTAL_ENGINE_V1" and c["automatic_write"] is False and c["publication"] is False
+          assert c["candidate_sha256"]=="02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee"
+          routes=c["routes"]
+          assert len(routes)==len({r["id"] for r in routes})==len({r["engine_id"] for r in routes})==47
+          assert sum(r["n"] for r in routes)==3479
+          def pinned_json(path,blob):
+              b=Path(path).read_bytes()
+              if hashlib.sha1(b"blob "+str(len(b)).encode()+b"\x00"+b).hexdigest()!=blob:raise ValueError("registry blob mismatch")
+              return json.loads(b)
+          reg=pinned_json("sync/core-acquisition-receipts-v1.json",c["registry_blob"])
+          residual=pinned_json("sync/core-residual-route-contract-v1.json",c["residual_blob"])
+          allowed={e["id"]:e for e in reg["entries"]}
+          held={e["id"] for e in residual["routes"]}
+          assert reg["candidate_sha256"]==residual["candidate_sha256"]==c["candidate_sha256"]
+          assert residual["registry_blob"]==c["registry_blob"]
+          assert len(allowed)==len(reg["entries"])==145 and len(held)==len(residual["routes"])==17
+          assert not set(allowed)&held and len(set(allowed)|held)==reg["scope"]==162
+          assert all(e["status"]=="ACQUISITION_REVIEW_VERIFIED" and e["automatic_write"] is False and e["publication"] is False for e in allowed.values())
+          assert all(e["automatic_write"] is False and e["publication"] is False for e in residual["routes"])
+          assert {e["id"] for e in routes}=={i for i,e in allowed.items() if e["group"]=="ENGINE"}
+          assert all(allowed[e["id"]]["fingerprint"]==e["fingerprint8"] for e in routes)
+          assert c["operational_certified"] is False
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*a,**kw):return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def fetch(url,cap):
+              with opener.open(urllib.request.Request(url,headers={"User-Agent":"FXQuant-core-review/1.0"}),timeout=30) as r:
+                  b=r.read(cap+1)
+                  if r.status!=200 or len(b)>cap:raise ValueError("invalid response")
+                  return b
+          def strict_load(b):
+              def pairs(xs):
+                  d={}
+                  for k,v in xs:
+                      if k in d:raise ValueError("duplicate key")
+                      d[k]=v
+                  return d
+              def bad(v):raise ValueError("nonfinite")
+              return json.loads(b,object_pairs_hook=pairs,parse_constant=bad)
+          def period(x,f):
+              if not isinstance(x,str):raise ValueError("date type")
+              q=re.fullmatch(r"(\d{4})-?Q([1-4])",x)
+              if f=="quarterly" and q:return f"{q[1]}-Q{q[2]}"
+              if f in ("monthly","quarterly"):
+                  m=re.match(r"^(\d{4})[-/](\d{2})(?:$|[-/T ])",x)
+                  if m:
+                      y,mo=map(int,m.groups())
+                      dt.date(y,mo,1)
+                      return f"{y}-Q{(mo+2)//3}" if f=="quarterly" else f"{y}-{mo:02d}"
+              for fmt in ("%d/%m/%Y","%d %b %Y","%b-%y"):
+                  try:x=dt.datetime.strptime(x,fmt).date().isoformat();break
+                  except ValueError:pass
+              d=dt.date.fromisoformat(x[:10] if re.fullmatch(r"\d{4}-\d{2}-\d{2}T00:00:00Z",x) else x)
+              if f=="monthly":return d.strftime("%Y-%m")
+              if f=="quarterly":return f"{d.year}-Q{(d.month+2)//3}"
+              if f=="weekly":return d.isoformat()
+              raise ValueError("frequency")
+          def fp(rows):
+              h=14695981039346656037
+              for b in "".join(f"{k},{float(v):.8f}\n" for k,v in rows).encode():
+                  h=((h^b)*1099511628211)&((1<<64)-1)
+              return f"{h:016x}"
+          def meta(s):
+              p=s.get("current_vintage_provenance") or {}
+              return {"remote_frequency":s.get("frequency") or p.get("source_frequency") or "","unit":s.get("unit") or p.get("source_units") or "","provenance":p.get("status") or "","native":p.get("source_series_id") or p.get("dataset") or "","source_file":s.get("source_file") or ""}
+          def assess(r,s,asof):
+              if s["id"]!=r["engine_id"]:raise ValueError("identity")
+              if any(v!=r[k] for k,v in meta(s).items()):return {"state":"METADATA_HOLD"}
+              ds,vs=s["dates"],s["values"]
+              if not ds or len(ds)!=len(vs):raise ValueError("length")
+              if any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) for v in vs):raise ValueError("invalid observation")
+              ps=[(period(d,r["frequency"]),v) for d,v in zip(ds,vs)]
+              keys=[k for k,v in ps]
+              if keys!=sorted(set(keys)):raise ValueError("duplicate/unordered periods")
+              if keys[-1]>period(asof,r["frequency"]):raise ValueError("future period")
+              win=[(k,v) for k,v in ps if r["first"]<=k<=r["last"]]
+              result={"overlap_count":len(win),"source_first":keys[0],"source_last":keys[-1],"fingerprint8":fp(win),"alias":r["alias"]}
+              if keys[-1]<r["last"]:return dict(result,state="STALE_HOLD")
+              if len(win)!=r["n"] or fp(win)!=r["fingerprint8"]:return dict(result,state="HISTORY_HOLD")
+              new=[{"period":k,"value":v} for k,v in ps if k>r["last"]]
+              def next_period(d):
+                  f=r["frequency"]
+                  if f=="monthly":
+                      y,m=map(int,d.split("-"));return f"{y+(m==12):04d}-{m%12+1:02d}"
+                  if f=="quarterly":
+                      y,q=map(int,d.split("-Q"));return f"{y+(q==4):04d}-Q{q%4+1}"
+                  if f=="weekly":return (dt.date.fromisoformat(d)+dt.timedelta(days=7)).isoformat()
+                  raise ValueError("unsupported new period frequency")
+              prev=r["last"]
+              for x in new:
+                  if x["period"]!=next_period(prev):return dict(result,state="GAP_HOLD",new=[])
+                  prev=x["period"]
+              return dict(result,state="NEW_DATA_REVIEW" if new else "NO_CHANGE",new=new)
+          # Bounded synthetic tests (not historical observations).
+          s={"id":"x","frequency":"M","unit":"Percent","source_file":"fixture","current_vintage_provenance":{"status":"TEST"},"dates":["2026-01-01","2026-02-01"],"values":[1,2]}
+          r=dict(engine_id="x",frequency="monthly",first="2026-01",last="2026-02",n=2,fingerprint8=fp([("2026-01",1),("2026-02",2)]),alias=False,**meta(s))
+          assert assess(r,s,"2026-12-04")["state"]=="NO_CHANGE"
+          assert assess(r,dict(s,values=[1,3]),"2026-12-04")["state"]=="HISTORY_HOLD"
+          assert assess(r,dict(s,unit="Index"),"2026-12-04")["state"]=="METADATA_HOLD"
+          assert assess(r,dict(s,dates=["2026-01-01"],values=[1]),"2026-12-04")["state"]=="STALE_HOLD"
+          assert assess(r,dict(s,dates=s["dates"]+["2026-03-01"],values=[1,2,3]),"2026-12-04")["state"]=="NEW_DATA_REVIEW"
+          assert assess(r,dict(s,dates=s["dates"]+["2026-04-01"],values=[1,2,3]),"2026-12-04")["state"]=="GAP_HOLD"
+          for bad in [dict(s,dates=["2026-01-01","2026-01-31"]),dict(s,values=[1,float("nan")]),dict(s,dates=["2026-01-01","2027-01-01"])]:
+              try:assess(r,bad,"2026-12-04")
+              except ValueError:pass
+              else:raise AssertionError("invalid series accepted")
+          asof=dt.date.today().isoformat()
+          report=dict(phase="CORE_ENGINE_REVIEW",asof=asof,contract_sha256=sha(raw),candidate_sha256=c["candidate_sha256"],tests_passed=9,automatic_write=False,publication=False,firecrawl_calls=0,fmp_calls=0,fred_calls=0,results=[])
+          try:
+              ref=strict_load(fetch("https://api.github.com/repos/robybizkit77-blip/global-macro-fx-quant/commits/main",1000000))
+              commit=ref["sha"]
+              assert re.fullmatch("[a-f0-9]{40}",commit)
+              base="https://raw.githubusercontent.com/robybizkit77-blip/global-macro-fx-quant/"+commit+"/live_data/"
+              m=strict_load(fetch(base+"manifest.v2.json",200000))
+              assert m["schema"]=="GMFQ_LIVE_DATA_MANIFEST_V2" and m["status"]=="PASS" and m["failures"]==[] and m["generated_from_current_payload"] is True
+              sections=[x for x in m["sections"] if x["key"]=="MACRO_SERIES"]
+              assert len(sections)==1
+              e=sections[0]
+              assert e["file"]=="MACRO_SERIES.json" and e["mode"]=="DIRECT_SINGLE_PART" and e["direct_update_allowed"] is True and e["occurrences_in_payload"]==1
+              b=fetch(base+"sections/MACRO_SERIES.json",2000000)
+              assert len(b)==e["bytes"] and sha(b)==e["sha256"]
+              data=strict_load(b)
+              assert set(data)=={"USD","EUR","GBP","JPY","CHF","CAD","AUD","NZD"}
+              allseries=[s for ss in data.values() for s in ss]
+              assert len(allseries)==len({s["id"] for s in allseries})
+              report["upstream"]={"commit":commit,"series":len(allseries),"payload_sha256":sha(b),"observations":sum(len(s["dates"]) for s in allseries)}
+              for r in routes:
+                  try:
+                      matches=[s for s in data[r["id"][:3]] if s["id"]==r["engine_id"]]
+                      if len(matches)!=1:raise ValueError("identity missing")
+                      item=assess(r,matches[0],asof)
+                  except Exception as ex:item={"state":"SERIES_HOLD","reason":type(ex).__name__}
+                  report["results"].append(dict(id=r["id"],**item))
+              report["counts"]=dict(collections.Counter(x["state"] for x in report["results"]))
+              report["verified_overlap"]=sum(x.get("overlap_count",0) for x in report["results"] if x["state"] in ("NO_CHANGE","NEW_DATA_REVIEW"))
+              report["status"]="PASS_CORE_REVIEW" if len(report["results"])==40 and all(x["state"] in ("NO_CHANGE","NEW_DATA_REVIEW") for x in report["results"]) else "PARTIAL_CORE_REVIEW"
+          except Exception as ex:
+              report["status"]="ACQUISITION_HOLD";report["error_type"]=type(ex).__name__
+          report["partition"]={"verified_acquisition":145,"held":17,"selected_engine":47,"other_verified_not_run":98,"held_ids":sorted(held),"other_verified_ids":sorted(set(allowed)-{r["id"] for r in routes})}
+          report["operational_certified"]=False
+          report["proposals_only"]=True
+          Path("core-incremental-engine-v1.json").write_text(json.dumps(report,indent=2))
+          print("CORE_INCREMENTAL_ENGINE_FINAL "+json.dumps(report,separators=(",",":")),flush=True)
+          raise SystemExit(0 if report["status"]=="PASS_CORE_REVIEW" else 1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-incremental-engine-v1
+          path: core-incremental-engine-v1.json
+          retention-days: 30
