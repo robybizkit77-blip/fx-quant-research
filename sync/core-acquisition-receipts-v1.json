@@ -3,9 +3,9 @@
   "asof": "2026-12-04",
   "candidate_sha256": "02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee",
   "scope": 162,
-  "verified_acquisition_review": 143,
+  "verified_acquisition_review": 144,
   "intermediary_only": 4,
-  "unverified_in_scope": 19,
+  "unverified_in_scope": 18,
   "rights_hold_ids": [
     "AUD:031",
     "AUD:032",
@@ -16,7 +16,7 @@
   "counts": {
     "FRED": 33,
     "ENGINE": 46,
-    "OFFICIAL": 34,
+    "OFFICIAL": 35,
     "NATIONAL": 30
   },
   "runs": [
@@ -186,6 +186,16 @@
         "NZD:023"
       ],
       "numeric_recomputed": false
+    },
+    {
+      "run_id": 47351728548,
+      "job_id": 145105641461,
+      "group": "OFFICIAL",
+      "status": "PARTIAL_DIRECT_REVIEW",
+      "accepted": 1,
+      "held_ids": [
+        "CHF:005"
+      ]
     }
   ],
   "limitations": [
@@ -203,7 +213,8 @@
     "CAD:043 matches 778 observations using documented Decimal ROUND_HALF_UP convention; NZD:050 matches 31 quarters by merging three official release charts, mixed vintages, not PIT. Dynamic release discovery and production still gated.",
     "ESRI L11, ABS services CPI and FSO headline CPI reproduce 435 observations at candidate precision. Swiss CPI Excel date parsing fixed. ABS services CPI only 19 monthly readings, below model minimum; no interpolation. Recurring latest-release discovery and operational certification still gated.",
     "NZ headline CPI 139 quarters fully reconciled using OECD FRED and official Stats NZ chart; mixed vintages. JPY real wages archive exactly re-acquired after increasing byte cap to 64 MB; 429 stored observations from candidate prior extraction, not newly recalculated. FRED unemployment through September only; MLIT XLS differs from prior XLSX bytes, needs numeric parsing. Recurrence not certified.",
-    "JPY:026 FIES official archive exact byte replay; 309 observations previously extracted, not newly recalculated. Both RBNZ C5 credit series held due to HTTP 403. Recurrence not certified."
+    "JPY:026 FIES official archive exact byte replay; 309 observations previously extracted, not newly recalculated. Both RBNZ C5 credit series held due to HTTP 403. Recurrence not certified.",
+    "AUD:024 182 observations match exact candidate precision across two explicitly segmented ABS release vintages; revisions and recurring release discovery remain gated. CHF:005 FSO direct archive successfully acquired, 42 quarters and Q2 last value match but full historical fingerprint differs; held pending reconciliation (run 47351833038)."
   ],
   "entries": [
     {
@@ -415,6 +426,45 @@
       "commercial_reuse_verified": false,
       "automatic_write": false,
       "publication": false
+    },
+    {
+      "id": "AUD:024",
+      "group": "OFFICIAL",
+      "provider": "ABS",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47351728548,
+      "job_id": 145105641461,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "3abeba2fa4ce8fc4956fcb2177c665ae60b196e6",
+      "source_sha256": "c5e73d0994075e3ed3a999aab7f579903e3b88eecee30ddf4458f4b719cc0954",
+      "source_url": "https://www.abs.gov.au/media-centre/media-releases/total-dwelling-approvals-fall-11-october",
+      "source_last": "2026-10-01",
+      "overlap": 182,
+      "fingerprint": "535a2bed8b27bf3e75d122e58a282a7e7e251216e7d737463254694a83e58a54",
+      "source_metadata": "{\"native\":\"Total dwelling units approved, national, SA, number\",\"mixed_vintages\":true}",
+      "metadata_only": false,
+      "numeric_recomputed": true,
+      "full_checked_asof": "2026-12-04",
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false,
+      "source_receipts": [
+        {
+          "url": "https://www.abs.gov.au/statistics/industry/building-and-construction/building-approvals-australia/sep-2026",
+          "sha256": "3a74e20f9f7f13805152a236cdb975f543bbb56d3b19b36352a09539490e3309",
+          "observations": 168,
+          "header": "seasonally adjusted (no.)"
+        },
+        {
+          "url": "https://www.abs.gov.au/media-centre/media-releases/total-dwelling-approvals-fall-11-october",
+          "sha256": "0bd6cc02ca3e74455725fceb7d4857d49482a40d04f8dcc4f70db130a2163c09",
+          "observations": 14,
+          "header": "total dwellings"
+        }
+      ]
     },
     {
       "id": "AUD:027",
