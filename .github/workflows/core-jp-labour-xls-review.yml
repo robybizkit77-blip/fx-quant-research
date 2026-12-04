@@ -16,7 +16,7 @@ jobs:
       - name: Read official archives and compare candidate fingerprints
         run: |
           python3 - <<'PY'
-          import hashlib,urllib.request,urllib.parse,datetime as dt,json,re,io,csv,math,zipfile,concurrent.futures
+          import hashlib,urllib.request,urllib.parse,datetime as dt,json,re,io,csv,math,zipfile,concurrent.futures,subprocess
           import xlrd,openpyxl
           from pathlib import Path
           hosts={"fred.stlouisfed.org","www.e-stat.go.jp","www.mlit.go.jp"}
@@ -55,6 +55,7 @@ jobs:
                   for name,rows,mode in ts:
                       print("MLIT_LAYOUT "+json.dumps(dict(sheet=name,head=rows[:12],tail=rows[-4:]),default=str,ensure_ascii=True)[:9000],flush=True)
                       if name.strip().lower()!="jyuu4":continue
+                      print("MLIT_RECENT "+json.dumps([list(row)[:3] for row in rows if re.search(r"202[456]",str(row[0]))][-120:],default=str,ensure_ascii=True),flush=True)
                       ps=[]
                       for row in rows:
                           if len(row)<2:continue
@@ -74,7 +75,12 @@ jobs:
               url="https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&statInfId=000040536481"
               out=[]
               try:
-                  b=fetch(url);h=sha(b);ts=tables(b)
+                  b=fetch(url);h=sha(b)
+                  if b.startswith(b"%PDF"):
+                      p=subprocess.run(["pdftotext","-layout","-","-"],input=b,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=20)
+                      print("LFS_PDF "+json.dumps(p.stdout.decode("utf-8")[:18000],ensure_ascii=True),flush=True)
+                      return [dict(id=id,url=url,source_sha256=h,state="LAYOUT_REVIEW") for id in ("JPY:004","JPY:005")]
+                  ts=tables(b)
                   for name,rows,mode in ts:
                       print("LFS_LAYOUT "+json.dumps(dict(sheet=name,n=len(rows),head=[list(x)[:22] for x in rows[:25]],tail=[list(x)[:22] for x in rows[-5:]]),default=str,ensure_ascii=True)[:14000],flush=True)
                   out.append(dict(id="JPY:004",url=url,source_sha256=h,state="LAYOUT_REVIEW"))
