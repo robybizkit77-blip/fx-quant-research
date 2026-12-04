@@ -1,0 +1,44 @@
+name: CAD government yields read-only acquisition review
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/rates-cad-valet-review-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Acquire and reconcile Bank of Canada benchmark yields
+        shell: bash
+        run: |
+          python - <<'PY'
+          import urllib.request, json, hashlib, datetime, decimal
+          from decimal import Decimal
+          base='https://www.bankofcanada.ca/valet/observations/'
+          cutoff='2026-11-30'
+          today=datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+          expected={'V39051':'4482100a6ee703b3991417bf9bc1d7a3c42752a3c1612604d558b235b14ec0a0','V39055':'cfae5cd9e1382eb0abf86694b11d72f05be559903654c28a2622427e309e3b03'}
+          codes='V39051,V39053,V39055,V39056'
+          url=base+codes+'/json?start_date=2019-01-02&end_date='+today
+          req=urllib.request.Request(url,headers={'User-Agent':'FX Quant Research data validation/1.0','Accept':'application/json'})
+          with urllib.request.urlopen(req,timeout=45) as resp:
+              raw=resp.read(8000000)
+          obj=json.loads(raw)
+          print('SOURCE',url,'SHA256',hashlib.sha256(raw).hexdigest())
+          print('METADATA',json.dumps(obj.get('seriesDetail',{}),ensure_ascii=False))
+          rows=obj['observations']
+          dates=[r['d'] for r in rows]
+          assert dates==sorted(set(dates)) and all('2019-01-02'<=d<=today for d in dates)
+          out={}
+          for code,digest in expected.items():
+              pairs=[(r['d'],Decimal(r[code]['v'])) for r in rows if r['d']<=cutoff and r.get(code,{}).get('v') not in (None,'')]
+              assert all(x.is_finite() and x==x.quantize(Decimal('.01')) for _,x in pairs)
+              actual=hashlib.sha256(''.join(f'{d},{x:.2f}\n' for d,x in pairs).encode()).hexdigest()
+              out[code]={'count':len(pairs),'last':str(pairs[-1]) if pairs else None,'hash':actual,'match':len(pairs)==1966 and actual==digest}
+          new=[{k:r[k] for k in ['d',*codes.split(',')] if k in r} for r in rows if r['d']>cutoff]
+          print('REVIEW_RECEIPT',json.dumps({'baseline':out,'new_rows':new,'automatic_write':False,'publication':False}))
+          assert all(x['match'] for x in out.values()), 'HISTORICAL_RECONCILIATION_HOLD'
+          PY
