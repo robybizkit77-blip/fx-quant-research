@@ -1,0 +1,252 @@
+name: Core incremental - 11 national producer routes
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-incremental-national-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fxquant-core-incremental-national-v1
+  cancel-in-progress: false
+jobs:
+  review:
+    if: ${{ github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Protected grouped national review
+        env:
+          CONTRACT_BLOB: '82fd62735d35483d8b8ebdd9332ce3e4531dd6d9'
+        run: |
+          python3 - <<'PY'
+          import os,json,hashlib,datetime as dt,urllib.request,urllib.parse,io,csv,re,math,collections,zipfile,xml.etree.ElementTree as ET,html
+          from pathlib import Path
+          assert os.environ["GITHUB_REPOSITORY"]=="robybizkit77-blip/fx-quant-research" and os.environ["GITHUB_REF"]=="refs/heads/p0-18v-network-smoke"
+          raw=Path("sync/core-incremental-national-v1.json").read_bytes()
+          assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw).hexdigest()==os.environ["CONTRACT_BLOB"]
+          c=json.loads(raw);routes=c["routes"]
+          assert c["schema"]=="FXQUANT_CORE_INCREMENTAL_NATIONAL_V1" and c["automatic_write"] is False and c["publication"] is False
+          assert len(routes)==len({r["id"] for r in routes})==11 and sum(r["n"] for r in routes)==1573
+          def pinned_json(path,blob):
+              b=Path(path).read_bytes()
+              if hashlib.sha1(b"blob "+str(len(b)).encode()+b"\x00"+b).hexdigest()!=blob:raise ValueError("pinned file mismatch")
+              return json.loads(b)
+          reg=pinned_json("sync/core-acquisition-receipts-v1.json",c["registry_blob"])
+          residual=pinned_json("sync/core-residual-route-contract-v1.json",c["residual_blob"])
+          parent=pinned_json("sync/core-national-contract.json",c["parent_contract_blob"])
+          allowed={e["id"]:e for e in reg["entries"]};held={e["id"] for e in residual["routes"]}
+          assert c["candidate_sha256"]==reg["candidate_sha256"]==residual["candidate_sha256"]==parent["candidate_sha256"]
+          assert len(allowed)==len(reg["entries"])==145 and len(held)==len(residual["routes"])==17
+          assert not set(allowed)&held and len(set(allowed)|held)==reg["scope"]==162
+          assert residual["registry_blob"]==c["registry_blob"] and c["operational_certified"] is False
+          assert all(e["automatic_write"] is False and e["publication"] is False for e in allowed.values())
+          assert all(e["automatic_write"] is False and e["publication"] is False for e in residual["routes"])
+          requested={r["id"] for r in routes}
+          assert routes==parent["routes"] and len(requested)==11
+          assert set(c["intermediary_ids"])=={"CHF:022","CHF:027","CHF:028"}
+          assert all(allowed[i]["group"]=="NATIONAL" and allowed[i]["status"]==("INTERMEDIARY_NUMERIC_REVIEW_VERIFIED" if i in c["intermediary_ids"] else "ACQUISITION_REVIEW_VERIFIED") for i in requested)
+          assert requested|set(c["remaining_national"])=={i for i,e in allowed.items() if e["group"]=="NATIONAL"}
+          assert not requested&set(c["remaining_national"]) and len(c["remaining_national"])==19
+          hosts={"www.bankofcanada.ca","www.abs.gov.au","scheduler.swissdatas.ch","sdmx.oecd.org","www.seco.admin.ch"}
+          cache={};calls=0
+          def sha(x):return hashlib.sha256(x).hexdigest()
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in hosts:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          opener=urllib.request.build_opener(SafeRedirect())
+          def fetch(url,cap=12000000):
+              global calls
+              assert urllib.parse.urlsplit(url).hostname in hosts and url.startswith("https://")
+              if url in cache:
+                  if isinstance(cache[url],Exception):raise cache[url]
+                  return cache[url]
+              assert calls<10;calls+=1
+              try:
+                  with opener.open(urllib.request.Request(url,headers={"User-Agent":"FXQuant-private-review/1.0","Accept":"*/*"}),timeout=30) as resp:
+                      b=resp.read(cap+1);assert resp.status==200 and len(b)<=cap
+                  cache[url]=b;return b
+              except Exception as e:cache[url]=e;raise
+          def qstr(n):return f"{n//4}-Q{n%4+1}"
+          def qordinal(q):return int(q[:4])*4+int(q[-1])-1
+          def qdate(d):
+              if isinstance(d,(float,int)):
+                  t=dt.date(1899,12,30)+dt.timedelta(days=float(d));return f"{t.year}-Q{(t.month+2)//3}"
+              d=str(d).strip()
+              q=re.fullmatch(r"(\d{4})[- ]?Q([1-4])",d)
+              if q:return q[1]+"-Q"+q[2]
+              m=re.match(r"^(\d{4})-(\d{2})(?:-\d{2})?$",d)
+              if m:
+                  y,mo=map(int,m.groups());dt.date(y,mo,1);return f"{y}-Q{(mo+2)//3}"
+              for f in ("%b-%Y","%b-%y","%b %Y","%d/%m/%Y","%d %b %Y"):
+                  try:t=dt.datetime.strptime(d,f);return f"{t.year}-Q{(t.month+2)//3}"
+                  except ValueError:pass
+              raise ValueError("unsupported quarterly period: "+d[:40])
+          def val(x):
+              v=float(x)
+              if not math.isfinite(v):raise ValueError("nonfinite")
+              return v
+          def fp(ps):return sha("".join(f"{d},{float(v):.6f}\n" for d,v in ps).encode())
+          def transform(ps,t):
+              ps=sorted((qdate(d),val(v)) for d,v in ps)
+              assert ps and len({d for d,v in ps})==len(ps)
+              if t=="identity":return ps
+              assert t=="qoq"
+              return [(d,100*(v/pv-1)) for (p,pv),(d,v) in zip(ps,ps[1:]) if qordinal(d)==qordinal(p)+1 and pv!=0]
+          def boc(r):
+              b=fetch("https://www.bankofcanada.ca/valet/observations/group/Business_Outlook_Survey/json")
+              j=json.loads(b);s=r["selector"];meta=j["seriesDetail"][s]
+              assert meta["dateFormat"]=="quarterly" and meta["label"].lower()=="balance of opinion"
+              return [(x["d"],x[s]["v"]) for x in j["observations"] if s in x and x[s].get("v") not in (None,"")],sha(b),meta["description"]
+          def abs_sheet(b):
+              z=zipfile.ZipFile(io.BytesIO(b));assert sum(i.file_size for i in z.infolist())<60000000
+              ns={"m":"http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+              txt=[]
+              if "xl/sharedStrings.xml" in z.namelist():
+                  root=ET.fromstring(z.read("xl/sharedStrings.xml"))
+                  txt=["".join(t.text or "" for t in s.findall(".//m:t",ns)) for s in root.findall("m:si",ns)]
+              out=[]
+              for p in z.namelist():
+                  if not re.fullmatch(r"xl/worksheets/sheet\d+\.xml",p):continue
+                  root=ET.fromstring(z.read(p));rs=[]
+                  for row in root.findall(".//m:sheetData/m:row",ns):
+                      cells={}
+                      for cell in row.findall("m:c",ns):
+                          key=re.match("[A-Z]+",cell.attrib["r"])[0];v=cell.find("m:v",ns);kind=cell.get("t")
+                          if kind=="inlineStr":value="".join(t.text or "" for t in cell.findall(".//m:t",ns))
+                          elif v is None or v.text is None:continue
+                          elif kind=="s":value=txt[int(v.text)]
+                          elif kind in ("str","e","b"):value=v.text
+                          else:value=float(v.text)
+                          cells[key]=value
+                      rs.append(cells)
+                  out.append(rs)
+              return out
+          abs_cache=None
+          def abs_data(r):
+              global abs_cache
+              if abs_cache is None:
+                  page="https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/latest-release"
+                  b=fetch(page);links={urllib.parse.urljoin(page,html.unescape(x)) for x in re.findall(r'href=["\']([^"\']+)["\']',b.decode("utf-8")) if x.endswith("5206002_Expenditure_Volume_Measures.xlsx")}
+                  if not links:
+                      links={page.rsplit("/",1)[0]+"/sep-2026/5206002_Expenditure_Volume_Measures.xlsx"}
+                  assert len(links)==1, "ABS workbook discovery: "+str(len(links))
+                  workbook_url=links.pop()
+                  raw=fetch(workbook_url);abs_cache=(abs_sheet(raw),sha(raw))
+                  print("ABS workbook "+workbook_url,flush=True)
+              sheets,h=abs_cache;matches=[]
+              for rs in sheets:
+                  for i,row in enumerate(rs):
+                      for col,v in row.items():
+                          if v==r["selector"]:matches.append((rs,i,col))
+              candidates=[]
+              for rs,i,col in matches:
+                  meta=[str(row.get(col,"")) for row in rs[:i]]
+                  ps=[]
+                  for row in rs[i+1:]:
+                      if not isinstance(row.get(col),(int,float)) or row.get("A") is None:continue
+                      # Reject malformed periods rather than infer a different series.
+                      ps.append((qdate(row["A"]),row[col]))
+                  if ps:
+                      ps=sorted(ps)
+                      assert len(ps)==len({d for d,v in ps}),"duplicate periods in ABS sheet"
+                      candidates.append((ps,meta))
+              assert candidates,"ABS selector has no dated numeric observations"
+              ps,meta=candidates[0]
+              assert all(x==ps for x,m in candidates),"ABS duplicate series disagree: "+str([(len(x),x[0][0],x[-1][0]) for x,m in candidates])
+              return ps,h,"Identical dated numeric copies="+str(len(candidates))+"; "+" | ".join(x for x in meta if x)[:350]
+          def seco(r):
+              b=fetch("https://scheduler.swissdatas.ch/scheduled/ch-seco-gdp.csv")
+              raw=b.decode("utf-8-sig");dialect=csv.Sniffer().sniff(raw[:12000],delimiters=",;\t");reader=csv.DictReader(io.StringIO(raw),dialect=dialect)
+              fields=reader.fieldnames or [];lower={k.lower().strip():k for k in fields}
+              def field(names):
+                  keys=[lower[n] for n in names if n in lower]
+                  if len(keys)!=1:raise ValueError("SECO schema fields: "+",".join(fields)[:300])
+                  return keys[0]
+              dk=field(["date","time","period","time_period"]);vk=field(["value","obs_value"])
+              a,b1,c1=r["selector"].split("/")
+              candidates=[("structure","type","seas_adj"),("series","price","adjustment"),("series","prices","adjustment"),("variable","price","adjustment"),("variable","prices","adjustment"),("indicator","price","adjustment"),("series","unit","adjustment"),("component","price","adjustment")]
+              chosen=next((tuple(lower[n] for n in ks) for ks in candidates if all(n in lower for n in ks)),None)
+              ps=[];available=set()
+              for x in reader:
+                  if chosen:
+                      key=tuple(str(x[k]).strip().lower() for k in chosen)
+                      available.add("/".join(key))
+                      match=key==(a,b1,c1)
+                  else:
+                      # accept only a literal exact composite identifier; never select by similarity
+                      match=any(str(v).strip()==r["selector"] for k,v in x.items() if k not in (dk,vk))
+                  if match and x[vk] not in ("",None):ps.append((x[dk],x[vk]))
+              if not ps:raise ValueError("SECO intermediary exact selector absent; available="+",".join(sorted(available)[:20])[:180])
+              return ps,sha(b),"SECO data via Swissdatas intermediary; commercial reuse and upstream provenance not certified; exact selector "+r["selector"]
+          def oecd(r):
+              url="https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD,/Q..CAN.S1M..P3......G1.?startPeriod=2005-Q1&format=csvfile"
+              b=fetch(url);rows=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));out=[];dims=set()
+              for x in rows:
+                  assert x["REF_AREA"]=="CAN" and x["FREQ"]=="Q" and x["TRANSACTION"]=="P3"
+                  if x.get("OBS_VALUE") not in ("",None):
+                      out.append((x["TIME_PERIOD"],x["OBS_VALUE"]))
+                      dims.add(tuple((k,x.get(k)) for k in ("SECTOR","UNIT_MEASURE","ADJUSTMENT","TRANSFORMATION","PRICE_BASE","MEASURE")))
+              assert len(dims)==1
+              return out,sha(b),str(list(dims)[0])
+          parsers={"boc":boc,"abs":abs_data,"seco":seco,"oecd":oecd}
+          def review(r,ps):
+              ps=transform(ps,r["transform"])
+              assert ps[-1][0]<=qdate(dt.date.today().isoformat())
+              overlap=[(d,v) for d,v in ps if r["first"]<=d<=r["last"]]
+              match=len(overlap)==r["n"] and fp(overlap)==r["hash"]
+              new=[{"period":d,"value":v} for d,v in ps if d>r["last"]]
+              state="STALE_HOLD" if ps[-1][0]<r["last"] else "HISTORY_HOLD" if not match else "APPEND_REVIEW" if new else "NO_CHANGE_6DP"
+              if state=="APPEND_REVIEW":
+                  previous=r["last"]
+                  for row in new:
+                      if qordinal(row["period"])!=qordinal(previous)+1:state="GAP_HOLD";break
+                      previous=row["period"]
+              if state!="APPEND_REVIEW":new=[]
+              return dict(state=state,overlap=len(overlap),expected=r["n"],fingerprint=fp(overlap),source_last=ps[-1][0],last_value=ps[-1][1],source_observations=len(ps),new=new)
+          test={"first":"2026-Q1","last":"2026-Q2","n":2,"hash":fp([("2026-Q1",1),("2026-Q2",2)]),"transform":"identity"}
+          assert review(test,[("2026-01-01",1),("2026-04-01",2)])["state"]=="NO_CHANGE_6DP"
+          assert review(test,[("2026-Q1",1),("2026-Q2",3)])["state"]=="HISTORY_HOLD"
+          assert review(test,[("2026-Q1",1)])["state"]=="STALE_HOLD"
+          assert transform([("2026-Q1",100),("2026-Q2",101)],"qoq")[0][0]=="2026-Q2"
+          assert abs(transform([("2026-Q1",100),("2026-Q2",101)],"qoq")[0][1]-1)<1e-10
+          assert review(test,[("2026-Q1",1),("2026-Q2",2),("2026-Q3",3)])["state"]=="APPEND_REVIEW"
+          assert review(test,[("2026-Q1",1),("2026-Q2",2),("2026-Q4",4)])["state"]=="GAP_HOLD"
+          try:transform([("2026-Q1",1),("2026-01-01",2)],"identity")
+          except AssertionError:pass
+          else:raise AssertionError("duplicate accepted")
+          report=dict(phase="CORE_NATIONAL_REVIEW",scope=sorted(requested),asof=dt.date.today().isoformat(),candidate_sha256=c["candidate_sha256"],contract_sha256=sha(raw),automatic_write=False,publication=False,tests_passed=8,results=[])
+          for r in routes:
+              item=dict(id=r["id"],provider=r["provider"],selector=r["selector"])
+              try:
+                  ps,h,meta=parsers[r["provider"]](r)
+                  item.update(review(r,ps),source_sha256=h,metadata=meta)
+                  Path("receipts-national").mkdir(exist_ok=True)
+                  Path("receipts-national/"+r["id"].replace(":","_")+".json").write_text(json.dumps({"id":r["id"],"sha256":h,"observations":transform(ps,r["transform"])},separators=(",",":")))
+              except Exception as e:item.update(state="ACQUISITION_HOLD",error_type=type(e).__name__,http_code=getattr(e,"code",None),reason=str(e)[:250])
+              report["results"].append(item)
+              print(json.dumps(item),flush=True)
+          report["partition"]={"verified_acquisition":145,"excluded":17,"selected_national":11,"other_national_not_run":19,"intermediary_only":c["intermediary_ids"]}
+          report["operational_certified"]=False
+          report["proposals_only"]=True
+          report["firecrawl_calls"]=0;report["fmp_calls"]=0
+          report["calls"]=calls;report["counts"]=dict(collections.Counter(x["state"] for x in report["results"]))
+          report["verified_overlap"]=sum(x.get("overlap",0) for x in report["results"] if x["state"] in ("NO_CHANGE_6DP","APPEND_REVIEW"))
+          report["status"]="PASS_CORE_NATIONAL_REVIEW" if all(x["state"] in ("NO_CHANGE_6DP","APPEND_REVIEW") for x in report["results"]) else "PARTIAL_CORE_NATIONAL_REVIEW"
+          Path("core-incremental-national-v1.json").write_text(json.dumps(report,indent=2))
+          print("CORE_INCREMENTAL_NATIONAL_FINAL "+json.dumps(report,separators=(",",":")),flush=True)
+          raise SystemExit(0 if report["status"]=="PASS_CORE_NATIONAL_REVIEW" else 1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-incremental-national-v1
+          path: |
+            core-incremental-national-v1.json
+            receipts-national/
+          retention-days: 30
