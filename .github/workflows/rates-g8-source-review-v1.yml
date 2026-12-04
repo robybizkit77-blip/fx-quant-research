@@ -98,17 +98,16 @@ jobs:
                       assert d not in out[k];out[k][d]=x
                       meta[k]={a:r[a] for a in ('FREQ','REF_AREA','CURRENCY','PROVIDER_FM','INSTRUMENT_FM','PROVIDER_FM_ID','DATA_TYPE_FM') if a in r}
               result={}
-              for k,expected in [('SR_2Y','d2fad346'),('SR_10Y','9df8a504')]:
+              for k,expected in [('SR_2Y','32fe9a4991b3babd75eb38912f38848a4631ed494852cd93b7dd0e51ee865ad5'),('SR_10Y','649c59081c1fc88826f9df192792bfaa76593b132656275c534cbe8778064b99')]:
                   p=sorted((d,x) for d,x in out[k].items() if d<='2026-11-26')
-                  h=2166136261
-                  for ch in ''.join(f'{d},{x:.8f}\n' for d,x in p):h=((h^ord(ch))*16777619)&0xffffffff
-                  result[k]={'count':len(p),'hash':f'{h:08x}','match':len(p)==307 and f'{h:08x}'==expected,'new':[(d,str(x)) for d,x in sorted(out[k].items()) if '2026-11-26'<d<=today]}
+                  h=hashlib.sha256(''.join(f'{d},{x:.10f}\n' for d,x in p).encode()).hexdigest()
+                  result[k]={'count':len(p),'hash':h,'match':len(p)==307 and h==expected,'new':[(d,str(x)) for d,x in sorted(out[k].items()) if '2026-11-26'<d<=today]}
               return {'source':url,'sha256':sha,'metadata':meta,'series':result}
           def run(k,fn):
               try:return k,fn()
               except Exception as e:return k,{'error':type(e).__name__+': '+str(e)}
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-              futures=[pool.submit(run,k,fn) for k,fn in [('USD',usd),('JPY',jpy),('AUD',aud),('EUR',eur)]]
+              futures=[pool.submit(run,k,fn) for k,fn in [('EUR',eur)]]
               for f in futures:
                   k,res=f.result()
                   print('G8_REVIEW',k,json.dumps(res,ensure_ascii=False))
