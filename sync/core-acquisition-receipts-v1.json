@@ -3,9 +3,9 @@
   "asof": "2026-12-04",
   "candidate_sha256": "02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee",
   "scope": 162,
-  "verified_acquisition_review": 144,
+  "verified_acquisition_review": 145,
   "intermediary_only": 4,
-  "unverified_in_scope": 18,
+  "unverified_in_scope": 17,
   "rights_hold_ids": [
     "AUD:031",
     "AUD:032",
@@ -15,7 +15,7 @@
   ],
   "counts": {
     "FRED": 33,
-    "ENGINE": 46,
+    "ENGINE": 47,
     "OFFICIAL": 35,
     "NATIONAL": 30
   },
@@ -196,6 +196,13 @@
       "held_ids": [
         "CHF:005"
       ]
+    },
+    {
+      "run_id": 47352417557,
+      "job_id": 145108022509,
+      "group": "ENGINE",
+      "status": "PASS_CORE_REVIEW",
+      "accepted": 1
     }
   ],
   "limitations": [
@@ -214,7 +221,8 @@
     "ESRI L11, ABS services CPI and FSO headline CPI reproduce 435 observations at candidate precision. Swiss CPI Excel date parsing fixed. ABS services CPI only 19 monthly readings, below model minimum; no interpolation. Recurring latest-release discovery and operational certification still gated.",
     "NZ headline CPI 139 quarters fully reconciled using OECD FRED and official Stats NZ chart; mixed vintages. JPY real wages archive exactly re-acquired after increasing byte cap to 64 MB; 429 stored observations from candidate prior extraction, not newly recalculated. FRED unemployment through September only; MLIT XLS differs from prior XLSX bytes, needs numeric parsing. Recurrence not certified.",
     "JPY:026 FIES official archive exact byte replay; 309 observations previously extracted, not newly recalculated. Both RBNZ C5 credit series held due to HTTP 403. Recurrence not certified.",
-    "AUD:024 182 observations match exact candidate precision across two explicitly segmented ABS release vintages; revisions and recurring release discovery remain gated. CHF:005 FSO direct archive successfully acquired, 42 quarters and Q2 last value match but full historical fingerprint differs; held pending reconciliation (run 47351833038)."
+    "AUD:024 182 observations match exact candidate precision across two explicitly segmented ABS release vintages; revisions and recurring release discovery remain gated. CHF:005 FSO direct archive successfully acquired, 42 quarters and Q2 last value match but full historical fingerprint differs; held pending reconciliation (run 47351833038).",
+    "CHF:005 original-engine route reproduces 42 stored observations exactly; direct FSO primary archive differs by one job in six quarters, and Q3 2026 remains unverified. Explicit unit identity Jobs rather than upstream Persons; no operational certification."
   ],
   "entries": [
     {
@@ -1155,6 +1163,40 @@
       "commercial_reuse_verified": false,
       "automatic_write": false,
       "publication": false
+    },
+    {
+      "id": "CHF:005",
+      "group": "ENGINE",
+      "provider": "original engine / FSO JOBSTAT",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "NO_CHANGE",
+      "run_id": 47352417557,
+      "job_id": 145108022509,
+      "asof": "2026-12-04",
+      "contract_sha256": "dcadd862faf80226e1cf7087cee72b0043f4d753eb6076e7b1329a924b84639c",
+      "workflow_blob": "e82b354116076093d95b43314a9516d9e49c9129",
+      "source_sha256": "516c8617fa94a01445c18c256649e0d7538dbfad4432bcf06769b99bd0aab68f",
+      "upstream_commit": "c4bc230dc6cc8f05732f0bc4394169f29adc58ee",
+      "source_last": "2026-Q2",
+      "overlap": 42,
+      "fingerprint": "c0badbbd4f01da6c",
+      "source_metadata": "CH_EMPLOYMENT_history_value. Upstream metadata says Persons; primary FSO sheet 06.02.00.01.02b B-S 5-96 confirms series definition is jobs, not unique persons. Candidate unit Jobs retained. Explicit metadata alias only; no rescaling. Direct FSO archive has six discrepancies of one job across 42 quarters; latest Q2 value matches, Q3 not certified.",
+      "metadata_only": false,
+      "numeric_recomputed": true,
+      "full_checked_asof": "2026-12-04",
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false,
+      "primary_source_hold": {
+        "run_id": 47352150054,
+        "job_id": 145107078084,
+        "exact_count": 36,
+        "different_count": 6,
+        "max_absolute_difference": 1,
+        "source_sha256": "af786702ad6130cb09829b5c0ea91f29605ff9c8c2470604669893b7fefafc52",
+        "state": "HISTORY_HOLD"
+      }
     },
     {
       "id": "CHF:006",
