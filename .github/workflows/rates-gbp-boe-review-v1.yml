@@ -1,0 +1,110 @@
+name: GBP government nominal spot yield archive review
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/rates-gbp-boe-review-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Acquire BoE archive and latest official workbook, no writes
+        run: |
+          python - <<'PY'
+          import urllib.request,zipfile,io,xml.etree.ElementTree as ET,datetime,hashlib,json,re,decimal
+          from decimal import Decimal
+          NS={'m':'http://schemas.openxmlformats.org/spreadsheetml/2006/main','r':'http://schemas.openxmlformats.org/officeDocument/2006/relationships','p':'http://schemas.openxmlformats.org/package/2006/relationships'}
+          ROOT='https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/'
+          urls=[ROOT+'glcnominalddata.zip',ROOT+'latest-yield-curve-data.zip']
+          dates={}
+          by_source={}
+          def acquire(url):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'FX Quant Research data validation/1.0'}),timeout=50) as r:
+                  b=r.read(80000000)
+              return b,hashlib.sha256(b).hexdigest()
+          def read_workbook(buf,label):
+              z=zipfile.ZipFile(io.BytesIO(buf))
+              if 'xl/workbook.xml' not in z.namelist():return {}
+              book=ET.fromstring(z.read('xl/workbook.xml'))
+              rel=ET.fromstring(z.read('xl/_rels/workbook.xml.rels'))
+              targets={v.attrib['Id']:v.attrib['Target'] for v in rel}
+              strings=[]
+              if 'xl/sharedStrings.xml' in z.namelist():
+                  strings=[''.join(t.text or '' for t in x.findall('.//m:t',NS)) for x in ET.fromstring(z.read('xl/sharedStrings.xml'))]
+              result={}
+              for sh in book.findall('.//m:sheet',NS):
+                  name=sh.attrib['name']
+                  if 'spot' not in name.lower() or 'short' in name.lower():continue
+                  target=targets[sh.attrib['{'+NS['r']+'}id']]
+                  target=target.lstrip('/') if target.startswith('/') else 'xl/'+target
+                  root=ET.fromstring(z.read(target))
+                  rows=[]
+                  for row in root.findall('.//m:row',NS):
+                      cells={}
+                      for cell in row.findall('m:c',NS):
+                          col=re.sub('[0-9]','',cell.attrib.get('r',''))
+                          val=cell.find('m:v',NS)
+                          if val is not None and val.text is not None:
+                              v=val.text
+                              if cell.attrib.get('t')=='s':v=strings[int(v)]
+                              cells[col]=v
+                          elif cell.attrib.get('t')=='inlineStr':cells[col]=''.join(x.text or '' for x in cell.findall('.//m:t',NS))
+                      if cells:rows.append(cells)
+                  chosen=None
+                  for i,row in enumerate(rows[:30]):
+                      cols={}
+                      for col,v in row.items():
+                          try:
+                              n=float(v)
+                              if n in [2,10]:cols[n]=col
+                          except ValueError:pass
+                      if len(cols)==2:
+                          chosen=(i,cols);break
+                  if not chosen:continue
+                  idx,cols=chosen
+                  print('WORKBOOK',label,name,cols)
+                  for row in rows[idx+1:]:
+                      v=row.get('A','')
+                      try:
+                          d=(datetime.datetime(1899,12,30)+datetime.timedelta(days=float(v))).date().isoformat()
+                      except (ValueError,OverflowError):
+                          d=None
+                          for fmt in ('%Y-%m-%d','%d/%m/%Y','%Y-%m-%dT%H:%M:%S','%d %b %Y'):
+                              try:d=datetime.datetime.strptime(v,fmt).date().isoformat();break
+                              except ValueError:pass
+                      if not d or d<'2025-09-12' or d>'2026-12-04':continue
+                      try:x=[Decimal(row[cols[k]]) for k in (2,10)]
+                      except (KeyError,decimal.InvalidOperation):continue
+                      if all(a.is_finite() for a in x):
+                          assert d not in result or result[d]==x,(label,d)
+                          result[d]=x
+              return result
+          for url in urls:
+              try:
+                  raw,sha=acquire(url)
+                  outer=zipfile.ZipFile(io.BytesIO(raw))
+                  names=[n for n in outer.namelist() if n.lower().endswith('.xlsx')]
+                  print('ARCHIVE',url,sha,names)
+                  if 'latest' in url:
+                      names=[n for n in names if ('nominal' in n.lower() or 'glc' in n.lower()) and not any(x in n.lower() for x in ['real','inflation','ois'])]
+                  else:
+                      names=[n for n in names if any(x in n.lower() for x in ['2025','2026','2016']) and not any(x in n.lower() for x in ['real','inflation','ois'])]
+                  for n in names:
+                      found=read_workbook(outer.read(n),n)
+                      for d,x in found.items():
+                          if d in dates and dates[d]!=x:
+                              if any(abs(a-b)>Decimal('0.000000000001') for a,b in zip(dates[d],x)):raise ValueError(('archive/latest discrepancy',d,str(dates[d]),str(x)))
+                          dates[d]=x
+                  by_source[url]={'sha256':sha,'files':names}
+              except Exception as e:
+                  print('BOE_ACQUISITION_ERROR',url,type(e).__name__,str(e))
+          baseline=sorted((d,x) for d,x in dates.items() if d<='2026-11-26')
+          expected=['0e14b244d671e3407d011082c146b818af7d4b92f3a7954a91ca176763e248bd','c0a9e778a511a57fd06921d5adc60d3955223973141231d7af886e983d0c05f2']
+          hashes=[hashlib.sha256(''.join(f'{d},{x[i]:.12f}\n' for d,x in baseline).encode()).hexdigest() for i in [0,1]]
+          result={'sources':by_source,'baseline_count_each':len(baseline),'baseline_hashes':hashes,'match':len(baseline)==297 and hashes==expected,'new_rows':[(d,*map(str,x)) for d,x in sorted(dates.items()) if d>'2026-11-26'],'last_baseline':[(d,*map(str,x)) for d,x in baseline[-8:]],'publication':False}
+          print('BOE_RECEIPT',json.dumps(result))
+          assert result['match'], 'BOE_HISTORY_HOLD'
+          PY
