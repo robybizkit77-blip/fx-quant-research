@@ -1,0 +1,998 @@
+{
+  "phase": "P0.19f",
+  "candidate_sha256": "02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee",
+  "default": "DENY",
+  "publication": false,
+  "automatic_write": false,
+  "review_acquisition_allowlist": [
+    {
+      "id": "AUD:026",
+      "fred_code": "QAUN628BIS",
+      "frequency": "Quarterly",
+      "units": "Index 2010=100",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "AUD:029",
+      "fred_code": "LRAC64TTAUQ156S",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "AUD:030",
+      "fred_code": "QAUHAM770A",
+      "frequency": "Quarterly, End of Quarter",
+      "units": "Percentage of GDP",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "CAD:006",
+      "fred_code": "LRUNTTTTCAM156S",
+      "frequency": "Monthly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "CAD:029",
+      "fred_code": "QCAN628BIS",
+      "frequency": "Quarterly",
+      "units": "Index 2010=100",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "CAD:032",
+      "fred_code": "LRAC64TTCAQ156S",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "CAD:033",
+      "fred_code": "LCEAMN01CAQ659S",
+      "frequency": "Quarterly",
+      "units": "Growth rate same period previous year",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "CAD:034",
+      "fred_code": "QCAHAM770A",
+      "frequency": "Quarterly, End of Quarter",
+      "units": "Percentage of GDP",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "CAD:035",
+      "fred_code": "ODCNPI03CAQ659S",
+      "frequency": "Quarterly",
+      "units": "Growth rate same period previous year",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "CHF:029",
+      "fred_code": "LRAC64TTCHQ156S",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "CHF:031",
+      "fred_code": "QCHN628BIS",
+      "frequency": "Quarterly",
+      "units": "Index 2010=100",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "CHF:032",
+      "fred_code": "QCHHAM770A",
+      "frequency": "Quarterly, End of Quarter",
+      "units": "Percentage of GDP",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "CHF:040",
+      "fred_code": "BCOBLV02CHM460S",
+      "frequency": "Monthly",
+      "units": "Percentage balance",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "CHF:041",
+      "fred_code": "CHEBSEMFT02STSAM",
+      "frequency": "Monthly",
+      "units": "Percentage balance",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "CHF:044",
+      "fred_code": "CSINFT02CHQ460S",
+      "frequency": "Quarterly",
+      "units": "Percentage balance",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "EUR:036",
+      "fred_code": "CLV10MNACB1GQSCAEA20Q",
+      "frequency": "Quarterly",
+      "units": "Millions of Chained 2010 Euros",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "EUR:039",
+      "fred_code": "QXMHAM770A",
+      "frequency": "Quarterly, End of Quarter",
+      "units": "Percentage of GDP",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "EUR:040",
+      "fred_code": "QXMN628BIS",
+      "frequency": "Quarterly",
+      "units": "Index 2010=100",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "GBP:032",
+      "fred_code": "NAEXKP02GBQ657S",
+      "frequency": "Quarterly",
+      "units": "Growth rate previous period",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "GBP:033",
+      "fred_code": "NAEXKP04GBQ657S",
+      "frequency": "Quarterly",
+      "units": "Growth rate previous period",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "GBP:034",
+      "fred_code": "LRAC64TTGBQ156S",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "GBP:035",
+      "fred_code": "QGBN628BIS",
+      "frequency": "Quarterly",
+      "units": "Index 2010=100",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "GBP:036",
+      "fred_code": "QGBHAM770A",
+      "frequency": "Quarterly, End of Quarter",
+      "units": "Percentage of GDP",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "GBP:037",
+      "fred_code": "PRCNTO01GBQ657S",
+      "frequency": "Quarterly",
+      "units": "Growth rate previous period",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "JPY:012",
+      "fred_code": "JPNASSETS",
+      "frequency": "Monthly, End of Period",
+      "units": "100 Million Yen",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "JPY:015",
+      "fred_code": "NBJPBIS",
+      "frequency": "Monthly",
+      "units": "Index 2020=100",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "JPY:032",
+      "fred_code": "QJPN628BIS",
+      "frequency": "Quarterly",
+      "units": "Index 2010=100",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "JPY:035",
+      "fred_code": "LRAC64TTJPQ156S",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "JPY:036",
+      "fred_code": "LCEAMN01JPQ659S",
+      "frequency": "Quarterly",
+      "units": "Growth rate same period previous year",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "JPY:037",
+      "fred_code": "QJPHAM770A",
+      "frequency": "Quarterly, End of Quarter",
+      "units": "Percentage of GDP",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "NZD:008",
+      "fred_code": "LRUNTTTTNZQ156S",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "NZD:031",
+      "fred_code": "NAEXKP01NZQ657S",
+      "frequency": "Quarterly",
+      "units": "Growth rate previous period",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "NZD:035",
+      "fred_code": "QNZN628BIS",
+      "frequency": "Quarterly",
+      "units": "Index 2010=100",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "NZD:036",
+      "fred_code": "NAEXKP04NZQ657S",
+      "frequency": "Quarterly",
+      "units": "Growth rate previous period",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "NZD:037",
+      "fred_code": "NAEXKP02NZQ657S",
+      "frequency": "Quarterly",
+      "units": "Growth rate previous period",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "NZD:038",
+      "fred_code": "LRAC64TTNZQ156S",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "NZD:040",
+      "fred_code": "QNZHAM770A",
+      "frequency": "Quarterly, End of Quarter",
+      "units": "Percentage of GDP",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "NZD:041",
+      "fred_code": "ODCNPI03NZQ657S",
+      "frequency": "Quarterly",
+      "units": "Growth rate previous period",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:000",
+      "fred_code": "PCEC96",
+      "frequency": "Monthly",
+      "units": "Billions of Chained 2017 Dollars",
+      "seasonal": "Seasonally Adjusted Annual Rate",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:001",
+      "fred_code": "NEWORDER",
+      "frequency": "Monthly",
+      "units": "Millions of Dollars",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:003",
+      "fred_code": "DSPIC96",
+      "frequency": "Monthly",
+      "units": "Billions of Chained 2017 Dollars",
+      "seasonal": "Seasonally Adjusted Annual Rate",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:005",
+      "fred_code": "RRSFS",
+      "frequency": "Monthly",
+      "units": "Millions of 1982-84 CPI Adjusted Dollars",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:006",
+      "fred_code": "PSAVERT",
+      "frequency": "Monthly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted Annual Rate",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:007",
+      "fred_code": "CPILFESL",
+      "frequency": "Monthly",
+      "units": "Index 1982-1984=100",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:008",
+      "fred_code": "CPIAUCSL",
+      "frequency": "Monthly",
+      "units": "Index 1982-1984=100",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:009",
+      "fred_code": "PCEPILFE",
+      "frequency": "Monthly",
+      "units": "Index 2017=100",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:010",
+      "fred_code": "PCEPI",
+      "frequency": "Monthly",
+      "units": "Index 2017=100",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:011",
+      "fred_code": "ULCNFB",
+      "frequency": "Quarterly",
+      "units": "Index 2017=100",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:012",
+      "fred_code": "JTSHIR",
+      "frequency": "Monthly",
+      "units": "Rate",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:013",
+      "fred_code": "JTSJOL",
+      "frequency": "Monthly",
+      "units": "Level in Thousands",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:014",
+      "fred_code": "JTSQUR",
+      "frequency": "Monthly",
+      "units": "Rate",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:015",
+      "fred_code": "PAYEMS",
+      "frequency": "Monthly",
+      "units": "Thousands of Persons",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:016",
+      "fred_code": "OPHNFB",
+      "frequency": "Quarterly",
+      "units": "Index 2017=100",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:017",
+      "fred_code": "CES0500000003",
+      "frequency": "Monthly",
+      "units": "Dollars per Hour",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:018",
+      "fred_code": "CCSA",
+      "frequency": "Weekly, Ending Saturday",
+      "units": "Number",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:019",
+      "fred_code": "ICSA",
+      "frequency": "Weekly, Ending Saturday",
+      "units": "Number",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:020",
+      "fred_code": "HOUST",
+      "frequency": "Monthly",
+      "units": "Thousands of Units",
+      "seasonal": "Seasonally Adjusted Annual Rate",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:022",
+      "fred_code": "PERMIT",
+      "frequency": "Monthly",
+      "units": "Thousands of Units",
+      "seasonal": "Seasonally Adjusted Annual Rate",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:023",
+      "fred_code": "HSN1F",
+      "frequency": "Monthly",
+      "units": "Thousands",
+      "seasonal": "Seasonally Adjusted Annual Rate",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:024",
+      "fred_code": "TOTBKCR",
+      "frequency": "Weekly, Ending Wednesday",
+      "units": "Billions of U.S. Dollars",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:025",
+      "fred_code": "DRTSCILM",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:026",
+      "fred_code": "WALCL",
+      "frequency": "Weekly, As of Wednesday",
+      "units": "Millions of U.S. Dollars",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:028",
+      "fred_code": "WRESBAL",
+      "frequency": "Weekly, Ending Wednesday",
+      "units": "Millions of U.S. Dollars",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:029",
+      "fred_code": "NFCI",
+      "frequency": "Weekly, Ending Friday",
+      "units": "Index",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:031",
+      "fred_code": "T10YIE",
+      "frequency": "Daily",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:032",
+      "fred_code": "DFII10",
+      "frequency": "Daily",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:033",
+      "fred_code": "THREEFYTP10",
+      "frequency": "Daily",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:034",
+      "fred_code": "DGS10",
+      "frequency": "Daily",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:035",
+      "fred_code": "DGS2",
+      "frequency": "Daily",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:036",
+      "fred_code": "DGS30",
+      "frequency": "Daily",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:037",
+      "fred_code": "DGS5",
+      "frequency": "Daily",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:039",
+      "fred_code": "UNRATE",
+      "frequency": "Monthly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:040",
+      "fred_code": "A191RL1Q225SBEA",
+      "frequency": "Quarterly",
+      "units": "Percent Change from Preceding Period",
+      "seasonal": "Seasonally Adjusted Annual Rate",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:041",
+      "fred_code": "GDPC1",
+      "frequency": "Quarterly",
+      "units": "Billions of Chained 2017 Dollars",
+      "seasonal": "Seasonally Adjusted Annual Rate",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:042",
+      "fred_code": "QUSN628BIS",
+      "frequency": "Quarterly",
+      "units": "Index 2010=100",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:043",
+      "fred_code": "CIVPART",
+      "frequency": "Monthly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:044",
+      "fred_code": "LRAC64TTUSQ156S",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:045",
+      "fred_code": "QUSHAM770A",
+      "frequency": "Quarterly, End of Quarter",
+      "units": "Percentage of GDP",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:046",
+      "fred_code": "AMTMNO",
+      "frequency": "Monthly",
+      "units": "Millions of Dollars",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:047",
+      "fred_code": "AMDMUO",
+      "frequency": "Monthly, End of Period",
+      "units": "Millions of Dollars",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:048",
+      "fred_code": "GACDFSA066MSFRBPHI",
+      "frequency": "Monthly",
+      "units": "Index",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:049",
+      "fred_code": "NOCDFSA066MSFRBPHI",
+      "frequency": "Monthly",
+      "units": "Index",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:050",
+      "fred_code": "NOFDFSA066MSFRBPHI",
+      "frequency": "Monthly",
+      "units": "Index",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:056",
+      "fred_code": "ECIWAG",
+      "frequency": "Quarterly",
+      "units": "Index Dec 2005=100",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:057",
+      "fred_code": "TDSP",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:058",
+      "fred_code": "MDSP",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:059",
+      "fred_code": "CDSP",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:060",
+      "fred_code": "DRCCLACBS",
+      "frequency": "Quarterly, End of Period",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:061",
+      "fred_code": "DRCLACBS",
+      "frequency": "Quarterly, End of Period",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:062",
+      "fred_code": "AWHAETP",
+      "frequency": "Monthly",
+      "units": "Hours",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:063",
+      "fred_code": "T5YIE",
+      "frequency": "Daily",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:064",
+      "fred_code": "T5YIFR",
+      "frequency": "Daily",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:065",
+      "fred_code": "WDTGAL",
+      "frequency": "Weekly, As of Wednesday",
+      "units": "Millions of U.S. Dollars",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:066",
+      "fred_code": "RRPONTSYD",
+      "frequency": "Daily",
+      "units": "Billions of US Dollars",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:067",
+      "fred_code": "PNFIC1",
+      "frequency": "Quarterly",
+      "units": "Billions of Chained 2017 Dollars",
+      "seasonal": "Seasonally Adjusted Annual Rate",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:068",
+      "fred_code": "PRFIC1",
+      "frequency": "Quarterly",
+      "units": "Billions of Chained 2017 Dollars",
+      "seasonal": "Seasonally Adjusted Annual Rate",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:069",
+      "fred_code": "JTSJOR",
+      "frequency": "Monthly",
+      "units": "Rate",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:070",
+      "fred_code": "JTSLDR",
+      "frequency": "Monthly",
+      "units": "Rate",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:071",
+      "fred_code": "ANXAVS",
+      "frequency": "Monthly",
+      "units": "Millions of Dollars",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:072",
+      "fred_code": "MSACSR",
+      "frequency": "Monthly",
+      "units": "Months' Supply",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:073",
+      "fred_code": "HPIPONM226S",
+      "frequency": "Monthly",
+      "units": "Index Jan 1991=100",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:074",
+      "fred_code": "DRTSCIS",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:075",
+      "fred_code": "DRTSCLCC",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:076",
+      "fred_code": "DRSDCILM",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:077",
+      "fred_code": "DRSDCIS",
+      "frequency": "Quarterly",
+      "units": "Percent",
+      "seasonal": "Not Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    },
+    {
+      "id": "USD:078",
+      "fred_code": "U6RATE",
+      "frequency": "Monthly",
+      "units": "Percent",
+      "seasonal": "Seasonally Adjusted",
+      "mode": "acquire_for_review_only",
+      "automatic_write": false
+    }
+  ],
+  "stale_source_denylist": [
+    {
+      "id": "JPY:003",
+      "fred_code": "CPALTT01JPM659N",
+      "fred_last": "2021-06-01",
+      "preferred": "Statistics Bureau of Japan / e-Stat",
+      "candidate_last": "2026-10-01",
+      "value": 2.3,
+      "evidence_url": "https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=1&statInfId=000040482953",
+      "automatic_write": false,
+      "national_rolling_route_verified": false
+    },
+    {
+      "id": "JPY:004",
+      "fred_code": "LRUNTTTTJPM156S",
+      "fred_last": "2026-09-01",
+      "preferred": "Statistics Bureau of Japan / Labour Force Survey",
+      "candidate_last": "2026-10-01",
+      "value": 2.4,
+      "evidence_url": "https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&statInfId=000040536481",
+      "automatic_write": false,
+      "national_rolling_route_verified": false
+    },
+    {
+      "id": "NZD:002",
+      "fred_code": "CPALTT01NZQ659N",
+      "fred_last": "2023-07-01",
+      "preferred": "Stats NZ",
+      "candidate_last": "2026-09-01",
+      "value": 3.7,
+      "evidence_url": "https://www.stats.govt.nz/news/annual-inflation-at-3-7-percent-in-september-2026/",
+      "automatic_write": false,
+      "national_rolling_route_verified": false
+    }
+  ]
+}
