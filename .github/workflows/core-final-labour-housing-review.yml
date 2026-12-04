@@ -1,0 +1,128 @@
+name: Core - remaining labour inflation and housing acquisition
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-final-labour-housing-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Review FRED histories and official producer archives
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.parse,datetime as dt,json,re,io,csv,math,zipfile,concurrent.futures,xml.etree.ElementTree as ET
+          from html.parser import HTMLParser
+          from pathlib import Path
+          hosts={"fred.stlouisfed.org","www.e-stat.go.jp","www.mlit.go.jp","www.stats.govt.nz"}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in hosts:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def fetch(url,cap=64_000_000):
+              u=urllib.parse.urlsplit(url);assert u.scheme=="https" and u.hostname in hosts
+              op=urllib.request.build_opener(SafeRedirect())
+              with op.open(urllib.request.Request(url,headers={"User-Agent":"FXQuant-private-review/1.0","Accept":"*/*"}),timeout=35) as resp:
+                  b=resp.read(cap+1)
+                  if resp.status!=200 or not 0<len(b)<=cap:raise ValueError("HTTP status or byte limit: "+str((resp.status,len(b),cap)))
+              return b
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def fp(ps):return sha("".join(f"{d},{float(v):.6f}\n" for d,v in ps).encode())
+          def verify(ps,first,last,n,expected):
+              ps=sorted((d,v) for d,v in ps if first<=d<=last)
+              assert ps and len(ps)==len({d for d,v in ps}) and all(math.isfinite(v) for d,v in ps)
+              actual=fp(ps)
+              return dict(overlap=len(ps),fingerprint=actual,expected=expected,source_last=ps[-1][0],latest=ps[-1][1],state="NO_CHANGE_6DP" if len(ps)==n and actual==expected else "HISTORY_HOLD")
+          def fred(code,quarter=False):
+              url="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+code
+              b=fetch(url,5_000_000);reader=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));assert code in reader.fieldnames
+              key=next(k for k in ("observation_date","DATE") if k in reader.fieldnames);ps={}
+              for x in reader:
+                  if x[code] in ("","."):continue
+                  d=dt.date.fromisoformat(x[key]);assert d.day==1
+                  if quarter:assert d.month in (1,4,7,10);d=d.replace(month=d.month+2)
+                  ps[d.isoformat()]=round(float(x[code]),1)
+              return ps,{"url":url,"sha256":sha(b),"native":code}
+          class DataValue(HTMLParser):
+              def __init__(self):super().__init__(convert_charrefs=True);self.values=[]
+              def handle_starttag(self,tag,attrs):
+                  for k,v in attrs:
+                      if v and k=="data-value" and "GraphCsvData" in v:self.values.append(v)
+          def nz():
+              id="NZD:002";row={"id":id}
+              try:
+                  ps,receipt=fred("CPALTT01NZQ659N",True);row["source_receipts"]=[receipt];page="https://www.stats.govt.nz/information-releases/consumers-price-index-september-2026-quarter/"
+                  b=fetch(page,5_000_000);p=DataValue();p.feed(b.decode("utf-8-sig"));groups=[]
+                  def walk(x):
+                      if isinstance(x,dict):
+                          if isinstance(x.get("GraphCsvData"),str):groups.append(x["GraphCsvData"])
+                          for v in x.values():
+                              if isinstance(v,(dict,list)):walk(v)
+                      elif isinstance(x,list):
+                          for v in x:walk(v)
+                  for v in p.values:walk(json.loads(v))
+                  found={}
+                  for g in set(groups):
+                      rr=list(csv.reader(io.StringIO(g.lstrip("\ufeff"))))
+                      for r in rr:
+                          if not r or r[0].strip().lower()!="cpi all groups (annual)":continue
+                          assert len(r)==len(rr[0])
+                          for d,v in zip(rr[0][1:],r[1:]):
+                              date=dt.datetime.strptime(d.replace("Sept","Sep"),"%b-%y").date().isoformat()
+                              z=float(v)
+                              if date in found:assert found[date]==z
+                              found[date]=z
+                  assert found and max(found)=="2026-09-01"
+                  conflict=[d for d,v in found.items() if d in ps and ps[d]!=v]
+                  if conflict:raise ValueError("FRED chart overlap conflicts: "+str(conflict))
+                  ps.update(found);row["source_receipts"].append({"url":page,"sha256":sha(b),"chart_count":len(found)})
+                  row.update(verify(ps.items(),"1992-03-01","2026-09-01",139,"b4464e7a82ecae0266e7a5b9d66fc44c1369b5664c9ba358c3715259d3ae3200"),source_sha256=sha(json.dumps(row["source_receipts"],sort_keys=True).encode()),url=page,metadata={"native":"CPALTT01NZQ659N + Stats NZ CPI all groups annual","period_convention":"quarter end month, first day","mixed_vintages":True})
+              except Exception as e:row.update(state="SOURCE_HOLD",error=type(e).__name__+": "+str(e))
+              return row
+          def jp():
+              row={"id":"JPY:004"}
+              try:
+                  ps,r=fred("LRUNTTTTJPM156S");row.update(url=r["url"],source_sha256=r["sha256"],metadata={"native":r["native"],"unit":"percent","frequency":"monthly"})
+                  row.update(verify(ps.items(),"2005-03-01","2026-10-01",260,"f1fd06766cedddc8556a9b66a88f3937908c9ae2477058ca18c158505da0e9c1"))
+              except Exception as e:row.update(state="SOURCE_HOLD",error=type(e).__name__+": "+str(e))
+              return row
+          def archive(id,urls,expected,n,period,native):
+              row={"id":id,"expected_archive_sha256":expected,"attempts":[]}
+              for url in urls:
+                  try:
+                      b=fetch(url);h=sha(b);attempt=dict(url=url,source_sha256=h,bytes=len(b),signature=b[:16].hex())
+                      row["attempts"].append(attempt)
+                      if h==expected:
+                          row.update(state="EXACT_PRIOR_ARCHIVE_REPLAY",url=url,source_sha256=h,overlap=n,source_last=period,metadata={"native":native,"numeric_recomputed":False},numeric_recomputed=False);return row
+                      if id=="JPY:024" and b.startswith(b"PK"):
+                          z=zipfile.ZipFile(io.BytesIO(b));assert sum(i.file_size for i in z.infolist())<150_000_000
+                          ns={"m":"http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+                          names=[s.attrib["name"] for s in ET.fromstring(z.read("xl/workbook.xml")).findall(".//m:sheet",ns)]
+                          print("MLIT_SHEETS "+json.dumps(names),flush=True)
+                      if id=="JPY:029":
+                          for enc in ("utf-8-sig","cp932"):
+                              try:s=b.decode(enc);break
+                              except UnicodeDecodeError:continue
+                          else:continue
+                          print("WAGES_LAYOUT "+json.dumps(s[:2400],ensure_ascii=True),flush=True)
+                  except Exception as e:row["attempts"].append(dict(url=url,error=type(e).__name__+": "+str(e)))
+              row["state"]="SOURCE_HOLD";return row
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              fs=[pool.submit(nz),pool.submit(jp),pool.submit(archive,"JPY:029",["https://www.e-stat.go.jp/stat-search/file-download?fileKind=1&statInfId=000032189777","https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=1&statInfId=000032189777"],"6b3c6cf3dc54df118b56e67766a3511dbad0cfdc9d3735559d4f6af84ae5e5cd",429,"2026-09","TL/T/0 real cash earnings YoY"),pool.submit(archive,"JPY:024",["https://www.mlit.go.jp/sogoseisaku/jouhouka/content/jyuu4_ken3.xls","https://www.mlit.go.jp/sogoseisaku/jouhouka/content/jyuu4_ken3.xlsx"],"5cd7f6f8dd75875f92b7b1aeae42a031a253b197eafd327b3a4cfb8aaa58a2d7",94,"2026-10-01","MLIT housing starts total SAAR")]
+              results=[f.result() for f in fs]
+          report={"schema":"CORE_FINAL_LABOUR_HOUSING_REVIEW_V1","asof":dt.date.today().isoformat(),"candidate_sha256":"02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee","results":results,"verified_ids":[x["id"] for x in results if x["state"] in ("NO_CHANGE_6DP","EXACT_PRIOR_ARCHIVE_REPLAY")],"automatic_write":False,"publication":False,"firecrawl_calls":0,"fmp_calls":0}
+          print("FINAL_LABOUR_HOUSING "+json.dumps(report),flush=True)
+          Path("core-final-labour-housing-review.json").write_text(json.dumps(report,indent=2))
+          if len(report["verified_ids"])!=4:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-final-labour-housing-review
+          path: core-final-labour-housing-review.json
+          retention-days: 7
