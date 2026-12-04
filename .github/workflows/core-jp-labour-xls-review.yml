@@ -1,0 +1,97 @@
+name: Core - Japan labour and housing final reconciliation
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-jp-labour-xls-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Install legacy spreadsheet reader
+        run: python3 -m pip install --quiet xlrd==2.0.2 openpyxl==3.1.5
+      - name: Read official archives and compare candidate fingerprints
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.parse,datetime as dt,json,re,io,csv,math,zipfile,concurrent.futures
+          import xlrd,openpyxl
+          from pathlib import Path
+          hosts={"fred.stlouisfed.org","www.e-stat.go.jp","www.mlit.go.jp"}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in hosts:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def fetch(url):
+              u=urllib.parse.urlsplit(url);assert u.scheme=="https" and u.hostname in hosts
+              with urllib.request.build_opener(SafeRedirect()).open(urllib.request.Request(url,headers={"User-Agent":"FXQuant-private-review/1.0"}),timeout=30) as resp:
+                  b=resp.read(64000001);assert resp.status==200 and 0<len(b)<=64000000
+              return b
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def fp(ps):return sha("".join(f"{d},{float(v):.6f}\n" for d,v in ps).encode())
+          def month(v,mode=0):
+              if isinstance(v,(dt.datetime,dt.date)):return v.strftime("%Y-%m")
+              if isinstance(v,(float,int)) and 20000<=v<=65000:return xlrd.xldate_as_datetime(v,mode).strftime("%Y-%m")
+              s=str(v).strip()
+              m=re.fullmatch(r"(\d{4})[./年 -]+(\d{1,2})(?:月|[-/]\d{1,2})?",s)
+              if m and 1<=int(m[2])<=12:return f"{int(m[1]):04d}-{int(m[2]):02d}"
+              return None
+          def tables(b):
+              if b.startswith(b"\xd0\xcf\x11\xe0"):
+                  book=xlrd.open_workbook(file_contents=b)
+                  return [(sh.name,[sh.row_values(i) for i in range(sh.nrows)],book.datemode) for sh in book.sheets()]
+              if b.startswith(b"PK"):
+                  z=zipfile.ZipFile(io.BytesIO(b));assert sum(i.file_size for i in z.infolist())<180000000
+                  book=openpyxl.load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+                  return [(sh.title,list(sh.values),0) for sh in book.worksheets]
+              raise ValueError("unrecognized workbook signature "+b[:16].hex())
+          def housing():
+              url="https://www.mlit.go.jp/sogoseisaku/jouhouka/content/jyuu4_ken3.xls";out=dict(id="JPY:024",url=url)
+              try:
+                  b=fetch(url);out["source_sha256"]=sha(b);ts=tables(b)
+                  for name,rows,mode in ts:
+                      print("MLIT_LAYOUT "+json.dumps(dict(sheet=name,head=rows[:12],tail=rows[-4:]),default=str,ensure_ascii=True)[:9000],flush=True)
+                      if name.strip().lower()!="jyuu4":continue
+                      ps=[]
+                      for row in rows:
+                          if len(row)<2:continue
+                          d=month(row[0],mode)
+                          if not d:continue
+                          d+="-01"
+                          if not "2019-01-01"<=d<="2026-10-01":continue
+                          try:ps.append((d,round(float(row[1])*12/1000)))
+                          except (ValueError,TypeError):continue
+                      ps.sort();actual=fp(ps);expected="9ff72138271f19ad7b84b6b699e82ce010c5b7ce9db35395eb777984811e8ea8"
+                      out.update(overlap=len(ps),fingerprint=actual,expected=expected,source_last=ps[-1][0] if ps else None,latest=ps[-1][1] if ps else None,state="NO_CHANGE_6DP" if len(ps)==94 and len({d for d,v in ps})==94 and actual==expected else "HISTORY_HOLD",metadata={"sheet":name,"column":"B","transform":"SA monthly units * 12 / 1000 rounded to integer"})
+                      return out
+                  raise ValueError("expected jyuu4 sheet missing")
+              except Exception as e:out.update(state="SOURCE_HOLD",error=type(e).__name__+": "+str(e))
+              return out
+          def labour():
+              url="https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&statInfId=000040536481"
+              out=[]
+              try:
+                  b=fetch(url);h=sha(b);ts=tables(b)
+                  for name,rows,mode in ts:
+                      print("LFS_LAYOUT "+json.dumps(dict(sheet=name,n=len(rows),head=[list(x)[:22] for x in rows[:25]],tail=[list(x)[:22] for x in rows[-5:]]),default=str,ensure_ascii=True)[:14000],flush=True)
+                  out.append(dict(id="JPY:004",url=url,source_sha256=h,state="LAYOUT_REVIEW"))
+                  out.append(dict(id="JPY:005",url=url,source_sha256=h,state="LAYOUT_REVIEW"))
+              except Exception as e:
+                  for id in ("JPY:004","JPY:005"):out.append(dict(id=id,url=url,state="SOURCE_HOLD",error=type(e).__name__+": "+str(e)))
+              return out
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              f=pool.submit(housing);g=pool.submit(labour);results=[f.result()]+g.result()
+          report={"schema":"CORE_JP_LABOUR_XLS_REVIEW_V1","asof":dt.date.today().isoformat(),"candidate_sha256":"02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee","results":results,"verified_ids":[x["id"] for x in results if x["state"]=="NO_CHANGE_6DP"],"automatic_write":False,"publication":False,"firecrawl_calls":0,"fmp_calls":0}
+          print("JP_XLS_SUMMARY "+json.dumps(report),flush=True)
+          Path("core-jp-labour-xls-review.json").write_text(json.dumps(report,indent=2))
+          if len(report["verified_ids"])!=3:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-jp-labour-xls-review
+          path: core-jp-labour-xls-review.json
+          retention-days: 7
