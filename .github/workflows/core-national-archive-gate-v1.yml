@@ -1,0 +1,170 @@
+name: Core incremental - national latest release and archive gate
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-national-archive-gate-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fxquant-core-national-archive-gate-v1
+  cancel-in-progress: false
+jobs:
+  review:
+    if: github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Discover latest ESRI release and verify fixed archives separately
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.parse,datetime as dt,json,re,io,csv,math,concurrent.futures,collections
+          from pathlib import Path
+          from html.parser import HTMLParser
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def pinned(path,blob):
+              b=Path(path).read_bytes()
+              if hashlib.sha1(b"blob "+str(len(b)).encode()+b"\x00"+b).hexdigest()!=blob:raise ValueError("pinned file mismatch")
+              return json.loads(b)
+          c=pinned("sync/core-national-archive-gate-v1.json","8b23bf6613b211a1ab6bf5f6d3522b171cd6cd94")
+          reg=pinned("sync/core-acquisition-receipts-v1.json",c["registry_blob"])
+          residual=pinned("sync/core-residual-route-contract-v1.json",c["residual_blob"])
+          parent=pinned("sync/core-incremental-national-v1.json",c["parent_blob"])
+          allowed={e["id"]:e for e in reg["entries"]};held={e["id"] for e in residual["routes"]}
+          assert c["schema"]=="FXQUANT_NATIONAL_ARCHIVE_GATE_V1"
+          assert c["candidate_sha256"]==reg["candidate_sha256"]==residual["candidate_sha256"]==parent["candidate_sha256"]=="02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee"
+          assert len(allowed)==len(reg["entries"])==145 and len(held)==len(residual["routes"])==17 and not set(allowed)&held and len(set(allowed)|held)==reg["scope"]==162
+          assert all(e["automatic_write"] is False and e["publication"] is False for e in allowed.values())
+          assert all(e["automatic_write"] is False and e["publication"] is False for e in residual["routes"])
+          assert c["automatic_write"] is False and c["publication"] is False and c["operational_certified"] is False
+          ai=[i for a in c["archive_routes"] for i in a["ids"]];ei=[e["id"] for e in c["esri"]]
+          assert len(ai)==len(set(ai))==15 and len(ei)==len(set(ei))==4 and not set(ai)&set(ei)
+          assert set(ai+ei)==set(parent["remaining_national"]) and all(allowed[i]["group"]=="NATIONAL" for i in ai+ei)
+          assert all(allowed[i]["state"]=="EXACT_PRIOR_ARCHIVE_REPLAY" and allowed[i]["source_sha256"]==a["sha"] and allowed[i]["source_url"]==a["url"] for a in c["archive_routes"] for i in a["ids"])
+          assert all(allowed[e["id"]]["fingerprint"]==e["hash"] and allowed[e["id"]]["overlap"]==e["n"] for e in c["esri"])
+          hosts={"www.e-stat.go.jp","www.mlit.go.jp","www.esri.cao.go.jp","dam-api.bfs.admin.ch","www.abs.gov.au","www.ons.gov.uk"}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in hosts:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def fetch(url,cap=64000000):
+              u=urllib.parse.urlsplit(url);assert u.scheme=="https" and u.hostname in hosts
+              with urllib.request.build_opener(SafeRedirect()).open(urllib.request.Request(url,headers={"User-Agent":"FXQuant-private-review/1.0","Accept":"*/*"}),timeout=30) as resp:
+                  b=resp.read(cap+1);assert resp.status==200 and 0<len(b)<=cap
+              return b
+          def archive(a):
+              try:
+                  b=fetch(a["url"]);h=sha(b);state="ARCHIVE_REPLAY_ONLY" if h==a["sha"] else "ARCHIVE_CHANGED_HOLD"
+                  return [dict(id=i,state=state,source_url=a["url"],source_sha256=h,expected=a["sha"],bytes=len(b),numeric_recomputed=False,latest_discovery=False,overlap=allowed[i]["overlap"] if h==a["sha"] else None) for i in a["ids"]]
+              except Exception as e:return [dict(id=i,state="ACQUISITION_HOLD",error_type=type(e).__name__,http_code=getattr(e,"code",None)) for i in a["ids"]]
+          class Links(HTMLParser):
+              def __init__(self):super().__init__(convert_charrefs=True);self.hrefs=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=="a":
+                      self.hrefs.extend(v for k,v in attrs if k=="href" and v)
+          def links(b,base):
+              for enc in ("utf-8-sig","cp932"):
+                  try:t=b.decode(enc);break
+                  except UnicodeDecodeError:continue
+              else:raise ValueError("encoding")
+              p=Links();p.feed(t)
+              return list(dict.fromkeys(urllib.parse.urljoin(base,h) for h in p.hrefs))
+          prefix="https://www.esri.cao.go.jp/jp/sna/data/data_list/sokuhou/files/"
+          def discover():
+              year=dt.date.today().year
+              for y in (year,year-1):
+                  index=f"{prefix}{y}/toukei_{y}.html"
+                  try:b=fetch(index,2000000)
+                  except urllib.error.HTTPError as e:
+                      if e.code==404 and y==year:continue
+                      raise
+                  menus=[h for h in links(b,index) if re.fullmatch(re.escape(prefix)+r"\d{4}/qe\d{3}(?:_2)?/gdemenuja\.html",h)]
+                  if not menus:continue
+                  menu=menus[0]  # official archive lists most recent releases first
+                  page=fetch(menu,2000000)
+                  tables={}
+                  for kind in ("gaku","ritu"):
+                      hits=[h for h in links(page,menu) if re.fullmatch(re.escape(menu.rsplit("/",1)[0])+r"/tables/"+kind+r"-jk\d{4}\.csv",h)]
+                      assert len(hits)==1,(kind,len(hits))
+                      tables[kind]=hits[0]
+                  return index,sha(b),menu,sha(page),tables
+              raise ValueError("no release discovered")
+          def quarter(d):
+              x=dt.date.fromisoformat(d);assert x.day==1 and x.month in (1,4,7,10)
+              return x.year*4+(x.month-1)//3
+          def date(q):return f"{q//4:04d}-{q%4*3+1:02d}-01"
+          def fp(ps):return sha("".join(f"{d},{0.0 if v==0 else v:.6f}\n" for d,v in ps).encode())
+          def assess(e,ps):
+              assert ps and [d for d,v in ps]==sorted({d for d,v in ps})
+              assert all(math.isfinite(v) for d,v in ps)
+              assert quarter(ps[-1][0])<=dt.date.today().year*4+(dt.date.today().month-1)//3
+              old=[(d,v) for d,v in ps if e["first"]<=d<=e["last"]]
+              actual=fp(old);new=[(d,v) for d,v in ps if d>e["last"]]
+              state="STALE_HOLD" if ps[-1][0]<e["last"] else "REVISION_HOLD" if len(old)!=e["n"] or actual!=e["hash"] else "APPEND_REVIEW" if new else "NO_CHANGE_6DP"
+              if state=="APPEND_REVIEW" and [quarter(d) for d,v in new]!=list(range(quarter(e["last"])+1,quarter(new[-1][0])+1)):state="GAP_HOLD"
+              return dict(state=state,overlap=len(old),fingerprint=actual,source_last=ps[-1][0],latest=ps[-1][1],numeric_recomputed=True,new=[dict(period=d,value=v) for d,v in new] if state=="APPEND_REVIEW" else [])
+          def parse(b,e):
+              for enc in ("utf-8-sig","cp932"):
+                  try:t=b.decode(enc);break
+                  except UnicodeDecodeError:continue
+              else:raise ValueError("CSV encoding")
+              rows=list(csv.reader(io.StringIO(t)))
+              assert "Real, Seasonally Adjusted Series" in rows[1][0]
+              assert rows[5][1]=="GDP(Expenditure Approach)" and rows[5][2]=="PrivateConsumption" and rows[5][5]=="PrivateResidentialInvestment" and rows[6][12]=="Exports"
+              year=None;data={}
+              for row in rows:
+                  if not row:continue
+                  m=re.fullmatch(r"(?:(\d{4})/)?\s*(\d{1,2})\s*-\s*(\d{1,2})\.",row[0].strip())
+                  if not m:continue
+                  if m[1]:year=int(m[1])
+                  mo=int(m[2]);assert year and mo in (1,4,7,10) and int(m[3])==mo+2
+                  q=year*4+(mo-1)//3
+                  assert q not in data
+                  v=row[e["col"]].strip().replace(",","")
+                  if v:
+                      v=float(v);assert math.isfinite(v);data[q]=v
+              lag=e["lag"];ps=[]
+              for q,v in sorted(data.items()):
+                  if lag and q-lag not in data:continue
+                  ps.append((date(q),100*(v/data[q-lag]-1) if lag else v))
+              return assess(e,ps)
+          def esri():
+              try:
+                  index,ih,menu,mh,tables=discover();raw={k:fetch(u,4000000) for k,u in tables.items()}
+              except Exception as e:return [dict(id=x["id"],state="ACQUISITION_HOLD",error_type=type(e).__name__,reason=str(e)[:200]) for x in c["esri"]]
+              out=[]
+              for e in c["esri"]:
+                  k=e["file"].split("-")[0]
+                  row=dict(id=e["id"],source_url=tables[k],source_sha256=sha(raw[k]),index_url=index,index_sha256=ih,release_url=menu,release_sha256=mh,latest_discovery=True)
+                  try:row.update(parse(raw[k],e))
+                  except Exception as x:row.update(state="PARSE_HOLD",error_type=type(x).__name__,reason=str(x)[:200])
+                  out.append(row)
+              return out
+          # Safety fixtures; not observations from an actual release.
+          test=dict(first="2026-01-01",last="2026-04-01",n=2,hash=fp([("2026-01-01",1),("2026-04-01",2)]))
+          assert assess(test,[("2026-01-01",1),("2026-04-01",2)])["state"]=="NO_CHANGE_6DP"
+          assert assess(test,[("2026-01-01",1),("2026-04-01",3)])["state"]=="REVISION_HOLD"
+          assert assess(test,[("2026-01-01",1)])["state"]=="STALE_HOLD"
+          assert assess(test,[("2026-01-01",1),("2026-04-01",2),("2026-07-01",3)])["state"]=="APPEND_REVIEW"
+          assert assess(test,[("2026-01-01",1),("2026-04-01",2),("2026-10-01",3)])["state"]=="GAP_HOLD"
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              f=pool.submit(esri)
+              ar=[r for rows in pool.map(archive,c["archive_routes"]) for r in rows]
+              er=f.result()
+          results=ar+er;assert len(results)==len({r["id"] for r in results})==19
+          good=[r["id"] for r in er if r["state"] in ("NO_CHANGE_6DP","APPEND_REVIEW")]
+          report=dict(schema="CORE_NATIONAL_ARCHIVE_GATE_V1",asof=dt.date.today().isoformat(),candidate_sha256=c["candidate_sha256"],registry_blob=c["registry_blob"],automatic_write=False,publication=False,operational_certified=False,proposals_only=True,results=results,counts=dict(collections.Counter(r["state"] for r in results)),incremental_pass_ids=good,archive_only_ids=[r["id"] for r in ar if r["state"]=="ARCHIVE_REPLAY_ONLY"],numeric_overlap=sum(r["overlap"] for r in er if r["id"] in good),tests_passed=5,firecrawl_calls=0,fmp_calls=0)
+          Path("core-national-archive-gate.json").write_text(json.dumps(report,indent=2))
+          print("CORE_NATIONAL_ARCHIVE_FINAL "+json.dumps(report,separators=(",",":")),flush=True)
+          raise SystemExit(0 if len(good)==4 and len(report["archive_only_ids"])==15 else 1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-national-archive-gate
+          path: core-national-archive-gate.json
+          retention-days: 30
