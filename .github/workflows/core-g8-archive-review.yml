@@ -1,0 +1,67 @@
+name: Core - G8 producer archive acquisition
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-g8-archive-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fxquant-core-g8-archive
+  cancel-in-progress: false
+jobs:
+  review:
+    if: ${{ github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch nine previously reconciled official archives
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.parse,json,datetime,concurrent.futures,io,zipfile,csv
+          from pathlib import Path
+          contracts=json.loads("[{\"url\":\"https://dam-api.bfs.admin.ch/hub/api/dam/assets/37063394/master\",\"sha\":\"08425778b628ae6e4365398aab759734a871b7396b4308dd327bd2439ce51f08\",\"ids\":[\"CHF:001\"]},{\"url\":\"https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071038/master\",\"sha\":\"e306d59648ccda3e74c037495a4ce7ed1a2bf38b80e29d1408473ceda596bc5e\",\"ids\":[\"CHF:002\",\"CHF:039\"]},{\"url\":\"https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/b/b3/hb3.xlsx\",\"sha\":\"aaabc1c4570bcde84d7a22023d9901233ffaae4c55895bb4a24e9a3a7e0ab835\",\"ids\":[\"NZD:024\",\"NZD:025\"]},{\"url\":\"https://www.abs.gov.au/statistics/economy/finance/monthly-household-spending-indicator/sep-2026/5682016.xlsx\",\"sha\":\"e99f386089bf23037dba106f167ff2608e4f3aafd204ea326c1715ab4b187eb7\",\"ids\":[\"AUD:038\"]},{\"url\":\"https://www.ons.gov.uk/generator?uri=/employmentandlabourmarket/peopleinwork/earningsandworkinghours/bulletins/earningsandemploymentfrompayasyouearnrealtimeinformationuk/november2026/cbe55fb4&format=csv\",\"sha\":\"82884421fcbcaeb920350cd59650d582aa9f302b702922bf8cf3638c97991d86\",\"ids\":[\"GBP:005\"]},{\"url\":\"https://www.ons.gov.uk/file?uri=%2Fbusinessindustryandtrade%2Fconstructionindustry%2Fdatasets%2Fnewordersintheconstructionindustry%2Fcurrent%2Fbulletindataset7.xlsx\",\"sha\":\"1e2049d3f1196fed0c9bc58aacc84c95a10ba1175ce0fbe235eababbfb7fa67c\",\"ids\":[\"GBP:038\"]},{\"url\":\"https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&statInfId=000040172363\",\"sha\":\"c25e1b00247d9fc24945e980d52df21bbb4f79a41e570dc8cbb83e145f9208a2\",\"ids\":[\"JPY:000\"]},{\"url\":\"https://www.stat-search.boj.or.jp/ssi/mtshtml/md11_m_1_en.html\",\"sha\":\"49b711c5f764fa12faf29d47ff9e2146097491d40112f0b24bda8f61e2d71163\",\"ids\":[\"JPY:006\"]},{\"url\":\"https://www.stat-search.boj.or.jp/ssi/mtshtml/ir04_m_1_en.html\",\"sha\":\"a46817f10f0e688d26597f8b57a44c04c560c9368eadea9d4d624850b90d0878\",\"ids\":[\"JPY:008\"]}]")
+          hosts={"dam-api.bfs.admin.ch","www.rbnz.govt.nz","www.abs.gov.au","www.ons.gov.uk","www.e-stat.go.jp","www.stat-search.boj.or.jp"}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in hosts:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def fetch(c):
+              row=dict(c)
+              try:
+                  u=urllib.parse.urlsplit(c["url"]);assert u.scheme=="https" and u.hostname in hosts
+                  opener=urllib.request.build_opener(SafeRedirect())
+                  with opener.open(urllib.request.Request(c["url"],headers={"User-Agent":"FXQuant-private-review/1.0","Accept":"*/*"}),timeout=30) as resp:
+                      b=resp.read(16000001);assert resp.status==200 and 0<len(b)<=16000000
+                  got=hashlib.sha256(b).hexdigest()
+                  row.update(actual_sha256=got,bytes=len(b),state="EXACT_PRIOR_ARCHIVE_REPLAY" if got==c["sha"] else "ARCHIVE_CHANGED_HOLD")
+                  if b.startswith(b"PK"):
+                      z=zipfile.ZipFile(io.BytesIO(b));assert sum(i.file_size for i in z.infolist())<150000000
+                      row["format"]="xlsx";row["sheets"]=len([n for n in z.namelist() if n.startswith("xl/worksheets/sheet") and n.endswith(".xml")])
+                  elif b.startswith(bytes.fromhex("d0cf11e0")):row["format"]="xls"
+                  else:
+                      for enc in ("utf-8-sig","cp932"):
+                          try:decoded=b.decode(enc);break
+                          except UnicodeDecodeError:continue
+                      else:raise ValueError("unsupported encoding")
+                      row["format"]="csv";row["rows"]=sum(1 for _ in csv.reader(io.StringIO(decoded)))
+                      assert row["rows"]>10
+              except Exception as e:row.update(state="SOURCE_HOLD",error=str(e))
+              return row
+          # Two concurrent requests maximum; no provider API credits.
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(fetch,contracts))
+          for row in results:print("G8_ARCHIVE "+json.dumps(row,ensure_ascii=True),flush=True)
+          ids=[i for r in results if r["state"]=="EXACT_PRIOR_ARCHIVE_REPLAY" for i in r["ids"]]
+          report={"schema":"CORE_G8_ARCHIVE_REPLAY_V1","asof":datetime.date.today().isoformat(),"candidate_sha256":"02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee","results":results,"exact_archive_replay_ids":ids,"numeric_recomputed":False,"automatic_write":False,"publication":False,"operational_certified":False,"firecrawl_calls":0,"fmp_calls":0,"status":"PASS_ARCHIVE_REPLAY" if len(ids)==11 else "PARTIAL_ARCHIVE_REPLAY"}
+          Path("g8-archive-review.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+          print("G8_SUMMARY "+json.dumps({k:v for k,v in report.items() if k!="results"}),flush=True)
+          if len(ids)!=11:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-g8-archive-review
+          path: g8-archive-review.json
+          retention-days: 7
+          if-no-files-found: error
