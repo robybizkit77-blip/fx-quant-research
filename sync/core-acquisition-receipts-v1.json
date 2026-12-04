@@ -3,9 +3,9 @@
   "asof": "2026-12-04",
   "candidate_sha256": "02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee",
   "scope": 162,
-  "verified_acquisition_review": 140,
+  "verified_acquisition_review": 142,
   "intermediary_only": 4,
-  "unverified_in_scope": 22,
+  "unverified_in_scope": 20,
   "rights_hold_ids": [
     "AUD:031",
     "AUD:032",
@@ -16,8 +16,8 @@
   "counts": {
     "FRED": 33,
     "ENGINE": 46,
-    "OFFICIAL": 33,
-    "NATIONAL": 28
+    "OFFICIAL": 34,
+    "NATIONAL": 29
   },
   "runs": [
     {
@@ -163,6 +163,17 @@
       "group": "OFFICIAL",
       "status": "PASS_DIRECT_REVIEW",
       "accepted": 1
+    },
+    {
+      "run_id": 47340986021,
+      "job_id": 145068468920,
+      "group": "MIXED",
+      "status": "PARTIAL_DIRECT_REVIEW",
+      "accepted": 2,
+      "held_ids": [
+        "JPY:004",
+        "JPY:024"
+      ]
     }
   ],
   "limitations": [
@@ -178,7 +189,8 @@
     "Two Tankan official API series reproduce all 91 stored quarterly observations each; Q4 forward forecasts +21 and +30 retained outside the active model. EA20 GDP FRED levels reproduce 87 stored quarterly growth observations, rounded to one decimal. Recurring production not certified; Tankan request end quarter needs rolling configuration.",
     "Direct Statistics Canada headline CPI vector and Stats NZ seasonally adjusted dwelling consents chart reproduce 644 stored observations. Canadian services CPI derived growth differs historically; NZ nontradeables current chart too short for full history. Both held. Recurring dynamic release discovery and production not certified.",
     "CAD:043 matches 778 observations using documented Decimal ROUND_HALF_UP convention; NZD:050 matches 31 quarters by merging three official release charts, mixed vintages, not PIT. Dynamic release discovery and production still gated.",
-    "ESRI L11, ABS services CPI and FSO headline CPI reproduce 435 observations at candidate precision. Swiss CPI Excel date parsing fixed. ABS services CPI only 19 monthly readings, below model minimum; no interpolation. Recurring latest-release discovery and operational certification still gated."
+    "ESRI L11, ABS services CPI and FSO headline CPI reproduce 435 observations at candidate precision. Swiss CPI Excel date parsing fixed. ABS services CPI only 19 monthly readings, below model minimum; no interpolation. Recurring latest-release discovery and operational certification still gated.",
+    "NZ headline CPI 139 quarters fully reconciled using OECD FRED and official Stats NZ chart; mixed vintages. JPY real wages archive exactly re-acquired after increasing byte cap to 64 MB; 429 stored observations from candidate prior extraction, not newly recalculated. FRED unemployment through September only; MLIT XLS differs from prior XLSX bytes, needs numeric parsing. Recurrence not certified."
   ],
   "entries": [
     {
@@ -2540,6 +2552,32 @@
       "publication": false
     },
     {
+      "id": "JPY:029",
+      "group": "NATIONAL",
+      "provider": "MHLW via e-Stat",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "EXACT_PRIOR_ARCHIVE_REPLAY",
+      "run_id": 47340986021,
+      "job_id": 145068468920,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "8730a743465f651e948d045c0fba54b6b20f477c",
+      "source_sha256": "6b3c6cf3dc54df118b56e67766a3511dbad0cfdc9d3735559d4f6af84ae5e5cd",
+      "source_url": "https://www.e-stat.go.jp/stat-search/file-download?fileKind=1&statInfId=000032189777",
+      "source_last": "2026-09",
+      "overlap": 429,
+      "fingerprint": null,
+      "source_metadata": "{\"native\":\"TL/T/0 real cash earnings YoY\",\"numeric_recomputed\":false}",
+      "metadata_only": false,
+      "numeric_recomputed": false,
+      "full_checked_asof": null,
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false,
+      "verification_basis": "Exact byte equality to full candidate history_extension_20261202_v400 archive; 429 stored observations previously extracted, including 93 prior overlap observations. No fresh numeric replay."
+    },
+    {
       "id": "JPY:030",
       "group": "NATIONAL",
       "provider": "www.e-stat.go.jp",
@@ -2766,6 +2804,43 @@
       "commercial_reuse_verified": false,
       "automatic_write": false,
       "publication": false
+    },
+    {
+      "id": "NZD:002",
+      "group": "OFFICIAL",
+      "provider": "Stats NZ and OECD via FRED",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47340986021,
+      "job_id": 145068468920,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "8730a743465f651e948d045c0fba54b6b20f477c",
+      "source_sha256": "08bfd0e0c40027dbab025c55a7e4f969378e43e7a10304c0a312a6345b3f27d7",
+      "source_url": "https://www.stats.govt.nz/information-releases/consumers-price-index-september-2026-quarter/",
+      "source_last": "2026-09-01",
+      "overlap": 139,
+      "fingerprint": "b4464e7a82ecae0266e7a5b9d66fc44c1369b5664c9ba358c3715259d3ae3200",
+      "source_metadata": "{\"native\":\"CPALTT01NZQ659N + Stats NZ CPI all groups annual\",\"period_convention\":\"quarter end month, first day\",\"mixed_vintages\":true}",
+      "metadata_only": false,
+      "numeric_recomputed": true,
+      "full_checked_asof": "2026-12-04",
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false,
+      "source_receipts": [
+        {
+          "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPALTT01NZQ659N",
+          "sha256": "7fc9d1fad7e16a05bc59947e312df59f24cd0350ffdc5da3e03c991e38a7fae2",
+          "native": "CPALTT01NZQ659N"
+        },
+        {
+          "url": "https://www.stats.govt.nz/information-releases/consumers-price-index-september-2026-quarter/",
+          "sha256": "5264c31473f8b956e9bb581b063af3b8b381f5f34664ad66c281985a8253cdda",
+          "chart_count": 17
+        }
+      ]
     },
     {
       "id": "NZD:003",
