@@ -1,0 +1,145 @@
+name: Core - direct KOF and BOJ numerical reconciliation
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-kof-boj-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Acquire and compare exact series and historical fingerprints
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.parse,datetime as dt,json,re,io,zipfile,math,xml.etree.ElementTree as ET,concurrent.futures
+          from html.parser import HTMLParser
+          from pathlib import Path
+          contracts=[
+            dict(id="CHF:033",url="https://tsdb-api.kof.ethz.ch/v2/ts?access_type=public&keys=ch.kof.barometer&mime=xlsx",native="ch.kof.barometer",first="2019-01",last="2026-11",n=95,fp="574839767d7fb61c20e9cf9251c42a418d8f7ede3748c2fff0e9a7afcff2ad47"),
+            dict(id="JPY:006",url="https://www.stat-search.boj.or.jp/ssi/mtshtml/md11_m_1_en.html",native="MD11'DLCLAEDBLTTO",first="2000-10",last="2026-10",n=313,fp="7df186c8b82a302486aef9e61cffbf4a78117a2788d066a769d7d11ab594e9dc",unit="100 million yen"),
+            dict(id="JPY:008",url="https://www.stat-search.boj.or.jp/ssi/mtshtml/ir04_m_1_en.html",native="IR04'DLLR2CIDBNL1",first="1993-10",last="2026-10",n=397,fp="097dfb0eb949b67e25e456bb4331fb0a8cad68734b2259ad5c7785dd2eb7b07a",unit="Percent per annum")]
+          hosts={"tsdb-api.kof.ethz.ch","www.stat-search.boj.or.jp"}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in hosts:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def fetch(url):
+              u=urllib.parse.urlsplit(url);assert u.scheme=="https" and u.hostname in hosts
+              op=urllib.request.build_opener(SafeRedirect())
+              with op.open(urllib.request.Request(url,headers={"User-Agent":"FXQuant-private-review/1.0","Accept":"*/*"}),timeout=30) as resp:
+                  b=resp.read(12000001);assert resp.status==200 and 0<len(b)<=12000000
+              return b
+          def period(v):
+              s=str(v).strip()
+              m=re.fullmatch(r"(\d{4})[-/](\d{1,2})(?:[-/]\d{1,2}(?:[ T]00:00:00(?:Z)?)?)?",s)
+              if m:
+                  y,mo=map(int,m.groups());dt.date(y,mo,1);return f"{y:04d}-{mo:02d}"
+              if re.fullmatch(r"\d{4,5}(\.0+)?",s) and float(s)>10000:
+                  return (dt.date(1899,12,30)+dt.timedelta(days=float(s))).strftime("%Y-%m")
+              return None
+          def number(v):
+              z=float(str(v).strip().replace(",",""));assert math.isfinite(z);return z
+          def fingerprint(ps):
+              return hashlib.sha256("".join(f"{d},{0.0 if v==0 else v:.6f}\n" for d,v in ps).encode()).hexdigest()
+          def kof(b,c):
+              z=zipfile.ZipFile(io.BytesIO(b));assert sum(i.file_size for i in z.infolist())<80000000
+              ns={"m":"http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+              shared=[]
+              if "xl/sharedStrings.xml" in z.namelist():
+                  shared=["".join(t.text or "" for t in s.findall(".//m:t",ns)) for s in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si",ns)]
+              hits=[]
+              for p in z.namelist():
+                  if not re.fullmatch(r"xl/worksheets/sheet\d+\.xml",p):continue
+                  rows=[]
+                  for rr in ET.fromstring(z.read(p)).findall(".//m:sheetData/m:row",ns):
+                      row={}
+                      for cell in rr.findall("m:c",ns):
+                          col=re.match("[A-Z]+",cell.attrib["r"])[0];typ=cell.get("t");v=cell.find("m:v",ns)
+                          if typ=="inlineStr":x="".join(t.text or "" for t in cell.findall(".//m:t",ns))
+                          elif v is None or v.text is None:continue
+                          elif typ=="s":x=shared[int(v.text)]
+                          else:x=v.text
+                          row[col]=x
+                      rows.append(row)
+                  for i,row in enumerate(rows):
+                      for col,val in row.items():
+                          if val.strip()==c["native"]:hits.append((rows,i,col))
+              assert len(hits)==1,"KOF exact header count "+str(len(hits))
+              rows,i,col=hits[0];ps=[]
+              for row in rows[i+1:]:
+                  d=period(row.get("A",""))
+                  if d and col in row and row[col]!="":ps.append((d,round(number(row[col]),1)))
+              return ps,{"column":col,"header":c["native"]}
+          class Tables(HTMLParser):
+              def __init__(self):super().__init__(convert_charrefs=True);self.tables=[];self.tab=None;self.row=None;self.cell=None;self.depth=0
+              def handle_starttag(self,tag,attrs):
+                  if tag=="table":
+                      self.depth+=1
+                      if self.depth==1:self.tab=[]
+                  elif self.depth==1 and tag=="tr":self.row=[]
+                  elif self.depth==1 and self.row is not None and tag in ("td","th"):self.cell=[]
+              def handle_data(self,d):
+                  if self.cell is not None:self.cell.append(d)
+              def handle_endtag(self,tag):
+                  if self.depth==1 and tag in ("td","th") and self.cell is not None:
+                      self.row.append(" ".join("".join(self.cell).split()));self.cell=None
+                  elif self.depth==1 and tag=="tr" and self.row is not None:
+                      self.tab.append(self.row);self.row=None
+                  elif tag=="table":
+                      if self.depth==1:self.tables.append(self.tab);self.tab=None
+                      self.depth-=1
+          def boj(b,c):
+              s=None
+              for enc in ("utf-8-sig","cp932"):
+                  try:s=b.decode(enc);break
+                  except UnicodeDecodeError:pass
+              assert s is not None
+              p=Tables();p.feed(s)
+              hits=[]
+              for t in p.tables:
+                  for i,row in enumerate(t):
+                      for k,v in enumerate(row):
+                          if v==c["native"]:hits.append((t,i,k))
+              if len(hits)!=1:
+                  print("BOJ_LAYOUT "+json.dumps({"id":c["id"],"tables":[{"n":len(t),"first":t[:12],"last":t[-2:]} for t in p.tables[:5]]},ensure_ascii=True)[:11000],flush=True)
+                  raise ValueError("BOJ exact identifier count "+str(len(hits)))
+              t,i,k=hits[0]
+              print("BOJ_LAYOUT "+json.dumps({"id":c["id"],"header":t[max(0,i-5):i+8],"last":t[-3:]},ensure_ascii=True)[:9000],flush=True)
+              ps=[]
+              for row in t[i+1:]:
+                  if len(row)<=k:continue
+                  d=period(row[0])
+                  if d:
+                      try:ps.append((d,number(row[k])))
+                      except (ValueError,AssertionError):continue
+              return ps,{"header":c["native"],"column":k}
+          def check(c):
+              out={"id":c["id"],"url":c["url"],"native":c["native"],"expected":c["fp"]}
+              try:
+                  b=fetch(c["url"]);out["source_sha256"]=hashlib.sha256(b).hexdigest()
+                  ps,meta=(kof if c["id"]=="CHF:033" else boj)(b,c)
+                  ps=sorted(ps);assert ps and len(ps)==len({d for d,v in ps}),"missing or duplicate periods"
+                  win=[(d,v) for d,v in ps if c["first"]<=d<=c["last"]]
+                  actual=fingerprint(win)
+                  out.update(fingerprint=actual,overlap=len(win),source_last=ps[-1][0],latest=ps[-1][1],metadata=meta,first=ps[0][0],state="NO_CHANGE_6DP" if len(win)==c["n"] and actual==c["fp"] else "HISTORY_HOLD")
+              except Exception as e:out.update(state="SOURCE_HOLD",error=type(e).__name__+": "+str(e))
+              return out
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(check,contracts))
+          for row in results:print("DIRECT_ROW "+json.dumps(row,ensure_ascii=True),flush=True)
+          report={"schema":"CORE_DIRECT_NUMERIC_REVIEW_V1","asof":dt.date.today().isoformat(),"candidate_sha256":"02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee","results":results,"verified_ids":[x["id"] for x in results if x["state"]=="NO_CHANGE_6DP"],"automatic_write":False,"publication":False,"firecrawl_calls":0,"fmp_calls":0}
+          Path("core-direct-review.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+          print("DIRECT_SUMMARY "+json.dumps(report),flush=True)
+          if len(report["verified_ids"])!=len(contracts):raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-direct-review
+          path: core-direct-review.json
+          retention-days: 7
+          if-no-files-found: error
