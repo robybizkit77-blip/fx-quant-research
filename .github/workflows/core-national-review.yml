@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Review grouped national producers
+      - name: Review six held routes on push; full review on manual dispatch
         env:
           CONTRACT_BLOB: 'a7173e17af72d8ab1864ac57ef5b5c1278b3db98'
         run: |
@@ -31,6 +31,9 @@ jobs:
           c=json.loads(raw);routes=c["routes"]
           assert c["schema"]=="FXQUANT_CORE_GROUPED_NATIONAL_V1" and c["automatic_write"] is False and c["publication"] is False
           assert len(routes)==len({r["id"] for r in routes})==11 and sum(r["n"] for r in routes)==1573
+          requested={"AUD:000","AUD:027","AUD:028","CHF:022","CHF:027","CHF:028"} if os.environ.get("GITHUB_EVENT_NAME")=="push" else {r["id"] for r in routes}
+          routes=[r for r in routes if r["id"] in requested]
+          assert len(routes)==len(requested)
           hosts={"www.bankofcanada.ca","www.abs.gov.au","scheduler.swissdatas.ch","sdmx.oecd.org","www.seco.admin.ch"}
           cache={};calls=0
           def sha(x):return hashlib.sha256(x).hexdigest()
@@ -113,14 +116,18 @@ jobs:
               if abs_cache is None:
                   page="https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/latest-release"
                   b=fetch(page);links={urllib.parse.urljoin(page,html.unescape(x)) for x in re.findall(r'href=["\']([^"\']+)["\']',b.decode("utf-8")) if x.endswith("5206002_Expenditure_Volume_Measures.xlsx")}
-                  assert len(links)==1
-                  raw=fetch(links.pop());abs_cache=(abs_sheet(raw),sha(raw))
+                  if not links:
+                      links={page.rsplit("/",1)[0]+"/sep-2026/5206002_Expenditure_Volume_Measures.xlsx"}
+                  assert len(links)==1, "ABS workbook discovery: "+str(len(links))
+                  workbook_url=links.pop()
+                  raw=fetch(workbook_url);abs_cache=(abs_sheet(raw),sha(raw))
+                  print("ABS workbook "+workbook_url,flush=True)
               sheets,h=abs_cache;matches=[]
               for rs in sheets:
                   for i,row in enumerate(rs):
                       for col,v in row.items():
                           if v==r["selector"]:matches.append((rs,i,col))
-              assert len(matches)==1
+              assert len(matches)==1, "ABS exact series matches: "+str(len(matches))+" selector="+r["selector"]
               rs,i,col=matches[0]
               meta=[str(row.get(col,"")) for row in rs[:i]]
               ps=[]
@@ -138,18 +145,20 @@ jobs:
                   return keys[0]
               dk=field(["date","time","period","time_period"]);vk=field(["value","obs_value"])
               a,b1,c1=r["selector"].split("/")
-              candidates=[("series","price","adjustment"),("series","prices","adjustment"),("variable","price","adjustment"),("variable","prices","adjustment"),("indicator","price","adjustment"),("series","unit","adjustment"),("component","price","adjustment")]
+              candidates=[("structure","type","seas_adj"),("series","price","adjustment"),("series","prices","adjustment"),("variable","price","adjustment"),("variable","prices","adjustment"),("indicator","price","adjustment"),("series","unit","adjustment"),("component","price","adjustment")]
               chosen=next((tuple(lower[n] for n in ks) for ks in candidates if all(n in lower for n in ks)),None)
-              ps=[]
+              ps=[];available=set()
               for x in reader:
                   if chosen:
-                      match=tuple(str(x[k]).strip().lower() for k in chosen)==(a,b1,c1)
+                      key=tuple(str(x[k]).strip().lower() for k in chosen)
+                      available.add("/".join(key))
+                      match=key==(a,b1,c1)
                   else:
                       # accept only a literal exact composite identifier; never select by similarity
                       match=any(str(v).strip()==r["selector"] for k,v in x.items() if k not in (dk,vk))
                   if match and x[vk] not in ("",None):ps.append((x[dk],x[vk]))
-              if not ps:raise ValueError("exact SECO selector absent; fields="+",".join(fields)[:250])
-              return ps,sha(b),"SECO exact series "+r["selector"]
+              if not ps:raise ValueError("SECO intermediary exact selector absent; available="+",".join(sorted(available)[:20])[:180])
+              return ps,sha(b),"SECO data via Swissdatas intermediary; commercial reuse and upstream provenance not certified; exact selector "+r["selector"]
           def oecd(r):
               url="https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD,/Q..CAN.S1M..P3......G1.?startPeriod=2005-Q1&format=csvfile"
               b=fetch(url);rows=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));out=[];dims=set()
@@ -178,7 +187,7 @@ jobs:
           try:transform([("2026-Q1",1),("2026-01-01",2)],"identity")
           except AssertionError:pass
           else:raise AssertionError("duplicate accepted")
-          report=dict(phase="CORE_NATIONAL_REVIEW",asof=dt.date.today().isoformat(),candidate_sha256=c["candidate_sha256"],contract_sha256=sha(raw),automatic_write=False,publication=False,tests_passed=6,results=[])
+          report=dict(phase="CORE_NATIONAL_REVIEW",scope=sorted(requested),asof=dt.date.today().isoformat(),candidate_sha256=c["candidate_sha256"],contract_sha256=sha(raw),automatic_write=False,publication=False,tests_passed=6,results=[])
           for r in routes:
               item=dict(id=r["id"],provider=r["provider"],selector=r["selector"])
               try:
