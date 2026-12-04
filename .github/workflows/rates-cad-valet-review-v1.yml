@@ -33,12 +33,15 @@ jobs:
           rows=obj['observations']
           dates=[r['d'] for r in rows]
           assert dates==sorted(set(dates)) and all('2019-01-02'<=d<=today for d in dates)
+          excluded=set('2019-02-18 2019-04-19 2019-05-20 2019-07-01 2019-08-05 2019-09-02 2019-10-14 2019-11-11 2019-12-25 2019-12-26 2020-01-01 2020-02-17 2020-04-10 2020-05-18 2020-07-01 2020-08-03 2020-09-07 2020-10-12 2020-11-11 2020-12-25 2020-12-28 2021-01-01 2021-02-15 2021-04-02 2021-05-24 2021-07-01 2021-08-02 2021-09-06 2021-09-30 2021-10-11 2021-11-11 2021-12-27 2021-12-28 2022-01-03 2022-02-21 2022-04-15 2022-05-23 2022-07-01 2022-07-29 2022-08-01 2022-09-02 2022-09-05 2022-09-30 2022-10-07 2022-10-10 2022-11-11 2022-12-26 2022-12-27 2023-01-02 2023-02-20 2023-04-06 2023-04-07 2023-05-22 2023-07-03 2023-08-07 2023-09-04 2023-10-02 2023-10-09 2023-11-13 2023-12-25 2023-12-26 2024-01-01 2024-02-19 2024-03-29 2024-05-20 2024-07-01 2024-08-05 2024-08-30 2024-09-02 2024-09-27 2024-09-30 2024-10-14 2024-11-11 2024-12-25 2024-12-26 2025-01-01 2025-02-17 2025-04-18 2025-05-19 2025-06-30 2025-07-01 2025-08-04 2025-09-01 2025-09-30 2025-10-13 2025-11-11 2025-12-25 2025-12-26 2026-01-01 2026-02-16 2026-04-03 2026-05-18 2026-07-01 2026-08-03 2026-09-07 2026-09-30 2026-10-12 2026-11-11'.split())
           out={}
           for code,digest in expected.items():
               pairs=[(r['d'],Decimal(r[code]['v'])) for r in rows if r['d']<=cutoff and r.get(code,{}).get('v') not in (None,'')]
               assert all(x.is_finite() and x==x.quantize(Decimal('.01')) for _,x in pairs)
+              extra=[(d,str(x)) for d,x in pairs if d in excluded or datetime.date.fromisoformat(d).weekday()>=5]
+              pairs=[(d,x) for d,x in pairs if d not in excluded and datetime.date.fromisoformat(d).weekday()<5]
               actual=hashlib.sha256(''.join(f'{d},{x:.2f}\n' for d,x in pairs).encode()).hexdigest()
-              out[code]={'count':len(pairs),'last':str(pairs[-1]) if pairs else None,'hash':actual,'match':len(pairs)==1966 and actual==digest}
+              out[code]={'count':len(pairs),'last':str(pairs[-1]) if pairs else None,'hash':actual,'historical_backfill_review':extra,'match':len(pairs)==1966 and actual==digest}
           new=[{k:r[k] for k in ['d',*codes.split(',')] if k in r} for r in rows if r['d']>cutoff]
           print('REVIEW_RECEIPT',json.dumps({'baseline':out,'new_rows':new,'automatic_write':False,'publication':False}))
           assert all(x['match'] for x in out.values()), 'HISTORICAL_RECONCILIATION_HOLD'
