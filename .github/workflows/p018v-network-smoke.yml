@@ -1,0 +1,75 @@
+name: P0.18v - isolated official-source smoke test
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/p018v-network-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fxquant-p018v-network-smoke
+  cancel-in-progress: false
+jobs:
+  source-connectivity:
+    if: ${{ github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify pinned GitHub macro payload and probe FRED
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, json, hashlib, urllib.request, urllib.parse, csv, io, math
+          result = {"mode":"read_only_source_smoke","publication":False,"firecrawl_calls":0,"fmp_calls":0}
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def fetch(url, cap):
+              req=urllib.request.Request(url,headers={"User-Agent":"FXQuant-private-diagnostic/1.0"})
+              with opener.open(req,timeout=25) as response:
+                  if response.status != 200: raise ValueError("HTTP status")
+                  raw=response.read(cap+1)
+                  if len(raw)>cap: raise ValueError("response cap")
+                  return raw
+          commit="df25089d89cbb0bccad14f4509e5dc46feb6788b"
+          base="https://raw.githubusercontent.com/robybizkit77-blip/global-macro-fx-quant/"+commit+"/live_data/"
+          try:
+              manifest=json.loads(fetch(base+"manifest.v2.json",100000))
+              if manifest["status"]!="PASS" or manifest["failures"]: raise ValueError("manifest rejected")
+              sections=[s for s in manifest["sections"] if s["key"]=="MACRO_SERIES"]
+              if len(sections)!=1 or sections[0]["file"]!="MACRO_SERIES.json": raise ValueError("section rejected")
+              raw=fetch(base+"sections/MACRO_SERIES.json",2000000)
+              digest=hashlib.sha256(raw).hexdigest()
+              if digest!=sections[0]["sha256"] or len(raw)!=sections[0]["bytes"]: raise ValueError("manifest mismatch")
+              macro=json.loads(raw)
+              if set(macro)!={"USD","EUR","GBP","JPY","CHF","CAD","AUD","NZD"}: raise ValueError("G8 schema")
+              series=[s for rows in macro.values() for s in rows]
+              if len(series)!=204 or len({s["id"] for s in series})!=204: raise ValueError("series identity")
+              if any(len(s["dates"])!=len(s["values"]) for s in series): raise ValueError("shape mismatch")
+              result["github"]={"status":"PASS","commit":commit,"sha256":digest,"series":len(series),"observations":sum(len(s["dates"]) for s in series)}
+          except Exception as e:
+              result["github"]={"status":"FAIL","error_type":type(e).__name__,"http_code":getattr(e,"code",None)}
+          key=os.environ.get("FRED_API_KEY","").strip()
+          try:
+              if key:
+                  params=urllib.parse.urlencode({"series_id":"PSAVERT","api_key":key,"file_type":"json","limit":1,"sort_order":"desc"})
+                  rows=json.loads(fetch("https://api.stlouisfed.org/fred/series/observations?"+params,100000))["observations"]
+                  if len(rows)!=1 or not math.isfinite(float(rows[0]["value"])): raise ValueError("FRED schema")
+                  result["fred"]={"status":"PASS","transport":"official_api","series":"PSAVERT","observation_date":rows[0]["date"],"key_configured":True}
+              else:
+                  raw=fetch("https://fred.stlouisfed.org/graph/fredgraph.csv?id=PSAVERT&cosd=2026-01-01",100000)
+                  rows=list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+                  valid=[x for x in rows if x.get("PSAVERT") not in (None,"",".")]
+                  if not valid or not math.isfinite(float(valid[-1]["PSAVERT"])): raise ValueError("FRED CSV schema")
+                  result["fred"]={"status":"PASS_EXPORT_ONLY","transport":"official_public_csv","series":"PSAVERT","observation_date":valid[-1].get("observation_date") or valid[-1].get("DATE"),"key_configured":False}
+          except Exception as e:
+              result["fred"]={"status":"FAIL","key_configured":bool(key),"error_type":type(e).__name__,"http_code":getattr(e,"code",None)}
+          result["status"]="PASS_SMOKE" if result["github"]["status"]=="PASS" and result["fred"]["status"]=="PASS" else "PARTIAL_OR_FAILED"
+          print(json.dumps(result,indent=2))
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+              out.write("## Isolated P0.18v smoke test\n\n```json\n"+json.dumps(result,indent=2)+"\n```\n")
+          raise SystemExit(0 if result["status"]=="PASS_SMOKE" else 1)
+          PY
