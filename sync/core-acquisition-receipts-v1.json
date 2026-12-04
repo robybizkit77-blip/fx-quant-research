@@ -3,9 +3,9 @@
   "asof": "2026-12-04",
   "candidate_sha256": "02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee",
   "scope": 162,
-  "verified_acquisition_review": 127,
+  "verified_acquisition_review": 130,
   "intermediary_only": 4,
-  "unverified_in_scope": 35,
+  "unverified_in_scope": 32,
   "rights_hold_ids": [
     "AUD:031",
     "AUD:032",
@@ -16,7 +16,7 @@
   "counts": {
     "FRED": 32,
     "ENGINE": 46,
-    "OFFICIAL": 21,
+    "OFFICIAL": 24,
     "NATIONAL": 28
   },
   "runs": [
@@ -110,6 +110,13 @@
       "group": "ENGINE",
       "status": "PASS_CORE_REVIEW",
       "accepted": 6
+    },
+    {
+      "run_id": 47336949935,
+      "job_id": 145054649574,
+      "group": "OFFICIAL",
+      "status": "PASS_DIRECT_NUMERIC_REVIEW",
+      "accepted": 3
     }
   ],
   "limitations": [
@@ -120,7 +127,8 @@
     "ESRI archive replay pinned to Q3 2026; dynamic discovery and recurring acquisition not yet certified; JPY:034 history discrepancy held; signed zero normalized for JPY:053.",
     "Six Japanese monthly inputs accepted as exact re-acquisition of prior numerically reconciled archive, not a fresh numeric parser replay; JPY:029 download held; latest release discovery and scheduling not certified.",
     "Seven additional G8 inputs accepted as exact re-acquisition of prior archive, not a fresh numeric parser replay. RBNZ B3 HTTP 403, BOJ two changed source archives require numerical reconciliation; no automatic revisions.",
-    "Six additional upstream series matched exact native identity and complete candidate fingerprint at 8 decimal places. One additional SECO series uses Swissdatas intermediary. Blank upstream unit or frequency metadata remains an operational certification gate."
+    "Six additional upstream series matched exact native identity and complete candidate fingerprint at 8 decimal places. One additional SECO series uses Swissdatas intermediary. Blank upstream unit or frequency metadata remains an operational certification gate.",
+    "KOF and BOJ three direct official histories fully matched at candidate precision; prior two BOJ HTML byte-change holds resolved numerically; recurring production not certified."
   ],
   "entries": [
     {
@@ -1079,6 +1087,31 @@
       "metadata_only": false,
       "prior_run_id": null,
       "full_checked_asof": null,
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false
+    },
+    {
+      "id": "CHF:033",
+      "group": "OFFICIAL",
+      "provider": "KOF ETH",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47336949935,
+      "job_id": 145054649574,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "a720de6628b74c871ac2114f76820c273840f3da",
+      "source_sha256": "3b568abbd26182183e3039c11a39e7519ada29c5f1c1cab6ad6fc9d4f48b96ec",
+      "source_url": "https://tsdb-api.kof.ethz.ch/v2/ts?access_type=public&keys=ch.kof.barometer&mime=xlsx",
+      "source_last": "2026-11",
+      "overlap": 95,
+      "fingerprint": "574839767d7fb61c20e9cf9251c42a418d8f7ede3748c2fff0e9a7afcff2ad47",
+      "source_metadata": "{\"column\":\"B\",\"header\":\"ch.kof.barometer\"}",
+      "metadata_only": false,
+      "numeric_recomputed": true,
+      "full_checked_asof": "2026-12-04",
       "operational_certified": false,
       "commercial_reuse_verified": false,
       "automatic_write": false,
@@ -2149,6 +2182,31 @@
       "publication": false
     },
     {
+      "id": "JPY:006",
+      "group": "OFFICIAL",
+      "provider": "BOJ",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47336949935,
+      "job_id": 145054649574,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "a720de6628b74c871ac2114f76820c273840f3da",
+      "source_sha256": "42e5bdf7e180e985df60b72b1addcb766882c5a3c1d794f955214ef21eb95bd3",
+      "source_url": "https://www.stat-search.boj.or.jp/ssi/mtshtml/md11_m_1_en.html",
+      "source_last": "2026-10",
+      "overlap": 313,
+      "fingerprint": "7df186c8b82a302486aef9e61cffbf4a78117a2788d066a769d7d11ab594e9dc",
+      "source_metadata": "{\"header\":\"MD11'DLCLAEDBLTTO\",\"column\":1}",
+      "metadata_only": false,
+      "numeric_recomputed": true,
+      "full_checked_asof": "2026-12-04",
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false
+    },
+    {
       "id": "JPY:007",
       "group": "ENGINE",
       "provider": "github",
@@ -2166,6 +2224,31 @@
       "metadata_only": false,
       "prior_run_id": null,
       "full_checked_asof": null,
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false
+    },
+    {
+      "id": "JPY:008",
+      "group": "OFFICIAL",
+      "provider": "BOJ",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47336949935,
+      "job_id": 145054649574,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "a720de6628b74c871ac2114f76820c273840f3da",
+      "source_sha256": "b0c91d2cf6d5c5806dd8b6fb9c837269a97e1e983929473439802a07007dc98c",
+      "source_url": "https://www.stat-search.boj.or.jp/ssi/mtshtml/ir04_m_1_en.html",
+      "source_last": "2026-10",
+      "overlap": 397,
+      "fingerprint": "097dfb0eb949b67e25e456bb4331fb0a8cad68734b2259ad5c7785dd2eb7b07a",
+      "source_metadata": "{\"header\":\"IR04'DLLR2CIDBNL1\",\"column\":3}",
+      "metadata_only": false,
+      "numeric_recomputed": true,
+      "full_checked_asof": "2026-12-04",
       "operational_certified": false,
       "commercial_reuse_verified": false,
       "automatic_write": false,
