@@ -3,9 +3,9 @@
   "asof": "2026-12-04",
   "candidate_sha256": "02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee",
   "scope": 162,
-  "verified_acquisition_review": 130,
+  "verified_acquisition_review": 133,
   "intermediary_only": 4,
-  "unverified_in_scope": 32,
+  "unverified_in_scope": 29,
   "rights_hold_ids": [
     "AUD:031",
     "AUD:032",
@@ -14,9 +14,9 @@
     "NZD:043"
   ],
   "counts": {
-    "FRED": 32,
+    "FRED": 33,
     "ENGINE": 46,
-    "OFFICIAL": 24,
+    "OFFICIAL": 26,
     "NATIONAL": 28
   },
   "runs": [
@@ -117,6 +117,13 @@
       "group": "OFFICIAL",
       "status": "PASS_DIRECT_NUMERIC_REVIEW",
       "accepted": 3
+    },
+    {
+      "run_id": 47337522932,
+      "job_id": 145056586266,
+      "group": "MIXED",
+      "status": "PASS_TANKAN_GDP_REVIEW",
+      "accepted": 3
     }
   ],
   "limitations": [
@@ -128,7 +135,8 @@
     "Six Japanese monthly inputs accepted as exact re-acquisition of prior numerically reconciled archive, not a fresh numeric parser replay; JPY:029 download held; latest release discovery and scheduling not certified.",
     "Seven additional G8 inputs accepted as exact re-acquisition of prior archive, not a fresh numeric parser replay. RBNZ B3 HTTP 403, BOJ two changed source archives require numerical reconciliation; no automatic revisions.",
     "Six additional upstream series matched exact native identity and complete candidate fingerprint at 8 decimal places. One additional SECO series uses Swissdatas intermediary. Blank upstream unit or frequency metadata remains an operational certification gate.",
-    "KOF and BOJ three direct official histories fully matched at candidate precision; prior two BOJ HTML byte-change holds resolved numerically; recurring production not certified."
+    "KOF and BOJ three direct official histories fully matched at candidate precision; prior two BOJ HTML byte-change holds resolved numerically; recurring production not certified.",
+    "Two Tankan official API series reproduce all 91 stored quarterly observations each; Q4 forward forecasts +21 and +30 retained outside the active model. EA20 GDP FRED levels reproduce 87 stored quarterly growth observations, rounded to one decimal. Recurring production not certified; Tankan request end quarter needs rolling configuration."
   ],
   "entries": [
     {
@@ -1536,6 +1544,31 @@
       "publication": false
     },
     {
+      "id": "EUR:035",
+      "group": "FRED",
+      "provider": "FRED (Eurostat EA20)",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47337522932,
+      "job_id": 145056586266,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "badffc2820ad100d91a85c7c9d2a73cfc28ad91f",
+      "source_sha256": "771d0289e87a66676ba6bbd000ebc3f3061bf1b09db6110c87850801d9f96c9f",
+      "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CLV10MNACB1GQSCAEA20Q",
+      "source_last": "2026-07-01",
+      "overlap": 87,
+      "fingerprint": "b6b083371d173695e7cb9952a8e381df100ab6367b2050b1b459a5a9879fff9e",
+      "source_metadata": "{\"transform\":\"quarterly growth of EA20 chain-linked real GDP, rounded to one decimal\"}",
+      "metadata_only": false,
+      "numeric_recomputed": true,
+      "full_checked_asof": "2026-12-04",
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false
+    },
+    {
       "id": "EUR:141",
       "group": "OFFICIAL",
       "provider": "eurostat",
@@ -2253,6 +2286,62 @@
       "commercial_reuse_verified": false,
       "automatic_write": false,
       "publication": false
+    },
+    {
+      "id": "JPY:020",
+      "group": "OFFICIAL",
+      "provider": "BOJ",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47337522932,
+      "job_id": 145056586266,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "badffc2820ad100d91a85c7c9d2a73cfc28ad91f",
+      "source_sha256": "4f120f2c3cb374e79adfcae81665209b3da2beabce139c8852b75ab67f777b4a",
+      "source_url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=CO&startDate=200401&endDate=202604&code=TK99F1000601GCQ11000,TK99F2000601GCQ11000",
+      "source_last": "2026/12",
+      "overlap": 91,
+      "fingerprint": "dc8e0240f6947d48c6629269794f1f2bc932c7e4471b28cd4766f18411b0b086",
+      "source_metadata": "{\"name\":\"D.I./Business Conditions/Large Enterprises/Manufacturing/Forecast\",\"unit\":\"% points\",\"frequency\":\"QUARTERLY\"}",
+      "metadata_only": false,
+      "numeric_recomputed": true,
+      "full_checked_asof": "2026-12-04",
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false,
+      "forward_target_period": "2026-Q4",
+      "forward_forecast": 21,
+      "forward_forecast_model_inclusion": false
+    },
+    {
+      "id": "JPY:022",
+      "group": "OFFICIAL",
+      "provider": "BOJ",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47337522932,
+      "job_id": 145056586266,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "badffc2820ad100d91a85c7c9d2a73cfc28ad91f",
+      "source_sha256": "4f120f2c3cb374e79adfcae81665209b3da2beabce139c8852b75ab67f777b4a",
+      "source_url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=CO&startDate=200401&endDate=202604&code=TK99F1000601GCQ11000,TK99F2000601GCQ11000",
+      "source_last": "2026/12",
+      "overlap": 91,
+      "fingerprint": "caf460be2d10b69aa19e5fe5a7d79c5094ae7905dab93e9de75fc8cddc6e4e7c",
+      "source_metadata": "{\"name\":\"D.I./Business Conditions/Large Enterprises/Nonmanufacturing/Forecast\",\"unit\":\"% points\",\"frequency\":\"QUARTERLY\"}",
+      "metadata_only": false,
+      "numeric_recomputed": true,
+      "full_checked_asof": "2026-12-04",
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false,
+      "forward_target_period": "2026-Q4",
+      "forward_forecast": 30,
+      "forward_forecast_model_inclusion": false
     },
     {
       "id": "JPY:025",
