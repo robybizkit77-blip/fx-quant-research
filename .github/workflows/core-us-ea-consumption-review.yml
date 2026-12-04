@@ -1,0 +1,140 @@
+name: Core - US CPI services and EA consumption
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-us-ea-consumption-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Reconcile six BLS releases and OECD intermediary
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.parse,datetime as dt,json,re,io,zipfile,concurrent.futures,xml.etree.ElementTree as ET
+          from html.parser import HTMLParser
+          from pathlib import Path
+          hosts={"www.bls.gov","fred.stlouisfed.org","statisticsoftheworld.com","sdmx.oecd.org"}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in hosts:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def fetch(url):
+              u=urllib.parse.urlsplit(url);assert u.scheme=="https" and u.hostname in hosts
+              with urllib.request.build_opener(SafeRedirect()).open(urllib.request.Request(url,headers={"User-Agent":"FXQuant-private-review/1.0"}),timeout=30) as resp:
+                  b=resp.read(16000001);assert resp.status==200 and 0<len(b)<=16000000
+              return b
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def fp(ps):return sha("".join(f"{d},{float(v):.6f}\n" for d,v in ps).encode())
+          class Tables(HTMLParser):
+              def __init__(self):super().__init__(convert_charrefs=True);self.tables=[];self.tab=None;self.row=None;self.cell=None;self.depth=0
+              def handle_starttag(self,tag,attrs):
+                  if tag=="table":
+                      self.depth+=1
+                      if self.depth==1:self.tab=[]
+                  elif self.depth==1 and tag=="tr":self.row=[]
+                  elif self.depth==1 and self.row is not None and tag in ("td","th"):self.cell=[]
+              def handle_data(self,d):
+                  if self.cell is not None:self.cell.append(d)
+              def handle_endtag(self,tag):
+                  if self.depth==1 and tag in ("td","th") and self.cell is not None:self.row.append(" ".join("".join(self.cell).split()));self.cell=None
+                  elif self.depth==1 and tag=="tr" and self.row is not None:self.tab.append(self.row);self.row=None
+                  elif tag=="table":
+                      if self.depth==1:self.tables.append(self.tab);self.tab=None
+                      self.depth-=1
+          import csv
+          from decimal import Decimal, ROUND_HALF_UP
+          def norm(s):return " ".join(s.replace("\xa0"," ").split())
+          def usa():
+              out={"id":"USD:052"}
+              try:
+                  url="https://fred.stlouisfed.org/graph/fredgraph.csv?id=CUSR0000SASLE"
+                  b=fetch(url);rr=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));assert "CUSR0000SASLE" in rr.fieldnames
+                  key=next(k for k in ("observation_date","DATE") if k in rr.fieldnames)
+                  levels={}
+                  for row in rr:
+                      if row["CUSR0000SASLE"] in (".",""):continue
+                      d=dt.date.fromisoformat(row[key]);assert d.day==1 and d not in levels
+                      levels[d]=Decimal(row["CUSR0000SASLE"])
+                  ps={}
+                  for d,v in sorted(levels.items()):
+                      if not dt.date(2019,1,1)<=d<=dt.date(2024,1,1):continue
+                      prev=(d-dt.timedelta(days=1)).replace(day=1);assert prev in levels
+                      ps[d.strftime("%Y-%m")]=float((100*(v/levels[prev]-1)).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP))
+                  assert len(ps)==61
+                  receipts=[dict(url=url,sha256=sha(b),count=61,method="BLS SA index monthly percentage change, Decimal half-up")]
+                  specs=[
+                    ("09112024","2024-02","2024-05","2024-08"),
+                    ("01152025","2024-06","2024-12","2024-12"),
+                    ("03122025","2025-01","2025-02","2025-02"),
+                    ("10242025","2025-03","2025-09","2025-09"),
+                    ("05122026","2025-12","2026-03","2026-04"),
+                    ("11102026","2026-04","2026-10","2026-10")]
+                  for code,first,last,end in specs:
+                      page="https://www.bls.gov/news.release/archives/cpi_"+code+".htm";b=fetch(page);p=Tables();p.feed(b.decode("utf-8-sig"))
+                      hits=[]
+                      for t in p.tables:
+                          for ix,row in enumerate(t):
+                              if len(row)!=9 or norm(row[0]).lower()!="services less energy services":continue
+                              # Table A contains exactly seven consecutive month headers, not Table 1 indices or Table 2 rates.
+                              for h in t[max(0,ix-25):ix]:
+                                  months=[]
+                                  for s in h:
+                                      m=re.fullmatch(r"([A-Za-z]{3,9})\.?\s+(20\d{2})",norm(s))
+                                      if m:
+                                          try:months.append(dt.datetime.strptime(m[1][:3]+" "+m[2],"%b %Y").strftime("%Y-%m"))
+                                          except ValueError:pass
+                                  if len(months)!=7 or months[-1]!=end:continue
+                                  assert all(int(b[:4])*12+int(b[-2:])-int(a[:4])*12-int(a[-2:])==1 for a,b in zip(months,months[1:]))
+                                  hits.append((months,row))
+                      if len(hits)!=1:
+                          print("BLS_LAYOUT "+json.dumps(dict(page=page,tables=[t[:3] for t in p.tables[:3]]))[:7000],flush=True)
+                          raise ValueError("Table A matching row and month headers count "+str(len(hits)))
+                      months,row=hits[0];vals={}
+                      for d,v in zip(months,row[1:8]):
+                          if not first<=d<=last:continue
+                          assert re.fullmatch(r"[-+]?\d+(?:\.\d+)?",norm(v)),(d,v)
+                          vals[d]=float(v)
+                      assert not set(vals)&set(ps);ps.update(vals)
+                      receipts.append(dict(url=page,sha256=sha(b),count=len(vals),header=months,first=first,last=last))
+                  expected="cbc3abcd24f24a2d13a0ada3ac58dfb7c48f7d70edbd3134efff9c2526a5379d";actual=fp(sorted((d,0.0 if v==0 else v) for d,v in ps.items()))
+                  assert "2025-10" not in ps and "2025-11" not in ps
+                  out.update(state="NO_CHANGE_6DP" if len(ps)==92 and actual==expected else "HISTORY_HOLD",overlap=len(ps),fingerprint=actual,expected=expected,source_last=max(ps),latest=ps[max(ps)],source_sha256=sha(json.dumps(receipts,sort_keys=True).encode()),source_receipts=receipts,url=receipts[-1]["url"],metadata={"native":"CUSR0000SASLE + BLS Table A Services less energy services","mixed_vintages":True,"context_only":True,"missing_months":["2025-10","2025-11"]})
+              except Exception as e:out.update(state="SOURCE_HOLD",error=type(e).__name__+": "+str(e))
+              return out
+          def ea():
+              url="https://statisticsoftheworld.com/series/OECD.CONSUMPTION.HOUSEHOLD.QOQ.Q/EA";out=dict(id="EUR:037",url=url)
+              try:
+                  b=fetch(url);p=Tables();p.feed(b.decode("utf-8-sig"))
+                  hits=[]
+                  for t in p.tables:
+                      if not t or t[0]!=["Period","Value (% q/q)"]:continue
+                      vals=[]
+                      for row in t[1:]:
+                          if len(row)!=2:continue
+                          m=re.fullmatch(r"(\d{4})-Q([1-4])",row[0])
+                          if not m:continue
+                          vals.append((f"{m[1]}-{3*(int(m[2])-1)+1:02d}-01",float(row[1])))
+                      if len(vals)==106:hits.append(sorted(vals))
+                  assert len(hits)==1,("matching tables",len(hits))
+                  ps=hits[0];expected="0eda0da0f4bf588b6cc0cc0d79a84c99ea5db8d7a1939678bcd8c973fe9d8447";actual=fp(ps)
+                  out.update(state="INTERMEDIARY_MATCH_PRIMARY_IDENTITY_HOLD" if actual==expected and len({d for d,v in ps})==106 else "HISTORY_HOLD",overlap=len(ps),fingerprint=actual,expected=expected,source_last=ps[-1][0],latest=ps[-1][1],source_sha256=sha(b),metadata={"native":"OECD.CONSUMPTION.HOUSEHOLD.QOQ.Q/EA","source":"OECD via SOTW","composition_verified":False})
+              except Exception as e:out.update(state="SOURCE_HOLD",error=type(e).__name__+": "+str(e))
+              return out
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              a=pool.submit(usa);c=pool.submit(ea);results=[a.result(),c.result()]
+          report={"schema":"CORE_US_EA_CONSUMPTION_REVIEW_V1","asof":dt.date.today().isoformat(),"candidate_sha256":"02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee","results":results,"verified_ids":[x["id"] for x in results if x["state"]=="NO_CHANGE_6DP"],"automatic_write":False,"publication":False,"firecrawl_calls":0,"fmp_calls":0}
+          print("US_EA_SUMMARY "+json.dumps(report),flush=True)
+          Path("core-us-ea-consumption-review.json").write_text(json.dumps(report,indent=2))
+          if len(report["verified_ids"])!=2:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-us-ea-consumption-review
+          path: core-us-ea-consumption-review.json
+          retention-days: 7
