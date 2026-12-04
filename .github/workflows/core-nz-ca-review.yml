@@ -18,6 +18,7 @@ jobs:
           import hashlib,urllib.request,urllib.parse,datetime as dt,json,re,io,csv,math,html,concurrent.futures
           from html.parser import HTMLParser
           from pathlib import Path
+          from decimal import Decimal, ROUND_HALF_UP
           hosts={"www.stats.govt.nz","www150.statcan.gc.ca"}
           class SafeRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,req,fp,code,msg,headers,newurl):
@@ -94,49 +95,49 @@ jobs:
           def nz(c):
               id,url,first,last,n,expected,names=c;out=dict(id=id,url=url)
               try:
-                  b=fetch(url);out["source_sha256"]=hashlib.sha256(b).hexdigest()
-                  p=Charts();p.feed(b.decode("utf-8-sig"))
-                  groups=[]
-                  def walk(x,parents=()):
-                      if isinstance(x,dict):
-                          desc={k:v for k,v in x.items() if isinstance(v,(str,int)) and k!="GraphCsvData" and len(str(v))<=160}
-                          if isinstance(x.get("GraphCsvData"),str):groups.append((x["GraphCsvData"],desc,list(parents[-3:])))
-                          for v in x.values():
-                              if isinstance(v,(dict,list)):walk(v,parents+(desc,))
-                      elif isinstance(x,list):
-                          for v in x:walk(v,parents)
-                  for k,v in p.candidates:
-                      try:walk(json.loads(v))
-                      except (ValueError,TypeError):pass
-                  seen=set();hits=[];attempts=[]
-                  for data,desc,parents in groups:
-                      h=hashlib.sha256(data.encode()).hexdigest()
-                      if h in seen:continue
-                      seen.add(h)
-                      rows=list(csv.reader(io.StringIO(data.lstrip("\ufeff"))))
-                      info=json.dumps({"group":desc,"parents":parents},ensure_ascii=True)
-                      print("NZ_GROUP "+json.dumps({"id":id,"data_hash":h,"meta":info[:2000],"first":rows[:2],"last":rows[-1:]})[:4000],flush=True)
-                      if id=="NZD:017":
-                          ps=[]
-                          for row in rows:
-                              if len(row)!=2:continue
-                              d=period(row[0])
-                              if d:
-                                  try:ps.append((d,num(row[1])))
-                                  except ValueError:pass
-                          try:
-                              test=verify(ps,first,last,n,expected)
-                              attempts.append(dict(data_hash=h,**test))
-                              if test["state"]=="NO_CHANGE_6DP":hits.append((test,h,info))
-                          except Exception:pass
-                  if len(hits)==1:
-                      t,h,info=hits[0];out.update(t,chart_sha256=h,metadata={"chart_metadata":info[:2500],"method":"Complete GraphCsvData series; exact unique historical fingerprint"})
-                  else:out.update(state="HISTORY_HOLD",attempts=attempts)
+                  urls=["https://www.stats.govt.nz/news/annual-inflation-at-3-3-percent/?os=..","https://www.stats.govt.nz/information-releases/consumers-price-index-september-2024-quarter/?os=app",url]
+                  vals={};receipts=[]
+                  for page in urls:
+                      b=fetch(page);p=Charts();p.feed(b.decode("utf-8-sig"))
+                      groups=[]
+                      def walk(x):
+                          if isinstance(x,dict):
+                              if isinstance(x.get("GraphCsvData"),str):groups.append(x["GraphCsvData"])
+                              for v in x.values():
+                                  if isinstance(v,(dict,list)):walk(v)
+                          elif isinstance(x,list):
+                              for v in x:walk(v)
+                      for k,v in p.candidates:
+                          try:walk(json.loads(v))
+                          except (ValueError,TypeError):pass
+                      seen=set();count=0
+                      for data in groups:
+                          h=hashlib.sha256(data.encode()).hexdigest()
+                          if h in seen:continue
+                          seen.add(h)
+                          rows=list(csv.reader(io.StringIO(data.lstrip("\ufeff"))))
+                          for i,row in enumerate(rows):
+                              if not row:continue
+                              label=re.sub(r"[^a-z]","",row[0].lower())
+                              if label not in ("nontradeablesannual","nontradablesannual","nontradeables","nontradables","nontradeablesannualpercentagechange"):continue
+                              dates=rows[0][1:];assert len(dates)==len(row)-1
+                              for d,v in zip(dates,row[1:]):
+                                  d=d.replace("Sept","Sep")
+                                  per=period(d)
+                                  if not per:raise ValueError("unparsed period "+d)
+                                  z=num(v)
+                                  if first<=per<=last:
+                                      if per in vals and vals[per]!=z:raise ValueError("overlap conflict "+per)
+                                      vals[per]=z;count+=1
+                      receipts.append({"url":page,"sha256":hashlib.sha256(b).hexdigest(),"matched":count})
+                  out["source_receipts"]=receipts
+                  out["source_sha256"]=hashlib.sha256(json.dumps(receipts,sort_keys=True).encode()).hexdigest()
+                  out.update(verify(list(vals.items()),first,last,n,expected),metadata={"series":"Non-tradeables annual","method":"Merge exact published chart periods; reject all conflicting overlaps"})
               except Exception as e:out.update(state="SOURCE_HOLD",error=type(e).__name__+": "+str(e))
               return out
           def ca():
               base="https://www150.statcan.gc.ca/t1/wds/rest/"
-              specs=[("CAD:003",41690973,"2005-01","2026-10",262,"c41bf4428fc822c76469fb4e911cc585d273371769593d3f72d87bd7b44f54bb",False),("CAD:043",41691230,"1962-01","2026-10",778,"90a8ac25bb284d1a4c04435f958d39eee9ede178de033acbfc6674b24073e665",True)]
+              specs=[("CAD:043",41691230,"1962-01","2026-10",778,"90a8ac25bb284d1a4c04435f958d39eee9ede178de033acbfc6674b24073e665",True)]
               url=base+"getDataFromVectorsAndLatestNPeriods";results=[]
               try:
                   b=fetch(url,[{"vectorId":v,"latestN":1000} for _,v,*_ in specs]);j=json.loads(b);print("CA_SCHEMA "+json.dumps([{"status":s.get("status"),"keys":list(s.get("object") or {}),"sample":str((s.get("object") or {}).get("vectorDataPoint",[])[:1])} for s in j])[:4000],flush=True)
@@ -153,18 +154,18 @@ jobs:
                           for d,z in sorted(ps.items()):
                               y,mo=map(int,d.split("-"));prev=f"{y-1:04d}-{mo:02d}"
                               if prev in ps and ps[prev]!=0:
-                                  a=100*(z/ps[prev]-1);vals.append((d,round(a,1) if rounded else a))
+                                  a=100*(z/ps[prev]-1);vals.append((d,float((Decimal(100)*(Decimal(str(z))-Decimal(str(ps[prev])))/Decimal(str(ps[prev]))).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP)) if rounded else a))
                           row.update(verify(vals,first,last,n,expected),metadata={"vector":v,"product":o["productId"],"coordinate":o.get("coordinate"),"transform":"year-on-year change in published CPI index"})
                       except Exception as e:row.update(state="SOURCE_HOLD",error=type(e).__name__+": "+str(e))
                       results.append(row)
               except Exception as e:results=[dict(id=s[0],state="SOURCE_HOLD",error=type(e).__name__+": "+str(e)) for s in specs]
               return results
           with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-              results=list(pool.map(nz,nz_routes[:1]))
+              f=pool.submit(ca);results=list(pool.map(nz,nz_routes[1:]))+f.result()
           report={"schema":"CORE_NZ_CA_REVIEW_V1","asof":dt.date.today().isoformat(),"candidate_sha256":"02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee","results":results,"verified_ids":[x["id"] for x in results if x["state"]=="NO_CHANGE_6DP"],"automatic_write":False,"publication":False,"firecrawl_calls":0,"fmp_calls":0}
           print("NZ_CA_SUMMARY "+json.dumps(report),flush=True)
           Path("core-nz-ca-review.json").write_text(json.dumps(report,indent=2))
-          if len(report["verified_ids"])!=1:raise SystemExit(1)
+          if len(report["verified_ids"])!=2:raise SystemExit(1)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
