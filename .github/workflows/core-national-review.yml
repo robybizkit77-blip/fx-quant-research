@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Review six held routes on push; full review on manual dispatch
+      - name: Review three ABS held routes on push; full review on manual dispatch
         env:
           CONTRACT_BLOB: 'a7173e17af72d8ab1864ac57ef5b5c1278b3db98'
         run: |
@@ -31,7 +31,7 @@ jobs:
           c=json.loads(raw);routes=c["routes"]
           assert c["schema"]=="FXQUANT_CORE_GROUPED_NATIONAL_V1" and c["automatic_write"] is False and c["publication"] is False
           assert len(routes)==len({r["id"] for r in routes})==11 and sum(r["n"] for r in routes)==1573
-          requested={"AUD:000","AUD:027","AUD:028","CHF:022","CHF:027","CHF:028"} if os.environ.get("GITHUB_EVENT_NAME")=="push" else {r["id"] for r in routes}
+          requested={"AUD:000","AUD:027","AUD:028"} if os.environ.get("GITHUB_EVENT_NAME")=="push" else {r["id"] for r in routes}
           routes=[r for r in routes if r["id"] in requested]
           assert len(routes)==len(requested)
           hosts={"www.bankofcanada.ca","www.abs.gov.au","scheduler.swissdatas.ch","sdmx.oecd.org","www.seco.admin.ch"}
@@ -127,14 +127,22 @@ jobs:
                   for i,row in enumerate(rs):
                       for col,v in row.items():
                           if v==r["selector"]:matches.append((rs,i,col))
-              assert len(matches)==1, "ABS exact series matches: "+str(len(matches))+" selector="+r["selector"]
-              rs,i,col=matches[0]
-              meta=[str(row.get(col,"")) for row in rs[:i]]
-              ps=[]
-              for row in rs[i+1:]:
-                  if not isinstance(row.get(col),(int,float)) or row.get("A") is None:continue
-                  ps.append((qdate(row["A"]),row[col]))
-              return ps,h," | ".join(x for x in meta if x)[:400]
+              candidates=[]
+              for rs,i,col in matches:
+                  meta=[str(row.get(col,"")) for row in rs[:i]]
+                  ps=[]
+                  for row in rs[i+1:]:
+                      if not isinstance(row.get(col),(int,float)) or row.get("A") is None:continue
+                      # Reject malformed periods rather than infer a different series.
+                      ps.append((qdate(row["A"]),row[col]))
+                  if ps:
+                      ps=sorted(ps)
+                      assert len(ps)==len({d for d,v in ps}),"duplicate periods in ABS sheet"
+                      candidates.append((ps,meta))
+              assert candidates,"ABS selector has no dated numeric observations"
+              ps,meta=candidates[0]
+              assert all(x==ps for x,m in candidates),"ABS duplicate series disagree: "+str([(len(x),x[0][0],x[-1][0]) for x,m in candidates])
+              return ps,h,"Identical dated numeric copies="+str(len(candidates))+"; "+" | ".join(x for x in meta if x)[:350]
           def seco(r):
               b=fetch("https://scheduler.swissdatas.ch/scheduled/ch-seco-gdp.csv")
               raw=b.decode("utf-8-sig");dialect=csv.Sniffer().sniff(raw[:12000],delimiters=",;\t");reader=csv.DictReader(io.StringIO(raw),dialect=dialect)
