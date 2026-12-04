@@ -246,6 +246,86 @@ jobs:
           (out/'official-numeric-manifest.json').write_text(json.dumps(dict(schema='FXQUANT_OFFICIAL_PRICING_NUMERIC_V2',acquired_at=now.isoformat(),publication=False,results=results),indent=2))
           print('OFFICIAL_NUMERIC_FINAL',json.dumps({'extracted':sum(r['status']=='EXTRACTED_REVIEW_ONLY' for r in results),'total':3,'publication':False}))
           PY
+      - name: Acquire GBP historical overlap and SEK-inclusive FX
+        shell: bash
+        run: |
+          python - <<'PY'
+          import csv, io, json, zipfile, re, hashlib, urllib.request, pathlib, datetime as dt, math
+          from decimal import Decimal
+          import xml.etree.ElementTree as ET
+          out=pathlib.Path('pricing-extended-receipts');out.mkdir(exist_ok=True)
+          now=dt.datetime.now(dt.timezone.utc)
+          def get(url,name,limit):
+              req=urllib.request.Request(url,headers={'User-Agent':'FXQuantResearch validation'})
+              with urllib.request.urlopen(req,timeout=60) as f:
+                  b=f.read(limit+1)
+              if len(b)>limit:raise ValueError('oversize')
+              (out/name).write_bytes(b)
+              return b,hashlib.sha256(b).hexdigest()
+          def workbook(raw):
+              ns={'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main','r':'http://schemas.openxmlformats.org/officeDocument/2006/relationships'}
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  wb=ET.fromstring(z.read('xl/workbook.xml'))
+                  sheet=next(s for s in wb.findall('.//s:sheet',ns) if s.attrib['name']=='1. fwds, short end')
+                  rid=sheet.attrib['{'+ns['r']+'}id']
+                  rel=ET.fromstring(z.read('xl/_rels/workbook.xml.rels'))
+                  target=next(r.attrib['Target'] for r in rel if r.attrib['Id']==rid)
+                  root=ET.fromstring(z.read(target.lstrip('/') if target.startswith('/') else 'xl/'+target))
+              data={}
+              for row in root.findall('.//s:row',ns):
+                  cells={}
+                  for c in row.findall('s:c',ns):
+                      v=c.find('s:v',ns)
+                      if v is not None and v.text is not None:cells[re.sub(r'\d+','',c.attrib['r'])]=v.text
+                  data[int(row.attrib['r'])]=cells
+              for col,h in [('D',3),('G',6),('M',12)]:
+                  if abs(float(data[3][col])-h)>1e-5:raise ValueError('tenor mismatch')
+              rows={}
+              for n,r in data.items():
+                  if n<6 or not all(k in r for k in ['A','D','G','M']):continue
+                  d=(dt.datetime(1899,12,30)+dt.timedelta(days=float(r['A']))).date()
+                  if d<dt.date(2026,10,14) or d>now.date():continue
+                  vals={h:str(Decimal(r[c])) for c,h in [('D','3m'),('G','6m'),('M','12m')]}
+                  if str(d) in rows or any(not Decimal(v).is_finite() for v in vals.values()):raise ValueError('duplicate/nonfinite')
+                  rows[str(d)]=vals
+              return rows
+          def gbp():
+              url='https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/oisddata.zip'
+              raw,h=get(url,'BOE-OIS-archive.zip',30000000)
+              rows={};members=[]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  for name in z.namelist():
+                      if not name.lower().endswith('.xlsx'):continue
+                      members.append(name)
+                      try:r=workbook(z.read(name))
+                      except (StopIteration,KeyError):continue
+                      for d,v in r.items():
+                          if d in rows and rows[d]!=v:raise ValueError('archive duplicate conflict')
+                          rows[d]=v
+              if not rows:raise ValueError('no relevant archive rows: '+str(members))
+              return dict(source='GBP_BOE_ARCHIVE',url=url,sha256=h,observations=rows,members=members)
+          def dxy():
+              url='https://data-api.ecb.europa.eu/service/data/EXR/D.USD+GBP+JPY+CHF+CAD+SEK.EUR.SP00.A?startPeriod=2026-08-31&format=csvdata'
+              raw,h=get(url,'ECB-DXY.csv',8000000)
+              expected={'USD','GBP','JPY','CHF','CAD','SEK'}
+              rows={}
+              for r in csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))):
+                  d=dt.date.fromisoformat(r['TIME_PERIOD']);c=r['CURRENCY'];v=Decimal(r['OBS_VALUE'])
+                  if d>now.date() or c not in expected or not v.is_finite() or v<=0:raise ValueError('invalid FX row')
+                  vals=rows.setdefault(str(d),{})
+                  if c in vals:raise ValueError('duplicate FX row')
+                  vals[c]=str(v)
+              complete={d:v for d,v in rows.items() if set(v)==expected}
+              if not complete:raise ValueError('no complete sessions')
+              return dict(source='ECB_DXY',url=url,sha256=h,observations=complete,incomplete=sorted(set(rows)-set(complete)),unit='currency per EUR')
+          results=[]
+          for name,fn in [('GBP_BOE_ARCHIVE',gbp),('ECB_DXY',dxy)]:
+              try:r=fn();r['status']='ACQUIRED_REVIEW_ONLY'
+              except Exception as e:r=dict(source=name,status='BLOCKED',reason=str(e)[:350])
+              results.append(r);print('BRIDGE_OVERLAP_RECEIPT',json.dumps(r,separators=(',',':')),flush=True)
+          (out/'bridge-overlap-manifest.json').write_text(json.dumps(dict(schema='FXQUANT_OVERLAP_V1',acquired_at=now.isoformat(),publication=False,results=results),indent=2))
+          print('BRIDGE_OVERLAP_FINAL',json.dumps({'acquired':sum(r['status']=='ACQUIRED_REVIEW_ONLY' for r in results),'total':2,'publication':False}))
+          PY
       - name: Upload source receipts
         if: always()
         uses: actions/upload-artifact@v4
