@@ -1,0 +1,1081 @@
+{
+  "schema": "FXQUANT_PROTECTED_REVIEW_RELEASE_V1",
+  "asof": "2026-12-04",
+  "candidate_sha256": "02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee",
+  "registry_blob": "000843678f4030c2d59fe2bf9cc72a983fd3a6fe",
+  "residual_blob": "2a2dc4696682090c4c8ec27e5a0cd71774d5da6b",
+  "scope": 162,
+  "eligible": [
+    {
+      "id": "AUD:000",
+      "group": "NATIONAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47357866398,
+      "job_id": 145127129854
+    },
+    {
+      "id": "AUD:003",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "AUD:005",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "AUD:006",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "AUD:007",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "AUD:011",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "AUD:012",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "AUD:014",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "AUD:023",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "AUD:027",
+      "group": "NATIONAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47357866398,
+      "job_id": 145127129854
+    },
+    {
+      "id": "AUD:028",
+      "group": "NATIONAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47357866398,
+      "job_id": 145127129854
+    },
+    {
+      "id": "CAD:000",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "CAD:001",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CAD:004",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CAD:005",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CAD:006",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "CAD:007",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CAD:009",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CAD:010",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CAD:011",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CAD:012",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CAD:028",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_TOLERANCE",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "CAD:030",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "CAD:031",
+      "group": "NATIONAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47357866398,
+      "job_id": 145127129854
+    },
+    {
+      "id": "CAD:035",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "CAD:036",
+      "group": "NATIONAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47357866398,
+      "job_id": 145127129854
+    },
+    {
+      "id": "CAD:037",
+      "group": "NATIONAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47357866398,
+      "job_id": 145127129854
+    },
+    {
+      "id": "CAD:038",
+      "group": "NATIONAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47357866398,
+      "job_id": 145127129854
+    },
+    {
+      "id": "CAD:039",
+      "group": "NATIONAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47357866398,
+      "job_id": 145127129854
+    },
+    {
+      "id": "CHF:000",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CHF:004",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "CHF:005",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CHF:006",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CHF:007",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CHF:008",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CHF:019",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "CHF:022",
+      "group": "NATIONAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47357866398,
+      "job_id": 145127129854
+    },
+    {
+      "id": "CHF:027",
+      "group": "NATIONAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47357866398,
+      "job_id": 145127129854
+    },
+    {
+      "id": "CHF:028",
+      "group": "NATIONAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47357866398,
+      "job_id": 145127129854
+    },
+    {
+      "id": "CHF:040",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "CHF:041",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "EUR:001",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "EUR:005",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "EUR:006",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "EUR:008",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "EUR:009",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "EUR:010",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "EUR:011",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "EUR:021",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "EUR:024",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "EUR:025",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "EUR:026",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "EUR:027",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "EUR:030",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "EUR:031",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "EUR:033",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "EUR:141",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "EUR:167",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "EUR:168",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "EUR:170",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "GBP:000",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "GBP:001",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "GBP:002",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "GBP:003",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "GBP:004",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "GBP:006",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "GBP:007",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "GBP:008",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "GBP:009",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "GBP:010",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "GBP:020",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "GBP:021",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "GBP:025",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "GBP:030",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "GBP:032",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "GBP:033",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "GBP:037",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "GBP:039",
+      "group": "OFFICIAL",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47356131632,
+      "job_id": 145121026496
+    },
+    {
+      "id": "JPY:002",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "JPY:007",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "JPY:027",
+      "group": "ESRI",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47358865250,
+      "job_id": 145130635915
+    },
+    {
+      "id": "JPY:033",
+      "group": "ESRI",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47358865250,
+      "job_id": 145130635915
+    },
+    {
+      "id": "JPY:053",
+      "group": "ESRI",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47358865250,
+      "job_id": 145130635915
+    },
+    {
+      "id": "JPY:066",
+      "group": "ESRI",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47358865250,
+      "job_id": 145130635915
+    },
+    {
+      "id": "NZD:001",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "NZD:003",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "NZD:008",
+      "group": "FRED",
+      "state": "NO_CHANGE",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "NZD:009",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "NZD:031",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "NZD:036",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "NZD:037",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:000",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:001",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:002",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "USD:005",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:009",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:010",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:012",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:013",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:014",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:018",
+      "group": "FRED",
+      "state": "NO_CHANGE",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:019",
+      "group": "FRED",
+      "state": "NO_CHANGE",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:020",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:021",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "USD:022",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:023",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:024",
+      "group": "FRED",
+      "state": "NO_CHANGE",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:025",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:038",
+      "group": "ENGINE",
+      "state": "NO_CHANGE",
+      "run_id": 47354676280,
+      "job_id": 145115918779
+    },
+    {
+      "id": "USD:039",
+      "group": "FRED",
+      "state": "APPEND_REVIEW",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:040",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:048",
+      "group": "FRED",
+      "state": "NO_CHANGE",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:049",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    },
+    {
+      "id": "USD:050",
+      "group": "FRED",
+      "state": "METADATA_UNCHANGED_PRIOR_HISTORY",
+      "run_id": 47355576358,
+      "job_id": 145119055887
+    }
+  ],
+  "exceptions": [
+    {
+      "id": "AUD:024",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "AUD:034",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "AUD:038",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "CAD:003",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "CAD:043",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "CHF:001",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "CHF:002",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "CHF:003",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "CHF:033",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "CHF:039",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "EUR:035",
+      "group": "FRED",
+      "state": "ACQUISITION_HOLD"
+    },
+    {
+      "id": "GBP:005",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "GBP:038",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "JPY:000",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "JPY:003",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "JPY:006",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "JPY:008",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "JPY:020",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "JPY:022",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "JPY:025",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "JPY:026",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "JPY:029",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "JPY:030",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "JPY:039",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "JPY:042",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "JPY:043",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "JPY:044",
+      "group": "NATIONAL",
+      "state": "ARCHIVE_REPLAY_ONLY"
+    },
+    {
+      "id": "NZD:002",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "NZD:017",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "NZD:050",
+      "group": "OFFICIAL",
+      "state": "INCREMENTAL_NOT_RUN"
+    },
+    {
+      "id": "USD:015",
+      "group": "FRED",
+      "state": "REVISION_HOLD"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "USD:052",
+      "state": "TECHNICAL_HOLD"
+    },
+    {
+      "id": "EUR:037",
+      "state": "IDENTITY_HOLD"
+    },
+    {
+      "id": "JPY:004",
+      "state": "TECHNICAL_HOLD"
+    },
+    {
+      "id": "JPY:005",
+      "state": "TECHNICAL_HOLD"
+    },
+    {
+      "id": "JPY:024",
+      "state": "TECHNICAL_HOLD"
+    },
+    {
+      "id": "JPY:034",
+      "state": "IDENTITY_HOLD"
+    },
+    {
+      "id": "NZD:018",
+      "state": "MANUAL_SOURCE_HOLD"
+    },
+    {
+      "id": "NZD:023",
+      "state": "MANUAL_SOURCE_HOLD"
+    },
+    {
+      "id": "NZD:024",
+      "state": "MANUAL_SOURCE_HOLD"
+    },
+    {
+      "id": "NZD:025",
+      "state": "MANUAL_SOURCE_HOLD"
+    },
+    {
+      "id": "NZD:044",
+      "state": "MANUAL_SOURCE_HOLD"
+    },
+    {
+      "id": "NZD:046",
+      "state": "MANUAL_SOURCE_HOLD"
+    },
+    {
+      "id": "AUD:031",
+      "state": "RIGHTS_HOLD"
+    },
+    {
+      "id": "AUD:032",
+      "state": "RIGHTS_HOLD"
+    },
+    {
+      "id": "AUD:033",
+      "state": "RIGHTS_HOLD"
+    },
+    {
+      "id": "NZD:042",
+      "state": "RIGHTS_HOLD"
+    },
+    {
+      "id": "NZD:043",
+      "state": "RIGHTS_HOLD"
+    }
+  ],
+  "automatic_write": false,
+  "publication": false,
+  "operational_certified": false,
+  "policy": "Review and proposal only. No canonical write. Keep intermediary and metadata-only distinctions; append requires full matching baseline, contiguous periods and explicit approval. Holds cannot supply proposals.",
+  "runs": [
+    {
+      "group": "ENGINE",
+      "run_id": 47354676280,
+      "job_id": 145115918779,
+      "workflow_path": ".github/workflows/core-incremental-engine-v1.yml",
+      "workflow_blob": "6ee935af0fb5e48fbc0539bb7226d36f9e8bc5c7",
+      "asof": "2026-12-04"
+    },
+    {
+      "group": "FRED",
+      "run_id": 47355576358,
+      "job_id": 145119055887,
+      "workflow_path": ".github/workflows/core-incremental-fred-v1.yml",
+      "workflow_blob": "ffc85508b8333f9aa8a6dc8ca0dafb1c7c412a95",
+      "asof": "2026-12-04"
+    },
+    {
+      "group": "OFFICIAL",
+      "run_id": 47356131632,
+      "job_id": 145121026496,
+      "workflow_path": ".github/workflows/core-incremental-official-v1.yml",
+      "workflow_blob": "b53085bedb4ebccd88c8717807be56c90ddcb550",
+      "asof": "2026-12-04"
+    },
+    {
+      "group": "NATIONAL",
+      "run_id": 47357866398,
+      "job_id": 145127129854,
+      "workflow_path": ".github/workflows/core-incremental-national-v1.yml",
+      "workflow_blob": "24bcd6e5a29d423f8a2ae5074122bcb1071aa921",
+      "asof": "2026-12-04"
+    },
+    {
+      "group": "ESRI",
+      "run_id": 47358865250,
+      "job_id": 145130635915,
+      "workflow_path": ".github/workflows/core-national-archive-gate-v1.yml",
+      "workflow_blob": "43939aa4ff87a5039cd72ab7c8c4a54994974e6f",
+      "asof": "2026-12-04"
+    }
+  ]
+}
