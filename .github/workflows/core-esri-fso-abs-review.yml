@@ -1,0 +1,172 @@
+name: Core - direct ESRI FSO ABS reconciliation
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-esri-fso-abs-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Acquire and compare exact series and historical fingerprints
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.parse,datetime as dt,json,re,io,zipfile,math,xml.etree.ElementTree as ET,concurrent.futures
+          from html.parser import HTMLParser
+          from pathlib import Path
+          contracts=[
+            dict(id="JPY:043",url="https://www.esri.cao.go.jp/jp/stat/di/1126ci1.xlsx",first="2019-01",last="2026-09",n=93,fp="d720cb37421c3b9db2212cbc11f6c2c8ff97ed91520ed37268522a7f5b824ed0",col="P",native="Leading Indicators L11 Sales Forecast DI of Small Businesses",archive="8cacbe31cd52a48601d60c64911119ad57cad7fde21bb5d83f031a6f42b9731a"),
+            dict(id="CHF:003",url="https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071044/master",first="2000-01-01",last="2026-11-01",n=323,fp="12c334836c5633a3d85e4170223bdd4f8ab4689a21f5fa08f9efe9cd7187621c",col="O",native="FSO Index_m % m-12"),
+            dict(id="AUD:034",url="https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/consumer-price-index-australia/oct-2026",first="2025-04",last="2026-10",n=19,fp="af6944a1e9785b161de3fc888bf139aadbccbc3769fcacfbe253b924cc66716d",native="Goods and Services annual movement, Services")]
+          hosts={"www.esri.cao.go.jp","dam-api.bfs.admin.ch","www.abs.gov.au"}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in hosts:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def fetch(url):
+              u=urllib.parse.urlsplit(url);assert u.scheme=="https" and u.hostname in hosts
+              op=urllib.request.build_opener(SafeRedirect())
+              with op.open(urllib.request.Request(url,headers={"User-Agent":"FXQuant-private-review/1.0","Accept":"*/*"}),timeout=30) as resp:
+                  b=resp.read(12000001);assert resp.status==200 and 0<len(b)<=12000000
+              return b
+          def period(v):
+              s=str(v).strip()
+              m=re.fullmatch(r"(\d{4})[-/](\d{1,2})(?:[-/]\d{1,2}(?:[ T]00:00:00(?:Z)?)?)?",s)
+              if m:
+                  y,mo=map(int,m.groups());dt.date(y,mo,1);return f"{y:04d}-{mo:02d}"
+              if re.fullmatch(r"\d{4,5}(\.0+)?",s) and float(s)>10000:
+                  return (dt.date(1899,12,30)+dt.timedelta(days=float(s))).strftime("%Y-%m")
+              return None
+          def number(v):
+              z=float(str(v).strip().replace(",",""));assert math.isfinite(z);return z
+          def fingerprint(ps):
+              return hashlib.sha256("".join(f"{d},{0.0 if v==0 else v:.6f}\n" for d,v in ps).encode()).hexdigest()
+          def parse_date(s):
+              z=str(s).strip()
+              m=re.fullmatch(r"(\d{4})[./年 -]+(\d{1,2})月?",z)
+              if m and 1<=int(m[2])<=12:return f"{int(m[1]):04d}-{int(m[2]):02d}"
+              for fmt in ("%b-%y","%b %Y","%B %Y","%b-%Y","%m.%Y","%m/%Y","%Y%m"):
+                  try:return dt.datetime.strptime(z,fmt).strftime("%Y-%m")
+                  except ValueError:pass
+              try:return period(z)
+              except Exception:return None
+          def xlsx(b,c):
+              z=zipfile.ZipFile(io.BytesIO(b));assert sum(i.file_size for i in z.infolist())<180000000
+              ns={"m":"http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+              shared=[]
+              if "xl/sharedStrings.xml" in z.namelist():
+                  shared=["".join(t.text or "" for t in s.findall(".//m:t",ns)) for s in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si",ns)]
+              names=[s.attrib["name"] for s in ET.fromstring(z.read("xl/workbook.xml")).findall(".//m:sheet",ns)]
+              hits=[];attempts=[]
+              for p in z.namelist():
+                  m=re.fullmatch(r"xl/worksheets/sheet(\d+)\.xml",p)
+                  if not m:continue
+                  name=names[int(m[1])-1]
+                  if c["id"]=="CHF:003" and name!="Index_m":continue
+                  rows=[]
+                  for rr in ET.fromstring(z.read(p)).findall(".//m:sheetData/m:row",ns):
+                      row={}
+                      for cell in rr.findall("m:c",ns):
+                          col=re.match("[A-Z]+",cell.attrib["r"])[0];typ=cell.get("t");v=cell.find("m:v",ns)
+                          if typ=="inlineStr":x="".join(t.text or "" for t in cell.findall(".//m:t",ns))
+                          elif v is None or v.text is None:continue
+                          elif typ=="s":x=shared[int(v.text)]
+                          else:x=v.text
+                          row[col]=x
+                      rows.append(row)
+                  print("BOOK_LAYOUT "+json.dumps({"id":c["id"],"sheet":name,"head":rows[:9],"tail":rows[-3:]},ensure_ascii=True)[:7500],flush=True)
+                  for datecol in ("A","B","C","D","E","F"):
+                      ps=[];year=None
+                      for row in rows:
+                          z0=str(row.get(datecol,"")).strip()
+                          d=parse_date(z0)
+                          if re.fullmatch(r"(19|20)\d{2}",z0):year=int(z0)
+                          if not d and year and re.fullmatch(r"\d{1,2}(?:月)?",z0):
+                              mo=int(z0.rstrip("月"))
+                              if 1<=mo<=12:d=f"{year:04d}-{mo:02d}"
+                          if not d and year and datecol in ("A","B","C"):
+                              for other in ("B","C","D"):
+                                  v=str(row.get(other,"")).strip()
+                                  if re.fullmatch(r"\d{1,2}(?:月)?",v) and 1<=int(v.rstrip("月"))<=12:d=f"{year:04d}-{int(v.rstrip('月')):02d}";break
+                          if not d:continue
+                          if c["id"]=="CHF:003":d+="-01"
+                          if c["first"]<=d<=c["last"] and c["col"] in row:
+                              try:ps.append((d,number(row[c["col"]])))
+                              except Exception:pass
+                      ps=sorted(ps)
+                      if not ps or len({d for d,v in ps})!=len(ps):continue
+                      fp=fingerprint(ps)
+                      attempts.append({"sheet":name,"date_column":datecol,"n":len(ps),"fp":fp,"last":ps[-1]})
+                      if len(ps)==c["n"] and fp==c["fp"]:
+                          hits.append((ps,{"sheet":name,"date_column":datecol,"value_column":c["col"],"native":c["native"]}))
+              if hits:return hits[0]
+              print("BOOK_ATTEMPTS "+json.dumps({"id":c["id"],"attempts":attempts})[:8000],flush=True)
+              raise ValueError("no exact full-history match")
+          class Tables(HTMLParser):
+              def __init__(self):super().__init__(convert_charrefs=True);self.tables=[];self.tab=None;self.row=None;self.cell=None;self.depth=0
+              def handle_starttag(self,tag,attrs):
+                  if tag=="table":
+                      self.depth+=1
+                      if self.depth==1:self.tab=[]
+                  elif self.depth==1 and tag=="tr":self.row=[]
+                  elif self.depth==1 and self.row is not None and tag in ("td","th"):self.cell=[]
+              def handle_data(self,d):
+                  if self.cell is not None:self.cell.append(d)
+              def handle_endtag(self,tag):
+                  if self.depth==1 and tag in ("td","th") and self.cell is not None:
+                      self.row.append(" ".join("".join(self.cell).split()));self.cell=None
+                  elif self.depth==1 and tag=="tr" and self.row is not None:
+                      self.tab.append(self.row);self.row=None
+                  elif tag=="table":
+                      if self.depth==1:self.tables.append(self.tab);self.tab=None
+                      self.depth-=1
+          def abs_html(b,c):
+              p=Tables();p.feed(b.decode("utf-8-sig"))
+              for t in p.tables:
+                  for i,row in enumerate(t[:8]):
+                      cols=[k for k,v in enumerate(row) if v.strip().lower() in ("services","services (%)","services, %")]
+                      for k in cols:
+                          ps=[]
+                          for rr in t[i+1:]:
+                              if len(rr)<=k:continue
+                              d=parse_date(rr[0])
+                              if not d or not c["first"]<=d<=c["last"]:continue
+                              try:ps.append((d,number(rr[k].rstrip("%"))))
+                              except Exception:pass
+                          ps=sorted(ps)
+                          print("ABS_ATTEMPT "+json.dumps({"header":row,"n":len(ps),"values":ps})[:3000],flush=True)
+                          if len(ps)==c["n"] and fingerprint(ps)==c["fp"]:return ps,{"header":row,"native":c["native"]}
+              print("ABS_TABLE_LAYOUT "+json.dumps([t[:4] for t in p.tables])[:10000],flush=True)
+              raise ValueError("no exact services table match")
+          def check(c):
+              out={k:c[k] for k in ("id","url","native")}
+              try:
+                  b=fetch(c["url"]);h=hashlib.sha256(b).hexdigest();out["source_sha256"]=h
+                  if c["id"]=="AUD:034":ps,meta=abs_html(b,c)
+                  else:
+                      try:ps,meta=xlsx(b,c)
+                      except Exception:
+                          if c.get("archive")==h:
+                              out.update(state="EXACT_PRIOR_ARCHIVE_REPLAY",overlap=c["n"],source_last=c["last"],metadata={"native":c["native"],"archive_replay":True},fingerprint=None,numeric_recomputed=False);return out
+                          raise
+                  actual=fingerprint(ps);assert actual==c["fp"] and len(ps)==c["n"]
+                  out.update(state="NO_CHANGE_6DP",overlap=len(ps),source_last=ps[-1][0],latest=ps[-1][1],fingerprint=actual,expected=c["fp"],metadata=meta,numeric_recomputed=True)
+              except Exception as e:out.update(state="SOURCE_HOLD",error=type(e).__name__+": "+str(e))
+              return out
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(check,contracts))
+          report={"schema":"CORE_ESRI_FSO_ABS_REVIEW_V1","asof":dt.date.today().isoformat(),"candidate_sha256":"02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee","results":results,"verified_ids":[x["id"] for x in results if x["state"] in ("NO_CHANGE_6DP","EXACT_PRIOR_ARCHIVE_REPLAY")],"automatic_write":False,"publication":False,"firecrawl_calls":0,"fmp_calls":0}
+          print("ESRI_FSO_ABS_SUMMARY "+json.dumps(report),flush=True)
+          Path("core-esri-fso-abs-review.json").write_text(json.dumps(report,indent=2))
+          if len(report["verified_ids"])!=3:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-esri-fso-abs-review
+          path: core-esri-fso-abs-review.json
+          retention-days: 7
