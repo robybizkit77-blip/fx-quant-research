@@ -1,0 +1,129 @@
+name: Pricing extended source pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/pricing-extended-review-v1.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Acquire remaining six currencies in read-only review
+        shell: bash
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, json, re, hashlib, pathlib, zipfile, io
+          from datetime import datetime, date, timezone, timedelta
+          from html.parser import HTMLParser
+          out=pathlib.Path("pricing-extended-receipts");out.mkdir(exist_ok=True)
+          now=datetime.now(timezone.utc)
+          def business_days_ago(a,b):
+              if a>b:raise ValueError("future quote")
+              return sum((a+timedelta(days=i)).weekday()<5 for i in range(1,(b-a).days+1))
+          SSR_BAR_RE = re.compile(
+              r'"daily_bar"\s*:\s*\{\s*"close"\s*:\s*"(?P<close>[0-9]+(?:\.[0-9]+)?)"'
+              r'\s*,\s*"data_update_time"\s*:\s*"(?P<updated>[0-9]+(?:\.[0-9]+)?)"'
+          )
+          OFFER_RE = re.compile(
+              r'"offers"\s*:\s*\{[^{}]*?"price"\s*:\s*"(?P<price>[0-9]+(?:\.[0-9]+)?)"'
+              r'[^{}]*?"priceCurrency"\s*:\s*"(?P<currency>[A-Z]+)"'
+              r'[^{}]*?"priceValidUntil"\s*:\s*"(?P<valid>[^"]+)"',
+              re.S,
+          )
+          
+          
+          def parse_quote(html: str, expected_contract: str, today: date) -> dict:
+              if expected_contract not in html:
+                  raise RuntimeError(f"contract page does not contain {expected_contract}")
+              if "!" in expected_contract:
+                  raise RuntimeError(f"continuous contract forbidden: {expected_contract}")
+              m = OFFER_RE.search(html)
+              if not m:
+                  raise RuntimeError(f"no SSR Offer quote for {expected_contract}")
+              price = float(m.group("price"))
+              if not 80.0 < price < 105.0:
+                  raise RuntimeError(f"implausible futures price {price} for {expected_contract}")
+              valid = datetime.fromisoformat(m.group("valid").replace("Z", "+00:00"))
+              # priceValidUntil is NOT a quote observation time per Schema.org. Cross-
+              # validate independent SSR daily_bar.data_update_time against this offer
+              # and price before recording a timestamp. Never use validity alone.
+              normalized = html.replace(chr(92) + '"', '"')
+              matches = []
+              for bar in SSR_BAR_RE.finditer(normalized):
+                  if abs(float(bar.group("close")) - price) > 0.0000001:
+                      continue
+                  observed = datetime.fromtimestamp(float(bar.group("updated")), tz=timezone.utc)
+                  if abs((observed - valid.astimezone(timezone.utc)).total_seconds()) <= 2.0:
+                      matches.append(observed)
+              unique = {t.isoformat() for t in matches}
+              verified = len(unique) == 1
+              quote_dt = matches[0] if verified else None
+              as_of = quote_dt.date() if quote_dt else None
+              lag_bd = business_days_ago(as_of, today) if as_of else None
+              # Even correctly timestamped quotes cannot be marked fresh after 3 sessions.
+              if lag_bd is not None and lag_bd > 3:
+                  verified = False
+                  as_of = None
+                  lag_bd = None
+              return {
+                  "price": price,
+                  "implied_rate": round(100.0 - price, 4),
+                  "currency": m.group("currency"),
+                  "quote_as_of": as_of.isoformat() if as_of else None,
+                  "quote_timestamp_verified": verified,
+                  "quote_timestamp_source": "SSR_DAILY_BAR_DATA_UPDATE_TIME" if verified else "UNVERIFIED",
+                  "price_valid_until": valid.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+                  "business_day_lag": lag_bd,
+              }
+          
+          
+          def fetch(url):
+              q=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0 (compatible; FXQuantResearch source validation)"})
+              with urllib.request.urlopen(q,timeout=20) as f:
+                  b=f.read(25000001)
+                  if len(b)>25000000:raise ValueError("too large")
+                  return b,f.status
+          results=[]
+          def acquire(key,url,check,extension):
+              r=dict(id=key,url=url,publication=False)
+              try:
+                  raw,http=fetch(url);r.update(http=http,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                  details=check(raw);r.update(details);r["status"]="ACQUIRED_REVIEW_ONLY"
+                  (out/(key+extension)).write_bytes(raw)
+              except Exception as e:r.update(status="BLOCKED",http=getattr(e,"code",r.get("http")),reason=str(e)[:250])
+              results.append(r);print("EXTENDED_RECEIPT",json.dumps(r,separators=(",",":")),flush=True)
+          def boe(raw):
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  names=z.namelist()
+                  if not any("ois" in n.lower() or "overnight" in n.lower() for n in names):raise ValueError("OIS workbook absent")
+                  return {"members":names,"validation":"archive format only; tenor and dates pending"}
+          def htmlcheck(raw,words):
+              s=raw.decode("utf-8",errors="replace")
+              if not all(w.lower() in s.lower() for w in words):raise ValueError("expected product markers missing")
+              return {"validation":"product page only; exact settlement table pending"}
+          acquire("GBP_BOE","https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip",boe,".zip")
+          acquire("JPY_TFX","https://www.tfx.co.jp/en/historical/futures/",lambda raw:htmlcheck(raw,["Three-month TONA","Settlement price"]),".html")
+          d0=(now.date()-timedelta(days=9)).isoformat()
+          acquire("CAD_MX","https://www.m-x.ca/en/trading/data/historical?"+urllib.parse.urlencode({"from":d0,"symbol":"CRA","to":now.date().isoformat()}),lambda raw:htmlcheck(raw,["CORRA","Settlement"]),".html")
+          for c,root,codes in [("USD","CBOT-ZQ1%21",["ZQG2027","ZQK2027","ZQX2027"]),("EUR","EUREX-FST31%21",["FST3Z2026","FST3G2027","FST3U2027"]),("CHF","ICEEUR-SA31%21",["SA3H2027","SA3M2027","SA3Z2027"])]:
+              for code in codes:
+                  def check(raw,code=code,c=c):
+                      r=parse_quote(raw.decode("utf-8",errors="replace"),code,now.date())
+                      if not r["quote_timestamp_verified"]:raise ValueError("timestamp unverified")
+                      return dict(r,contract=code,market=c,official_ois=False,validation="secondary quote only")
+                  acquire(c+"_"+code,"https://www.tradingview.com/symbols/"+root+"/?contract="+code,check,".html")
+          manifest=dict(schema="FXQUANT_PRICING_EXTENDED_REVIEW_V1",acquired_at=now.isoformat(),results=results,publication=False,automatic_write=False)
+          (out/"manifest.json").write_text(json.dumps(manifest,indent=2))
+          print("EXTENDED_FINAL",json.dumps({"acquired":sum(r["status"]=="ACQUIRED_REVIEW_ONLY" for r in results),"total":len(results),"publication":False,"blocked":[r["id"] for r in results if r["status"]=="BLOCKED"]}))
+          PY
+      - name: Upload source receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pricing-extended-review-v1
+          path: pricing-extended-receipts/
+          retention-days: 7
+          if-no-files-found: error
