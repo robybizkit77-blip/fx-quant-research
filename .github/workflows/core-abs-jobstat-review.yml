@@ -115,6 +115,7 @@ jobs:
                               assert col in rr[0]
                               ps.append((d,round(float(rr[0][col]))))
                           ps.sort();actual=fp(ps);expected="d5f47e00db932f2d5059a524bf720ff5a97c56d03202f9c26241e0ec4be94118"
+                          print("JOBSTAT_VALUES "+json.dumps(ps),flush=True)
                           out.update(state="NO_CHANGE_6DP" if len(ps)==42 and len({d for d,v in ps})==42 and actual==expected else "HISTORY_HOLD",overlap=len(ps),source_last=ps[-1][0],latest=ps[-1][1],expected=expected,fingerprint=actual,metadata={"sheet":name,"native":"06.02.00.01.02b B-S 5-96 Total","unit":"jobs; raw workbook values rounded to whole jobs","vintage":"Q2 2026 archive; Q3 not certified"})
                           return out
                   raise ValueError("seasonally adjusted sheet missing")
