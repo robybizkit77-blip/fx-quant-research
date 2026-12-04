@@ -1,0 +1,64 @@
+name: Core - remaining household spending and source recovery
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/core-spending-credit-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Review primary source archives
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.parse,datetime as dt,json,re,io,csv,math,zipfile,concurrent.futures
+          from pathlib import Path
+          hosts={"www.e-stat.go.jp","www.rbnz.govt.nz"}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in hosts:raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def fetch(url):
+              u=urllib.parse.urlsplit(url);assert u.scheme=="https" and u.hostname in hosts
+              with urllib.request.build_opener(SafeRedirect()).open(urllib.request.Request(url,headers={"User-Agent":"FXQuant-private-review/1.0","Accept":"*/*"}),timeout=30) as resp:
+                  b=resp.read(64000001);assert resp.status==200 and 0<len(b)<=64000000
+              return b
+          contracts=[
+            {"url":"https://www.e-stat.go.jp/stat-search/file-download?fileKind=1&statInfId=000040270648","expected":"d7121af4373ad725003e0a95d9de463aa995be4c4854d6979f5d81676c439193","series":[{"id":"JPY:026","n":309,"last":"2026-09-01","native":"FIES two-or-more-person households, real YoY total consumption expenditure, row 11"}]},
+            {"url":"https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c5/hc5.xlsx","expected":"6534b0374218a6b7b2269f84fa1ccb6ab1f2af07e943ba72ab8513ddb14eb7b7","series":[{"id":"NZD:018","n":94,"last":"2026-10-01","native":"CRDS.MALP3.ay"},{"id":"NZD:023","n":94,"last":"2026-10-01","native":"CRDS.MALP2.ay"}]}
+          ]
+          def check(c):
+              rows=[]
+              try:
+                  b=fetch(c["url"]);h=hashlib.sha256(b).hexdigest()
+                  if c["url"].endswith(".xlsx"):
+                      assert b.startswith(b"PK")
+                      z=zipfile.ZipFile(io.BytesIO(b));assert sum(i.file_size for i in z.infolist())<180000000
+                      assert "xl/workbook.xml" in z.namelist()
+                  else:
+                      assert not b.startswith(b"<")
+                      print("FIES_LAYOUT "+json.dumps(b[:1000].decode("cp932",errors="replace")),flush=True)
+                  for s in c["series"]:
+                      row=dict(id=s["id"],url=c["url"],source_sha256=h,expected_archive_sha256=c["expected"],bytes=len(b),metadata={"native":s["native"]},numeric_recomputed=False)
+                      if h==c["expected"]:row.update(state="EXACT_PRIOR_ARCHIVE_REPLAY",overlap=s["n"],source_last=s["last"])
+                      else:row.update(state="ARCHIVE_CHANGED_HOLD")
+                      rows.append(row)
+              except Exception as e:
+                  for s in c["series"]:rows.append(dict(id=s["id"],url=c["url"],state="SOURCE_HOLD",error=type(e).__name__+": "+str(e)))
+              return rows
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:results=[r for rows in pool.map(check,contracts) for r in rows]
+          report={"schema":"CORE_SPENDING_CREDIT_REVIEW_V1","asof":dt.date.today().isoformat(),"candidate_sha256":"02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee","results":results,"verified_ids":[x["id"] for x in results if x["state"]=="EXACT_PRIOR_ARCHIVE_REPLAY"],"automatic_write":False,"publication":False,"firecrawl_calls":0,"fmp_calls":0}
+          print("SPENDING_CREDIT_SUMMARY "+json.dumps(report),flush=True)
+          Path("core-spending-credit-review.json").write_text(json.dumps(report,indent=2))
+          if len(report["verified_ids"])!=3:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-spending-credit-review
+          path: core-spending-credit-review.json
+          retention-days: 7
