@@ -1,0 +1,164 @@
+name: P0.20a - protected operational review cycle
+on:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/p020a-review-cycle.yml']
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Review scope (no publishing)
+        required: true
+        default: pilot
+        type: choice
+        options: [pilot, all]
+permissions:
+  contents: read
+concurrency:
+  group: fxquant-p020a-review-cycle
+  cancel-in-progress: false
+jobs:
+  review:
+    if: ${{ github.event.repository.private == true && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/p0-18v-network-smoke' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Protected FRED reconciliation and pinned GitHub acquisition
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          SYNC_SCOPE: ${{ inputs.scope || 'pilot' }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os,json,hashlib,time,datetime,urllib.request,urllib.parse,urllib.error,collections
+          from decimal import Decimal
+          from pathlib import Path
+          assert os.environ["GITHUB_REPOSITORY"]=="robybizkit77-blip/fx-quant-research"
+          assert os.environ["GITHUB_REF"]=="refs/heads/p0-18v-network-smoke"
+          def sha(raw): return hashlib.sha256(raw).hexdigest()
+          def norm(v):
+              x=Decimal(str(v))
+              if not x.is_finite(): raise ValueError("nonfinite")
+              return format(x.normalize(),"f") if x else "0"
+          def fp(pairs):
+              return sha("".join(d+","+norm(v)+"\n" for d,v in pairs).encode())
+          raw=Path("sync/p020a-contract.json").read_bytes()
+          c=json.loads(raw)
+          entries=sorted(c["entries"],key=lambda e:e["id"])
+          assert c["publication"] is False and c["automatic_write"] is False
+          assert c["candidate_sha256"]=="02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee"
+          assert len(entries)==len({e["id"] for e in entries})==len({e["code"] for e in entries})==106
+          assert sum(e["n"] for e in entries)==121466
+          assert set(c["denied"])=={"JPY:003","JPY:004","NZD:002"} and not set(c["denied"])&{e["id"] for e in entries}
+          assert all(e["automatic_write"] is False for e in entries)
+          fingerprint=sha("".join("|".join(str(e[k]) for k in ("id","code","frequency","first","last","n","hash"))+"\n" for e in entries).encode())
+          assert fingerprint==c["numeric_contract_sha256"]=="026f9fe87f61f1bbd5f55a5208f7d686fc814844d248718c28895a9dcfb21f6d"
+          scope=os.environ.get("SYNC_SCOPE","pilot")
+          assert scope in {"pilot","all"}
+          selected=entries if scope=="all" else [e for e in entries if e["pilot"]]
+          assert len(selected)==(106 if scope=="all" else 20)
+          key=os.environ.get("FRED_API_KEY","").strip()
+          assert key,"FRED secret missing"
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*a,**kw): return None
+          opener=urllib.request.build_opener(NoRedirect())
+          calls=0
+          def fetch(url,cap):
+              req=urllib.request.Request(url,headers={"User-Agent":"FXQuant-private-sync/1.0"})
+              with opener.open(req,timeout=25) as res:
+                  raw=res.read(cap+1)
+                  if res.status!=200 or len(raw)>cap: raise ValueError("invalid response")
+              return raw
+          def fred(endpoint,params):
+              global calls
+              assert calls<2*len(selected)
+              if calls:time.sleep(0.7)
+              calls+=1
+              raw=fetch("https://api.stlouisfed.org/fred/"+endpoint+"?"+urllib.parse.urlencode(dict(params,api_key=key,file_type="json")),8000000)
+              return json.loads(raw),sha(raw)
+          def period(d,f):
+              dt=datetime.date.fromisoformat(d)
+              if f=="monthly":return dt.replace(day=1).isoformat()
+              if f=="quarterly":return dt.replace(month=1+(dt.month-1)//3*3,day=1).isoformat()
+              return dt.isoformat()
+          def classify(e,m,obs,asof):
+              if (m["id"],m["frequency"],m["units"],m["seasonal_adjustment"])!=(e["code"],e["source_frequency"],e["units"],e["seasonal"]):raise ValueError("metadata drift")
+              rows=obs["observations"]
+              if not rows or obs["count"]!=len(rows) or obs["offset"]!=0:raise ValueError("incomplete response")
+              if rows[-1]["date"]!=m["observation_end"]:raise ValueError("metadata end mismatch")
+              ds=[period(r["date"],e["frequency"]) for r in rows]
+              if ds!=sorted(set(ds)) or any(not e["first"]<=d<=asof for d in ds):raise ValueError("date contract")
+              valid=[(d,norm(r["value"])) for d,r in zip(ds,rows) if r["value"]!="."]
+              if not valid:raise ValueError("no valid observations")
+              old=[(d,v) for d,v in valid if d<=e["last"]]
+              new=[{"date":d,"value":v} for d,v in valid if d>e["last"]]
+              exact=len(old)==e["n"] and fp(old)==e["hash"]
+              rounded=not exact and e["precision"]==6 and len(old)==e["n"] and fp((d,Decimal(v).quantize(Decimal("0.000001"))) for d,v in old)==e["hash"]
+              state="STALE_HOLD" if valid[-1][0]<e["last"] else "REVISION_HOLD" if not(exact or rounded) else "APPEND_REVIEW" if new else "NO_CHANGE_ROUNDED" if rounded else "NO_CHANGE"
+              return dict(state=state,observations=len(valid),overlap_count=len(old),exact=exact,rounded=rounded,source_last=valid[-1][0],missing_count=sum(r["value"]=="." for r in rows),new=new)
+          # Local safety checks precede network calls.
+          test={"code":"X","source_frequency":"Monthly","units":"Percent","seasonal":"Seasonally Adjusted","frequency":"monthly","first":"2026-01-01","last":"2026-01-01","n":1,"hash":fp([("2026-01-01","1")]),"precision":None}
+          meta={"id":"X","frequency":"Monthly","units":"Percent","seasonal_adjustment":"Seasonally Adjusted","observation_end":"2026-01-01"}
+          obs={"observations":[{"date":"2026-01-01","value":"1"}],"count":1,"offset":0}
+          assert classify(test,meta,obs,"2026-12-04")["state"]=="NO_CHANGE"
+          assert classify(test,meta,dict(obs,observations=[{"date":"2026-01-01","value":"2"}]),"2026-12-04")["state"]=="REVISION_HOLD"
+          assert classify(test,dict(meta,observation_end="2026-02-01"),dict(obs,count=2,observations=obs["observations"]+[{"date":"2026-02-01","value":"2"}]),"2026-12-04")["state"]=="APPEND_REVIEW"
+          for badmeta,badobs in [(dict(meta,units="Other"),obs),(meta,dict(obs,count=2)),(meta,dict(obs,observations=[{"date":"2026-01-01","value":"NaN"}]))]:
+              try: classify(test,badmeta,badobs,"2026-12-04")
+              except ValueError: pass
+              else: raise AssertionError("invalid response accepted")
+          asof=datetime.date.today().isoformat()
+          report=dict(phase="P0.20a",scope=scope,asof=asof,candidate_sha256=c["candidate_sha256"],contract_sha256=sha(raw),numeric_contract_sha256=fingerprint,configured=106,selected=len(selected),denied=c["denied"],publication=False,automatic_write=False,firecrawl_calls=0,fmp_calls=0,local_guards_passed=6,results=[])
+          stop=False
+          for e in selected:
+              item={"id":e["id"],"code":e["code"]}
+              try:
+                  if stop:raise RuntimeError("circuit_open")
+                  meta,mh=fred("series",{"series_id":e["code"]})
+                  if len(meta["seriess"])!=1:raise ValueError("metadata count")
+                  m=meta["seriess"][0]
+                  obs,oh=fred("series/observations",{"series_id":e["code"],"observation_start":e["first"],"observation_end":asof,"sort_order":"asc","limit":100000,"offset":0})
+                  item.update(classify(e,m,obs,asof),metadata_sha256=mh,source_sha256=oh)
+              except Exception as ex:
+                  item.update(state="ACQUISITION_HOLD",error_type=type(ex).__name__,http_code=getattr(ex,"code",None))
+                  if isinstance(ex,(urllib.error.URLError,TimeoutError)):stop=True
+              report["results"].append(item)
+              print(json.dumps(item),flush=True)
+          try:
+              commit=c["upstream_commit"]
+              assert commit=="df25089d89cbb0bccad14f4509e5dc46feb6788b"
+              base="https://raw.githubusercontent.com/robybizkit77-blip/global-macro-fx-quant/"+commit+"/live_data/"
+              mb=fetch(base+"manifest.v2.json",100000)
+              m=json.loads(mb)
+              assert m["schema"]=="GMFQ_LIVE_DATA_MANIFEST_V2" and m["status"]=="PASS" and m["failures"]==[] and m["generated_from_current_payload"] is True
+              sections=[s for s in m["sections"] if s["key"]=="MACRO_SERIES"]
+              assert len(sections)==1
+              s=sections[0]
+              assert s["file"]=="MACRO_SERIES.json" and s["mode"]=="DIRECT_SINGLE_PART" and s["direct_update_allowed"] is True
+              pb=fetch(base+"sections/MACRO_SERIES.json",2000000)
+              assert len(pb)==s["bytes"] and sha(pb)==s["sha256"]
+              data=json.loads(pb)
+              assert set(data)=={"USD","EUR","GBP","JPY","CHF","CAD","AUD","NZD"}
+              series=[x for ss in data.values() for x in ss]
+              assert len(series)==len({x["id"] for x in series})==204
+              assert all(len(x["dates"])==len(x["values"]) for x in series)
+              report["github"]={"status":"PASS_PINNED_TRANSPORT_ONLY","commit":commit,"series":len(series),"observations":sum(len(x["dates"]) for x in series),"payload_sha256":sha(pb)}
+          except Exception as ex:
+              report["github"]={"status":"HOLD","error_type":type(ex).__name__}
+          report["calls"]=calls
+          report["counts"]=dict(collections.Counter(i["state"] for i in report["results"]))
+          report["observations"]=sum(i.get("observations",0) for i in report["results"])
+          report["status"]="PASS_REVIEW_CYCLE" if report["github"]["status"]=="PASS_PINNED_TRANSPORT_ONLY" and not report["counts"].get("ACQUISITION_HOLD") else "PARTIAL_OR_FAILED"
+          Path("p020a-cycle.json").write_text(json.dumps(report,indent=2))
+          print("P020A_FINAL "+json.dumps(report,separators=(",",":")),flush=True)
+          raise SystemExit(0 if report["status"]=="PASS_REVIEW_CYCLE" else 1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p020a-review-cycle
+          path: p020a-cycle.json
+          retention-days: 7
+          if-no-files-found: warn
