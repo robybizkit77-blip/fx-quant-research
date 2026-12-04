@@ -62,17 +62,25 @@ jobs:
                   c=vec.get(r['VECTOR'].lower())
                   if not c: continue
                   d=r['REF_DATE']
-                  if not ('2019-01-02'<=d<=today) or not r['VALUE']:continue
+                  if not ('1989-01-03'<=d<=today) or not r['VALUE']:continue
                   assert d not in rows2[c]
                   rows2[c][d]=Decimal(r['VALUE'])
                   metadata[c]={k:r[k] for k in r if k not in ('REF_DATE','VALUE') and k in ('GEO','Financial market statistics','UOM','SCALAR_FACTOR','VECTOR','STATUS','DECIMALS')}
               result={}
               for c in vec.values():
-                  pairs=sorted((d,x) for d,x in rows2[c].items() if d<=cutoff and d not in excluded)
+                  pairs=sorted((d,x) for d,x in rows2[c].items() if '2019-01-02'<=d<=cutoff and d not in excluded)
                   actual=hashlib.sha256(''.join(f'{d},{x:.2f}\n' for d,x in pairs).encode()).hexdigest()
                   common=sorted(set(rows2[c])&set(official[c]))
                   diffs=[(d,str(rows2[c][d]),str(official[c][d])) for d in common if rows2[c][d]!=official[c][d]]
                   result[c]={'count':len(pairs),'hash':actual,'match':actual==expected[c] and len(pairs)==1966,'last':str(pairs[-1]) if pairs else None,'metadata':metadata.get(c),'common_count':len(common),'differences':len(diffs),'examples':diffs[:10],'recent_differences':[x for x in diffs if x[0]>='2026-11-01'],'new_rows':[(d,str(x)) for d,x in sorted(rows2[c].items()) if d>cutoff]}
+              full_expected={'BD.CDN.2YR.DQ.YLD':('1991-10-01',8789,'e8a9505fe28636e09687f54e1a942979befde6640945bd84609790d095751d94'),'BD.CDN.10YR.DQ.YLD':('1989-01-03',9479,'f5021dff95f9fbc95b306ec2ae65b7e8d121676eede850ed7c0662e0b50db360')}
+              full={}
+              for c,(start,n,digest) in full_expected.items():
+                  pairs=sorted((d,x) for d,x in rows2[c].items() if start<=d<='2026-11-26')
+                  h=hashlib.sha256(''.join(f'{d},{x:.2f}\n' for d,x in pairs).encode()).hexdigest()
+                  full[c]={'count':len(pairs),'hash':h,'match':len(pairs)==n and h==digest,'new_rows':[(d,str(x)) for d,x in sorted(rows2[c].items()) if d>'2026-11-26']}
+              print('LONG_HISTORY_RECEIPT',json.dumps(full))
+              assert all(x['match'] for x in full.values()), 'MACRO_HISTORY_HOLD'
               print('STATCAN_RECEIPT',json.dumps({'source':url2,'sha256':hashlib.sha256(blob).hexdigest(),'result':result,'publication':False}))
           except Exception as e:
               print('STATCAN_ACQUISITION_HOLD',type(e).__name__,str(e))
