@@ -1,0 +1,256 @@
+name: Pricing acquisition G8 - remaining six
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '25 12 * * 1-5'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pricing-extended-acquisition-v2.yml']
+permissions:
+  contents: read
+concurrency:
+  group: pricing-extended-acquisition-main
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Acquire remaining six currencies in read-only review
+        shell: bash
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, json, re, hashlib, pathlib, zipfile, io
+          from datetime import datetime, date, timezone, timedelta
+          from html.parser import HTMLParser
+          out=pathlib.Path("pricing-extended-receipts");out.mkdir(exist_ok=True)
+          now=datetime.now(timezone.utc)
+          def business_days_ago(a,b):
+              if a>b:raise ValueError("future quote")
+              return sum((a+timedelta(days=i)).weekday()<5 for i in range(1,(b-a).days+1))
+          SSR_BAR_RE = re.compile(
+              r'"daily_bar"\s*:\s*\{\s*"close"\s*:\s*"(?P<close>[0-9]+(?:\.[0-9]+)?)"'
+              r'\s*,\s*"data_update_time"\s*:\s*"(?P<updated>[0-9]+(?:\.[0-9]+)?)"'
+          )
+          OFFER_RE = re.compile(
+              r'"offers"\s*:\s*\{[^{}]*?"price"\s*:\s*"(?P<price>[0-9]+(?:\.[0-9]+)?)"'
+              r'[^{}]*?"priceCurrency"\s*:\s*"(?P<currency>[A-Z]+)"'
+              r'[^{}]*?"priceValidUntil"\s*:\s*"(?P<valid>[^"]+)"',
+              re.S,
+          )
+          
+          
+          def parse_quote(html: str, expected_contract: str, today: date) -> dict:
+              if expected_contract not in html:
+                  raise RuntimeError(f"contract page does not contain {expected_contract}")
+              if "!" in expected_contract:
+                  raise RuntimeError(f"continuous contract forbidden: {expected_contract}")
+              m = OFFER_RE.search(html)
+              if not m:
+                  raise RuntimeError(f"no SSR Offer quote for {expected_contract}")
+              price = float(m.group("price"))
+              if not 80.0 < price < 105.0:
+                  raise RuntimeError(f"implausible futures price {price} for {expected_contract}")
+              valid = datetime.fromisoformat(m.group("valid").replace("Z", "+00:00"))
+              # priceValidUntil is NOT a quote observation time per Schema.org. Cross-
+              # validate independent SSR daily_bar.data_update_time against this offer
+              # and price before recording a timestamp. Never use validity alone.
+              normalized = html.replace(chr(92) + '"', '"')
+              matches = []
+              for bar in SSR_BAR_RE.finditer(normalized):
+                  if abs(float(bar.group("close")) - price) > 0.0000001:
+                      continue
+                  observed = datetime.fromtimestamp(float(bar.group("updated")), tz=timezone.utc)
+                  if abs((observed - valid.astimezone(timezone.utc)).total_seconds()) <= 2.0:
+                      matches.append(observed)
+              unique = {t.isoformat() for t in matches}
+              verified = len(unique) == 1
+              quote_dt = matches[0] if verified else None
+              as_of = quote_dt.date() if quote_dt else None
+              lag_bd = business_days_ago(as_of, today) if as_of else None
+              # Even correctly timestamped quotes cannot be marked fresh after 3 sessions.
+              if lag_bd is not None and lag_bd > 3:
+                  verified = False
+                  as_of = None
+                  lag_bd = None
+              return {
+                  "price": price,
+                  "implied_rate": round(100.0 - price, 4),
+                  "currency": m.group("currency"),
+                  "quote_as_of": as_of.isoformat() if as_of else None,
+                  "quote_timestamp_verified": verified,
+                  "quote_timestamp_source": "SSR_DAILY_BAR_DATA_UPDATE_TIME" if verified else "UNVERIFIED",
+                  "price_valid_until": valid.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+                  "business_day_lag": lag_bd,
+              }
+          
+          
+          def fetch(url):
+              q=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0 (compatible; FXQuantResearch source validation)"})
+              with urllib.request.urlopen(q,timeout=20) as f:
+                  b=f.read(25000001)
+                  if len(b)>25000000:raise ValueError("too large")
+                  return b,f.status
+          results=[]
+          def acquire(key,url,check,extension):
+              r=dict(id=key,url=url,publication=False)
+              try:
+                  raw,http=fetch(url);r.update(http=http,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                  details=check(raw);r.update(details);r["status"]="ACQUIRED_REVIEW_ONLY"
+                  (out/(key+extension)).write_bytes(raw)
+              except Exception as e:r.update(status="BLOCKED",http=getattr(e,"code",r.get("http")),reason=str(e)[:250])
+              results.append(r);print("EXTENDED_RECEIPT",json.dumps(r,separators=(",",":")),flush=True)
+          def boe(raw):
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  names=z.namelist()
+                  if not any("ois" in n.lower() or "overnight" in n.lower() for n in names):raise ValueError("OIS workbook absent")
+                  return {"members":names,"validation":"archive format only; tenor and dates pending"}
+          def htmlcheck(raw,words):
+              s=raw.decode("utf-8",errors="replace")
+              if not all(w.lower() in s.lower() for w in words):raise ValueError("expected product markers missing")
+              return {"validation":"product page only; exact settlement table pending"}
+          acquire("GBP_BOE","https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip",boe,".zip")
+          acquire("JPY_TFX","https://www.tfx.co.jp/en/historical/futures/",lambda raw:htmlcheck(raw,["Three-month TONA","Settlement price"]),".html")
+          d0=(now.date()-timedelta(days=9)).isoformat()
+          acquire("CAD_MX","https://www.m-x.ca/en/trading/data/historical?"+urllib.parse.urlencode({"from":d0,"symbol":"CRA","to":now.date().isoformat()}),lambda raw:htmlcheck(raw,["CORRA","Settlement"]),".html")
+          for c,root,codes in [("USD","CBOT-ZQ1%21",["ZQG2027","ZQK2027","ZQX2027"]),("EUR","EUREX-FST31%21",["FST3Z2026","FST3G2027","FST3U2027"]),("CHF","ICEEUR-SA31%21",["SA3H2027","SA3M2027","SA3Z2027"])]:
+              for code in codes:
+                  def check(raw,code=code,c=c):
+                      r=parse_quote(raw.decode("utf-8",errors="replace"),code,now.date())
+                      if not r["quote_timestamp_verified"]:raise ValueError("timestamp unverified")
+                      return dict(r,contract=code,market=c,official_ois=False,validation="secondary quote only")
+                  acquire(c+"_"+code,"https://www.tradingview.com/symbols/"+root+"/?contract="+code,check,".html")
+          manifest=dict(schema="FXQUANT_PRICING_EXTENDED_REVIEW_V1",acquired_at=now.isoformat(),results=results,publication=False,automatic_write=False)
+          (out/"manifest.json").write_text(json.dumps(manifest,indent=2))
+          print("EXTENDED_FINAL",json.dumps({"acquired":sum(r["status"]=="ACQUIRED_REVIEW_ONLY" for r in results),"total":len(results),"publication":False,"blocked":[r["id"] for r in results if r["status"]=="BLOCKED"]}))
+          PY
+      - name: Extract exact official OIS and settlement rows
+        shell: bash
+        run: |
+          python - <<'PY'
+          import csv, io, json, zipfile, re, hashlib, urllib.request, urllib.parse, http.cookiejar
+          from datetime import datetime, timedelta, timezone, date
+          from pathlib import Path
+          from decimal import Decimal as D
+          from html.parser import HTMLParser
+          import xml.etree.ElementTree as ET
+          out=Path('pricing-extended-receipts')
+          now=datetime.now(timezone.utc)
+          end=now.date()
+          start=end-timedelta(days=12)
+          def download(key,url,ext,opener=None):
+              req=urllib.request.Request(url,headers={'User-Agent':'GLOBAL-MACRO-FX-QUANT validation'})
+              with (opener or urllib.request.build_opener()).open(req,timeout=25) as f:
+                  raw=f.read(25000001);headers=dict(f.headers)
+              if len(raw)>25000000:raise ValueError('response too large')
+              (out/(key+ext)).write_bytes(raw)
+              return raw,headers,hashlib.sha256(raw).hexdigest()
+          def gbp():
+              raw=(out/'GBP_BOE.zip').read_bytes()
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  workbook=z.read('OIS daily data current month.xlsx')
+              ns={'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main','r':'http://schemas.openxmlformats.org/officeDocument/2006/relationships'}
+              with zipfile.ZipFile(io.BytesIO(workbook)) as z:
+                  wb=ET.fromstring(z.read('xl/workbook.xml'))
+                  sheet=next(s for s in wb.findall('.//s:sheet',ns) if s.attrib['name']=='1. fwds, short end')
+                  rid=sheet.attrib['{'+ns['r']+'}id']
+                  rel=ET.fromstring(z.read('xl/_rels/workbook.xml.rels'))
+                  target=next(r.attrib['Target'] for r in rel if r.attrib['Id']==rid)
+                  file=target.lstrip('/') if target.startswith('/') else 'xl/'+target
+                  root=ET.fromstring(z.read(file))
+              data={}
+              for row in root.findall('.//s:row',ns):
+                  cells={}
+                  for c in row.findall('s:c',ns):
+                      v=c.find('s:v',ns)
+                      if v is not None and v.text is not None:cells[re.sub(r'\d+','',c.attrib['r'])]=v.text
+                  data[int(row.attrib['r'])]=cells
+              for col,h in [('D',3),('G',6),('M',12)]:
+                  if abs(float(data[3][col])-h)>1e-5:raise ValueError('tenor mismatch')
+              rows={}
+              for n,r in data.items():
+                  if n<6 or not all(k in r for k in ['A','D','G','M']):continue
+                  d=(datetime(1899,12,30)+timedelta(days=float(r['A']))).date()
+                  if d>end or d.year!=end.year or d.month!=end.month:raise ValueError('invalid session')
+                  vals={h:str(D(r[c])) for c,h in [('D','3m'),('G','6m'),('M','12m')]}
+                  if str(d) in rows or any(not D(v).is_finite() for v in vals.values()):raise ValueError('duplicate/nonfinite')
+                  rows[str(d)]=vals
+              if not rows:raise ValueError('no forward curve rows')
+              return dict(currency='GBP',instrument='instantaneous OIS forward',official_ois=True,source_sha256=hashlib.sha256(raw).hexdigest(),observations=rows)
+          def jpy():
+              page='https://www.tfx.co.jp/en/historical/futures/'
+              opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+              opener.open(urllib.request.Request(page,headers={'User-Agent':'GLOBAL-MACRO-FX-QUANT validation'}),timeout=25).close()
+              p=[('HistoricalFuturesData[submit_type]','csv')]
+              for k,d in [('start',start),('end',end)]:
+                  p.append((f'HistoricalFuturesData[period_{k}_type]','date'))
+                  for unit in ['year','month','day']:p.append((f'HistoricalFuturesData[period_{k}][{unit}]',str(getattr(d,unit))))
+              p += [('HistoricalFuturesData[product_type1][]','無担保コールオーバーナイト３ヵ月金利先物'),('HistoricalFuturesData[product_type2]','1'),('HistoricalFuturesData[get_preference][]','day_settlement_price')]
+              url='https://www.tfx.co.jp/historical/futures/result?'+urllib.parse.urlencode(p)
+              raw,headers,h=download('JPY_TONA_SETTLEMENT',url,'.csv',opener)
+              if 'attachment' not in next((v for k,v in headers.items() if k.lower()=='content-disposition'),'').lower():raise ValueError('not CSV attachment')
+              lines=raw.decode('shift_jis').splitlines()
+              ix=next(i for i,l in enumerate(lines) if l.startswith('商品名,Product,限月,取引日,清算価格'))
+              contracts={'26.12','27.03','27.09'}; rows={}
+              for r in csv.DictReader(io.StringIO('\n'.join(lines[ix:]))):
+                  c=r.get('限月')
+                  if r.get('Product')!='Three-month TONA Futures' or c not in contracts:continue
+                  d=date.fromisoformat(r['取引日'])
+                  if not start<=d<=end:raise ValueError('date outside window')
+                  if not r['清算価格'].strip():continue
+                  price=D(r['清算価格'])
+                  if not price.is_finite() or not 80<price<105:raise ValueError('invalid price')
+                  day=rows.setdefault(str(d),{})
+                  if c in day:raise ValueError('duplicate settlement')
+                  day[c]={'settlement':str(price),'implied_rate':str(100-price)}
+              complete={d:v for d,v in rows.items() if set(v)==contracts}
+              if not complete:raise ValueError('no complete sessions')
+              return dict(currency='JPY',instrument='Three-month TONA futures',url=url,source_sha256=h,observations=complete,incomplete=sorted(set(rows)-set(complete)),official_ois=False)
+          class MX(HTMLParser):
+              def __init__(self):super().__init__();self.rows=[]
+              def handle_starttag(self,t,a):
+                  if t=='tr':
+                      x=dict(a)
+                      if 'data-row' in x and 'id' in x:self.rows.append((x['id'],json.loads(x['data-row'],parse_float=D)))
+          def cad():
+              rows={}; sources=[]; contracts={'CRAZ26','CRAH27','CRAU27'}
+              # Exchange limits the query to five sessions. Use short calendar windows.
+              d=start
+              while d<=end:
+                  e=min(d+timedelta(days=4),end)
+                  url='https://www.m-x.ca/en/trading/data/historical?'+urllib.parse.urlencode(dict(symbol='CRA',f='1',**{'from':str(d),'to':str(e)}))
+                  raw,_,h=download('CAD_CRA_'+str(d),url,'.html')
+                  t=MX();t.feed(raw.decode('utf-8',errors='replace'))
+                  sources.append(dict(url=url,sha256=h))
+                  for rid,r in t.rows:
+                      c=r.get('symbol')
+                      if c not in contracts or r.get('class_symbol')!='CRA' or r.get('is_option')!=0:continue
+                      if not re.fullmatch(re.escape(c)+r'-\d{8}',rid):raise ValueError('unverified row date')
+                      day=datetime.strptime(rid[-8:],'%Y%m%d').date()
+                      if not d<=day<=e:raise ValueError('row outside requested window')
+                      price=D(str(r['settlement_price']))
+                      if not price.is_finite() or not 80<price<105:raise ValueError('invalid settlement')
+                      vals=rows.setdefault(str(day),{})
+                      if c in vals:raise ValueError('duplicate settlement')
+                      vals[c]={'settlement':str(price),'implied_rate':str(100-price),'reported_net_change':str(r['net_change']),'volume':r['volume'],'open_interest':r['open_interest']}
+                  d=e+timedelta(days=1)
+              complete={d:v for d,v in rows.items() if set(v)==contracts}
+              if not complete:raise ValueError('no complete sessions')
+              # Never use the source's inconsistent net_change column as a rate change.
+              return dict(currency='CAD',instrument='Three-month CORRA futures',sources=sources,observations=complete,incomplete=sorted(set(rows)-set(complete)),official_ois=False,change_basis='settlement differences only')
+          results=[]
+          for c,fn in [('GBP',gbp),('JPY',jpy),('CAD',cad)]:
+              try:r=fn();r['status']='EXTRACTED_REVIEW_ONLY'
+              except Exception as e:r=dict(currency=c,status='BLOCKED',reason=str(e)[:250])
+              results.append(r);print('OFFICIAL_NUMERIC_RECEIPT',json.dumps(r,separators=(',',':')),flush=True)
+          (out/'official-numeric-manifest.json').write_text(json.dumps(dict(schema='FXQUANT_OFFICIAL_PRICING_NUMERIC_V2',acquired_at=now.isoformat(),publication=False,results=results),indent=2))
+          print('OFFICIAL_NUMERIC_FINAL',json.dumps({'extracted':sum(r['status']=='EXTRACTED_REVIEW_ONLY' for r in results),'total':3,'publication':False}))
+          PY
+      - name: Upload source receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pricing-extended-acquisition-v2
+          path: pricing-extended-receipts/
+          retention-days: 7
+          if-no-files-found: error
