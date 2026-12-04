@@ -3,9 +3,9 @@
   "asof": "2026-12-04",
   "candidate_sha256": "02302a81e3e9a21ddf0e794a088cf2a7f40d8e40e5938377ffa439eecef278ee",
   "scope": 162,
-  "verified_acquisition_review": 135,
+  "verified_acquisition_review": 137,
   "intermediary_only": 4,
-  "unverified_in_scope": 27,
+  "unverified_in_scope": 25,
   "rights_hold_ids": [
     "AUD:031",
     "AUD:032",
@@ -16,7 +16,7 @@
   "counts": {
     "FRED": 33,
     "ENGINE": 46,
-    "OFFICIAL": 28,
+    "OFFICIAL": 30,
     "NATIONAL": 28
   },
   "runs": [
@@ -142,6 +142,13 @@
       "group": "OFFICIAL",
       "status": "PASS_DIRECT_REVIEW",
       "accepted": 1
+    },
+    {
+      "run_id": 47339436084,
+      "job_id": 145063189588,
+      "group": "OFFICIAL",
+      "status": "PASS_DIRECT_REVIEW",
+      "accepted": 2
     }
   ],
   "limitations": [
@@ -155,7 +162,8 @@
     "Six additional upstream series matched exact native identity and complete candidate fingerprint at 8 decimal places. One additional SECO series uses Swissdatas intermediary. Blank upstream unit or frequency metadata remains an operational certification gate.",
     "KOF and BOJ three direct official histories fully matched at candidate precision; prior two BOJ HTML byte-change holds resolved numerically; recurring production not certified.",
     "Two Tankan official API series reproduce all 91 stored quarterly observations each; Q4 forward forecasts +21 and +30 retained outside the active model. EA20 GDP FRED levels reproduce 87 stored quarterly growth observations, rounded to one decimal. Recurring production not certified; Tankan request end quarter needs rolling configuration.",
-    "Direct Statistics Canada headline CPI vector and Stats NZ seasonally adjusted dwelling consents chart reproduce 644 stored observations. Canadian services CPI derived growth differs historically; NZ nontradeables current chart too short for full history. Both held. Recurring dynamic release discovery and production not certified."
+    "Direct Statistics Canada headline CPI vector and Stats NZ seasonally adjusted dwelling consents chart reproduce 644 stored observations. Canadian services CPI derived growth differs historically; NZ nontradeables current chart too short for full history. Both held. Recurring dynamic release discovery and production not certified.",
+    "CAD:043 matches 778 observations using documented Decimal ROUND_HALF_UP convention; NZD:050 matches 31 quarters by merging three official release charts, mixed vintages, not PIT. Dynamic release discovery and production still gated."
   ],
   "entries": [
     {
@@ -880,6 +888,33 @@
       "commercial_reuse_verified": false,
       "automatic_write": false,
       "publication": false
+    },
+    {
+      "id": "CAD:043",
+      "group": "OFFICIAL",
+      "provider": "Statistics Canada",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47339436084,
+      "job_id": 145063189588,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "67936bfbec9bd021c2ab536cc32d1fcc042a564b",
+      "source_sha256": "60c7537ca3c2b5c9ce9b565ee1a55a71a7e5e1499f5831cdaa5ef74045fb1c07",
+      "source_url": "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods",
+      "source_last": "2026-10",
+      "overlap": 778,
+      "fingerprint": "90a8ac25bb284d1a4c04435f958d39eee9ede178de033acbfc6674b24073e665",
+      "source_metadata": "{\"vector\":41691230,\"product\":18100004,\"coordinate\":\"2.282.0.0.0.0.0.0.0.0\",\"transform\":\"year-on-year change in published CPI index\"}",
+      "metadata_only": false,
+      "numeric_recomputed": true,
+      "full_checked_asof": "2026-12-04",
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false,
+      "native": "41691230",
+      "rounding_policy": "Decimal ROUND_HALF_UP, one decimal; internal convention, not a claim of published exact-half tie rule"
     },
     {
       "id": "CHF:000",
@@ -2805,6 +2840,48 @@
       "commercial_reuse_verified": false,
       "automatic_write": false,
       "publication": false
+    },
+    {
+      "id": "NZD:050",
+      "group": "OFFICIAL",
+      "provider": "Stats NZ",
+      "status": "ACQUISITION_REVIEW_VERIFIED",
+      "state": "NO_CHANGE_6DP",
+      "run_id": 47339436084,
+      "job_id": 145063189588,
+      "asof": "2026-12-04",
+      "contract_sha256": null,
+      "workflow_blob": "67936bfbec9bd021c2ab536cc32d1fcc042a564b",
+      "source_sha256": "aa9afc67593ce915550f080583bcce521d83acbfd692def323c419c1027a59a1",
+      "source_url": "https://www.stats.govt.nz/information-releases/consumers-price-index-september-2026-quarter/",
+      "source_last": "2026-09",
+      "overlap": 31,
+      "fingerprint": "e1367057603da7e030246f8bdd4a4db1a5c68adc0aeddd8a0e3ebe1ccc6e79ba",
+      "source_metadata": "{\"series\":\"Non-tradeables annual\",\"method\":\"Merge exact published chart periods; reject all conflicting overlaps\"}",
+      "metadata_only": false,
+      "numeric_recomputed": true,
+      "full_checked_asof": "2026-12-04",
+      "operational_certified": false,
+      "commercial_reuse_verified": false,
+      "automatic_write": false,
+      "publication": false,
+      "source_receipts": [
+        {
+          "url": "https://www.stats.govt.nz/news/annual-inflation-at-3-3-percent/?os=..",
+          "sha256": "88b2bf9027bbc0ab77020e8b93d207f927a2fd7d7bf5220475e8bcde02de5f3d",
+          "matched": 22
+        },
+        {
+          "url": "https://www.stats.govt.nz/information-releases/consumers-price-index-september-2024-quarter/?os=app",
+          "sha256": "d60ac376223e44c9a8f0ff0a439297aa944ef85b21e8bccd360ec6bb4bf51de1",
+          "matched": 17
+        },
+        {
+          "url": "https://www.stats.govt.nz/information-releases/consumers-price-index-september-2026-quarter/",
+          "sha256": "999c20f54f68e53870ff085dca80ed98b19ed02b301c5debeac8601841e3db97",
+          "matched": 17
+        }
+      ]
     },
     {
       "id": "USD:000",
