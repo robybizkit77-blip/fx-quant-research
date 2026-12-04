@@ -1,0 +1,60 @@
+name: P0.16h US primary sources
+on:
+  push:
+    branches: [audit/p016h-us-primary]
+    paths: ['.github/workflows/p016h-us-primary.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Acquire direct source bytes
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.parse,pathlib,hashlib,json,datetime,concurrent.futures
+          p=pathlib.Path('source-staging'); p.mkdir()
+          specs={
+           'g17-revision':('https://www.federalreserve.gov/Releases/G17/Revisions/Current/ipdisk/ip_sa.txt',None),
+           'g17-monthly':('https://www.federalreserve.gov/Releases/G17/Current/ipdisk/ip_sa.txt',None),
+           'g17-sdds':('https://www.federalreserve.gov/Releases/G17/related_data/US3_IP.csv',None),
+           'bls-cpi':('https://api.bls.gov/publicAPI/v2/timeseries/data/',{'seriesid':['CUSR0000SACL1E','CUSR0000SASLE'],'startyear':'2017','endyear':'2026'}),
+           'bls-release-oct26':('https://www.bls.gov/news.release/archives/cpi_11102026.htm',None),
+           'bls-release-apr26':('https://www.bls.gov/news.release/archives/cpi_05122026.htm',None),
+           'bls-release-sep25':('https://www.bls.gov/news.release/archives/cpi_10242025.htm',None),
+           'chicago-cfnai-page':('https://www.chicagofed.org/research/data/cfnai/current-data',None),
+           'chicago-nfci-page':('https://www.chicagofed.org/research/data/nfci/current-data-aws',None)}
+          def get(entry):
+              name,(url,body)=entry; item={'url':url,'request':body,'status':'FAILED'}
+              try:
+                  req=urllib.request.Request(url,data=json.dumps(body).encode() if body else None,headers={'User-Agent':'Mozilla/5.0 (statistical research)','Content-Type':'application/json','Accept':'*/*'})
+                  with urllib.request.urlopen(req,timeout=40) as r:
+                      raw=r.read(30_000_001); final=r.geturl()
+                  host=urllib.parse.urlparse(final).hostname
+                  assert host and any(host==d or host.endswith('.'+d) for d in ['federalreserve.gov','bls.gov','chicagofed.org'])
+                  assert 0<len(raw)<=30_000_000
+                  if body:
+                      j=json.loads(raw); assert j['status']=='REQUEST_SUCCEEDED'
+                      assert {s['seriesID'] for s in j['Results']['series'] if s['data']}==set(body['seriesid'])
+                  if name in ['g17-revision','g17-monthly']: assert b'B50001' in raw and not raw.lstrip().startswith(b'<')
+                  f=p/name;f.write_bytes(raw); digest=hashlib.sha256(f.read_bytes()).hexdigest();assert digest==hashlib.sha256(raw).hexdigest()
+                  item.update(status='FETCHED',filename=f.name,bytes=len(raw),sha256=digest,final_url=final,fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+              except Exception as e:item.update(error=type(e).__name__+': '+str(e))
+              print(name,item['status'],flush=True)
+              return name,item
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool: manifest=dict(pool.map(get,specs.items()))
+          (p/'manifest.json').write_text(json.dumps({'datasets':manifest,'publication_authorized':False},indent=2))
+          PY
+      - name: Upload source bytes and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p016h-us-primary-staging
+          path: source-staging/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Completeness gate
+        run: |
+          python -c "import json; d=json.load(open('source-staging/manifest.json'))['datasets']; assert all(x['status']=='FETCHED' for x in d.values()), 'Partial acquisition'"
