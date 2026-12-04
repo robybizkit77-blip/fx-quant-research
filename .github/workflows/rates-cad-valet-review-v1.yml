@@ -17,18 +17,19 @@ jobs:
           python - <<'PY'
           import urllib.request, json, hashlib, datetime, decimal
           from decimal import Decimal
-          base='https://www.bankofcanada.ca/valet/observations/'
+          base='https://www.bankofcanada.ca/valet/observations/group/bond_yields_benchmark/json'
           cutoff='2026-11-30'
           today=datetime.datetime.now(datetime.timezone.utc).date().isoformat()
-          expected={'V39051':'4482100a6ee703b3991417bf9bc1d7a3c42752a3c1612604d558b235b14ec0a0','V39055':'cfae5cd9e1382eb0abf86694b11d72f05be559903654c28a2622427e309e3b03'}
-          codes='V39051,V39053,V39055,V39056'
-          url=base+codes+'/json?start_date=2019-01-02&end_date='+today
+          expected={'BD.CDN.2YR.DQ.YLD':'4482100a6ee703b3991417bf9bc1d7a3c42752a3c1612604d558b235b14ec0a0','BD.CDN.10YR.DQ.YLD':'cfae5cd9e1382eb0abf86694b11d72f05be559903654c28a2622427e309e3b03'}
+          codes='BD.CDN.2YR.DQ.YLD,BD.CDN.5YR.DQ.YLD,BD.CDN.10YR.DQ.YLD,BD.CDN.LONG.DQ.YLD'
+          url=base+'?start_date=2019-01-02&end_date='+today
           req=urllib.request.Request(url,headers={'User-Agent':'FX Quant Research data validation/1.0','Accept':'application/json'})
           with urllib.request.urlopen(req,timeout=45) as resp:
               raw=resp.read(8000000)
           obj=json.loads(raw)
           print('SOURCE',url,'SHA256',hashlib.sha256(raw).hexdigest())
           print('METADATA',json.dumps(obj.get('seriesDetail',{}),ensure_ascii=False))
+          assert all(c in obj['seriesDetail'] for c in codes.split(','))
           rows=obj['observations']
           dates=[r['d'] for r in rows]
           assert dates==sorted(set(dates)) and all('2019-01-02'<=d<=today for d in dates)
