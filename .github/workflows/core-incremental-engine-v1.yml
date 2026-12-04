@@ -48,7 +48,10 @@ jobs:
           assert residual["registry_blob"]==c["registry_blob"]
           assert len(allowed)==len(reg["entries"])==145 and len(held)==len(residual["routes"])==17
           assert not set(allowed)&held and len(set(allowed)|held)==reg["scope"]==162
-          assert all(e["status"]=="ACQUISITION_REVIEW_VERIFIED" and e["automatic_write"] is False and e["publication"] is False for e in allowed.values())
+          assert all(e["automatic_write"] is False and e["publication"] is False for e in allowed.values())
+          assert {i for i,e in allowed.items() if e["status"]=="INTERMEDIARY_NUMERIC_REVIEW_VERIFIED"}=={"CHF:022","CHF:027","CHF:028"}
+          assert all(e["status"]=="ACQUISITION_REVIEW_VERIFIED" for i,e in allowed.items() if i not in {"CHF:022","CHF:027","CHF:028"})
+          assert all(allowed[r["id"]]["status"]=="ACQUISITION_REVIEW_VERIFIED" for r in routes)
           assert all(e["automatic_write"] is False and e["publication"] is False for e in residual["routes"])
           assert {e["id"] for e in routes}=={i for i,e in allowed.items() if e["group"]=="ENGINE"}
           assert all(allowed[e["id"]]["fingerprint"]==e["fingerprint8"] for e in routes)
