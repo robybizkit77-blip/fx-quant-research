@@ -734,3 +734,98 @@ jobs:
           path: macro-fred-receipts/
           retention-days: 7
           if-no-files-found: error
+
+  macro_national_review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Acquire official national archives
+        run: |
+          python - <<'PY'
+          import datetime as dt, json, pathlib, hashlib, urllib.request, urllib.error, urllib.parse, html, re, zipfile, io, calendar
+          from html.parser import HTMLParser
+          out=pathlib.Path("national-receipts");out.mkdir(exist_ok=True)
+          today=dt.datetime.now(dt.timezone.utc).date()
+          def get(url,name,body=None,limit=65_000_000):
+              req=urllib.request.Request(url,data=body,headers={"User-Agent":"Mozilla/5.0","Accept":"*/*","Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=45) as f:
+                  b=f.read(limit+1);status=f.status;final=f.url
+              if len(b)>limit:raise ValueError("size limit")
+              if urllib.parse.urlsplit(final).hostname!=urllib.parse.urlsplit(url).hostname:raise ValueError("redirect host changed")
+              (out/name).write_bytes(b)
+              return dict(url=url,final_url=final,file=name,sha256=hashlib.sha256(b).hexdigest(),bytes=len(b),http=status),b
+          class Links(HTMLParser):
+              def __init__(self):super().__init__();self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=="a" and dict(attrs).get("href"):self.links.append(dict(attrs)["href"])
+          def links(raw,page):
+              p=Links();p.feed(raw.decode("utf-8",errors="replace"))
+              return sorted(set(urllib.parse.urljoin(page,x) for x in p.links))
+          def months():
+              for lag in (1,2,3):
+                  n=today.year*12+today.month-1-lag;y,m=divmod(n,12)
+                  yield y,calendar.month_name[m+1].lower(),f"{y}-{m+1:02d}"
+          def find_release(template,name):
+              tried=[]
+              for y,m,period in months():
+                  page=template.format(y=y,m=m);tried.append(page)
+                  try:
+                      r,b=get(page,name)
+                      return r,b,page,y,m,period,tried
+                  except urllib.error.HTTPError as e:
+                      if e.code not in (404,410):raise
+              raise ValueError("no release in three prior months")
+          def bls():
+              ids=["CES0000000001","CES0500000003","LNS14000000"]
+              u="https://api.bls.gov/publicAPI/v2/timeseries/data/"
+              now=today.year
+              rec,b=get(u,"BLS-employment.json",json.dumps({"seriesid":ids,"startyear":str(now-9),"endyear":str(now)}).encode())
+              data=json.loads(b)
+              if data["status"]!="REQUEST_SUCCEEDED":raise ValueError("BLS request failed")
+              series={}
+              for x in data["Results"]["series"]:
+                  rows=[(f'{r["year"]}-{r["period"][1:]}',r["value"]) for r in x["data"] if re.fullmatch("M(0[1-9]|1[0-2])",r["period"])]
+                  if len(set(k for k,v in rows))!=len(rows):raise ValueError("duplicate period")
+                  series[x["seriesID"]]=dict(rows)
+              if set(series)!=set(ids) or not all(series.values()):raise ValueError("missing exact series")
+              return [rec],{k:{"n":len(v),"latest":dict(sorted(v.items())[-3:])} for k,v in series.items()}
+          def dmp():
+              rec,b,page,y,m,period,tried=find_release("https://www.bankofengland.co.uk/decision-maker-panel/{y}/{m}-{y}","BOE-DMP-release.html")
+              candidates=[u for u in links(b,page) if urllib.parse.urlsplit(u).hostname=="www.bankofengland.co.uk" and re.search(r"monthly-dmp-data-"+m+"-"+str(y)+r"\.xlsx(?:\?|$)",u,re.I)]
+              if len(candidates)!=1:raise ValueError("monthly workbook links missing/ambiguous")
+              book,raw=get(candidates[0],"BOE-DMP.xlsx")
+              if not zipfile.is_zipfile(io.BytesIO(raw)):raise ValueError("not XLSX")
+              return [rec,book],dict(period=period,release_attempts=tried)
+          def nz():
+              rec,b,page,y,m,period,tried=find_release("https://www.stats.govt.nz/information-releases/building-consents-issued-{m}-{y}/","StatsNZ-release.html")
+              s=html.unescape(b.decode(errors="replace")).replace(r"\/","/")
+              urls=sorted(set(re.findall(r'/assets/Uploads/Building-consents-issued/[^"<> ]+/Download-data/building-consents-issued-'+m+'-'+str(y)+r'\.zip',s,re.I)))
+              if len(urls)!=1:raise ValueError("archive link missing/ambiguous")
+              book,raw=get(urllib.parse.urljoin(page,urls[0]),"StatsNZ-building.zip")
+              z=zipfile.ZipFile(io.BytesIO(raw));names=z.namelist()
+              if "NZ percentage change (Monthly).csv" not in names:raise ValueError("expected table missing")
+              return [rec,book],dict(period=period,release_attempts=tried,archive_entries=names)
+          def boj():
+              page="https://www.boj.or.jp/en/statistics/boj/other/mb/mb.htm"
+              rec,b=get(page,"BOJ-release.html")
+              if b"mblong.xlsx" not in b:raise ValueError("official link missing")
+              book,raw=get("https://www.boj.or.jp/en/statistics/boj/other/mb/mblong.xlsx","BOJ-mblong.xlsx")
+              if not zipfile.is_zipfile(io.BytesIO(raw)):raise ValueError("not XLSX")
+              return [rec,book],{}
+          results=[]
+          for name,fn in [("USD_BLS",bls),("GBP_DMP",dmp),("NZD_CONSENTS",nz),("JP_BOJ",boj)]:
+              try:
+                  files,summary=fn();r=dict(name=name,state="ACQUIRED_REVIEW_ONLY",files=files,summary=summary)
+              except Exception as e:r=dict(name=name,state="BLOCKED",reason=type(e).__name__+": "+str(e)[:350])
+              results.append(r);print("NATIONAL_RECEIPT",json.dumps(r),flush=True)
+          (out/"manifest.json").write_text(json.dumps(dict(schema="FXQ_NATIONAL_REVIEW_V1",acquired_at=dt.datetime.now(dt.timezone.utc).isoformat(),publication=False,results=results,known_exceptions={"CHF_FSO":"dynamic workbook discovery not certified","JP_METI":"previous HTTP 403"}),indent=2))
+          print("NATIONAL_FINAL",json.dumps(dict(acquired=sum(r["state"]=="ACQUIRED_REVIEW_ONLY" for r in results),total=len(results),publication=False)),flush=True)
+          PY
+      - name: Retain audit receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macro-national-main
+          path: national-receipts/
+          retention-days: 7
+          if-no-files-found: error
