@@ -137,7 +137,7 @@ jobs:
           out=Path('pricing-extended-receipts')
           now=datetime.now(timezone.utc)
           end=now.date()
-          start=end-timedelta(days=12)
+          start=date(2026,11,23) # full pre-existing named JPY/CAD segment, do not roll automatically
           def download(key,url,ext,opener=None):
               req=urllib.request.Request(url,headers={'User-Agent':'GLOBAL-MACRO-FX-QUANT validation'})
               with (opener or urllib.request.build_opener()).open(req,timeout=25) as f:
@@ -178,6 +178,7 @@ jobs:
               if not rows:raise ValueError('no forward curve rows')
               return dict(currency='GBP',instrument='instantaneous OIS forward',official_ois=True,source_sha256=hashlib.sha256(raw).hexdigest(),observations=rows)
           def jpy():
+              if (end-start).days>45:raise ValueError('named segment window expired; explicit contract-roll review required')
               page='https://www.tfx.co.jp/en/historical/futures/'
               opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
               opener.open(urllib.request.Request(page,headers={'User-Agent':'GLOBAL-MACRO-FX-QUANT validation'}),timeout=25).close()
@@ -213,6 +214,7 @@ jobs:
                       x=dict(a)
                       if 'data-row' in x and 'id' in x:self.rows.append((x['id'],json.loads(x['data-row'],parse_float=D)))
           def cad():
+              if (end-start).days>45:raise ValueError('named segment window expired; explicit contract-roll review required')
               rows={}; sources=[]; contracts={'CRAZ26','CRAH27','CRAU27'}
               # Exchange limits the query to five sessions. Use short calendar windows.
               d=start
