@@ -1,4 +1,4 @@
-name: GBP NZD government overlap pilot
+name: NZD B2 official workbook alternate route
 on:
   workflow_dispatch:
   push:
@@ -66,7 +66,7 @@ jobs:
               if not rows:raise ValueError('no relevant sheets '+str(members))
               return dict(currency='GBP',source=url,sha256=h,members=members,observations=rows,method='UK nominal spot curve 2Y/10Y')
           def nzd():
-              url='https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/b/b2/hb2-daily-close.xlsx'
+              url='https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/b/b2/hb2-daily-close.xlsx'
               raw,h=fetch(url,'RBNZ-B2-daily-close.xlsx',10000000)
               w=openpyxl.load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
               ids={'INM.DG102.NZZCF':'2Y','INM.DG110.NZZCF':'10Y'}
@@ -88,19 +88,19 @@ jobs:
               if not rows:raise ValueError('series IDs or date rows missing')
               return dict(currency='NZD',source=url,sha256=h,sheets=matches,series_ids=ids,observations=rows,method='official B2 closing yields')
           results=[]
-          for c,fn in [('GBP',boe),('NZD',nzd)]:
+          for c,fn in [('NZD',nzd)]:
               try:r=fn();r['status']='ACQUIRED_REVIEW_ONLY'
               except Exception as e:r=dict(currency=c,status='BLOCKED',reason=str(e)[:350])
               results.append(r)
               print('GOVERNMENT_REVIEW',json.dumps({k:v for k,v in r.items() if k!='observations'}|{'count':len(r.get('observations',{})),'recent':dict(sorted(r.get('observations',{}).items())[-8:])}),flush=True)
           (out/'manifest.json').write_text(json.dumps(dict(schema='FXQUANT_GOVERNMENT_REVIEW_V1',publication=False,results=results),indent=2))
-          print('GOVERNMENT_REVIEW_FINAL',json.dumps({'acquired':sum(r['status']=='ACQUIRED_REVIEW_ONLY' for r in results),'total':2,'publication':False}))
+          print('GOVERNMENT_REVIEW_FINAL',json.dumps({'acquired':sum(r['status']=='ACQUIRED_REVIEW_ONLY' for r in results),'total':1,'publication':False}))
           PY
       - name: Retain audit receipts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: government-overlap-review-v1
+          name: nzd-b2-alternate-review-v1
           path: government-review/
           retention-days: 7
           if-no-files-found: error
