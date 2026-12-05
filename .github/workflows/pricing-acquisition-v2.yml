@@ -81,13 +81,16 @@ jobs:
                       print('ACQUISITION_RECEIPT',json.dumps(rec,separators=(',',':')),flush=True)
                   except Exception as e:
                       errors.append(dict(source='ASX',market=market,session=str(day),http=getattr(e,'code',None),reason=str(e)[:180]))
-          url=f'https://data-api.ecb.europa.eu/service/data/EXR/D.USD+GBP+JPY+CHF+CAD+AUD+NZD.EUR.SP00.A?startPeriod={start}&endPeriod={end}&format=csvdata'
+          fx_start=dt.date(2024,9,18) # first R21 fixing; full historical overlap
+          fx_end=now.astimezone(ZoneInfo('Europe/Rome')).date()
+          url=f'https://data-api.ecb.europa.eu/service/data/EXR/D.USD+GBP+JPY+CHF+CAD+AUD+NZD.EUR.SP00.A?startPeriod={fx_start}&endPeriod={fx_end}&format=csvdata'
           try:
               raw,http=fetch(url);rs=list(csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))));days={}
               expected={'USD','GBP','JPY','CHF','CAD','AUD','NZD'}
               for x in rs:
                   c=x['CURRENCY'];d=dt.date.fromisoformat(x['TIME_PERIOD'])
-                  if c not in expected or not start<=d<=end or d>now.astimezone(ZoneInfo('Europe/Rome')).date():raise ValueError('unexpected currency or date')
+                  if c not in expected or not fx_start<=d<=fx_end:raise ValueError('unexpected currency or date')
+                  if x['KEY']!=f'EXR.D.{c}.EUR.SP00.A' or x['FREQ']!='D' or x['CURRENCY_DENOM']!='EUR' or x['EXR_TYPE']!='SP00' or x['EXR_SUFFIX']!='A' or x['UNIT']!=c or x['UNIT_MULT']!='0' or x['OBS_STATUS']!='A':raise ValueError('ECB exact series identity')
                   v=num(x['OBS_VALUE'])
                   if D(v)<=0 or c in days.setdefault(str(d),{}):raise ValueError('invalid or duplicate rate')
                   days[str(d)][c]=v
@@ -97,7 +100,7 @@ jobs:
               rec=dict(source='ECB_EXR',url=url,http=http,sha256=hashlib.sha256(raw).hexdigest(),observations=complete,incomplete_dates=sorted(set(days)-set(complete)),unit='currency per EUR')
               receipts.append(rec);print('ACQUISITION_RECEIPT',json.dumps(rec,separators=(',',':')),flush=True)
           except Exception as e:errors.append(dict(source='ECB_EXR',http=getattr(e,'code',None),reason=str(e)[:180]))
-          result=dict(schema='FXQUANT_PRICING_ACQUISITION_V2',acquired_at=now.isoformat(),window_start=str(start),window_end=str(end),receipts=receipts,errors=errors,publication=False,automatic_write=False,quality='acquisition_only_pending_canonical_overlap')
+          result=dict(schema='FXQUANT_PRICING_ACQUISITION_V2',acquired_at=now.isoformat(),window_start=str(start),window_end=str(end),fx_window_start=str(fx_start),fx_window_end=str(fx_end),receipts=receipts,errors=errors,publication=False,automatic_write=False,quality='acquisition_only_pending_canonical_overlap')
           (out/'manifest.json').write_text(json.dumps(result,indent=2))
           print('ACQUISITION_FINAL',json.dumps(dict(asof=now.isoformat(),receipts=len(receipts),asx_sessions={m:sorted(r['session'] for r in receipts if r.get('market')==m) for m in ['AUD','NZD']},ecb_dates=sorted(next((r['observations'] for r in receipts if r['source']=='ECB_EXR'),{})),errors=errors,publication=False)),flush=True)
           if not receipts:raise SystemExit(1)
