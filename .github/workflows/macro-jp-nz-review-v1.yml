@@ -1,0 +1,65 @@
+name: Japan New Zealand macro source review
+on:
+  workflow_dispatch:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/macro-jp-nz-review-v1.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Acquire official archives
+        run: |
+          python - <<'PY'
+          import datetime as dt,json,pathlib,hashlib,urllib.request,urllib.parse,html,re,zipfile,io
+          out=pathlib.Path("jp-nz-review");out.mkdir(exist_ok=True)
+          def get(url,name,limit=65_000_000):
+              req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0","Accept":"*/*"})
+              with urllib.request.urlopen(req,timeout=60) as f:
+                  b=f.read(limit+1);st=f.status;final=f.url
+              if len(b)>limit:raise ValueError("size limit")
+              (out/name).write_bytes(b)
+              return b,dict(url=url,final_url=final,file=name,sha256=hashlib.sha256(b).hexdigest(),bytes=len(b),http=st)
+          def nz():
+              page="https://www.stats.govt.nz/information-releases/building-consents-issued-october-2026/"
+              raw,r=get(page,"StatsNZ-release.html")
+              s=html.unescape(raw.decode(errors="replace")).replace(r"\/","/")
+              urls=sorted(set(re.findall(r'/assets/Uploads/Building-consents-issued/[^"<> ]+/Download-data/building-consents-issued-october-2026\.zip',s,re.I)))
+              if len(urls)!=1:raise ValueError("archive link missing/ambiguous")
+              b,a=get(urllib.parse.urljoin(page,urls[0]),"StatsNZ-building.zip")
+              z=zipfile.ZipFile(io.BytesIO(b));print("NZ_ARCHIVE",json.dumps(z.namelist()),flush=True)
+              return [r,a]
+          def boj():
+              page="https://www.boj.or.jp/en/statistics/boj/other/mb/mb.htm"
+              raw,r=get(page,"BOJ-release.html")
+              if b"mblong.xlsx" not in raw:raise ValueError("official link missing")
+              b,a=get("https://www.boj.or.jp/en/statistics/boj/other/mb/mblong.xlsx","BOJ-mblong.xlsx")
+              if not zipfile.is_zipfile(io.BytesIO(b)):raise ValueError("not XLSX")
+              return [r,a]
+          def meti():
+              page="https://www.meti.go.jp/statistics/tyo/iip/result-1.html"
+              raw,r=get(page,"METI-IIP-index.html")
+              s=raw.decode(errors="replace")
+              matches=sorted(set(re.findall(r'href=["\']([^"\']*b2020_gsm1[^"\']*\.(?:csv|xlsx))["\']',s,re.I)))
+              if len(matches)!=1:raise ValueError("exact table missing/ambiguous "+str(matches))
+              b,a=get(urllib.parse.urljoin(page,matches[0]),"METI-IIP."+matches[0].rsplit(".",1)[-1])
+              return [r,a]
+          res=[]
+          for name,fn in [("NZ_CONSENTS",nz),("JP_BOJ",boj),("JP_METI",meti)]:
+              try:r=dict(name=name,state="ACQUIRED_REVIEW_ONLY",files=fn())
+              except Exception as e:r=dict(name=name,state="BLOCKED",reason=str(e)[:500])
+              res.append(r);print("JP_NZ_RECEIPT",json.dumps(r),flush=True)
+          (out/"manifest.json").write_text(json.dumps(dict(schema="FXQ_JP_NZ_REVIEW_V1",acquired_at=dt.datetime.now(dt.timezone.utc).isoformat(),publication=False,results=res),indent=2))
+          print("JP_NZ_FINAL",json.dumps(dict(acquired=sum(r["state"]=="ACQUIRED_REVIEW_ONLY" for r in res),total=len(res),publication=False)),flush=True)
+          PY
+      - name: Retain audit receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macro-jp-nz-review-v1
+          path: jp-nz-review/
+          retention-days: 7
+          if-no-files-found: error
