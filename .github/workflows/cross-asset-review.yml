@@ -16,12 +16,12 @@ jobs:
           python - <<'PY'
           import json,urllib.parse,urllib.request,pathlib,hashlib,datetime,concurrent.futures
           out=pathlib.Path("cross-receipts");out.mkdir(exist_ok=True)
-          sources={k:"https://fred.stlouisfed.org/graph/fredgraph.csv?"+urllib.parse.urlencode({"id":v,"cosd":"2026-07-01"}) for k,v in {"SP500":"SP500","NASDAQCOM":"NASDAQCOM","IG_OAS":"BAMLC0A0CM","HY_OAS":"BAMLH0A0HYM2","DJIA":"DJIA"}.items()}
+          sources={k:"https://fred.stlouisfed.org/data/"+v+".txt" for k,v in {"SP500":"SP500","NASDAQCOM":"NASDAQCOM","IG_OAS":"BAMLC0A0CM","HY_OAS":"BAMLH0A0HYM2","DJIA":"DJIA"}.items()}
           sources.update(VIX="https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",SX5E="https://www.stoxx.com/document/Indices/Current/HistoricalData/h_3msx5e.txt")
           def get(k,u):
               try:
                   req=urllib.request.Request(u,headers={"User-Agent":"Mozilla/5.0","Accept":"text/csv,text/plain,*/*"})
-                  with urllib.request.urlopen(req,timeout=25) as f:
+                  with urllib.request.urlopen(req,timeout=20) as f:
                       b=f.read(8000001);status=f.status
                   if len(b)>8000000 or b.lstrip().startswith(b"<"):raise ValueError("unexpected content")
                   (out/(k+".txt")).write_bytes(b)
@@ -36,7 +36,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cross-asset-review
+          name: cross-asset-review-text
           path: cross-receipts/
           retention-days: 7
           if-no-files-found: error
