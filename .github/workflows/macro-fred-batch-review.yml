@@ -1,0 +1,53 @@
+name: Macro FRED international and Treasury batch review
+on:
+  workflow_dispatch:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/macro-fred-batch-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Acquire full official FRED histories
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json,urllib.parse,urllib.request,pathlib,hashlib,datetime,concurrent.futures,os,math
+          out=pathlib.Path("macro-fred-receipts");out.mkdir(exist_ok=True)
+          ids="DGS10 DGS2 DGS30 DGS5 CP0000EZCCM086NEST CLV10MNACB1GQSCAEA20Q QXMHAM770A QXMN628BIS NAEXKP02GBQ657S NAEXKP04GBQ657S LRAC64TTGBQ156S QGBN628BIS QGBHAM770A PRCNTO01GBQ657S CPALTT01JPM659N LRUNTTTTJPM156S NBJPBIS QJPN628BIS LRAC64TTJPQ156S LCEAMN01JPQ659S QJPHAM770A LRAC64TTCHQ156S QCHN628BIS QCHHAM770A BCOBLV02CHM460S CHEBSEMFT02STSAM CSINFT02CHQ460S LRUNTTTTCAM156S QCAN628BIS NAEXKP02CAQ657S LRAC64TTCAQ156S LCEAMN01CAQ659S QCAHAM770A ODCNPI03CAQ659S QAUN628BIS LRAC64TTAUQ156S QAUHAM770A CPALTT01NZQ659N LRUNTTTTNZQ156S NAEXKP01NZQ657S QNZN628BIS NAEXKP04NZQ657S NAEXKP02NZQ657S LRAC64TTNZQ156S QNZHAM770A ODCNPI03NZQ657S".split()
+          key=os.environ.get("FRED_API_KEY","").strip()
+          def get(id):
+              try:
+                  if not key:raise ValueError("credential not configured")
+                  def fetch(endpoint,params,suffix):
+                      url="https://api.stlouisfed.org/fred/"+endpoint+"?"+urllib.parse.urlencode({**params,"api_key":key,"file_type":"json"})
+                      with urllib.request.urlopen(urllib.request.Request(url,headers={"Accept":"application/json","User-Agent":"FXQuantResearch validation"}),timeout=40) as f:b=f.read(16000001)
+                      if len(b)>16000000:raise ValueError("size limit")
+                      name=id+"-"+suffix+".json";(out/name).write_bytes(b)
+                      return json.loads(b),dict(file=name,sha256=hashlib.sha256(b).hexdigest(),bytes=len(b))
+                  m,mr=fetch("series",{"series_id":id},"metadata")
+                  if len(m["seriess"])!=1 or m["seriess"][0]["id"]!=id:raise ValueError("identity")
+                  o,orr=fetch("series/observations",{"series_id":id,"units":"lin","limit":"100000"},"observations")
+                  rows=[r for r in o["observations"] if r["value"]!="."]
+                  dates=[r["date"] for r in rows]
+                  if o["count"]!=len(o["observations"]) or o["offset"]!=0 or o["units"]!="lin" or dates!=sorted(set(dates)) or not rows or any(not math.isfinite(float(r["value"])) for r in rows):raise ValueError("invalid observations")
+                  meta=m["seriess"][0]
+                  return dict(id=id,state="ACQUIRED_REVIEW_ONLY",metadata=mr,observations=orr,n=len(rows),first=dates[0],last=rows[-1],frequency=meta["frequency"],units=meta["units"],seasonal=meta["seasonal_adjustment"],last_updated=meta["last_updated"])
+              except Exception as e:return dict(id=id,state="BLOCKED",reason=type(e).__name__)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:res=list(ex.map(get,ids))
+          for r in res:print("MACRO_FRED_RECEIPT",json.dumps(r),flush=True)
+          (out/"manifest.json").write_text(json.dumps(dict(schema="FXQ_MACRO_FRED_V1",acquired_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),publication=False,results=res),indent=2))
+          print("MACRO_FRED_FINAL",json.dumps(dict(acquired=sum(r["state"]=="ACQUIRED_REVIEW_ONLY" for r in res),total=len(res),publication=False)),flush=True)
+          PY
+      - name: Retain audit receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macro-fred-batch-review
+          path: macro-fred-receipts/
+          retention-days: 7
+          if-no-files-found: error
