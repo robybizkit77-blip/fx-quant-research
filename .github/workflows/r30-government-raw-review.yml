@@ -1,0 +1,47 @@
+name: R30 government raw review only
+on:
+  push:
+    branches: ['review/r29-residual-sources']
+    paths: ['.github/workflows/r30-government-raw-review.yml']
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Acquire official raw government yield files
+        run: |
+          python - <<'PY'
+          import datetime as dt, json, pathlib, hashlib, urllib.request, concurrent.futures
+          out=pathlib.Path("government-review");out.mkdir()
+          urls={
+          "CHF.csv":"https://data.snb.ch/api/cube/rendeiduebd/data/csv/en",
+          "EUR.csv":"https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_2Y+SR_10Y?startPeriod=2025-09-16&format=csvdata",
+          "JPY-history.csv":"https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/historical/jgbcme_all.csv",
+          "JPY-recent.csv":"https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/jgbcme.csv",
+          "AUD.csv":"https://www.rba.gov.au/statistics/tables/csv/f2-data.csv",
+          "CAD-statcan.zip":"https://www150.statcan.gc.ca/n1/tbl/csv/10100139-eng.zip",
+          "CAD-boc.json":"https://www.bankofcanada.ca/valet/observations/group/bond_yields_benchmark/json?start_date=2019-01-02&end_date=2026-12-05"}
+          def get(item):
+              name,url=item;r=dict(file=name,url=url,state="BLOCKED",acquired_at=dt.datetime.now(dt.timezone.utc).isoformat())
+              try:
+                  q=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0","Accept":"*/*"})
+                  with urllib.request.urlopen(q,timeout=100) as f:
+                      b=f.read(90_000_001)
+                      if len(b)>90_000_000:raise ValueError("size limit")
+                      r.update(http=f.status,final_url=f.url,bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+                  (out/name).write_bytes(b);r["state"]="ACQUIRED_REVIEW_ONLY"
+              except Exception as e:r["error"]=str(e)
+              return r
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:results=list(pool.map(get,urls.items()))
+          print(json.dumps(results),flush=True)
+          (out/"manifest.json").write_text(json.dumps(dict(schema="FXQ_GOVERNMENT_RAW_REVIEW_V1",publication=False,results=results),indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r30-government-raw-review
+          path: government-review/
+          if-no-files-found: error
+          retention-days: 30
