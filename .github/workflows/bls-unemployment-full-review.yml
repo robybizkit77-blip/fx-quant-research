@@ -1,0 +1,46 @@
+name: BLS unemployment full history - review only
+on:
+  push:
+    branches: ['review/r29-residual-sources']
+    paths: ['.github/workflows/bls-unemployment-full-review.yml']
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Acquire public BLS API in ten-year windows
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,datetime,urllib.request,time
+          out=pathlib.Path("bls-review");out.mkdir()
+          rows=[]
+          url="https://api.bls.gov/publicAPI/v2/timeseries/data/"
+          for start in range(1948,2027,10):
+              end=min(start+9,2026)
+              payload={"seriesid":["LNS14000000"],"startyear":str(start),"endyear":str(end)}
+              name=f"unrate-{start}-{end}.json"
+              r={"name":name,"url":url,"request":payload,"acquired_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"status":"BLOCKED"}
+              try:
+                  q=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={"Content-Type":"application/json","User-Agent":"FXQuantResearch validation"})
+                  with urllib.request.urlopen(q,timeout=25) as f:
+                      raw=f.read(2000001)
+                      if len(raw)>2000000:raise ValueError("oversize")
+                      r.update(http=f.status,sha256=hashlib.sha256(raw).hexdigest(),bytes=len(raw))
+                  (out/name).write_bytes(raw)
+                  d=json.loads(raw)
+                  if d.get("status")!="REQUEST_SUCCEEDED" or [s["seriesID"] for s in d["Results"]["series"]]!=["LNS14000000"]:raise ValueError(str(d.get("message")))
+                  r.update(status="ACQUIRED_REVIEW_ONLY",rows=len(d["Results"]["series"][0]["data"]))
+              except Exception as e:r["error"]=str(e)
+              rows.append(r);print(json.dumps(r),flush=True);time.sleep(1)
+          (out/"manifest.json").write_text(json.dumps({"schema":"FXQ_BLS_UNRATE_REVIEW_V1","publication":False,"results":rows},indent=2))
+          print("ACQUIRED",sum(r["status"]=="ACQUIRED_REVIEW_ONLY" for r in rows),"OF",len(rows))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bls-unemployment-full-review
+          path: bls-review/
+          if-no-files-found: error
+          retention-days: 30
