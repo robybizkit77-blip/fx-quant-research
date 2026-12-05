@@ -56,7 +56,7 @@ jobs:
               return {"series":"CHF_MORTGAGE","source":url,"sha256":sha,"http":http,"dimension":["FH","L35J","MP0"],"observations":rows,"status":"ACQUIRED_REVIEW_ONLY"}
           jobs=[("EUR_UNEMP",lambda:euro("une_rt_m",{"freq":"M","s_adj":"SA","age":"TOTAL","unit":"PC_ACT","sex":"T","geo":"EA21"},"EUR_UNEMP"))]
           for key,coicop in [("EUR_HICP_HEAD","TOTAL"),("EUR_HICP_CORE","TOT_X_NRG_FOOD"),("EUR_HICP_SERV","SERV")]:
-              jobs.append((key,lambda key=key,coicop=coicop:euro("prc_hicp_minr",{"freq":"M","unit":"RCH_A","coicop":coicop,"geo":"EA21"},key)))
+              jobs.append((key,lambda key=key,coicop=coicop:euro("prc_hicp_minr",{"freq":"M","unit":"RCH_A","coicop18":coicop,"geo":"EA21"},key)))
           jobs.append(("CHF_MORTGAGE",snb))
           res=[]
           for key,fn in jobs:
