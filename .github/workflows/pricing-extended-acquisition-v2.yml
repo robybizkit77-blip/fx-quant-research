@@ -536,22 +536,52 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Acquire existing exact source series
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: |
           python - <<'PY'
           import json,urllib.parse,urllib.request,pathlib,hashlib,datetime,concurrent.futures
           out=pathlib.Path("cross-receipts");out.mkdir(exist_ok=True)
-          sources={k:"https://fred.stlouisfed.org/graph/fredgraph.csv?"+urllib.parse.urlencode({"id":v,"cosd":"2026-07-01"}) for k,v in {"SP500":"SP500","NASDAQCOM":"NASDAQCOM","IG_OAS":"BAMLC0A0CM","HY_OAS":"BAMLH0A0HYM2","DJIA":"DJIA"}.items()}
+          sources={k:"https://fred.stlouisfed.org/data/"+v+".txt" for k,v in {"SP500":"SP500","NASDAQCOM":"NASDAQCOM","IG_OAS":"BAMLC0A0CM","HY_OAS":"BAMLH0A0HYM2","DJIA":"DJIA"}.items()}
           sources.update(VIX="https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",SX5E="https://www.stoxx.com/document/Indices/Current/HistoricalData/h_3msx5e.txt")
           def get(k,u):
               try:
                   req=urllib.request.Request(u,headers={"User-Agent":"Mozilla/5.0","Accept":"text/csv,text/plain,*/*"})
-                  with urllib.request.urlopen(req,timeout=25) as f:
+                  with urllib.request.urlopen(req,timeout=20) as f:
                       b=f.read(8000001);status=f.status
                   if len(b)>8000000 or b.lstrip().startswith(b"<"):raise ValueError("unexpected content")
                   (out/(k+".txt")).write_bytes(b)
                   return dict(key=k,state="ACQUIRED_REVIEW_ONLY",url=u,file=k+".txt",sha256=hashlib.sha256(b).hexdigest(),bytes=len(b),http=status,first=b[:180].decode(errors="replace"),last=b[-200:].decode(errors="replace"))
               except Exception as e:return dict(key=k,state="BLOCKED",url=u,reason=str(e)[:300])
           with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:res=list(ex.map(lambda kv:get(*kv),sources.items()))
+          import os
+          ids={"SP500":"SP500","NASDAQCOM":"NASDAQCOM","IG_OAS":"BAMLC0A0CM","HY_OAS":"BAMLH0A0HYM2","DJIA":"DJIA"}
+          key=os.environ.get("FRED_API_KEY","").strip()
+          def api_get(k,id):
+              if not key:return {"key":k,"state":"BLOCKED","reason":"FRED_API_KEY not configured for this workflow"}
+              def fetch(endpoint,params,file):
+                  url="https://api.stlouisfed.org/fred/"+endpoint+"?"+urllib.parse.urlencode({**params,"api_key":key,"file_type":"json"})
+                  req=urllib.request.Request(url,headers={"User-Agent":"FXQuantResearch validation","Accept":"application/json"})
+                  with urllib.request.urlopen(req,timeout=20) as f:
+                      b=f.read(8000001)
+                  if len(b)>8000000:raise ValueError("size limit")
+                  (out/file).write_bytes(b)
+                  return b,hashlib.sha256(b).hexdigest()
+              try:
+                  mr,mh=fetch("series",{"series_id":id},k+"-metadata.json")
+                  meta=json.loads(mr)["seriess"]
+                  if len(meta)!=1 or meta[0]["id"]!=id or meta[0]["frequency_short"]!="D":raise ValueError("identity/frequency mismatch")
+                  b,h=fetch("series/observations",{"series_id":id,"observation_start":"2026-07-01","units":"lin","limit":"10000"},k+"-observations.json")
+                  data=json.loads(b);obs=data["observations"]
+                  if not obs or data.get("count")!=len(obs):raise ValueError("partial observations")
+                  return {"key":k,"state":"ACQUIRED_REVIEW_ONLY","url":"https://api.stlouisfed.org/fred/series/observations?series_id="+id,"file":k+"-observations.json","sha256":h,"bytes":len(b),"metadata_file":k+"-metadata.json","metadata_sha256":mh,"series_id":id,"http":200}
+              except Exception as e:
+                  return {"key":k,"state":"BLOCKED","reason":"FRED API "+type(e).__name__}
+          print("FRED_API_CONFIGURED",bool(key),flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+              api_results=list(ex.map(lambda kv:api_get(*kv),ids.items()))
+          for r in api_results:print("FRED_API_RECEIPT",json.dumps(r),flush=True)
+          res=[next((a for a in api_results if a["key"]==r["key"] and a["state"]=="ACQUIRED_REVIEW_ONLY"),r) for r in res]
           for r in res:print("CROSS_RECEIPT",json.dumps(r),flush=True)
           (out/"manifest.json").write_text(json.dumps(dict(schema="FXQ_CROSS_REVIEW_V1",acquired_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),publication=False,results=res),indent=2))
           print("CROSS_FINAL",json.dumps({"acquired":sum(r["state"]=="ACQUIRED_REVIEW_ONLY" for r in res),"total":len(res),"publication":False}),flush=True)
