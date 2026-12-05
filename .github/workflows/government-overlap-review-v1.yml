@@ -1,0 +1,106 @@
+name: GBP NZD government overlap pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/government-overlap-review-v1.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Install workbook reader
+        run: python -m pip install openpyxl==3.1.5
+      - name: Read official archives
+        run: |
+          python - <<'PY'
+          import urllib.request, hashlib, json, zipfile, io, pathlib, datetime as dt, csv, math
+          from decimal import Decimal
+          import openpyxl
+          out=pathlib.Path('government-review');out.mkdir(exist_ok=True)
+          def fetch(url,filename,limit):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'FXQuantResearch government curve validation'}),timeout=90) as f:
+                  b=f.read(limit+1)
+              if len(b)>limit:raise ValueError('oversize')
+              (out/filename).write_bytes(b)
+              return b,hashlib.sha256(b).hexdigest()
+          def date(v):
+              if isinstance(v,dt.datetime):return v.date().isoformat()
+              if isinstance(v,dt.date):return v.isoformat()
+              if isinstance(v,str):
+                  for fmt in ('%Y-%m-%d','%d/%m/%Y','%d-%b-%Y','%d %b %Y'):
+                      try:return dt.datetime.strptime(v.strip(),fmt).date().isoformat()
+                      except ValueError:pass
+              return None
+          def number(x):
+              if x is None or x in ('','..','-','n/a','NA','#N/A'):return None
+              if isinstance(x,str) and not x.strip():return None
+              n=Decimal(str(x))
+              if not n.is_finite():raise ValueError('nonfinite')
+              return str(n)
+          def boe():
+              url='https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/glcnominalddata.zip'
+              raw,h=fetch(url,'BOE-nominal-archive.zip',65000000)
+              rows={};members=[]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  for name in z.namelist():
+                      if not name.lower().endswith('.xlsx'):continue
+                      members.append(name)
+                      if '2025' not in name and '2026' not in name and 'present' not in name.lower():continue
+                      w=openpyxl.load_workbook(io.BytesIO(z.read(name)),read_only=True,data_only=True)
+                      sheet=next(s for s in w.sheetnames if s.lower().strip()=='4. spot curve')
+                      a=w[sheet];cols={}
+                      for r in a.iter_rows(min_row=1,max_row=5,values_only=True):
+                          if str(r[0]).strip().lower()=='years:':
+                              cols={float(x):i for i,x in enumerate(r) if isinstance(x,(int,float))}
+                      if not {2.,10.}<=set(cols):raise ValueError('tenor mismatch')
+                      for r in a.iter_rows(min_row=6,values_only=True):
+                          d=date(r[0])
+                          if not d or not '2025-09-12'<=d<='2026-12-05':continue
+                          vals={str(int(k))+'Y':number(r[cols[k]]) for k in (2.,10.)}
+                          if d in rows and vals!=rows[d]:raise ValueError('duplicate conflict')
+                          rows[d]=vals
+                      w.close()
+              if not rows:raise ValueError('no relevant sheets '+str(members))
+              return dict(currency='GBP',source=url,sha256=h,members=members,observations=rows,method='UK nominal spot curve 2Y/10Y')
+          def nzd():
+              url='https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/b/b2/hb2-daily-close.xlsx'
+              raw,h=fetch(url,'RBNZ-B2-daily-close.xlsx',10000000)
+              w=openpyxl.load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+              ids={'INM.DG102.NZZCF':'2Y','INM.DG110.NZZCF':'10Y'}
+              rows={};matches=[]
+              for a in w:
+                  ix={}
+                  for i,r in enumerate(a.iter_rows(min_row=1,max_row=30,values_only=True),1):
+                      ix={ids[str(x).strip()]:j for j,x in enumerate(r) if str(x).strip() in ids}
+                      if set(ix)=={'2Y','10Y'}:break
+                  else:continue
+                  matches.append(a.title)
+                  for r in a.iter_rows(min_row=i+1,values_only=True):
+                      d=date(r[0])
+                      if not d or not '2019-01-03'<=d<='2026-12-05':continue
+                      vals={k:number(r[j]) for k,j in ix.items()}
+                      if d in rows and vals!=rows[d]:raise ValueError('duplicate conflict')
+                      rows[d]=vals
+              w.close()
+              if not rows:raise ValueError('series IDs or date rows missing')
+              return dict(currency='NZD',source=url,sha256=h,sheets=matches,series_ids=ids,observations=rows,method='official B2 closing yields')
+          results=[]
+          for c,fn in [('GBP',boe),('NZD',nzd)]:
+              try:r=fn();r['status']='ACQUIRED_REVIEW_ONLY'
+              except Exception as e:r=dict(currency=c,status='BLOCKED',reason=str(e)[:350])
+              results.append(r)
+              print('GOVERNMENT_REVIEW',json.dumps({k:v for k,v in r.items() if k!='observations'}|{'count':len(r.get('observations',{})),'recent':dict(sorted(r.get('observations',{}).items())[-8:])}),flush=True)
+          (out/'manifest.json').write_text(json.dumps(dict(schema='FXQUANT_GOVERNMENT_REVIEW_V1',publication=False,results=results),indent=2))
+          print('GOVERNMENT_REVIEW_FINAL',json.dumps({'acquired':sum(r['status']=='ACQUIRED_REVIEW_ONLY' for r in results),'total':2,'publication':False}))
+          PY
+      - name: Retain audit receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: government-overlap-review-v1
+          path: government-review/
+          retention-days: 7
+          if-no-files-found: error
