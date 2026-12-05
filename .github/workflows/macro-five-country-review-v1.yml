@@ -1,0 +1,86 @@
+name: Five country official macro review
+on:
+  workflow_dispatch:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/macro-five-country-review-v1.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Acquire official archives
+        run: |
+          python - <<'PY'
+          import datetime as dt, json, pathlib, hashlib, urllib.request, re, urllib.parse
+          from html.parser import HTMLParser
+          out=pathlib.Path("five-country-review");out.mkdir(exist_ok=True)
+          def get(url,name,body=None,limit=35000000):
+              req=urllib.request.Request(url,data=body,headers={"User-Agent":"FXQuantResearch statistical validation (public datasets)","Content-Type":"application/json","Accept":"*/*"})
+              with urllib.request.urlopen(req,timeout=45) as f:
+                  b=f.read(limit+1);status=f.status
+              if len(b)>limit:raise ValueError("size limit")
+              (out/name).write_bytes(b)
+              return dict(url=url,file=name,sha256=hashlib.sha256(b).hexdigest(),bytes=len(b),http=status),b
+          class Links(HTMLParser):
+              def __init__(self):super().__init__();self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=="a" and dict(attrs).get("href"):self.links.append(dict(attrs)["href"])
+          def links(raw,page):
+              p=Links();p.feed(raw.decode("utf-8",errors="replace"))
+              return sorted(set(urllib.parse.urljoin(page,x) for x in p.links))
+          def bls():
+              ids=["CES0000000001","CES0500000003","LNS14000000"]
+              u="https://api.bls.gov/publicAPI/v2/timeseries/data/"
+              now=dt.datetime.now(dt.timezone.utc).year
+              rec,b=get(u,"BLS-employment.json",json.dumps({"seriesid":ids,"startyear":str(now-9),"endyear":str(now)}).encode())
+              data=json.loads(b)
+              if data["status"]!="REQUEST_SUCCEEDED":raise ValueError(str(data.get("message")))
+              series={x["seriesID"]:{f'{r["year"]}-{r["period"][1:]}':r["value"] for r in x["data"] if re.fullmatch("M(0[1-9]|1[0-2])",r["period"])} for x in data["Results"]["series"]}
+              if set(series)!=set(ids) or not all(series.values()):raise ValueError("missing exact series")
+              return [rec],{k:{"n":len(v),"latest":dict(sorted(v.items())[-3:])} for k,v in series.items()}
+          def dmp():
+              page="https://www.bankofengland.co.uk/decision-maker-panel/2026/november-2026"
+              rec,b=get(page,"BOE-DMP-release.html")
+              candidates=[u for u in links(b,page) if urllib.parse.urlsplit(u).hostname=="www.bankofengland.co.uk" and re.search(r"monthly-dmp-data-november-2026\.xlsx(?:\?|$)",u,re.I)]
+              if len(candidates)!=1:raise ValueError("monthly workbook links "+str(candidates))
+              book,_=get(candidates[0],"BOE-DMP.xlsx")
+              return [rec,book],{}
+          def ch():
+              rec,b=get("https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071038/master","FSO-LIK25B25.xlsx")
+              if b[:2]!=b"PK":raise ValueError("not a workbook")
+              return [rec],{}
+          def nz():
+              page="https://www.stats.govt.nz/information-releases/building-consents-issued-october-2026/"
+              rec,b=get(page,"StatsNZ-building-release.html")
+              candidates=[u for u in links(b,page) if re.search(r"building.consents.*october.2026.*\.(?:csv|zip)(?:\?|$)",urllib.parse.unquote(u),re.I) and urllib.parse.urlsplit(u).hostname in ("www.stats.govt.nz","stats.govt.nz")]
+              if len(candidates)!=1:raise ValueError("CSV link selection: "+str(candidates))
+              book,_=get(candidates[0],"StatsNZ-building-data.bin",limit=65000000)
+              return [rec,book],{}
+          def jp():
+              page="https://www.meti.go.jp/english/statistics/tyo/iip/b2020_result-2.html"
+              rec,b=get(page,"METI-IIP-index.html")
+              candidates=[u for u in links(b,page) if urllib.parse.urlsplit(u).hostname=="www.meti.go.jp" and re.search(r"/b2020_gsm1e\.(?:csv|xlsx)(?:\?|$)",u,re.I)]
+              if len(candidates)==0:raise ValueError("Exact seasonally adjusted monthly table not found")
+              candidates.sort(key=lambda u:0 if ".csv" in u else 1)
+              book,_=get(candidates[0],"METI-IIP-monthly."+("csv" if ".csv" in candidates[0] else "xlsx"))
+              return [rec,book],{}
+          results=[]
+          for name,fn in [("USD_BLS",bls),("GBP_DMP",dmp),("CHF_FSO",ch),("NZD_CONSENTS",nz),("JPY_IIP",jp)]:
+              try:
+                  files,summary=fn();r=dict(name=name,state="ACQUIRED_REVIEW_ONLY",files=files,summary=summary)
+              except Exception as e:r=dict(name=name,state="BLOCKED",reason=str(e)[:600])
+              results.append(r);print("FIVE_COUNTRY_RECEIPT",json.dumps(r),flush=True)
+          (out/"manifest.json").write_text(json.dumps(dict(schema="FXQ_FIVE_COUNTRY_REVIEW_V1",acquired_at=dt.datetime.now(dt.timezone.utc).isoformat(),publication=False,results=results),indent=2))
+          print("FIVE_COUNTRY_FINAL",json.dumps(dict(acquired=sum(r["state"]=="ACQUIRED_REVIEW_ONLY" for r in results),total=len(results),publication=False)),flush=True)
+          PY
+      - name: Retain audit receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macro-five-country-review-v1
+          path: five-country-review/
+          retention-days: 7
+          if-no-files-found: error
