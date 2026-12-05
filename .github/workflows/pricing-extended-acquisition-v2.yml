@@ -739,7 +739,7 @@ jobs:
 
   macro_national_review:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - name: Acquire official national archives
         run: |
@@ -779,18 +779,34 @@ jobs:
               raise ValueError("no release in three prior months")
           def bls():
               ids=["CES0000000001","CES0500000003","LNS14000000"]
+              starts={"CES0000000001":1939,"CES0500000003":2006,"LNS14000000":1948}
               u="https://api.bls.gov/publicAPI/v2/timeseries/data/"
               now=today.year
-              rec,b=get(u,"BLS-employment.json",json.dumps({"seriesid":ids,"startyear":str(now-9),"endyear":str(now)}).encode())
-              data=json.loads(b)
-              if data["status"]!="REQUEST_SUCCEEDED":raise ValueError("BLS request failed")
-              series={}
-              for x in data["Results"]["series"]:
-                  rows=[(f'{r["year"]}-{r["period"][1:]}',r["value"]) for r in x["data"] if re.fullmatch("M(0[1-9]|1[0-2])",r["period"])]
-                  if len(set(k for k,v in rows))!=len(rows):raise ValueError("duplicate period")
-                  series[x["seriesID"]]=dict(rows)
-              if set(series)!=set(ids) or not all(series.values()):raise ValueError("missing exact series")
-              return [rec],{k:{"n":len(v),"latest":dict(sorted(v.items())[-3:])} for k,v in series.items()}
+              records=[];series={k:{} for k in ids}
+              def collect(name,selected,start,end):
+                  payload={"seriesid":selected,"startyear":str(start),"endyear":str(end)}
+                  rec,b=get(u,name,json.dumps(payload).encode())
+                  rec["request"]=payload
+                  data=json.loads(b)
+                  if rec["http"]!=200 or data["status"]!="REQUEST_SUCCEEDED":raise ValueError("BLS request failed")
+                  rows=data["Results"]["series"]
+                  if len(rows)!=len(selected) or {x["seriesID"] for x in rows}!=set(selected):raise ValueError("missing exact series")
+                  for x in rows:
+                      key=x["seriesID"];seen=set()
+                      for item in x["data"]:
+                          if not re.fullmatch("M(0[1-9]|1[0-2])",item["period"]):continue
+                          p=item["year"]+"-"+item["period"][1:];value=item["value"]
+                          if p in seen or not start<=int(p[:4])<=end or p>today.strftime("%Y-%m"):raise ValueError("invalid or duplicate BLS period")
+                          seen.add(p)
+                          if p in series[key] and series[key][p]!=value:raise ValueError("BLS vintage changed during acquisition")
+                          series[key][p]=value
+                  records.append(rec)
+              for start in range(1939,now+1,10):
+                  end=min(start+9,now)
+                  collect(f"BLS-window-{start}-{end}.json",[k for k in ids if starts[k]<=end],start,end)
+              collect("BLS-employment.json",ids,now-9,now)
+              if not all(series.values()):raise ValueError("empty BLS history")
+              return records,{k:{"n":len(v),"latest":dict(sorted(v.items())[-3:])} for k,v in series.items()}
           def dmp():
               rec,b,page,y,m,period,tried=find_release("https://www.bankofengland.co.uk/decision-maker-panel/{y}/{m}-{y}","BOE-DMP-release.html")
               candidates=[u for u in links(b,page) if urllib.parse.urlsplit(u).hostname=="www.bankofengland.co.uk" and re.search(r"monthly-dmp-data-"+m+"-"+str(y)+r"\.xlsx(?:\?|$)",u,re.I)]
