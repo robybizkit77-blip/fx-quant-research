@@ -14,7 +14,7 @@ concurrency:
 jobs:
   acquisition:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - name: Acquire rolling market receipts (read-only)
         shell: bash
@@ -26,7 +26,8 @@ jobs:
           D=decimal.Decimal
           now=dt.datetime.now(dt.timezone.utc)
           end=now.astimezone(ZoneInfo('Australia/Sydney')).date()
-          start=end-dt.timedelta(days=9)
+          start=dt.date(2026,11,26) # certified ASX named-contract segment; no automatic roll
+          segment_expired=(end-start).days>45
           out=pathlib.Path('pricing-receipts');out.mkdir(exist_ok=True)
           class Table(HTMLParser):
               def __init__(self):
@@ -68,7 +69,8 @@ jobs:
               if len(keys)!=len(rows) or {x['contract'] for x in rows}!=allowed:raise ValueError('missing or duplicate contracts')
               return rows
           receipts=[];errors=[]
-          for i in range((end-start).days+1):
+          if segment_expired:errors.append(dict(source='ASX',reason='named segment window expired; explicit contract-roll review required'))
+          for i in range(0 if segment_expired else (end-start).days+1):
               day=start+dt.timedelta(days=i)
               if day.weekday()>4:continue
               for market,suffix in [('NZD','ZFT'),('AUD','SFT')]:
