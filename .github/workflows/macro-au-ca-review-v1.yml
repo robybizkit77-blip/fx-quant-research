@@ -1,0 +1,87 @@
+name: Australia Canada official revision review
+on:
+  workflow_dispatch:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/macro-au-ca-review-v1.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Install workbook reader
+        run: python -m pip install openpyxl==3.1.5
+      - name: Read official vintages
+        run: |
+          python - <<'PY'
+          import csv, io, json, pathlib, hashlib, urllib.request, datetime as dt, zipfile, re
+          import openpyxl
+          out=pathlib.Path("au-ca-review");out.mkdir(exist_ok=True)
+          def get(url,name,body=None,limit=25000000):
+              req=urllib.request.Request(url,data=body,headers={"User-Agent":"FXQuantResearch validation","Content-Type":"application/json","Accept":"*/*"})
+              with urllib.request.urlopen(req,timeout=65) as f:
+                  b=f.read(limit+1);status=f.status
+              if len(b)>limit:raise ValueError("size limit")
+              (out/name).write_bytes(b)
+              return b,hashlib.sha256(b).hexdigest(),status
+          def abs_gdp():
+              url="https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/sep-2026/5206002_Expenditure_Volume_Measures.xlsx"
+              b,h,st=get(url,"ABS-GDP-sep2026.xlsx")
+              wb=openpyxl.load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+              ids={"A2304370T","A2304402X"};result={}
+              for s in wb:
+                  header=list(s.iter_rows(min_row=1,max_row=15,values_only=True))
+                  for i,row in enumerate(header,1):
+                      hits={str(v).strip():j for j,v in enumerate(row) if str(v).strip() in ids}
+                      if not hits:continue
+                      for key,j in hits.items():
+                          if key in result:raise ValueError("duplicate ABS ID")
+                          rows={}
+                          for r in s.iter_rows(min_row=i+1,values_only=True):
+                              if len(r)<=j or not isinstance(r[0],(dt.datetime,dt.date)) or not isinstance(r[j],(int,float)):continue
+                              period=r[0].strftime("%Y-%m")
+                              if period in rows:raise ValueError("duplicate period")
+                              rows[period]=r[j]
+                          result[key]={"sheet":s.title,"metadata":[str(r[j]) if len(r)>j else "" for r in header[:i]],"observations":rows}
+                      break
+              wb.close()
+              if set(result)!=ids:raise ValueError("missing exact ABS identifiers "+str(list(result)))
+              return {"source":url,"sha256":h,"http":st,"series":result}
+          def statcan():
+              ids=[2062811,2062815,2062812,2062813,2062817,2062842,2062844,2062950,2062952,2062977,2062979]
+              base="https://www150.statcan.gc.ca/t1/wds/rest/"
+              body=json.dumps([{"vectorId":v,"latestN":650} for v in ids]).encode()
+              b,h,st=get(base+"getDataFromVectorsAndLatestNPeriods","STATCAN-LFS.json",body)
+              arr=json.loads(b);result={}
+              for item in arr:
+                  if item.get("status")!="SUCCESS":raise ValueError(str(item)[:200])
+                  obj=item["object"];key=str(obj["vectorId"]);rows={}
+                  for p in obj["vectorDataPoint"]:
+                      date=p["refPer"][:7];v=p.get("value")
+                      if v is None:continue
+                      if date in rows:raise ValueError("duplicate period")
+                      rows[date]={"value":v,"releaseTime":p.get("releaseTime"),"scalarFactorCode":p.get("scalarFactorCode"),"decimals":p.get("decimals"),"statusCode":p.get("statusCode")}
+                  result[key]={"productId":obj.get("productId"),"coordinate":obj.get("coordinate"),"observations":rows}
+              if set(result)!=set(map(str,ids)):raise ValueError("vector identity mismatch")
+              mb,mh,_=get(base+"getSeriesInfoFromVector","STATCAN-LFS-metadata.json",json.dumps([{"vectorId":v} for v in ids]).encode())
+              return {"source":base+"getDataFromVectorsAndLatestNPeriods","sha256":h,"metadata_sha256":mh,"http":st,"series":result}
+          res=[]
+          for name,fn in [("ABS_GDP",abs_gdp),("STATCAN_LFS",statcan)]:
+              try:
+                  r=fn();r.update(name=name,status="ACQUIRED_REVIEW_ONLY")
+              except Exception as e:r={"name":name,"status":"BLOCKED","reason":str(e)[:400]}
+              res.append(r)
+              print("AU_CA_RECEIPT",json.dumps({k:v for k,v in r.items() if k!="series"}|{"series":{k:{"n":len(v["observations"]),"last":dict(sorted(v["observations"].items())[-4:]),"meta":{a:b for a,b in v.items() if a!="observations"}} for k,v in r.get("series",{}).items()}}),flush=True)
+          (out/"manifest.json").write_text(json.dumps({"schema":"FXQ_AU_CA_V1","publication":False,"results":res},indent=2))
+          print("AU_CA_FINAL",json.dumps({"acquired":sum(r["status"]=="ACQUIRED_REVIEW_ONLY" for r in res),"total":2,"publication":False}),flush=True)
+          PY
+      - name: Retain audit receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macro-au-ca-review-v1
+          path: au-ca-review/
+          retention-days: 7
+          if-no-files-found: error
