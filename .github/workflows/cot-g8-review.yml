@@ -1,0 +1,46 @@
+name: COT G8 official review
+on:
+  workflow_dispatch:
+  push:
+    branches: [p0-18v-network-smoke]
+    paths: ['.github/workflows/cot-g8-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Acquire CFTC legacy futures only
+        run: |
+          python - <<'PY'
+          import json,urllib.parse,urllib.request,pathlib,hashlib,datetime
+          codes={"USD":"098662","EUR":"099741","GBP":"096742","JPY":"097741","CHF":"092741","CAD":"090741","AUD":"232741","NZD":"112741"}
+          out=pathlib.Path("cot-receipts");out.mkdir(exist_ok=True)
+          fields="cftc_contract_market_code,report_date_as_yyyy_mm_dd,open_interest_all,noncomm_positions_long_all,noncomm_positions_short_all"
+          query={"$select":fields,"$where":"cftc_contract_market_code in ("+",".join("'"+v+"'" for v in codes.values())+") AND report_date_as_yyyy_mm_dd >= '2024-11-01T00:00:00'","$order":"report_date_as_yyyy_mm_dd,cftc_contract_market_code","$limit":"5000"}
+          url="https://publicreporting.cftc.gov/resource/6dca-aqww.json?"+urllib.parse.urlencode(query)
+          with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"FXQuantResearch public CFTC validation"}),timeout=60) as f:
+              b=f.read(8000001)
+          if len(b)>8000000:raise ValueError("size limit")
+          (out/"CFTC-legacy.json").write_bytes(b)
+          rows=json.loads(b); keys=set(); series={}
+          for r in rows:
+              k=r["cftc_contract_market_code"];date=r["report_date_as_yyyy_mm_dd"][:10]
+              if k not in codes.values() or (k,date) in keys:raise ValueError("unexpected code or duplicate")
+              keys.add((k,date))
+              x={f:int(r[f]) for f in fields.split(",")[2:]}
+              if min(x.values())<0 or max(x["noncomm_positions_long_all"],x["noncomm_positions_short_all"])>x["open_interest_all"]:raise ValueError("invalid position")
+              series.setdefault(k,[]).append([date,x])
+          if set(series)!=set(codes.values()):raise ValueError("missing currency")
+          m={"source":url,"sha256":hashlib.sha256(b).hexdigest(),"rows":len(rows),"publication":False,"acquired_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"schema":"FXQ_COT_LEGACY_V1","latest":{c:series[k][-1] for c,k in codes.items()}}
+          (out/"manifest.json").write_text(json.dumps(m,indent=2))
+          print("COT_FINAL",json.dumps(m),flush=True)
+          PY
+      - name: Retain audit receipts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cot-g8-review
+          path: cot-receipts/
+          retention-days: 7
+          if-no-files-found: error
