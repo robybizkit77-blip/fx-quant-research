@@ -1,0 +1,65 @@
+name: R29 residual source evidence (review only)
+on:
+  push:
+    branches: ['review/r29-residual-sources']
+    paths: ['.github/workflows/r29-residual-source-review.yml']
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch pinned FSO workbook and BLS public history
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, hashlib, urllib.request, urllib.error, datetime, pathlib, time, io, zipfile
+          out=pathlib.Path("r29-residual-receipts")
+          out.mkdir()
+          receipts=[]
+          def fetch(name,url,payload=None):
+              r={"name":name,"url":url,"request":payload,"acquired_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"status":"BLOCKED"}
+              try:
+                  headers={"User-Agent":"FXQuantResearch source validation","Accept":"*/*"}
+                  if payload is not None: headers["Content-Type"]="application/json"
+                  q=urllib.request.Request(url,headers=headers,data=None if payload is None else json.dumps(payload).encode())
+                  with urllib.request.urlopen(q,timeout=30) as f:
+                      raw=f.read(25000001)
+                      if len(raw)>25000000: raise ValueError("oversize")
+                      r.update(http=f.status,final_url=f.geturl(),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                  (out/name).write_bytes(raw)
+                  if payload is None:
+                      expected="e306d59648ccda3e74c037495a4ce7ed1a2bf38b80e29d1408473ceda596bc5e"
+                      r["matches_pinned_sha256"]=r["sha256"]==expected
+                      with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                          if "xl/workbook.xml" not in z.namelist(): raise ValueError("not an XLSX workbook")
+                  else:
+                      obj=json.loads(raw)
+                      if obj.get("status")!="REQUEST_SUCCEEDED": raise ValueError(str(obj.get("message")))
+                      rows=obj["Results"]["series"]
+                      r["series"]=[{"id":s["seriesID"],"rows":len(s["data"])} for s in rows]
+                      if {s["seriesID"] for s in rows}!=set(payload["seriesid"]): raise ValueError("series coverage")
+                  r["status"]="ACQUIRED_REVIEW_ONLY"
+              except Exception as e:
+                  r["error"]=str(e)
+              receipts.append(r)
+              print(json.dumps(r),flush=True)
+          fetch("FSO-CPI-pinned.xlsx","https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071038/master")
+          for start in range(1939,2027,10):
+              end=min(start+9,2026)
+              ids=["CES0000000001"]
+              if end>=2006: ids.append("CES0500000003")
+              fetch(f"BLS-{start}-{end}.json","https://api.bls.gov/publicAPI/v2/timeseries/data/",{"seriesid":ids,"startyear":str(start),"endyear":str(end)})
+              time.sleep(1)
+          (out/"manifest.json").write_text(json.dumps({"schema":"FXQ_R29_RESIDUAL_RECEIPTS_V1","publication":False,"automatic_write":False,"results":receipts},indent=2))
+          print("ACQUIRED",sum(r["status"]=="ACQUIRED_REVIEW_ONLY" for r in receipts),"OF",len(receipts))
+          PY
+      - name: Retain evidence even when partial
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r29-residual-receipts
+          path: r29-residual-receipts/
+          if-no-files-found: error
+          retention-days: 30
