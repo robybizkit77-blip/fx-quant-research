@@ -531,3 +531,36 @@ jobs:
           path: cot-receipts/
           retention-days: 7
           if-no-files-found: error
+  cross_asset_review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Acquire existing exact source series
+        run: |
+          python - <<'PY'
+          import json,urllib.parse,urllib.request,pathlib,hashlib,datetime,concurrent.futures
+          out=pathlib.Path("cross-receipts");out.mkdir(exist_ok=True)
+          sources={k:"https://fred.stlouisfed.org/graph/fredgraph.csv?"+urllib.parse.urlencode({"id":v,"cosd":"2026-07-01"}) for k,v in {"SP500":"SP500","NASDAQCOM":"NASDAQCOM","IG_OAS":"BAMLC0A0CM","HY_OAS":"BAMLH0A0HYM2","DJIA":"DJIA"}.items()}
+          sources.update(VIX="https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",SX5E="https://www.stoxx.com/document/Indices/Current/HistoricalData/h_3msx5e.txt")
+          def get(k,u):
+              try:
+                  req=urllib.request.Request(u,headers={"User-Agent":"Mozilla/5.0","Accept":"text/csv,text/plain,*/*"})
+                  with urllib.request.urlopen(req,timeout=25) as f:
+                      b=f.read(8000001);status=f.status
+                  if len(b)>8000000 or b.lstrip().startswith(b"<"):raise ValueError("unexpected content")
+                  (out/(k+".txt")).write_bytes(b)
+                  return dict(key=k,state="ACQUIRED_REVIEW_ONLY",url=u,file=k+".txt",sha256=hashlib.sha256(b).hexdigest(),bytes=len(b),http=status,first=b[:180].decode(errors="replace"),last=b[-200:].decode(errors="replace"))
+              except Exception as e:return dict(key=k,state="BLOCKED",url=u,reason=str(e)[:300])
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:res=list(ex.map(lambda kv:get(*kv),sources.items()))
+          for r in res:print("CROSS_RECEIPT",json.dumps(r),flush=True)
+          (out/"manifest.json").write_text(json.dumps(dict(schema="FXQ_CROSS_REVIEW_V1",acquired_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),publication=False,results=res),indent=2))
+          print("CROSS_FINAL",json.dumps({"acquired":sum(r["state"]=="ACQUIRED_REVIEW_ONLY" for r in res),"total":len(res),"publication":False}),flush=True)
+          PY
+      - name: Retain audit receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cross-asset-main
+          path: cross-receipts/
+          retention-days: 7
+          if-no-files-found: error
