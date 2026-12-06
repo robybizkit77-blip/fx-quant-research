@@ -847,3 +847,66 @@ jobs:
           path: national-receipts/
           retention-days: 7
           if-no-files-found: error
+
+  eurex_ois_review:
+    # Optional review-only receipt. A failure must not block existing acquisition jobs.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Discover and acquire public clearing receipt
+        run: |
+          mkdir -p receipt
+          python - <<'PY'
+          import urllib.request, urllib.parse, hashlib, json, pathlib, csv, io, datetime, re
+          from html.parser import HTMLParser
+          landing='https://www.eurex.com/ec-en/clear/eurex-otc-clear/settlement-prices'
+          headers={'User-Agent':'Mozilla/5.0 FXQuant research review'}
+          hosts=('www.eurexgroup.com','eurexgroup.com','www.eurex.com','eurex.com')
+          with urllib.request.urlopen(urllib.request.Request(landing,headers=headers),timeout=30) as resp:
+              assert resp.status==200
+              html=resp.read(5_000_001)
+              assert len(html)<5_000_001
+              base=resp.url
+          assert urllib.parse.urlparse(base).hostname in hosts
+          class Links(HTMLParser):
+              def __init__(self): super().__init__(); self.urls=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='a':
+                      href=dict(attrs).get('href','')
+                      u=urllib.parse.urljoin(base,href)
+                      p=urllib.parse.urlparse(u)
+                      if p.scheme=='https' and p.hostname in hosts and re.search(r'/settlement-prices_\d{8}\.csv$',p.path): self.urls.append(u)
+          links=Links();links.feed(html.decode('utf-8')); candidates=sorted(set(links.urls))
+          assert len(candidates)==1, ('ambiguous or missing settlement link',len(candidates))
+          url=candidates[0]
+          name=urllib.parse.urlparse(url).path.split('/')[-1]
+          date=datetime.datetime.strptime(name,'settlement-prices_%Y%m%d.csv').date()
+          assert date<=datetime.datetime.now(datetime.timezone.utc).date()
+          print('DISCOVERED',date,url,flush=True)
+          with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=40) as r:
+              raw=r.read(150_000_001)
+              status=r.status
+              final=r.url
+          print('HTTP_RECEIPT',status,len(raw),final,flush=True)
+          assert status==200 and len(raw)<150_000_001
+          assert urllib.parse.urlparse(final).hostname in hosts
+          reader=csv.reader(io.StringIO(raw.decode('utf-8-sig')))
+          header=next(reader)
+          assert header==['Value DateTime','Curve ID','Maturity Offset','Maturity Date','Value Type','Value','Fact DateTime']
+          count=0
+          for row in reader:
+              assert len(row)==7
+              count+=1
+          assert count>10
+          pathlib.Path('receipt',name).write_bytes(raw)
+          meta=dict(schema='FXQ_EUREX_DAILY_09',landing=landing,landing_sha256=hashlib.sha256(html).hexdigest(),url=url,final_url=final,http_status=status,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),retrieved_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),row_count=count,header=header)
+          pathlib.Path('receipt/manifest.json').write_text(json.dumps(meta,indent=2))
+          print(json.dumps(meta))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eurex-ois-main
+          path: receipt/
+          retention-days: 7
+          if-no-files-found: error
