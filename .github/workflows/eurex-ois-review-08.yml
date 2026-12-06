@@ -18,11 +18,12 @@ jobs:
           url='https://www.eurexgroup.com/resource/blob/5810180/25c602aa5d6052e221b5451040dbf0a3/data/settlement-prices_20261204.csv'
           req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 FXQuant research review'})
           with urllib.request.urlopen(req,timeout=40) as r:
-              raw=r.read(30_000_001)
+              raw=r.read(150_000_001)
               status=r.status
               final=r.url
-          assert status==200 and len(raw)<30_000_001
-          assert 'eurexgroup.com' in urllib.parse.urlparse(final).hostname
+          print('HTTP_RECEIPT',status,len(raw),final,flush=True)
+          assert status==200 and len(raw)<150_000_001
+          assert urllib.parse.urlparse(final).hostname in ('www.eurexgroup.com','eurexgroup.com','www.eurex.com','eurex.com')
           content=raw.decode('utf-8-sig')
           dialect=csv.Sniffer().sniff(content[:5000],delimiters=',;\t')
           rows=list(csv.reader(io.StringIO(content),dialect))
