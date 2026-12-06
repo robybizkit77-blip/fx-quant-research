@@ -1,0 +1,42 @@
+name: Rates curve receipts review 04
+on:
+  push:
+    branches: ['review/eurex-ois-08']
+    paths: ['.github/workflows/rates-curve-review-04.yml']
+permissions:
+  contents: read
+jobs:
+  receipt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Acquire official curve tables
+        run: |
+          mkdir -p receipt
+          python - <<'PY'
+          import urllib.request,urllib.parse,hashlib,json,pathlib,datetime
+          urls={
+          'EUR.csv':'https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_1Y+SR_2Y+SR_3Y+SR_5Y+SR_7Y+SR_10Y+SR_20Y+SR_30Y?startPeriod=2026-11-25&endPeriod=2026-12-03&format=csvdata',
+          'USD-nov.csv':'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/11?type=daily_treasury_yield_curve&field_tdr_date_value_month=202611&page&_format=csv',
+          'USD-dec.csv':'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/12?type=daily_treasury_yield_curve&field_tdr_date_value_month=202612&page&_format=csv',
+          'AUD-F1.csv':'https://www.rba.gov.au/statistics/tables/csv/f1-data.csv'}
+          result=[]
+          for name,url in urls.items():
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 FXQuant review'}),timeout=30) as r:
+                      raw=r.read(30_000_001); status=r.status; final=r.url
+                  assert status==200 and len(raw)<30_000_001
+                  assert urllib.parse.urlparse(final).hostname==urllib.parse.urlparse(url).hostname
+                  assert not raw.lstrip().lower().startswith((b'<!doctype',b'<html'))
+                  pathlib.Path('receipt',name).write_bytes(raw)
+                  v=dict(file=name,url=url,final_url=final,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),http=status,state='ACQUIRED_REVIEW_ONLY')
+              except Exception as e: v=dict(file=name,url=url,state='BLOCKED',reason=str(e)[:250])
+              result.append(v);print(json.dumps(v),flush=True)
+          pathlib.Path('receipt/manifest.json').write_text(json.dumps(dict(schema='FXQ_RATES_CURVE_REVIEW_04',publication=False,acquired_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),results=result),indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rates-curve-review-04
+          path: receipt/
+          retention-days: 7
+          if-no-files-found: error
