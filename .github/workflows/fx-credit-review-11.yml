@@ -1,0 +1,41 @@
+name: StatCan credit reconciliation pilot 11
+on:
+  push:
+    branches: ['review/eurex-ois-08']
+    paths: ['.github/workflows/fx-credit-review-11.yml']
+permissions:
+  contents: read
+jobs:
+  receipt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Fetch two official monthly credit tables
+        run: |
+          mkdir -p receipt
+          python - <<'PY'
+          import urllib.request, pathlib, hashlib, json, csv, io, zipfile
+          out=pathlib.Path('receipt')
+          result=[]
+          for name,table in [('HH','36100639'),('NFC','36100640')]:
+              url='https://www150.statcan.gc.ca/n1/tbl/csv/'+table+'-eng.zip'
+              try:
+                  req=urllib.request.Request(url,headers={'User-Agent':'FXQuant research'})
+                  with urllib.request.urlopen(req,timeout=25) as r: raw=r.read(10000001)
+                  assert len(raw)<10000001
+                  with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                      fn=next(x for x in z.namelist() if x.endswith(table+'.csv'))
+                      data=z.read(fn)
+                  rows=list(csv.DictReader(io.StringIO(data.decode('utf-8-sig'))))
+                  assert rows and 'REF_DATE' in rows[0] and 'VALUE' in rows[0]
+                  (out/(name+'.csv')).write_bytes(data)
+                  result.append(dict(name=name,table=table,url=url,n=len(rows),sha256=hashlib.sha256(data).hexdigest(),archive_sha256=hashlib.sha256(raw).hexdigest(),status='ACQUIRED'))
+              except Exception as e:result.append(dict(name=name,table=table,url=url,status='BLOCKED',reason=str(e)))
+          (out/'manifest.json').write_text(json.dumps(result,indent=2))
+          print(result)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fx-credit-review-11
+          path: receipt/
+          retention-days: 7
