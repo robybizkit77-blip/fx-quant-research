@@ -1,1 +1,12 @@
 # fx-quant-research
+
+## Canonical frontend — Visual Forex 28
+Owner-approved baseline, 7 December 2026. Noncommercial research for the owner and three invited friends.
+
+- Library artifact: `FX-Quant-Research_Visual_Forex_28_STAGING.html`, `libfile_7957076b0d0c81918f425fd8595a6f11`.
+- Verified exact bytes: 17,009,899; SHA-256 `8bdddc35489f00d00e0d7e91bef7595acb866ee5ba610eb501973db249e9059c`.
+- Existing acquisition/validation work: this private repository. Upstream legacy data engine: `robybizkit77-blip/global-macro-fx-quant`. Its V2 Pages site is NOT the canonical Visual 28 frontend.
+- Visual 28 embeds a JSON snapshot containing 1,240 Macro series across 8 currencies, plus rates, FX, OIS, liquidity, cross-asset, banks, briefing, COT and price data. No runtime fetch calls were found in the baseline. Automatic delivery into this frontend is not yet certified.
+- Read-only reconciliation dated 2026-12-07: `fx_visual28_full_raw_reconciliation_final(1).json` (`libfile_6353a4d8d1b081919597099b87e261ae`), 565,492 site Macro observations, 204 upstream series screened, 147 exact-overlap, 57 exceptions; no production authorization. The earlier upstream snapshot was older for 69 series. Do not treat this receipt as a fresh comparison after later upstream changes.
+- Preserve the approved frontend bytes and longer histories until a staged candidate passes exact identity, units, frequency, overlap, revisions, source rights, historical preservation and UI regression checks. Never replace Visual 28 with legacy V2 or create a parallel site. No additional schedules or paid services. Final graphic refinements only after data automation is stable, per owner direction.
+- Next: refresh the upstream-versus-Visual-28 reconciliation and promote only explicitly verified source contracts; preserve all other site series. Publication and access remain separate from technical validation.
