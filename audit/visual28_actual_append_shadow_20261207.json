@@ -1,0 +1,71 @@
+{
+  "schema": "FXQR_VISUAL28_APPEND_SHADOW_V1",
+  "as_of": "2026-12-07",
+  "canonical_library_file": "libfile_7957076b0d0c81918f425fd8595a6f11",
+  "canonical_sha256": "8bdddc35489f00d00e0d7e91bef7595acb866ee5ba610eb501973db249e9059c",
+  "upstream": {
+    "repository": "robybizkit77-blip/global-macro-fx-quant",
+    "path": "live_data/sections/MACRO_SERIES.json",
+    "git_blob": "17fac665fb8dfacc17278d27a10113123926a88d"
+  },
+  "candidate_sha256": "1dfa7062d5cbc50fc43e1ff0b00e0292de67c7237ea99b8c90a44dc61d57b3b6",
+  "candidate_status": "UNPUBLISHED_SHADOW",
+  "series_before": 1240,
+  "series_after": 1240,
+  "observations_before": 565492,
+  "observations_after": 565549,
+  "append_count": 57,
+  "all_original_observations_preserved": true,
+  "nonmacro_data_unchanged": true,
+  "nonpayload_bytes_identical": true,
+  "rows": [
+    {
+      "currency": "USD",
+      "id": "US_THREEFYTP10_history_THREEFYTP10",
+      "before": 260,
+      "after": 307,
+      "overlap_exact": 82,
+      "observation_date": "2026-11-27",
+      "source": "FRED THREEFYTP10",
+      "source_csv_sha256": "7774596e1209f4cbcf2bb524290daacf8808faef720f9fc162bc9d261fb3bb2f",
+      "source_metadata_sha256": "a71a444b9ed019e37c279b23a32f0a4461b3dbe2f7514b8966c05c8d8fed320a",
+      "window_fnv1a32": "36918b35",
+      "first_release_pit_certified": false,
+      "model_estimate_not_market_quote": true
+    },
+    {
+      "currency": "AUD",
+      "id": "AU_FCMYGBAG5D_history_FCMYGBAG5D",
+      "before": 1993,
+      "after": 1998,
+      "overlap_exact": 131,
+      "observation_date": "2026-12-02",
+      "publication_date": "2026-12-04",
+      "source": "RBA F2 FCMYGBAG5D",
+      "source_csv_sha256": "0b920a35eb9edb11da85193e3d128971e18067e641d42f663ab8acb4a82b9da4",
+      "source_xlsx_sha256": "ea4e48e6b9c0b35e932716168a87f962a06c205fd818ef7fc46ce82516bb5e22",
+      "window_fnv1a32": "70be1ad2",
+      "first_release_pit_certified": false
+    },
+    {
+      "currency": "AUD",
+      "id": "AU_FCMYGBAGID_history_FCMYGBAGID",
+      "before": 1988,
+      "after": 1993,
+      "overlap_exact": 131,
+      "observation_date": "2026-12-02",
+      "publication_date": "2026-12-04",
+      "source": "RBA F2 FCMYGBAGID",
+      "source_csv_sha256": "0b920a35eb9edb11da85193e3d128971e18067e641d42f663ab8acb4a82b9da4",
+      "source_xlsx_sha256": "ea4e48e6b9c0b35e932716168a87f962a06c205fd818ef7fc46ce82516bb5e22",
+      "window_fnv1a32": "9611c8d1",
+      "first_release_pit_certified": false
+    }
+  ],
+  "limitations": [
+    "Local actual HTML assembly verified; no browser test, no production deployment, no automatic synchronization yet.",
+    "FNV-1a is a supplementary transcription check, not a cryptographic source proof.",
+    "Source metadata fields in original HTML retained; term premium source unit explicit in shadow receipt only.",
+    "Only three series updated; all other source contracts remain unchanged."
+  ]
+}
