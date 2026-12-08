@@ -1,11 +1,13 @@
 """ONS grouped current-edition CSV archives. Exact pinned CDID and title; no historical replacement."""
-import copy,csv,io,json,re,calendar
+import copy,csv,io,json,re,calendar,time,urllib.request,urllib.error
+from email.utils import parsedate_to_datetime
+from datetime import timezone
 from datetime import date,datetime
 from decimal import Decimal
 from collections import Counter,defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
-from urllib.parse import urlparse,urljoin,parse_qs
+from urllib.parse import urlparse,urljoin,parse_qs,urlencode
 from validation.visual28_guarded_append_v1 import PAT,need,sha,snapshot,verify_shared_registry,SHARED_REGISTRY,digest
 from validation.visual28_liquidity_batch_v1 import get
 from validation.visual28_eurostat_direct_bulk_v1 import history,ending,format_period
@@ -186,24 +188,37 @@ def archive_period(s,f):
         m=re.fullmatch(r"(\d{4})[ -]Q([1-4])",s,re.I)
         if m:return f"{m[1]}-Q{m[2]}"
     return None
+def download_archive(url):
+    # Larger published CPI archives can exceed the old generic 20 MB ceiling.
+    # Bounded reads, exact HTTPS host, explicit error diagnosis and respectful retry.
+    limit=80_000_000
+    for attempt in range(2):
+        try:
+            req=urllib.request.Request(url,headers={"User-Agent":"FX Quant Research validation/1.0","Accept":"text/csv,application/octet-stream;q=0.9,*/*;q=0.1"})
+            with urllib.request.urlopen(req,timeout=40) as response:
+                target=urlparse(response.url)
+                need(response.status==200 and target.scheme=="https" and target.hostname=="www.ons.gov.uk" and not target.username and not target.password,"ONS archive final host")
+                raw=response.read(limit+1)
+                need(len(raw)<=limit,"ONS archive exceeds 80 MB bound")
+                need(bool(raw),"ONS empty archive")
+            return raw,sha(raw)
+        except urllib.error.HTTPError as ex:
+            if attempt or ex.code not in (429,500,502,503,504):raise
+            retry=ex.headers.get("Retry-After")
+            delay=12.0
+            if retry:
+                try:delay=max(0,float(retry))
+                except ValueError:delay=max(0,(parsedate_to_datetime(retry)-datetime.now(timezone.utc)).total_seconds())
+            # Never shorten a publisher's requested wait. Defer the batch if outside budget.
+            if delay>30:raise
+            time.sleep(max(2,delay))
 def fetch(task):
     name,url,codes=task
     try:
-        page,ph=get(url);parser=Links();parser.feed(page.decode("utf-8-sig"))
-        # Resolve only links from the exact official current-edition dataset page.
-        links=set()
-        root=urlparse(url)
-        for href in parser.urls:
-            u=urlparse(urljoin(url,href))
-            if u.scheme!="https" or u.hostname!="www.ons.gov.uk" or u.username or u.password or u.port or u.fragment:continue
-            expected=root.path.rstrip("/")+"/"+name
-            # The official current edition uses /file?uri=<current dataset path>/<file>.
-            # Never accept superseded archive links or unrelated paths.
-            query=parse_qs(u.query)
-            if (u.path=="/file" and query=={"uri":[expected]}) or (u.path==expected and not u.query):
-                links.add(u.geturl())
-        need(len(links)==1,"ONS current archive link count "+str(len(links)))
-        src=next(iter(links));raw,h=get(src)
+        # The exact /file?uri=current/name route was verified in run 48096789686.
+        # Avoid a redundant dataset-page request for each workbook; validate CSV identity and release date below.
+        src="https://www.ons.gov.uk/file?"+urlencode({"uri":urlparse(url).path.rstrip("/")+"/"+name})
+        raw,h=download_archive(src);ph=None
         table=list(csv.reader(io.StringIO(raw.decode("utf-8-sig"))))
         need(table and table[0][0].strip().lower()=="title","ONS title row")
         headers=[r for r in table if r and r[0].strip().lower()=="cdid"]
@@ -246,8 +261,15 @@ def extend(raw,candidate,cutoff):
             groups[name].append((i,s,code,f,title,a,rec))
         except Exception as e:reports.append(dict(rec,status="BLOCKED_IDENTITY",reason=str(e)[:200]))
     tasks=[(name,FILES[name],[(x[2],x[3]) for x in entries]) for name,entries in groups.items()]
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        results={name:(r,e) for name,r,e in pool.map(fetch,tasks)}
+    results={}
+    for task in tasks:
+        name,r,e=fetch(task);results[name]=(r,e)
+        if e and "429" in e:
+            # Do not keep sending requests after the publisher rejects a bounded retry.
+            for rest in tasks:
+                if rest[0] not in results:results[rest[0]]=(None,"ONS deferred after publisher rate limit")
+            break
+        time.sleep(2)
     registry=json.loads(SHARED_REGISTRY.search(raw).group(1))
     for name,entries in groups.items():
         result,error=results[name]
@@ -261,7 +283,7 @@ def extend(raw,candidate,cutoff):
                 lo,hi=min(a),max(a);b={d:v for d,v in values.items() if lo<=d<=hi};common=set(a)&set(b)
                 diff=sum(a[d]!=b[d] for d in common)
                 tail=sorted((d,v) for d,v in values.items() if d>hi and ending(d,f)<=cutoff)
-                rec.update(source_url=src,source_sha256=h,release_page_sha256=ph,release_date=rd.isoformat(),overlap=len(common),different=diff,missing_site=len(b.keys()-a.keys()),missing_official=len(a.keys()-b.keys()),prospective_new=len(tail),last_date=s["last_date"],first_release_PIT_certified=False)
+                rec.update(source_url=src,source_sha256=h,release_page_sha256=ph,archive_route="PINNED_OFFICIAL_CURRENT_FILE",release_date=rd.isoformat(),overlap=len(common),different=diff,missing_site=len(b.keys()-a.keys()),missing_official=len(a.keys()-b.keys()),prospective_new=len(tail),last_date=s["last_date"],first_release_PIT_certified=False)
                 if len(common)<20 or a!=b:reports.append(dict(rec,status="HISTORY_REVIEW",reason="full exact overlap not confirmed"));continue
                 if not tail:reports.append(dict(rec,status="DIRECT_CONTRACT_MATCH_NO_TAIL"));continue
                 links=[x for x in registry if x["c"]=="GBP" and x["label"]==s["label"] and all(s.get(k)==v for k,v in x["macro_identity"].items())]
