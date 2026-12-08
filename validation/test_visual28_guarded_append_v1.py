@@ -122,4 +122,52 @@ class FredExtension(unittest.TestCase):
         site["fred_series_id"]="DGS10"
         with self.assertRaises(ValueError):update_row(site,up,key,date(2025,12,2),"c"*40)
 
+
+class EurozoneExtension(unittest.TestCase):
+    def fixture(self):
+        from validation.visual28_guarded_append_v1 import ENGINE_URL
+        key=("EUR","EA_HICP_CORE_YOY_history_value")
+        ds=[f"{2023+i//12}-{i%12+1:02d}" for i in range(25)]
+        source="TOT_X_NRG_FOOD"
+        filters={"freq":"M","unit":"RCH_A","coicop18":source,"geo":"EA"}
+        site=dict(engine_series_id=key[1],frequency="monthly",unit="Percent YoY",label="HICP core",source_series_id=key[1],source_url=ENGINE_URL,dates=[d+"-01" for d in ds[:-1]],values=[2]*24,last_date=ds[-2]+"-01",last_value=2,observation_count=24)
+        up=dict(id=key[1],frequency="M",unit="Percent YoY",dates=ds,values=[2]*24+[2.1],last_date=ds[-1],last_value=2.1,current_vintage_provenance=dict(status="OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",source_url="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?freq=M&unit=RCH_A&coicop18="+source+"&geo=EA",definition=dict(dataset="prc_hicp_minr",filters=filters,geography="EA changing composition"),source_json_sha256="a"*64,runner_first_seen_utc="2025-02-01T10:00:00Z",source_series_first_release_PIT_certified=False))
+        return key,site,up
+    def test_monthly_normalization_and_finality(self):
+        key,site,up=self.fixture()
+        out,n,k=update_row(site,up,key,date(2025,2,2),"c"*40)
+        self.assertEqual((n,k),(24,1))
+        self.assertEqual(out["last_date"],"2025-01-01")
+        self.assertEqual(out["staging_update_receipt"]["release_finality"],"NOT_CERTIFIED")
+        self.assertEqual(update_row(out,up,key,date(2025,2,2),"c"*40),(out,25,0))
+    def test_wrong_geography(self):
+        key,site,up=self.fixture()
+        up["current_vintage_provenance"]["definition"]["filters"]["geo"]="EU"
+        with self.assertRaises(ValueError):update_row(site,up,key,date(2025,2,2),"c"*40)
+    def test_unreleased_month(self):
+        key,site,up=self.fixture()
+        up["current_vintage_provenance"]["runner_first_seen_utc"]="2025-01-20T10:00:00Z"
+        with self.assertRaises(ValueError):update_row(site,up,key,date(2025,2,2),"c"*40)
+    def test_normalized_duplicate(self):
+        key,site,up=self.fixture()
+        up["dates"][1]=up["dates"][0]+"-01"
+        with self.assertRaises(ValueError):update_row(site,up,key,date(2025,2,2),"c"*40)
+    def test_week_and_midnight_formats(self):
+        from validation.visual28_guarded_append_v1 import euro_period,euro_end
+        self.assertEqual(euro_period("2026-12-06T00:00:00Z","D"),"2026-12-06")
+        self.assertEqual(euro_end(euro_period("2026-W48","W"),"W"),date(2026,11,29))
+        with self.assertRaises(ValueError):euro_period("2026-W54","W")
+        with self.assertRaises(ValueError):euro_period("2026-12-06T12:00:00Z","D")
+    def test_liquidity_preserves_view(self):
+        from validation.visual28_guarded_append_v1 import align_euro_liquidity,ENGINE_URL
+        row=dict(label="Liquidità in eccesso",unit="EUR millions",source_url=ENGINE_URL,dates=["2026-01-01","2026-01-02"],values=[1,2],last_date="2026-01-02",last_value=2,observation_count=2)
+        src=copy.deepcopy(row);src["engine_series_id"]="EA_EXCESS_LIQUIDITY_history_value"
+        src["dates"].append("2026-01-03");src["values"].append(3);src.update(last_date="2026-01-03",last_value=3,observation_count=3)
+        data={"macro":{"EUR":[src]},"liq":{"EUR":{"liquidity":row}}}
+        self.assertEqual(align_euro_liquidity(data)["added"],1)
+        self.assertEqual(row["values"],[1,2,3])
+        self.assertEqual(align_euro_liquidity(data)["added"],0)
+        row["values"][0]=9
+        with self.assertRaises(ValueError):align_euro_liquidity(data)
+
 if __name__=="__main__":unittest.main()
