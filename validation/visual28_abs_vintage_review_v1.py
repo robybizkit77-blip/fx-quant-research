@@ -7,7 +7,7 @@ from openpyxl import load_workbook
 from validation.visual28_guarded_append_v1 import need,digest
 from validation.visual28_abs_inventory_v1 import inventory,metadata,scan,fetch,archive,norm
 from validation.visual28_liquidity_batch_v1 import get
-from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+from validation.visual28_eurostat_direct_bulk_v1 import history,ending,format_period
 PINNED=set("A2304151T A2304157F A2304183K A2304187V A2303944X A2718577A A2718603V A2718594C A2302939L A2716040R A2716043W A2716046C A2716055F A2716059R A2716060X A2716061A A2716062C A2716063F A2716068T A2716069V A2716070C A2716071F A2716072J A2716073K A2716074L A2716075R A2716076T A2716077V A3605670A A3605672F A83722606A A2716600A A2716601C A2716610F A2298671X A2298672A".split())
 def vals(x,f,factor):
     out={}
@@ -28,7 +28,7 @@ def read_old(url,entries):
     try:return h,scan(wb,entries)
     finally:wb.close()
 def review(data,cutoff):
-    groups,_=inventory(data);reports=[];pages={};cohorts=0
+    groups,_=inventory(data);reports=[];pages={};cohorts=0;overlays=[]
     for (root,name),entries in groups.items():
         entries=[(i,s) for i,s in entries if s["source_series_id"] in PINNED]
         if not entries:continue
@@ -77,8 +77,17 @@ def review(data,cutoff):
                         ratios=[revised[k]/z[k] for k in common if z[k]!=0]
                         if ratios:r["ratio_min"],r["ratio_max"]=str(min(ratios)),str(max(ratios))
                         r["status"]="INDEX_VINTAGE_CHANGE_REVIEW" if changes else "EXACT_MATCH"
-                    else:r["status"]="OFFICIAL_VINTAGE_REVISION_VERIFIED" if changes else "EXACT_MATCH"
+                    else:
+                        r["status"]="OFFICIAL_VINTAGE_REVISION_VERIFIED" if changes else "EXACT_MATCH"
+                        need(not any(k>hi and ending(k,f)>cutoff for k in w),"future source observation")
+                        keys=sorted(z)+tail
+                        dates=list(s["dates"])+[format_period(k,f,s["last_date"]) for k in tail]
+                        values=[float(w[k]) for k in keys]
+                        test=dict(s,dates=dates,values=values,last_date=dates[-1],last_value=values[-1],observation_count=len(dates))
+                        need(history(test,f)=={k:w[k] for k in keys},"vintage overlay numeric roundtrip")
+                        overlays.append({"currency":"AUD","site_index":i,"source_series_id":code,"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"original_dates":list(s["dates"]),"original_values":list(s["values"]),"original_source_sha256":old_hash,"revised_dates":dates,"revised_values":values,"current_source_sha256":h,"current_source_url":src,"observed_as_of":cutoff.isoformat(),"first_release_PIT_certified":False,"revisions":[{"period":k,"old":str(z[k]),"current":str(w[k])} for k in changes],"added":len(tail)})
                 except Exception as e:r.update(status="BLOCKED_VINTAGE_REVIEW",reason=str(e)[:250])
                 reports.append(r)
     need(cohorts==5 and len(reports)==36 and {r["source_series_id"] for r in reports}==PINNED,"ABS vintage cohort conservation")
-    return {"publication":False,"new_admissions":0,"archives":cohorts,"statuses":dict(Counter(r["status"] for r in reports)),"rows":reports}
+    need(len(overlays)==sum(r["status"] in ("OFFICIAL_VINTAGE_REVISION_VERIFIED","EXACT_MATCH") for r in reports),"ABS overlay conservation")
+    return {"publication":False,"new_admissions":0,"archives":cohorts,"statuses":dict(Counter(r["status"] for r in reports)),"rows":reports,"revision_overlays":overlays,"overlay_new_observations":sum(x["added"] for x in overlays)}
