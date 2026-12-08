@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '25 12 * * 1-5'
   push:
-    branches: [main, research/visual28-uk-iadb-v1]
+    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1]
     paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py']
 permissions:
   contents: read
@@ -39,6 +39,7 @@ jobs:
               row=rows[0]
               if kind in ('ECB','EUROSTAT'): euro_series(row,EURO_CONTRACTS[source][1])
               elif kind=='BOE_IADB': uk_series(row,UK_CONTRACTS[source][1])
+              elif kind=='BOJ_IR04': uk_series(row,'M')
               else: series(row)
               source_receipt(row,source,kind,date.today(),blob(raw))
               checks.append({"currency":c,"id":i,"last_date":row["last_date"],"source_receipt":"PASS"})
