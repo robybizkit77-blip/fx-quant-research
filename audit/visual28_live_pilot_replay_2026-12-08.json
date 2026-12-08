@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-08",
+  "scope": "two ECB series; offline replay on exact archived Visual 28 snapshots; no production publication",
+  "upstream_commit": "d7784ee4de9b9255a81fab17a76009ac4b274f32",
+  "js_blob": "e48f5e4b67bfab8bda4538e44e9bcf53ec7a7380",
+  "older_snapshot": {
+    "sha256": "8cbadd523c45c0415a09fa75ee1042bf0983c86f3b9ee00edf101e9643a897de",
+    "observations_before": 565596,
+    "observations_after": 565598,
+    "appended": 2
+  },
+  "latest_snapshot": {
+    "sha256": "de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a",
+    "observations_before": 565743,
+    "observations_after": 565743,
+    "appended": 0
+  },
+  "series": 1240,
+  "shared_registry": 46,
+  "retained_all_prior_dates_and_values": true,
+  "unrelated_series_preserved": true,
+  "repeat_no_duplicates": true,
+  "negative_contract_tests": {
+    "history_conflict": "PRESERVED",
+    "shared_conflict": "PRESERVED",
+    "source_identity_conflict": "PRESERVED"
+  },
+  "browser_end_to_end": "NOT_TESTED: file navigation blocked by administrator; no network live test",
+  "actions_started": 0,
+  "publication": false
+}
