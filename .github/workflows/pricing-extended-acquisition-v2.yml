@@ -253,6 +253,31 @@ jobs:
               time=j["dimension"]["time"]["category"]["index"]
               rows={d:Decimal(str(j["value"][str(i)])) for d,i in time.items() if str(i) in j["value"]}
               return compare(rows,start,end,n,h)|{"url":url,"sha256":sha,"flags":j.get("status",{})}
+          def manufacturing():
+              filters={"freq":"M","indic_bt":"PRD","nace_r2":"C","s_adj":"SCA","unit":"PCH_PRE","geo":"CH"}
+              start,end="2010-11","2026-09"
+              periods=[("2010-11","2014-12"),("2015-01","2018-12"),("2019-01","2022-12"),("2023-01","2026-12")]
+              def part(period):
+                  lo,hi=period
+                  url="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/sts_inpr_m?"+urllib.parse.urlencode(dict(filters,lang="EN",sinceTimePeriod=lo,untilTimePeriod=hi))
+                  raw,sha=get(url);j=json.loads(raw)
+                  if set(j["id"])!=set(filters)|{"time"}:raise ValueError("unexpected dimension")
+                  for k,v in filters.items():
+                      if set(j["dimension"][k]["category"]["index"])!={v}:raise ValueError("dimension identity "+k)
+                  idx=j["dimension"]["time"]["category"]["index"]
+                  values={d:Decimal(str(j["value"][str(ix)])) for d,ix in idx.items() if str(ix) in j["value"]}
+                  if any(not lo<=d<=hi or not v.is_finite() for d,v in values.items()):raise ValueError("invalid observation")
+                  return values,{"url":url,"sha256":sha,"count":len(values),"flags":j.get("status",{})}
+              try:
+                  with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                      pieces=list(pool.map(part,periods))
+                  rows={};receipts=[]
+                  for vals,r in pieces:
+                      if set(rows)&set(vals):raise ValueError("duplicate period")
+                      rows.update(vals);receipts.append(r)
+                  return compare(rows,start,end,191,"62e88eaa464c52f93e0f29599da4cd4b3836c8e24516970ac70ed34f8b10e940")|{"segments":receipts,"definition":filters}
+              except Exception as e:
+                  raise ValueError("bounded exact-series requests: "+str(e))
           def snb(cube,selection,start,end,n,h,aggregate=False):
               url="https://data.snb.ch/api/cube/"+cube+"/data/csv/en?"+urllib.parse.urlencode({"dimSel":selection,"fromDate":start,"toDate":"2026-12-08"})
               raw,sha=get(url);rows=list(csv.reader(io.StringIO(raw.decode("utf-8-sig")),delimiter=";"))
@@ -273,19 +298,24 @@ jobs:
               receipt=compare(out,start,end,n,h)|{"url":url,"sha256":sha,"incomplete_periods":[d for d,v in data.items() if len(v)!=size]}
               if aggregate:
                   receipt["raw_sample"]=[(d,str(v)) for d,v in sorted(out.items())[-3:]]
+                  # Local canonical storage is in CHF billions; raw source numbers match after /1000.
+                  # Numeric reconciliation only; metadata unit remains a separate admission check.
                   receipt["div1000_diagnostic"]=compare({d:v/Decimal(1000) for d,v in out.items()},start,end,n,h)
+                  receipt["normalized_match"]=receipt["div1000_diagnostic"]["match"]
+                  receipt["normalized_unit"]="CHF billions (local)"
+                  receipt["source_unit_metadata_certified"]=False
                   receipt["source_header"]=raw.decode("utf-8-sig").splitlines()[:4]
               return receipt
           tasks=[
            ("CHF_EMP_SA",lambda:estat("lfsi_emp_q",{"freq":"Q","indic_em":"EMP_LFS","s_adj":"SA","sex":"T","age":"Y15-74","unit":"THS_PER","geo":"CH"},"2009-Q2","2026-Q2",69,"17820f5d2c42a7402d7d276648015f44484f39b45f05b408d656d48ee8859641")),
-           ("CHF_MANUFACTURING_SCA",lambda:estat("sts_inpr_m",{"freq":"M","indic_bt":"PRD","nace_r2":"C","s_adj":"SCA","unit":"PCH_PRE","geo":"CH"},"2010-11","2026-09",191,"62e88eaa464c52f93e0f29599da4cd4b3836c8e24516970ac70ed34f8b10e940")),
+           ("CHF_MANUFACTURING_SCA",manufacturing),
            ("CHF_MORTGAGE_COST",lambda:snb("zikredlauf","D0(FH),D1(L35J),D2(MP0)","2009-05","2026-08",208,"e2bd5e99a760f0c5313b5e03d0733d2a7b77f02a2472a02dc2ad8893f8896299")),
            ("CHF_USED_CREDIT",lambda:snb("bakredbetgrbm","D0(AV1),D1(KC5A,KC5B,KC5C,KC5D,KC5E),D2(T1),D3(F)","2009-03","2026-09",211,"6a4aab9d321941b59a82b3c7c7ec818b9973db1542e47b774b1849fb97faa794",True))]
           def run(task):
               name,fn=task
               try:
                   d=fn()
-                  return name,{"status":"MATCH" if d["match"] else "MISMATCH","data":d,"publication":False}
+                  return name,{"status":"MATCH" if d["match"] else "NORMALIZED_MATCH_METADATA_PENDING" if d.get("normalized_match") else "MISMATCH","data":d,"publication":False}
               except Exception as e: return name,{"status":"BLOCKED","reason":str(e)[:500]}
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
               for name,res in pool.map(run,tasks):
