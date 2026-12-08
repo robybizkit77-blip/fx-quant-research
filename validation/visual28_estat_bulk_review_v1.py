@@ -43,6 +43,7 @@ def review(data,cutoff):
         s=data["macro"]["JPY"][i];p=s.get("current_vintage_provenance") or {};route=s.get("external_sync_route") or {}
         candidates={u for u in [s.get("source_url"),p.get("source_url"),route.get("source_url")] if u and official(u)}
         if i in TABLES:candidates.add("https://www.e-stat.go.jp/stat-search/file-download?statInfId="+TABLES[i]+"&fileKind=0")
+        if i==2:candidates.add("https://www.e-stat.go.jp/stat-search/file-download?statInfId="+TABLES[i]+"&fileKind=1")
         urls.update(candidates)
         rows.append({"currency":"JPY","site_index":i,"label":s["label"],"source_series_id":s.get("source_series_id"),"unit":s["unit"],"frequency":s["frequency"],"count":len(s["dates"]),"last_date":s["last_date"],"provenance":{k:v for k,v in p.items() if isinstance(v,(str,int,float,bool))},"route":{k:v for k,v in route.items() if isinstance(v,(str,int,float,bool))},"official_candidates":sorted(candidates),"status":"SCHEMA_REVIEW"})
     def safe(url):
@@ -51,7 +52,7 @@ def review(data,cutoff):
     with ThreadPoolExecutor(max_workers=3) as pool:assets=list(pool.map(safe,sorted(urls)))
     return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"assets":assets,"history_review":compare_all(data,cutoff)}
 
-def compare_all(data,cutoff):
+def compare_all(data,cutoff,admit=None):
     import csv,io
     from decimal import Decimal
     from collections import defaultdict
@@ -62,7 +63,9 @@ def compare_all(data,cutoff):
     def report(i,v,sha,url,definition):
         s=data["macro"]["JPY"][i];a=history(s,"M");b={d:q for d,q in v.items() if min(a)<=d<=max(a)};common=set(a)&set(b)
         dif=[d for d in common if a[d]!=b[d]]
-        return {"site_index":i,"label":s["label"],"status":"EXACT_MATCH" if len(common)>=20 and a==b else "HISTORY_REVIEW","overlap":len(common),"missing":len(set(a)-set(b)),"extra":len(set(b)-set(a)),"different":len(dif),"max_abs_difference":str(max((abs(a[d]-b[d]) for d in common),default=Decimal(0))),"examples":[[d,str(a[d]),str(b[d])] for d in sorted(dif)[-5:]],"prospective_new":[[d,str(v[d])] for d in sorted(v) if d>max(a)],"source_sha256":sha,"source_url":url,"definition":definition}
+        r={"site_index":i,"label":s["label"],"status":"EXACT_MATCH" if len(common)>=20 and a==b else "HISTORY_REVIEW","overlap":len(common),"missing":len(set(a)-set(b)),"extra":len(set(b)-set(a)),"different":len(dif),"max_abs_difference":str(max((abs(a[d]-b[d]) for d in common),default=Decimal(0))),"examples":[[d,str(a[d]),str(b[d])] for d in sorted(dif)[-5:]],"prospective_new":[[d,str(v[d])] for d in sorted(v) if d>max(a)],"source_sha256":sha,"source_url":url,"definition":definition}
+        if admit is not None:admit(s,r,a,v)
+        return r
     def add(v,d,q):
         if q is None or str(q).strip() in ("","***","-","－","…","...","X","x"):return
         need(re.fullmatch(r"\d{4}-\d{2}",d) and ending(d,"M")<=cutoff and d not in v,"e-Stat unique complete period")
@@ -110,7 +113,7 @@ def compare_all(data,cutoff):
         except Exception as e:reports.append({"site_index":i,"status":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250]})
     url="https://www.e-stat.go.jp/stat-search/file-download?fileKind=1&statInfId=000032189777"
     try:
-        raw,h=get(url);need(h=="6b3c6cf3dc54df118b56e67766a3511dbad0cfdc9d3735559d4f6af84ae5e5cd","MHLW original archive hash")
+        raw,h=get(url);need(digest(h),"MHLW source hash")
         txt=raw.decode("cp932")
         reader=csv.DictReader(io.StringIO(txt));fields={28:"現金給与総額",29:"実質賃金指数（現金給与総額）",72:"所定内給与",73:"所定外労働時間"}
         need(set(["種別","年","月","産業分類","規模","就業形態",*fields.values()])<=set(reader.fieldnames),"MHLW schema")
@@ -118,7 +121,7 @@ def compare_all(data,cutoff):
         for row in reader:
             if row["産業分類"].strip()!="TL" or row["規模"].strip()!="T" or row["就業形態"].strip()!="0" or not re.fullmatch(r"\d{1,2}",row["月"]):continue
             t=row["種別"];types[t]+=1
-            if "前年比" not in t and "前年同月比" not in t and "前年" not in t:continue
+            if t!="伸び率、日数差、ポイント差":continue
             d=f'{row["年"]}-{int(row["月"]):02d}'
             for i,k in fields.items():add(candidates[t][i],d,row[k])
         need(len(candidates)==1,"MHLW annual change types "+str(types))
@@ -127,3 +130,45 @@ def compare_all(data,cutoff):
     except Exception as e:
         for i in [28,29,72,73]:reports.append({"site_index":i,"status":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250]})
     return reports
+
+PINS={
+ 0:("JP_IIP_history_value","Index 2020=100",84),
+ 1:("JP_RETAIL_history_value","Index 2020=100",84),
+ 5:("JP_EMPLOYED_history_value","10k persons",85),
+ 28:(None,"% YoY",429),29:(None,"% YoY",429),
+ 72:("MHLW_TL_T_0_所定内給与","% YoY",429),
+ 73:("MHLW_TL_T_0_所定外労働時間","% YoY",429)
+}
+MHLW_IDS={28:"TL/T/0/現金給与総額",29:"TL/T/0/実質賃金指数（現金給与総額）",72:"MHLW_TL_T_0_所定内給与",73:"MHLW_TL_T_0_所定外労働時間"}
+def extend(raw,candidate,cutoff):
+    import copy,json
+    from validation.visual28_guarded_append_v1 import PAT,snapshot,SHARED_REGISTRY,verify_shared_registry
+    from validation.visual28_eurostat_direct_bulk_v1 import format_period,history
+    data=snapshot(candidate);original=copy.deepcopy(data);registry=json.loads(SHARED_REGISTRY.search(raw).group(1))
+    def admit(s,r,a,v):
+        i=r["site_index"];sid,unit,n=PINS[i]
+        need(s.get("source_series_id")==sid and s["unit"]==unit and s["frequency"]=="monthly","e-Stat canonical definition")
+        if i in MHLW_IDS:
+            route=s["external_sync_route"]
+            need(route["source_series_id"]==MHLW_IDS[i] and route["source_url"]==r["source_url"],"MHLW exact source contract")
+        need(len(a)>=n and a=={d:q for d,q in v.items() if min(a)<=d<=max(a)},"e-Stat full overlap or revision")
+        r.update(currency="JPY",added=0,first_release_PIT_certified=False,observed_as_of=cutoff.isoformat())
+        tail=sorted((d,q) for d,q in v.items() if d>max(a))
+        if not tail:r["status"]="DIRECT_CONTRACT_MATCH_NO_TAIL";return
+        need(s.get("context_only") is True and not s.get("latest_only") and not s.get("engine_series_id"),"e-Stat tail requires coordinated update")
+        need(not any(link["c"]=="JPY" and all(s.get(k)==z for k,z in link["macro_identity"].items()) for link in registry),"e-Stat linked row requires coordinated update")
+        out=copy.deepcopy(s);out["dates"] += [format_period(d,"M",s["last_date"]) for d,q in tail];out["values"] += [float(q) for d,q in tail]
+        out.update(last_date=out["dates"][-1],last_value=out["values"][-1],observation_count=len(out["dates"]))
+        need(history(out,"M")==a|dict(tail),"e-Stat roundtrip")
+        r.update(status="DIRECT_APPEND_TESTED",added=len(tail));out["staging_update_receipt"]=copy.deepcopy(r);data["macro"]["JPY"][i]=out
+    rows=compare_all(data,cutoff,admit)
+    for r in rows:r.setdefault("currency","JPY");r.setdefault("added",0)
+    count=lambda d:sum(len(s["dates"]) for v in d["macro"].values() for s in v)
+    need(len(rows)==7 and count(data)-count(original)==sum(r["added"] for r in rows),"e-Stat conservation")
+    need(verify_shared_registry(raw,data)==46,"e-Stat registry")
+    if data!=original:
+        m=PAT.search(candidate)
+        payload=json.dumps(data,ensure_ascii=False,separators=(",",":"),allow_nan=False).replace("<","\\u003c").encode()
+        candidate=candidate[:m.start(1)]+payload+candidate[m.end(1):]
+        need(PAT.sub(b"",candidate)==PAT.sub(b"",raw) and snapshot(candidate)==data,"e-Stat HTML")
+    return candidate,rows
