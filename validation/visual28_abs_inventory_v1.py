@@ -1,18 +1,22 @@
-"""Read-only ABS workbook connector. Exact seed identity and complete overlap; no writes."""
-import io,re
+"""ABS workbook connector: reviewed exact identities; append-only private shadow."""
+import copy,io,re,json
 from collections import Counter,defaultdict
 from datetime import datetime,date
 from decimal import Decimal
 from html.parser import HTMLParser
 from urllib.parse import urlparse,urljoin
 from openpyxl import load_workbook
-from validation.visual28_guarded_append_v1 import need,digest
+from validation.visual28_guarded_append_v1 import need,digest,PAT,snapshot,SHARED_REGISTRY,verify_shared_registry
 from validation.visual28_liquidity_batch_v1 import get
-from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+from validation.visual28_eurostat_direct_bulk_v1 import history,ending,format_period
 
 HOST="www.abs.gov.au"
 # Publisher labels observed directly in run 48088518626; canonical units separately pinned.
 FREQUENCY={"month":"monthly","quarter":"quarterly"}
+# 37 exact overlaps observed in run 48089086914; vacancy admitted only if its
+# independently preserved February/May/August/November calendar matches.
+APPROVED_IDS=set("A2304402X A130200744T A130200738W A130200588A A130200750L A130200612R A3535187L A3535196R A3535270A A3534885C A2314867K A2295766K A2294887L A590698F A84423041X A84423051C A84423054K A84423042A A84423046K A83801544L A83801545R A124797537K A130268892J A130268886L A130268495C A130268484W A130268891F A83895395V A83895309L A83895333L A84426277X A85255719L A85255725J A85255726K A83728646C A83728647F A83728645A A2325846C".split())
+VACANCIES="A590698F"
 REVIEWED_UNITS={
  "A84426277X":("000 Hours","Milioni di ore, SA","0.001"),
  "A85255719L":("000","Migliaia, SA","1"),
@@ -98,8 +102,11 @@ def scan(wb,entries):
             for col,item in active:
                 if col<len(row) and row[col] is not None:item["values"].append((row[0],row[col]))
     return found
-def audit(data,cutoff):
+def extend(raw,candidate,cutoff):
+    data=snapshot(candidate);original=copy.deepcopy(data)
     groups,excluded=inventory(data);reports=[];pages={}
+    registry=json.loads(SHARED_REGISTRY.search(raw).group(1))
+    need(len(APPROVED_IDS)==38,"ABS reviewed cohort size")
     for (root,name),entries in groups.items():
         wb=None
         try:
@@ -131,20 +138,46 @@ def audit(data,cutoff):
                 else:
                     # Definition-array contracts are explicitly seasonally adjusted in the canonical unit.
                     need(isinstance(p.get("definition"),list) and re.search(r"\bSA\b",s["unit"]) and norm(x["type"])=="seasonally adjusted","ABS adjustment review")
+                if code==VACANCIES:
+                    need(f=="Q" and all(re.fullmatch(r"\d{4}-(02|05|08|11)",d) for d in s["dates"]),"ABS vacancy canonical calendar")
+                    f="M" # retain actual reference month, not calendar-quarter end
                 vals={}
                 for d,v in x["values"]:
                     if isinstance(v,str) and v.strip() in ("","..","-","na","n.p."):continue
                     need(type(v) in (int,float),"ABS non-numeric observation")
-                    if f=="Q":need(d.month in (3,6,9,12),"ABS quarterly anchor")
+                    if code==VACANCIES:need(d.month in (2,5,8,11),"ABS vacancy reference month")
+                    elif f=="Q":need(d.month in (3,6,9,12),"ABS quarterly anchor")
                     key=d.strftime("%Y-%m") if f=="M" else f"{d.year}-Q{(d.month-1)//3+1}"
                     q=Decimal(str(v))*factor
                     need(q.is_finite() and key not in vals,"ABS duplicate or nonfinite observation")
                     vals[key]=q
                 a=history(s,f);lo,hi=min(a),max(a);b={d:v for d,v in vals.items() if lo<=d<=hi};common=set(a)&set(b)
-                tail=[d for d in vals if d>hi and ending(d,f)<=cutoff]
-                r.update(overlap=len(common),different=sum(a[d]!=b[d] for d in common),missing_site=len(b.keys()-a.keys()),missing_official=len(a.keys()-b.keys()),prospective_new=len(tail))
-                r["status"]="READ_ONLY_EXACT_MATCH" if len(common)>=20 and a==b else "HISTORY_REVIEW"
+                tail=sorted((d,v) for d,v in vals.items() if d>hi and ending(d,f)<=cutoff)
+                r.update(overlap=len(common),different=sum(a[d]!=b[d] for d in common),missing_site=len(b.keys()-a.keys()),missing_official=len(a.keys()-b.keys()),prospective_new=len(tail),first_release_PIT_certified=False,observed_as_of=cutoff.isoformat())
+                if len(common)<20 or a!=b:r["status"]="HISTORY_REVIEW"
+                elif code not in APPROVED_IDS:r["status"]="READ_ONLY_EXACT_MATCH"
+                else:
+                    need(s.get("context_only") is True and not s.get("latest_only"),"ABS context identity")
+                    need(not any(link["c"]=="AUD" and all(s.get(k)==v for k,v in link["macro_identity"].items()) for link in registry),"ABS linked row requires dependency contract")
+                    need(ending(hi,f)<=cutoff,"ABS future stored observation")
+                    if not tail:r["status"]="DIRECT_CONTRACT_MATCH_NO_TAIL"
+                    else:
+                        out=copy.deepcopy(s)
+                        out["dates"] += [format_period(d,f,s["last_date"]) for d,v in tail]
+                        out["values"] += [float(v) for d,v in tail]
+                        out.update(last_date=out["dates"][-1],last_value=out["values"][-1],observation_count=len(out["dates"]))
+                        need(history(out,f)==a|dict(tail),"ABS append exact roundtrip")
+                        r.update(status="DIRECT_APPEND_TESTED",added=len(tail),last_date=out["last_date"])
+                        out["staging_update_receipt"]=copy.deepcopy(r)
+                        data["macro"]["AUD"][i]=out
             except Exception as e:r.update(status="BLOCKED_SOURCE_REVIEW",reason=str(e)[:250])
             reports.append(r)
-    need(len(reports)==74 and all(r["added"]==0 for r in reports),"ABS read-only conservation")
-    return {"publication":False,"new_admissions":0,"archive_count":len(groups),"excluded":excluded,"statuses":dict(Counter(r["status"] for r in reports)),"rows":reports}
+    count=lambda d:sum(len(s["dates"]) for v in d["macro"].values() for s in v)
+    need(len(reports)==74 and count(data)-count(original)==sum(r["added"] for r in reports),"ABS observation conservation")
+    need(verify_shared_registry(raw,data)==46,"ABS shared registry")
+    if data!=original:
+        m=PAT.search(candidate)
+        payload=json.dumps(data,ensure_ascii=False,separators=(",",":"),allow_nan=False).replace("<","\\u003c").encode()
+        candidate=candidate[:m.start(1)]+payload+candidate[m.end(1):]
+        need(PAT.sub(b"",candidate)==PAT.sub(b"",raw) and snapshot(candidate)==data,"ABS HTML integrity")
+    return candidate,reports,excluded
