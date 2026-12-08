@@ -212,10 +212,10 @@ jobs:
       - name: Review CHF employment, production and credit alternatives
         run: |
           python - <<'PY'
-          import csv,io,hashlib,json,urllib.request,urllib.parse
+          import csv,io,hashlib,json,urllib.request,urllib.parse,concurrent.futures,gzip
           from decimal import Decimal
           def get(url):
-              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"FX Quant Research data validation/1.0","Accept":"*/*"}),timeout=40) as r:
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"FX Quant Research data validation/1.0","Accept":"*/*"}),timeout=25) as r:
                   raw=r.read(20000001)
                   if r.status!=200 or urllib.parse.urlparse(r.url).hostname!=urllib.parse.urlparse(url).hostname or len(raw)>20000000:raise ValueError("unexpected response")
               return raw,hashlib.sha256(raw).hexdigest()
@@ -225,7 +225,28 @@ jobs:
               return {"count":len(a),"hash":h,"match":len(a)==n and h==expected,"latest":max(rows),"new":sorted((d,str(v)) for d,v in rows.items() if d>end)}
           def estat(dataset,filters,start,end,n,h):
               url="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"+dataset+"?"+urllib.parse.urlencode(dict(filters,lang="EN",sinceTimePeriod=start))
-              raw,sha=get(url);j=json.loads(raw);ids=j["id"];sizes=j["size"]
+              try:
+                  raw,sha=get(url)
+              except Exception as e:
+                  # Same dataset and exact dimensional key; try the filtered SDMX TSV endpoint.
+                  key=".".join(filters.values())
+                  tsv="https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/"+dataset+"/"+key+"?"+urllib.parse.urlencode({"format":"TSV","startPeriod":start})
+                  try: raw,sha=get(tsv)
+                  except Exception as e2: raise ValueError("JSON: "+str(e)+"; SDMX: "+str(e2))
+                  payload=gzip.decompress(raw) if raw[:2]==b"\x1f\x8b" else raw
+                  table=list(csv.reader(io.StringIO(payload.decode("utf-8-sig")),delimiter="\t"))
+                  if len(table)!=2:raise ValueError("SDMX single-series expected")
+                  cols=table[0][0].split("\\")[0].split(",")
+                  observed=dict(zip(cols,table[1][0].split(",")))
+                  if observed!=filters:raise ValueError("SDMX identity "+str(observed))
+                  rows={};flags={}
+                  for d,v in zip(table[0][1:],table[1][1:]):
+                      d=d.strip();parts=v.split()
+                      if not parts or parts[0]==":":continue
+                      rows[d]=Decimal(parts[0])
+                      if len(parts)>1:flags[d]=" ".join(parts[1:])
+                  return compare(rows,start,end,n,h)|{"url":tsv,"sha256":sha,"flags":flags}
+              j=json.loads(raw);ids=j["id"];sizes=j["size"]
               if any(sizes[i]!=1 for i,k in enumerate(ids) if k!="time"):raise ValueError("ambiguous dimensions")
               for k,v in filters.items():
                   if set(j["dimension"][k]["category"]["index"])!={v}:raise ValueError("dimension identity "+k)
@@ -249,15 +270,26 @@ jobs:
                   bucket[dims]=v
               size=5 if aggregate else 1
               out={d:sum(vals.values()) for d,vals in data.items() if len(vals)==size}
-              return compare(out,start,end,n,h)|{"url":url,"sha256":sha,"incomplete_periods":[d for d,v in data.items() if len(v)!=size]}
+              receipt=compare(out,start,end,n,h)|{"url":url,"sha256":sha,"incomplete_periods":[d for d,v in data.items() if len(v)!=size]}
+              if aggregate:
+                  receipt["raw_sample"]=[(d,str(v)) for d,v in sorted(out.items())[-3:]]
+                  receipt["div1000_diagnostic"]=compare({d:v/Decimal(1000) for d,v in out.items()},start,end,n,h)
+                  receipt["source_header"]=raw.decode("utf-8-sig").splitlines()[:4]
+              return receipt
           tasks=[
            ("CHF_EMP_SA",lambda:estat("lfsi_emp_q",{"freq":"Q","indic_em":"EMP_LFS","s_adj":"SA","sex":"T","age":"Y15-74","unit":"THS_PER","geo":"CH"},"2009-Q2","2026-Q2",69,"17820f5d2c42a7402d7d276648015f44484f39b45f05b408d656d48ee8859641")),
            ("CHF_MANUFACTURING_SCA",lambda:estat("sts_inpr_m",{"freq":"M","indic_bt":"PRD","nace_r2":"C","s_adj":"SCA","unit":"PCH_PRE","geo":"CH"},"2010-11","2026-09",191,"62e88eaa464c52f93e0f29599da4cd4b3836c8e24516970ac70ed34f8b10e940")),
            ("CHF_MORTGAGE_COST",lambda:snb("zikredlauf","D0(FH),D1(L35J),D2(MP0)","2009-05","2026-08",208,"e2bd5e99a760f0c5313b5e03d0733d2a7b77f02a2472a02dc2ad8893f8896299")),
            ("CHF_USED_CREDIT",lambda:snb("bakredbetgrbm","D0(AV1),D1(KC5A,KC5B,KC5C,KC5D,KC5E),D2(T1),D3(F)","2009-03","2026-09",211,"6a4aab9d321941b59a82b3c7c7ec818b9973db1542e47b774b1849fb97faa794",True))]
-          for name,fn in tasks:
-              try: print("CHF_MACRO_RECEIPT",name,json.dumps({"status":"REVIEW_ONLY","data":fn(),"publication":False}),flush=True)
-              except Exception as e: print("CHF_MACRO_RECEIPT",name,json.dumps({"status":"BLOCKED","reason":str(e)[:300]}),flush=True)
+          def run(task):
+              name,fn=task
+              try:
+                  d=fn()
+                  return name,{"status":"MATCH" if d["match"] else "MISMATCH","data":d,"publication":False}
+              except Exception as e: return name,{"status":"BLOCKED","reason":str(e)[:500]}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              for name,res in pool.map(run,tasks):
+                  print("CHF_MACRO_RECEIPT",name,json.dumps(res),flush=True)
           PY
 
   review:
