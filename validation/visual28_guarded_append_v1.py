@@ -14,7 +14,12 @@ REVIEWED_SHADOW = "1dfa7062d5cbc50fc43e1ff0b00e0292de67c7237ea99b8c90a44dc61d57b
 REVIEWED_CROSS_SECTION = "d401ca453300c94696f48d023cd726db33d6fa25c5dab7cebce53d07d24df13a"
 REVIEWED_FRED_EXTENSION = "aa209c7e9913451395098e5b737140e42b6fed7b279dbc7703b4bff1cbaef3d9"
 REVIEWED_EUROZONE = "431c3b1e2c1261058b665016b91d48049938334ce62a0af6c7095c376f5f554e"
+REVIEWED_UK = "a7fb20fae0c5dde1f34c8e7ceac96d97a404ad643cc6dda8b147e98455f02c21"
 CONTRACTS = {
+    ("GBP", "UK_SECURED_LENDING_YOY_history_value"): ("LPMVTYI","BOE_IADB"),
+    ("GBP", "UK_MORTGAGE_RATE_2Y_75LTV_history_value"): ("IUMBV34","BOE_IADB"),
+    ("GBP", "UK_BOE_APF_LOAN_history_value"): ("RPWZ4TM","BOE_IADB"),
+    ("GBP", "UK_BOE_RESERVE_BALANCES_history_value"): ("RPWB56A","BOE_IADB"),
     ("EUR", "EA_HICP_CORE_YOY_history_value"): ("TOT_X_NRG_FOOD", "EUROSTAT"),
     ("EUR", "EA_HICP_HEADLINE_YOY_history_value"): ("TOTAL", "EUROSTAT"),
     ("EUR", "EA_HICP_SERVICES_YOY_history_value"): ("SERV", "EUROSTAT"),
@@ -184,7 +189,105 @@ def align_euro_liquidity(data):
         if "observation_count" in view:view["observation_count"]=len(view["dates"])
     return {"currency":"EUR","view":"liquidity","added":len(tail),"last_date":view["last_date"]}
 
+UK_CONTRACTS = {
+    "LPMVTYI": ("Percent","M","monthly","Credito garantito / secured lending YoY",None),
+    "IUMBV34": ("Percent","M","monthly","Tasso mutuo 2Y 75% LTV","UK_MORTGAGE_RATE_2Y_75LTV_history_value"),
+    "RPWZ4TM": ("GBP millions","W","weekly","BoE — APF loan",None),
+    "RPWB56A": ("GBP millions","W","weekly","BoE — reserve balances",None),
+}
+def uk_period(s,freq):
+    from datetime import datetime
+    from calendar import monthrange
+    if freq=="W":
+        return day(s).isoformat()
+    need(freq=="M","UK frequency")
+    if re.fullmatch(r"\d{4}-\d{2}",s):
+        return day(s+"-01").isoformat()[:7]
+    if re.fullmatch(r"\d{2} [A-Z][a-z]{2} \d{4}",s):
+        d=datetime.strptime(s,"%d %b %Y").date()
+        need(d.day==monthrange(d.year,d.month)[1],"UK source month-end")
+    else:
+        d=day(s)
+        need(d.day in (1,monthrange(d.year,d.month)[1]),"UK month anchor")
+    return d.isoformat()[:7]
+
+def uk_series(row,freq):
+    ds,vs=row["dates"],row["values"]
+    keys=[uk_period(d,freq) for d in ds]
+    need(bool(ds) and len(ds)==len(vs) and keys==sorted(set(keys)),"UK period inventory")
+    need(all(type(v) in (float,int) and math.isfinite(v) for v in vs),"UK observations")
+    need(row["last_date"]==ds[-1] and row["last_value"]==vs[-1],"UK summary")
+    return dict(zip(keys,vs))
+
+def uk_end(s,freq):
+    return euro_end(s,"M") if freq=="M" else day(s)
+
+def uk_receipt(row,source,cutoff,upstream_blob):
+    from urllib.parse import urlparse,parse_qs
+    unit,freq,_,_,_=UK_CONTRACTS[source]
+    p=row["current_vintage_provenance"]
+    need(row["unit"]==unit and row["frequency"]==freq,"UK unit/frequency")
+    need(p["status"]=="BOE_IADB_CURRENT_REVISED_HISTORY_NOT_PIT" and p["source_series_id"]==source and p["source_series_first_release_PIT_certified"] is False,"BoE series identity")
+    need(uk_end(uk_period(row["last_date"],freq),freq)<=day(p["runner_first_seen_utc"][:10])<=cutoff,"BoE receipt chronology")
+    u=urlparse(p["source_url"]); q=parse_qs(u.query)
+    need(u.scheme=="https" and u.hostname=="www.bankofengland.co.uk" and not u.username and not u.password and not u.port and u.path=="/boeapps/database/_iadb-fromshowcolumns.asp" and q.get("SeriesCodes")==[source] and q.get("csv.x")==["yes"],"BoE route")
+    need(digest(p["source_csv_sha256"]),"BoE source hash")
+    return {"status":"UNPUBLISHED_SHADOW","upstream_blob":upstream_blob,"source_series_id":source,"source_csv_sha256":p["source_csv_sha256"],"first_release_PIT_certified":False}
+
+def uk_format(period,previous,freq):
+    from calendar import monthrange
+    if freq=="W":return period
+    y,m=map(int,period.split("-"))
+    end=date(y,m,monthrange(y,m)[1])
+    if len(previous)==7:return period
+    if previous.endswith("-01"):return period+"-01"
+    if re.fullmatch(r"\d{2} [A-Z][a-z]{2} \d{4}",previous):return end.strftime("%d %b %Y")
+    return end.isoformat()
+
+def update_uk_row(site,upstream,key,cutoff,upstream_blob):
+    source,_=CONTRACTS[key]
+    unit,freq,sitefreq,label,site_id=UK_CONTRACTS[source]
+    need(site["engine_series_id"]==upstream["id"]==key[1] and site["label"]==label and site["unit"]==unit and site["frequency"]==sitefreq and site["source_url"]==ENGINE_URL and site.get("source_series_id")==site_id,"UK site contract")
+    a,b=uk_series(site,freq),uk_series(upstream,freq)
+    need(site["observation_count"]==len(a),"UK count")
+    need(uk_end(max(a),freq)<=cutoff and uk_end(max(b),freq)<=cutoff,"UK future period")
+    receipt=uk_receipt(upstream,source,cutoff,upstream_blob)
+    lo,hi=max(min(a),min(b)),min(max(a),max(b))
+    aa={d:v for d,v in a.items() if lo<=d<=hi};bb={d:v for d,v in b.items() if lo<=d<=hi}
+    need(len(aa)>=20 and aa==bb,"UK overlap mismatch")
+    tail=[(d,v) for d,v in b.items() if d>max(a)]
+    if not tail:return copy.deepcopy(site),len(aa),0
+    need(site.get("staging_update_receipt",{}).get("source_csv_sha256")!=receipt["source_csv_sha256"],"UK append without new receipt")
+    out=copy.deepcopy(site)
+    out["dates"] += [uk_format(d,site["last_date"],freq) for d,_ in tail]
+    out["values"] += [v for _,v in tail]
+    out.update(last_date=out["dates"][-1],last_value=out["values"][-1],observation_count=len(out["dates"]))
+    receipt["overlap_exact"]=len(aa);out["staging_update_receipt"]=receipt
+    need(uk_series(out,freq)==a|dict(tail),"UK append scope")
+    return out,len(aa),len(tail)
+
+def align_uk_liquidity(data):
+    rows=[]
+    for k,i,freq in (("credit","UK_SECURED_LENDING_YOY_history_value","M"),("liquidity","UK_BOE_RESERVE_BALANCES_history_value","W")):
+        hits=[s for s in data["macro"]["GBP"] if s.get("engine_series_id")==i]
+        need(len(hits)==1,"UK shared identity")
+        src=hits[0];view=data["liq"]["GBP"][k]
+        need(all(src.get(x)==view.get(x) for x in ("unit","source_url","source_series_id","label")),"UK shared contract")
+        a,b=uk_series(view,freq),uk_series(src,freq)
+        need(a=={d:v for d,v in b.items() if min(a)<=d<=max(a)},"UK shared history")
+        if "observation_count" in view:need(view["observation_count"]==len(a),"UK shared count")
+        tail=[(d,v) for d,v in b.items() if d>max(a)]
+        if tail:
+            view["dates"] += [uk_format(d,view["last_date"],freq) for d,_ in tail]
+            view["values"] += [v for _,v in tail]
+            view.update(last_date=view["dates"][-1],last_value=view["values"][-1])
+            if "observation_count" in view:view["observation_count"]=len(view["dates"])
+        need(uk_series(view,freq)==a|dict(tail),"UK shared scope")
+        rows.append({"currency":"GBP","view":k,"added":len(tail),"last_date":view["last_date"]})
+    return rows
+
 def source_receipt(row, source, kind, cutoff, upstream_blob):
+    if kind=="BOE_IADB":return uk_receipt(row,source,cutoff,upstream_blob)
     if kind in ("ECB","EUROSTAT"):
         return euro_receipt(row,source,kind,cutoff,upstream_blob)
     result = {"status":"UNPUBLISHED_SHADOW", "upstream_blob":upstream_blob}
@@ -212,6 +315,7 @@ def source_receipt(row, source, kind, cutoff, upstream_blob):
 
 def update_row(site, upstream, key, cutoff, upstream_blob):
     source, kind=CONTRACTS[key]
+    if kind=="BOE_IADB":return update_uk_row(site,upstream,key,cutoff,upstream_blob)
     if kind in ("ECB","EUROSTAT"):
         return update_euro_row(site,upstream,key,cutoff,upstream_blob)
     need(site["engine_series_id"]==upstream["id"]==key[1] and site["frequency"]==(FRED_CONTRACTS[source][2] if kind=="FRED" else "daily"), "row identity/frequency")
@@ -296,7 +400,7 @@ def verify_shared_registry(raw,data):
     return len(registry)
 
 def assemble(raw, upstream_raw, expected_blob, cutoff, approved_sha=CANONICAL):
-    need(approved_sha in {CANONICAL,REVIEWED_SHADOW,REVIEWED_CROSS_SECTION,REVIEWED_FRED_EXTENSION,REVIEWED_EUROZONE} and sha(raw)==approved_sha,"unreviewed frontend")
+    need(approved_sha in {CANONICAL,REVIEWED_SHADOW,REVIEWED_CROSS_SECTION,REVIEWED_FRED_EXTENSION,REVIEWED_EUROZONE,REVIEWED_UK} and sha(raw)==approved_sha,"unreviewed frontend")
     need(blob(upstream_raw)==expected_blob,"upstream Git blob mismatch")
     old=snapshot(raw)
     up=json.loads(upstream_raw)
@@ -320,6 +424,7 @@ def assemble(raw, upstream_raw, expected_blob, cutoff, approved_sha=CANONICAL):
     need(after_count-before_count==sum(r["added"] for r in rows),"observation conservation")
     shared_rows=align_shared_rates(out)
     shared_liquidity=align_euro_liquidity(out)
+    shared_uk=align_uk_liquidity(out)
     shared_count=verify_shared_registry(raw,out)
     if out==old:
         candidate=raw
@@ -328,7 +433,7 @@ def assemble(raw, upstream_raw, expected_blob, cutoff, approved_sha=CANONICAL):
         payload=json.dumps(out,ensure_ascii=False,separators=(",",":"),allow_nan=False).replace("<","\\u003c").encode()
         candidate=raw[:m.start(1)]+payload+raw[m.end(1):]
         need(PAT.sub(b"",raw)==PAT.sub(b"",candidate) and snapshot(candidate)==out,"HTML roundtrip")
-    return candidate,{"status":"UNPUBLISHED_SHADOW","publication":False,"baseline_sha256":sha(raw),"candidate_sha256":sha(candidate),"upstream_blob":expected_blob,"observations_before":before_count,"observations_after":after_count,"rows":rows,"shared_rates":shared_rows,"shared_liquidity":shared_liquidity,"shared_registry_passed":shared_count}
+    return candidate,{"status":"UNPUBLISHED_SHADOW","publication":False,"baseline_sha256":sha(raw),"candidate_sha256":sha(candidate),"upstream_blob":expected_blob,"observations_before":before_count,"observations_after":after_count,"rows":rows,"shared_rates":shared_rows,"shared_liquidity":shared_liquidity,"shared_uk":shared_uk,"shared_registry_passed":shared_count}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
