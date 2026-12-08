@@ -28,7 +28,7 @@ def review(data,cutoff):
     for r in rows:
         s=data["macro"]["CHF"][r["site_index"]]
         r.update(currency="CHF",label=s["label"],source_series_id=s.get("source_series_id"),unit=s["unit"],frequency=s["frequency"],last_date=s["last_date"],observation_count=len(s["dates"]),provenance_status=(s.get("current_vintage_provenance") or {}).get("status"))
-    return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"exact_source_review":exact_review(data,cutoff)}
+    return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"exact_source_review":exact_review(data,cutoff),"history_review":compare_all(data,cutoff)}
 
 ASSETS={0:("37030901","Monthly industrial development - seasonally adjusted"),1:("37063394","Indices and variation rates of turnover in retail sector (seasonally adjusted)"),21:("36841137","Empty dwellings; progression")}
 def asset_schema(i):
@@ -63,7 +63,7 @@ def wage(data,cutoff):
         url="https://dam-api.bfs.admin.ch/hub/api/dam/assets/36506632/master";raw,h=get(url)
         need(h=="3aec163bb2c4f8bb393f342793ea60173ff074551b2335b854fe1f11c7e88951","FSO wage current hash")
         reader=csv.DictReader(io.StringIO(raw.decode("utf-8-sig")),delimiter=",")
-        need(reader.fieldnames==["YEAR","SEX","WAGE_TYPE","VALUE","VALUE_P","CPI","OBS_STATUS_VALUE"],"wage CSV schema")
+        need(reader.fieldnames==["YEAR","SEX","WAGE_TYPE","VALUE","VALUE_P","CPI","OBS_STATUS_VALUE"],"wage CSV schema: "+str(reader.fieldnames))
         v={};flags={}
         for x in reader:
             if x["SEX"]!="T" or x["WAGE_TYPE"]!="N" or not x["VALUE_P"]:continue
@@ -76,3 +76,52 @@ def wage(data,cutoff):
 def exact_review(data,cutoff):
     with ThreadPoolExecutor(max_workers=3) as pool:rows=list(pool.map(asset_schema,ASSETS))
     return rows+[wage(data,cutoff)]
+
+
+def compare_all(data,cutoff):
+    from openpyxl import load_workbook
+    from io import BytesIO
+    from decimal import Decimal
+    from datetime import date,datetime
+    from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+    reports=[]
+    for i,(asset,title) in ASSETS.items():
+        s=data["macro"]["CHF"][i];r={"site_index":i,"label":s["label"],"count":len(s["dates"])}
+        try:
+            url="https://dam-api.bfs.admin.ch/hub/api/dam/assets/"+asset+"/master";raw,h=get(url)
+            wb=load_workbook(BytesIO(raw),read_only=True,data_only=True)
+            try:
+                ws=wb["Indices" if i in (0,1) else "T 09.03.04.01"];rows=list(ws.values);v={};found=[]
+                if i==0:
+                    need(rows[0][0]=="Monthly indices industry (seasonally adjusted)" and rows[1][0]=="Annual average 2021 = 100","industrial definition")
+                    cols={j:x[-4:]+"-"+x[:2] for j,x in enumerate(rows[2]) if isinstance(x,str) and re.fullmatch(r"\d{2}\.\d{4}",x)}
+                    found=[(n+1,row) for n,row in enumerate(rows) if tuple(row[:3])==("B-E","5-39","Production total (economic activities)")]
+                    need(len(found)==1,"industrial total row")
+                elif i==1:
+                    need("seasonally adjusted" in rows[0][0],"retail adjustment")
+                    heads=[(n,row) for n,row in enumerate(rows) if isinstance(row[0],str) and re.search(r"Indices of real turnover.*2021\s*=\s*100",row[0],re.I)]
+                    need(len(heads)==1,"retail real index section")
+                    n,head=heads[0];cols={j:x.strftime("%Y-%m") for j,x in enumerate(head) if isinstance(x,(date,datetime))}
+                    found=[(k+1,row) for k,row in enumerate(rows) if n<k<n+18 and row[1]=="47: Total retail sector"]
+                    need(len(found)==1,"retail real total")
+                else:
+                    need("Empty dwellings" in str(rows[0][0]) and "Proportion of empty" in str(rows[3][12]) and "dwellings" in str(rows[4][12]),"vacancy definition")
+                    for row in rows:
+                        if not re.fullmatch(r"\d{4}",str(row[0])):continue
+                        if not isinstance(row[12],(float,int)):continue
+                        d=str(row[0])+"-06-01";q=Decimal(str(row[12]));need(d not in v and q.is_finite(),"vacancy unique year");v[d]=q
+                if i in (0,1):
+                    need(len(cols)==len(set(cols.values())) and len(cols)>=100,"unique months")
+                    row=found[0][1]
+                    for j,d in cols.items():
+                        if not isinstance(row[j],(float,int)):continue
+                        q=Decimal(str(row[j]));need(q.is_finite() and ending(d,"M")<=cutoff,"monthly source value");v[d]=q
+                    a=history(s,"M")
+                else:a=dict(zip(s["dates"],map(lambda x:Decimal(str(x)),s["values"])))
+                b={d:q for d,q in v.items() if min(a)<=d<=max(a)};common=set(a)&set(b)
+                delta=[(d,str(a[d]),str(b[d])) for d in sorted(common) if abs(a[d]-b[d])>Decimal("1e-10")]
+                r.update(status="EXACT_MATCH" if set(a)==set(b) and not delta else "HISTORY_REVIEW",source_sha256=h,source_url=url,selected_row=found[0][0] if found else None,overlap=len(common),missing=len(set(a)-set(b)),extra=len(set(b)-set(a)),different=len(delta),max_abs_difference=str(max((abs(a[d]-b[d]) for d in common),default=Decimal(0))),examples=delta[-5:],prospective_new=[(d,str(v[d])) for d in sorted(v) if d>max(a)])
+            finally:wb.close()
+        except Exception as e:r.update(status="BLOCKED_SOURCE_REVIEW",reason=str(e)[:250])
+        reports.append(r)
+    return reports
