@@ -170,4 +170,52 @@ class EurozoneExtension(unittest.TestCase):
         row["values"][0]=9
         with self.assertRaises(ValueError):align_euro_liquidity(data)
 
+
+class UKIADBExtension(unittest.TestCase):
+    def fixture(self):
+        from validation.visual28_guarded_append_v1 import ENGINE_URL
+        import calendar
+        key=("GBP","UK_SECURED_LENDING_YOY_history_value")
+        months=[(2023+i//12,1+i%12) for i in range(25)]
+        ds=[date(y,m,calendar.monthrange(y,m)[1]).strftime("%d %b %Y") for y,m in months]
+        site=dict(engine_series_id=key[1],frequency="monthly",unit="Percent",label="Credito garantito / secured lending YoY",source_url=ENGINE_URL,dates=[f"{y}-{m:02d}-01" for y,m in months[:-1]],values=[3]*24,last_date="2024-12-01",last_value=3,observation_count=24)
+        up=dict(id=key[1],frequency="M",unit="Percent",dates=ds,values=[3]*24+[3.1],last_date=ds[-1],last_value=3.1,current_vintage_provenance=dict(status="BOE_IADB_CURRENT_REVISED_HISTORY_NOT_PIT",source_series_id="LPMVTYI",source_url="https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&SeriesCodes=LPMVTYI",source_csv_sha256="a"*64,runner_first_seen_utc="2025-02-01T10:00:00Z",source_series_first_release_PIT_certified=False))
+        return key,site,up
+    def test_uk_append_and_idempotency(self):
+        key,site,up=self.fixture()
+        out,n,k=update_row(site,up,key,date(2025,2,2),"c"*40)
+        self.assertEqual((n,k),(24,1))
+        self.assertEqual(out["last_date"],"2025-01-01")
+        self.assertEqual(update_row(out,up,key,date(2025,2,2),"c"*40),(out,25,0))
+    def test_uk_wrong_source(self):
+        key,site,up=self.fixture()
+        up["current_vintage_provenance"]["source_series_id"]="other"
+        with self.assertRaises(ValueError):update_row(site,up,key,date(2025,2,2),"c"*40)
+    def test_uk_revision_block(self):
+        key,site,up=self.fixture()
+        up["values"][0]=9
+        with self.assertRaises(ValueError):update_row(site,up,key,date(2025,2,2),"c"*40)
+    def test_uk_unreleased_month(self):
+        key,site,up=self.fixture()
+        up["current_vintage_provenance"]["runner_first_seen_utc"]="2025-01-20T10:00:00Z"
+        with self.assertRaises(ValueError):update_row(site,up,key,date(2025,2,2),"c"*40)
+    def test_uk_format_rules(self):
+        from validation.visual28_guarded_append_v1 import uk_period,uk_format
+        self.assertEqual(uk_period("28 Feb 2026","M"),"2026-02")
+        self.assertEqual(uk_format("2026-11","31 Oct 2026","M"),"30 Nov 2026")
+        self.assertEqual(uk_period("2026-12-02","W"),"2026-12-02")
+        with self.assertRaises(ValueError):uk_period("27 Feb 2026","M")
+        with self.assertRaises(ValueError):uk_period("2026-02-15","M")
+    def test_uk_shared_views(self):
+        from validation.visual28_guarded_append_v1 import align_uk_liquidity,ENGINE_URL
+        data={"macro":{"GBP":[]},"liq":{"GBP":{}}}
+        for k,i,ds in [("credit","UK_SECURED_LENDING_YOY_history_value",["2025-01-01","2025-02-01"]),("liquidity","UK_BOE_RESERVE_BALANCES_history_value",["2025-01-01","2025-01-08"])]:
+            view=dict(label=k,unit="Percent",source_url=ENGINE_URL,dates=ds[:1],values=[1],last_date=ds[0],last_value=1,observation_count=1)
+            src=copy.deepcopy(view);src.update(engine_series_id=i,dates=ds,values=[1,2],last_date=ds[-1],last_value=2,observation_count=2)
+            data["macro"]["GBP"].append(src);data["liq"]["GBP"][k]=view
+        self.assertEqual(sum(r["added"] for r in align_uk_liquidity(data)),2)
+        self.assertEqual(sum(r["added"] for r in align_uk_liquidity(data)),0)
+        data["liq"]["GBP"]["credit"]["values"][0]=8
+        with self.assertRaises(ValueError):align_uk_liquidity(data)
+
 if __name__=="__main__":unittest.main()
