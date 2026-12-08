@@ -45,6 +45,77 @@ jobs:
               checks.append({"currency":c,"id":i,"last_date":row["last_date"],"source_receipt":"PASS"})
           print("VISUAL28_UPSTREAM_SCREEN",json.dumps({"rows":checks,"upstream_blob":blob(raw),"publication":False,"site_overlap_verified":False}))
           PY
+      - name: Verify all four JGB histories directly against official MOF archives
+        run: |
+          python - <<'PY'
+          import csv,io,hashlib,json,datetime,decimal,urllib.request,urllib.parse
+          from decimal import Decimal
+          today=datetime.date.today().isoformat()
+          def acquire(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'FX Quant Research data validation/1.0','Accept':'*/*'})
+              with urllib.request.urlopen(req,timeout=35) as f:raw=f.read(25000000)
+              return raw,hashlib.sha256(raw).hexdigest()
+          def date(s):
+              s=s.strip()
+              for fmt in ('%Y-%m-%d','%Y/%m/%d','%d-%b-%Y','%d/%m/%Y','%d-%b-%y','%Y%m%d'):
+                  try:return datetime.datetime.strptime(s,fmt).date().isoformat()
+                  except ValueError: pass
+              return None
+          def data(raw):
+              for enc in ('utf-8-sig','cp932','latin-1'):
+                  try:return list(csv.reader(io.StringIO(raw.decode(enc))))
+                  except UnicodeDecodeError:pass
+          def num(s):
+              try:
+                  v=Decimal(s.strip())
+                  return v if v.is_finite() else None
+              except (decimal.InvalidOperation,AttributeError):return None
+          def cols(rows,ids,header_test=None):
+              head=next(i for i,row in enumerate(rows) if all(k in [x.strip() for x in row] for k in ids) and (header_test is None or header_test(row)))
+              labels=[x.strip() for x in rows[head]]
+              out={k:{} for k in ids}
+              for row in rows[head+1:]:
+                  if not row or not date(row[0]):continue
+                  d=date(row[0])
+                  for k in ids:
+                      col=labels.index(k)
+                      if col>=len(row):continue
+                      x=num(row[col])
+                      if x is None:continue
+                      assert d not in out[k],(k,d,'duplicate')
+                      out[k][d]=x
+              return out,labels
+          def review(out,expect,cut,source,sha,metadata):
+              result={}
+              for k,(start,n,digest) in expect.items():
+                  rows=out[k]
+                  baseline=sorted((d,x) for d,x in rows.items() if start<=d<=cut)
+                  assert all(x==x.quantize(Decimal('.001')) for d,x in baseline)
+                  h=hashlib.sha256(''.join(f'{d},{x:.3f}\n' for d,x in baseline).encode()).hexdigest()
+                  new=[(d,str(x)) for d,x in sorted(rows.items()) if cut<d<=today]
+                  result[k]={'count':len(baseline),'hash':h,'match':len(baseline)==n and h==digest,'last':str(baseline[-1]) if baseline else None,'new':new,'recent':[(d,str(x)) for d,x in baseline[-8:]]}
+              return {'source':source,'sha256':sha,'metadata':metadata,'series':result}
+          base="https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/"
+          urls=[base+"historical/jgbcme_all.csv",base+"jgbcme.csv"]
+          ids=["2Y","5Y","10Y","30Y"]
+          raw,h1=acquire(urls[0]); raw2,h2=acquire(urls[1])
+          a,header=cols(data(raw),ids); b,_=cols(data(raw2),ids)
+          for k in ids:
+              for d,v in b[k].items():
+                  if d in a[k] and a[k][d]!=v:raise ValueError("archive/current conflict")
+                  a[k][d]=v
+          expected={
+              "2Y":("2026-12-03",1930,"44df33030bbd9a3dfabec775df48966959a02babe1f34c861ea01839357a3709"),
+              "5Y":("2026-11-30",1927,"63df774d27f2f851e624ac19d9724d9c7854d5b67d1f8dcf174529d0f7fc5a58"),
+              "10Y":("2026-12-03",1930,"1c4c472b8e7177e0254a1cd53f585a4b7cba1db6ebb78820205ac2af1809d818"),
+              "30Y":("2026-11-30",1927,"62fa04db1f3ef45d63667e419ba0bab4750e67e78a6ccc86702271ef6d1a3ddd")}
+          res={}
+          for k,(end,n,h) in expected.items():
+              res[k]=review({k:a[k]},{k:("2019-01-04",n,h)},end,urls,[h1,h2],header)["series"][k]
+          print("JPY_MOF_DIRECT_RECEIPT",json.dumps({"source":urls,"sha256":[h1,h2],"series":res,"publication":False,"first_release_PIT_certified":False}),flush=True)
+          if not all(x["match"] for x in res.values()):raise ValueError("protected historical baseline mismatch")
+          PY
+
   review:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
