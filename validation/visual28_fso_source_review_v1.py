@@ -36,15 +36,17 @@ def inspect(url):
         return {"kind":"OFFICIAL_PAGE" if p.links else "ARCHIVE_OR_DATA","sha256":h,"candidate_download_links":links[:35],"prefix":raw[:160].decode("utf-8",errors="replace") if not p.links else None}
     except Exception as e:return {"kind":"BLOCKED_SOURCE_ACCESS","reason":str(e)[:250]}
 def review(data,cutoff):
-    entries=[(i,s) for i,s in enumerate(data["macro"]["CHF"]) if host_family(s.get("source_url"))[0]=="FSO"]
+    # Explicit reviewed candidate cohort; the immutable seed can have older routes.
+    indices=[0,1,2,3,20,21,23,36,37,38,39,84,85,86,87,88]+list(range(161,172))
+    entries=[(i,data["macro"]["CHF"][i]) for i in indices]
     need(len(entries)==27,"FSO cohort inventory")
     archive_rows={r["site_index"]:r for r in fso(data,cutoff)}
-    urls=sorted(set(s["source_url"] for _,s in entries if s["source_url"]))
+    urls=sorted(set(s["source_url"] for _,s in entries if s.get("source_url") and official(s["source_url"])))
     with ThreadPoolExecutor(max_workers=3) as pool:
         routes=dict(zip(urls,pool.map(inspect,urls)))
     rows=[]
     for i,s in entries:
-        r={"currency":"CHF","site_index":i,"label":s["label"],"source_series_id":s.get("source_series_id"),"source_url":s.get("source_url"),"frequency":s["frequency"],"unit":s["unit"],"last_date":s["last_date"],"engine_id":s.get("engine_series_id"),"route":s.get("external_sync_route"),"provenance":{k:v for k,v in (s.get("current_vintage_provenance") or {}).items() if k not in ("flags_by_period","dates","values","archive_differences")}}
+        r={"currency":"CHF","site_index":i,"label":s["label"],"source_series_id":s.get("source_series_id"),"source_url":s.get("source_url"),"frequency":s["frequency"],"unit":s["unit"],"last_date":s["last_date"],"engine_id":s.get("engine_series_id"),"seed_source_family":host_family(s.get("source_url"))[0],"route":s.get("external_sync_route"),"provenance":{k:v for k,v in (s.get("current_vintage_provenance") or {}).items() if k not in ("flags_by_period","dates","values","archive_differences")}}
         if i in archive_rows:
             a=archive_rows[i];r.update(status=a["status"],archive_overlap=a.get("overlap"),archive_different=a.get("different"),archive_reason=a.get("reason"),future_release_discovery_required=True)
         else:r["status"]="SOURCE_SCHEMA_REVIEW_REQUIRED"
