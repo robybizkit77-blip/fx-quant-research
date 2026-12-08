@@ -51,8 +51,10 @@ def daily(data,cutoff,admit=None):
         except Exception as e:r.update(status="BLOCKED_SOURCE_REVIEW",reason=str(e)[:250])
         reports.append(r)
     return reports
-def cpi(data,cutoff,admit=None):
-    entries=[(i,data["macro"]["CAD"][i]) for i in CPI if admit is None or i in (99,111)]
+def cpi(data,cutoff,admit=None,rounding=ROUND_HALF_UP,indices=None):
+    need(indices is None or admit is None,"diagnostic selection only")
+    need(rounding==ROUND_HALF_UP or admit is None,"alternative rounding diagnostic only")
+    entries=[(i,data["macro"]["CAD"][i]) for i in (CPI if indices is None else indices) if admit is None or i in (99,111)]
     fetched=fetch([(int(s["source_series_id"][1:]),len(s["dates"])+60) for _,s in entries])
     reports=[]
     for i,s in entries:
@@ -78,9 +80,9 @@ def cpi(data,cutoff,admit=None):
                 with localcontext() as ctx:
                     ctx.prec=40
                     # Compute rate from exact decimal difference before division.
-                    values[d]=((x-prev)*100/prev).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP)
+                    values[d]=((x-prev)*100/prev).quantize(Decimal("0.1"),rounding=rounding)
             window={d:v for d,v in values.items() if min(a)<=d<=max(a)};common=set(a)&set(window);tail=sorted(d for d in values if d>max(a))
-            r.update(source_sha256=h,metadata_sha256=mh,title=title,coordinate=mobj["coordinate"],rounding="decimal ROUND_HALF_UP",overlap=len(common),different=sum(a[d]!=window[d] for d in common),missing_source=len(set(a)-set(window)),extra_source=len(set(window)-set(a)),prospective_new=len(tail),revision_evidence=[{"period":d,"old":str(a[d]),"current":str(window[d])} for d in sorted(common) if a[d]!=window[d]][:50],status="READ_ONLY_EXACT_MATCH" if len(common)>=20 and a==window else "HISTORY_REVIEW")
+            r.update(source_sha256=h,metadata_sha256=mh,title=title,coordinate=mobj["coordinate"],rounding="decimal "+str(rounding),overlap=len(common),different=sum(a[d]!=window[d] for d in common),missing_source=len(set(a)-set(window)),extra_source=len(set(window)-set(a)),prospective_new=len(tail),revision_evidence=[{"period":d,"old":str(a[d]),"current":str(window[d])} for d in sorted(common) if a[d]!=window[d]][:50],status="READ_ONLY_EXACT_MATCH" if len(common)>=20 and a==window else "HISTORY_REVIEW")
             if admit is not None:admit(s,values,flags,"M",r)
         except Exception as e:r.update(status="BLOCKED_SOURCE_REVIEW",reason=str(e)[:250])
         reports.append(r)
