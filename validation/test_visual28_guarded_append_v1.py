@@ -251,4 +251,40 @@ class JapanBOJLoanExtension(unittest.TestCase):
         u["current_vintage_provenance"]["runner_first_seen_utc"]="2025-01-20T10:00:00Z"
         with self.assertRaises(ValueError):update_row(s,u,k,date(2025,2,2),"c"*40)
 
+class StatCanRateLimit(unittest.TestCase):
+    def test_retry_after(self):
+        from validation.visual28_statcan_direct_bulk_v1 import retry_delay
+        self.assertEqual(retry_delay(None,0),5)
+        self.assertEqual(retry_delay(None,1),15)
+        self.assertEqual(retry_delay("12",0),12)
+        self.assertEqual(retry_delay("0",0),1)
+        self.assertIsNone(retry_delay("120",0))
+        self.assertIsNone(retry_delay("invalid",0))
+        self.assertEqual(retry_delay("Thu, 01 Jan 1970 00:00:20 GMT",0,now=0),20)
+
+    def test_throttle_and_retry(self):
+        import io,json,urllib.error
+        from unittest.mock import patch,MagicMock
+        from validation import visual28_statcan_direct_bulk_v1 as wds
+        err=urllib.error.HTTPError(wds.BASE+"getCodeSets",429,"Too Many Requests",{"Retry-After":"2"},None)
+        response=MagicMock()
+        response.__enter__.return_value=response
+        response.status=200;response.url=wds.BASE+"getCodeSets";response.read.return_value=b'{"ok":true}'
+        with patch.object(wds,"_WDS_NEXT",0),patch.object(wds,"_WDS_COOLDOWN",0),patch.object(wds.time,"sleep") as sleep,patch.object(wds.urllib.request,"urlopen",side_effect=[err,response]) as call:
+            payload,h=wds.request("getCodeSets")
+            self.assertEqual(payload,{"ok":True})
+            self.assertEqual(call.call_count,2)
+            self.assertIn(unittest.mock.call(2),sleep.call_args_list)
+
+    def test_long_limit_stops_other_calls(self):
+        import urllib.error
+        from unittest.mock import patch
+        from validation import visual28_statcan_direct_bulk_v1 as wds
+        err=urllib.error.HTTPError(wds.BASE+"getCodeSets",429,"Too Many Requests",{"Retry-After":"120"},None)
+        with patch.object(wds,"_WDS_NEXT",0),patch.object(wds,"_WDS_COOLDOWN",0),patch.object(wds.time,"sleep") as sleep,patch.object(wds.urllib.request,"urlopen",side_effect=err) as call:
+            with self.assertRaises(urllib.error.HTTPError):wds.request("getCodeSets")
+            with self.assertRaises(RuntimeError):wds.request("getCodeSets")
+            self.assertEqual(call.call_count,1)
+            sleep.assert_not_called()
+
 if __name__=="__main__":unittest.main()
