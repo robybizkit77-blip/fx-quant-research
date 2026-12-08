@@ -56,7 +56,7 @@ def review(data,cutoff):
         if a["kind"]!="BLOCKED_SOURCE_ACCESS":
             with ThreadPoolExecutor(max_workers=2) as pool:assets.extend(pool.map(safe,sorted(rbnz)[1:]))
     with ThreadPoolExecutor(max_workers=2) as pool:assets.extend(pool.map(safe,sorted(urls)))
-    return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"assets":assets,"statsnz_archives":archive_review(data,cutoff)}
+    return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"assets":assets,"statsnz_archives":archive_review(data,cutoff),"statsnz_targeted":targeted_stats(data,cutoff)}
 
 RELEASES={
  "building":("building-consents-issued-october-2026","building-consents-issued-october-2026.zip"),
@@ -112,3 +112,48 @@ def archive_review(data,cutoff):
             return r
         except Exception as e:return {"key":key,"kind":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250]}
     with ThreadPoolExecutor(max_workers=2) as pool:return list(pool.map(inspect_archive,RELEASES))
+
+def targeted_stats(data,cutoff):
+    import csv,io,html,zipfile,urllib.request,hashlib
+    from decimal import Decimal
+    from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+    def compact(i,values,code,meta,url,h,f):
+        s=data["macro"]["NZD"][i];a=history(s,f);b={d:v for d,v in values.items() if min(a)<=d<=max(a)};common=set(a)&set(b)
+        return {"site_index":i,"code":code,"metadata":meta,"url":url,"sha256":h,"status":"EXACT_MATCH" if len(common)>=20 and a==b else "HISTORY_REVIEW","overlap":len(common),"different":sum(a[d]!=b[d] for d in common),"missing":len(set(a)-set(b)),"max_difference":str(max((abs(a[d]-b[d]) for d in common),default=Decimal(0))),"tail":[[d,str(values[d])] for d in sorted(values) if d>max(a)]}
+    def read_rows(key):
+        raw,h,url,ph=release_asset(key)
+        if key=="cpi":return list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))),h,url
+        z=zipfile.ZipFile(io.BytesIO(raw));fs=[x for x in z.infolist() if x.filename.lower().endswith(".csv")]
+        need(len(fs)==1 and fs[0].file_size<100_000_000,"single bounded Stats NZ CSV")
+        with z.open(fs[0]) as stream:return list(csv.DictReader(io.TextIOWrapper(stream,encoding="utf-8-sig"))),h,url
+    def values(rows,f):
+        out={}
+        for x in rows:
+            d=x["Period"];v=x["Data_value"]
+            if v in ("","NA","..",None):continue
+            if f=="Q":
+                need(re.fullmatch(r"\d{4}\.(03|06|09|12)",d),"quarter format")
+                d=d[:4]+"-Q"+str(int(d[5:])//3)
+            else:need(re.fullmatch(r"\d{4}\.\d{2}",d),"month format");d=d.replace(".","-")
+            q=Decimal(v);need(q.is_finite() and d not in out and ending(d,f)<=cutoff,"Stats NZ unique completed observation")
+            out[d]=q
+        return out
+    reports=[]
+    for key in ("retail","cpi"):
+        try:
+            from collections import defaultdict
+            rows,h,url=read_rows(key);groups=defaultdict(list)
+            for x in rows:groups[x["Series_reference"]].append(x)
+            hits=[]
+            for code,rr in groups.items():
+                meta={k:v for k,v in rr[0].items() if k not in ("Period","Data_value","STATUS","Suppressed")}
+                title=" ".join(str(v) for k,v in meta.items() if k.startswith("Series_title")).lower()
+                if key=="retail":
+                    if not ("total" in title and ("retail" in title or "industries" in title) and "constant" in title and "seasonally adjusted" in title):continue
+                    hits.append({"code":code,"meta":meta,"review":compact(1,values(rr,"Q"),code,meta,url,h,"Q")})
+                else:
+                    if not ("tradeable" in title or "tradable" in title):continue
+                    hits.append({"code":code,"meta":meta,"count":len(rr),"last":[[x["Period"],x["Data_value"]] for x in rr[-3:]]})
+            reports.append({"key":key,"status":"CANDIDATES_REVIEW","hits":hits[:30]})
+        except Exception as e:reports.append({"key":key,"status":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250]})
+    return reports
