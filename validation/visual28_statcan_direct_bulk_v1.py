@@ -1,5 +1,6 @@
 """StatCan WDS bulk connector, exact archive identities and immutable histories."""
-import copy,json,re,urllib.request,urllib.parse,calendar
+import copy,json,re,urllib.request,urllib.parse,urllib.error,calendar,time,threading
+from email.utils import parsedate_to_datetime
 from datetime import date
 from decimal import Decimal
 from collections import Counter
@@ -11,13 +12,45 @@ FREQ={"monthly":("M",6),"quarterly":("Q",9)}
 SCALE={"units":0,"thousands":3,"millions":6}
 # Documented WDS code sets; additional units resolved from live code set.
 FALLBACK={81:"Dollars",239:"Percent",270:"Ratio",223:"Number",152:"Hours",17:"2002=100"}
+# One official WDS request at a time per process; honour publisher Retry-After.
+# No rotation of endpoints, no fallback to previously certified values.
+_WDS_LOCK=threading.Lock()
+_WDS_NEXT=0.0
+_WDS_COOLDOWN=0.0
+def retry_delay(value,attempt,now=None):
+    if value is None:return (5,15,30)[min(attempt,2)]
+    try:
+        try:seconds=float(value)
+        except ValueError:seconds=parsedate_to_datetime(value).timestamp()-(time.time() if now is None else now)
+        if not (0<=seconds<1e9):return 5 if seconds<0 else None
+        return max(1,seconds) if seconds<=45 else None
+    except (ValueError,TypeError,OverflowError):return None
 def request(method,body=None):
+    global _WDS_NEXT,_WDS_COOLDOWN
     url=BASE+method
     req=urllib.request.Request(url,data=json.dumps(body).encode() if body is not None else None,headers={"User-Agent":"FX Quant Research validation/1.0","Accept":"application/json","Content-Type":"application/json"})
-    with urllib.request.urlopen(req,timeout=40) as f:
-        raw=f.read(20_000_001)
-        need(f.status==200 and urllib.parse.urlparse(f.url).hostname=="www150.statcan.gc.ca" and len(raw)<=20_000_000,"WDS HTTP response")
-    return json.loads(raw,parse_float=Decimal),sha(raw)
+    with _WDS_LOCK:
+        for attempt in range(3):
+            now=time.monotonic()
+            if now<_WDS_COOLDOWN:raise RuntimeError("WDS publisher cooldown active")
+            delay=max(0,_WDS_NEXT-now)
+            if delay:time.sleep(delay)
+            _WDS_NEXT=time.monotonic()+0.75
+            try:
+                with urllib.request.urlopen(req,timeout=40) as f:
+                    raw=f.read(20_000_001)
+                    need(f.status==200 and urllib.parse.urlparse(f.url).scheme=="https" and urllib.parse.urlparse(f.url).hostname=="www150.statcan.gc.ca" and len(raw)<=20_000_000,"WDS HTTP response")
+                return json.loads(raw,parse_float=Decimal),sha(raw)
+            except urllib.error.HTTPError as e:
+                if e.code!=429:raise
+                wait=retry_delay(e.headers.get("Retry-After"),attempt)
+                # Longer or repeated limits block further calls in this process.
+                if wait is None or attempt==2:
+                    _WDS_COOLDOWN=time.monotonic()+max(900,wait or 0)
+                    raise
+                print("WDS_RATE_LIMIT_RETRY",attempt+1,"delay_seconds",wait,flush=True)
+                time.sleep(wait)
+    raise RuntimeError("WDS exhausted")
 def units():
     names=dict(FALLBACK)
     try:
