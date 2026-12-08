@@ -34,7 +34,12 @@ def review(data,cutoff):
                 try:
                     need(err is None,err or "BoJ unavailable")
                     hits=[x for x in rows if str(x.get("SERIES_CODE","")).split("'")[-1]==c];need(len(hits)==1,"BoJ exact code")
-                    x=hits[0];metadata(x,c,p["definition"],"M",p["source_unit"])
+                    x=hits[0]
+                    need(x["SERIES_CODE"]==c and x["NAME_OF_TIME_SERIES"]==p["definition"] and x["FREQUENCY"]=="MONTHLY","BoJ definition")
+                    unit=" ".join(str(x["UNIT"]).casefold().split())
+                    expected=p["source_unit"].casefold()
+                    aliases={"100 million yen":{"100 million yen","hundred million yen","hundreds of millions of yen","100 millions of yen","100 millions yen"},"percent per annum":{"percent per annum","% per annum","percent per year"},"%":{"%","percent"}}
+                    need(unit in aliases[expected],"BoJ source unit "+unit)
                     factor={"identity":Decimal(1),"100 million yen / 10":Decimal("0.1")}[p["transform"]]
                     v=x["VALUES"];need(len(v["SURVEY_DATES"])==len(v["VALUES"]),"BoJ array size")
                     values={}
