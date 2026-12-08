@@ -511,11 +511,11 @@ jobs:
           if-no-files-found: error
   visual28_parallel_pending_review:
     # Private release is a persistent seed, not a second site or a scheduled task.
-    if: github.ref == 'refs/heads/research/visual28-nz-bulk-review-v1'
+    if: github.ref == 'refs/heads/research/visual28-nz-bulk-review-v1' || github.ref == 'refs/heads/research/visual28-ecfin-bulk-v1'
     strategy:
       fail-fast: false
       matrix:
-        cohort: [USD, EUR, GBP, JPY_CHF, AUD_CAD, NZD]
+        cohort: ${{ fromJSON(github.ref == 'refs/heads/research/visual28-ecfin-bulk-v1' && '["EUR"]' || '["USD","EUR","GBP","JPY_CHF","AUD_CAD","NZD"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -595,7 +595,11 @@ jobs:
           original=snapshot(raw)
           need(sum(len(row["dates"]) for rows in original["macro"].values() for row in rows)==565596,"approved seed observation inventory")
           need(verify_shared_registry(raw,original)==46,"seed shared registry")
-          result=review(original,date.today())
+          if os.environ.get('GITHUB_REF')=='refs/heads/research/visual28-ecfin-bulk-v1':
+              from validation.visual28_ecfin_archive_review_v1 import review as ecfin_review
+              result=ecfin_review(original)
+          else:
+              result=review(original,date.today())
           need(result["publication"] is False and result["new_admissions"]==0,"read-only targeted review")
           out=Path("targeted-source-review")
           out.mkdir()
