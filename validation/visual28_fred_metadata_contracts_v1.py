@@ -41,7 +41,10 @@ PINS=[
     ["NZD",31,"NAEXKP01NZQ657S","PIL reale · crescita trimestrale","% QoQ SA","quarterly","National Accounts: GDP by Expenditure: Constant Prices: Gross Domestic Product: Total for New Zealand","Organization for Economic Co-operation and Development","Growth rate previous period","Seasonally Adjusted","Quarterly",86],
     ["NZD",37,"NAEXKP02NZQ657S","Consumi privati reali · crescita trimestrale (conti nazionali)","% QoQ, SA","quarterly","National Accounts: GDP by Expenditure: Constant Prices: Private Final Consumption Expenditure for New Zealand","Organization for Economic Co-operation and Development","Growth rate previous period","Seasonally Adjusted","Quarterly",86],
     ["NZD",38,"LRAC64TTNZQ156S","Partecipazione al lavoro · 15–64 anni","%, SA","quarterly","Infra-Annual Labor Statistics: Labor Force Participation Rate Total: From 15 to 64 Years for New Zealand","Organization for Economic Co-operation and Development","Percent","Seasonally Adjusted","Quarterly",87],
-    ["NZD",41,"ODCNPI03NZQ657S","Permessi residenziali · crescita trimestrale OCSE","% QoQ","quarterly","Orders: Construction: Permits Issued: Dwellings and Residential Buildings for New Zealand","Organization for Economic Co-operation and Development","Growth rate previous period","Seasonally Adjusted","Quarterly",85]
+    ["NZD",41,"ODCNPI03NZQ657S","Permessi residenziali · crescita trimestrale OCSE","% QoQ","quarterly","Orders: Construction: Permits Issued: Dwellings and Residential Buildings for New Zealand","Organization for Economic Co-operation and Development","Growth rate previous period","Seasonally Adjusted","Quarterly",85],
+    ["USD",63,"T5YIE","Breakeven 5Y","Percent","daily","5-Year Breakeven Inflation Rate","Federal Reserve Bank of St. Louis","Percent","Not Seasonally Adjusted","Daily",5985],
+    ["USD",64,"T5YIFR","Inflazione attesa di mercato 5Y5Y","Percent","daily","5-Year, 5-Year Forward Inflation Expectation Rate","Federal Reserve Bank of St. Louis","Percent","Not Seasonally Adjusted","Daily",5985],
+    ["USD",65,"WDTGAL","Treasury General Account · TGA","Millions of U.S. Dollars","weekly","Liabilities and Capital: Liabilities: Deposits with F.R. Banks, Other Than Reserve Balances: U.S. Treasury, General Account: Wednesday Level","Board of Governors of the Federal Reserve System (US)","Millions of U.S. Dollars","Not Seasonally Adjusted","Weekly, As of Wednesday",1251]
 ]
 CONTRACTS={(p[0],p[1],p[2]):p[3:] for p in PINS}
 def reviewed(s,c,i,code,meta,overlap):
@@ -61,7 +64,7 @@ def selftest():
     p=PINS[0];c,i,code,label,unit,f,title,publisher,live_unit,sa,live_f,n=p
     s={"label":label,"unit":unit,"frequency":f,"source_url":"https://fred.stlouisfed.org/series/"+code}
     m=dict(zip(("Series ID","Title","Source","Units","Seasonal Adjustment","Frequency"),(code,title,publisher,live_unit,sa,live_f)))
-    need(len(CONTRACTS)==len(PINS)==35 and reviewed(s,c,i,code,m,n),"reviewed FRED contract inventory")
+    need(len(CONTRACTS)==len(PINS)==38 and reviewed(s,c,i,code,m,n),"reviewed FRED contract inventory")
     for field in ("Title","Source","Units","Seasonal Adjustment","Frequency"):
         x=deepcopy(m);x[field]+=" changed"
         try:reviewed(s,c,i,code,x,n)

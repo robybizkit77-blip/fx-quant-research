@@ -2,7 +2,7 @@
 Only prior explicitly verified identity routes or pinned reviewed metadata contracts
 with matching live definitions and full history can append. All other rows are diagnostic; never replace the seed or publish.
 """
-import copy,json,re,calendar
+import copy,json,re,calendar,csv,io
 from datetime import date
 from decimal import Decimal
 from concurrent.futures import ThreadPoolExecutor
@@ -44,6 +44,23 @@ def fetch(code):
             need(val.is_finite() and k not in values,"FRED duplicate/nonfinite observation")
             values[k]=val
     need(set(META)<=set(meta) and meta["Series ID"]==code and len(values)>=20,"FRED table identity/metadata/values")
+    if code in {"T5YIE","T5YIFR","WDTGAL"}:
+        csvurl="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+code+"&cosd=1900-01-01"
+        raw_csv,csv_hash=get(csvurl)
+        reader=csv.reader(io.StringIO(raw_csv.decode("utf-8-sig")))
+        header=next(reader)
+        need(len(header)==2 and header[0].lower() in ("date","observation_date") and header[1]==code,"FRED CSV identity")
+        complete={}
+        for row in reader:
+            need(len(row)==2,"FRED CSV shape")
+            d,v=row;date.fromisoformat(d)
+            if v in ("",".","NA","N/A"):continue
+            q=Decimal(v);need(q.is_finite() and d not in complete,"FRED CSV observation")
+            complete[d]=q
+        need(len(complete)>len(values) and all(complete.get(d)==v for d,v in values.items()),"FRED CSV/table reconciliation")
+        meta["Metadata Table SHA256"]=h
+        meta["Metadata Table URL"]=url
+        return meta,complete,csv_hash,csvurl
     return meta,values,h,url
 def fetch_safe(code):
     try:return code,fetch(code),None
