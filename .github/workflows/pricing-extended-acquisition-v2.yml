@@ -4,12 +4,12 @@ on:
   schedule:
     - cron: '25 12 * * 1-5'
   push:
-    branches: [main]
-    paths: ['.github/workflows/pricing-extended-acquisition-v2.yml']
+    branches: [main, research/visual28-guarded-append-v1]
+    paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py']
 permissions:
   contents: read
 concurrency:
-  group: pricing-extended-acquisition-main
+  group: pricing-extended-acquisition-${{ github.ref_name }}
   cancel-in-progress: false
 jobs:
   visual28_append_guard:
@@ -43,6 +43,7 @@ jobs:
           print("VISUAL28_UPSTREAM_SCREEN",json.dumps({"rows":checks,"upstream_blob":blob(raw),"publication":False,"site_overlap_verified":False}))
           PY
   review:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -367,6 +368,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   macro_priority_review:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
@@ -435,6 +437,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   macro_au_ca_review:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
@@ -527,6 +530,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   cot_g8_review:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -564,6 +568,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   cross_asset_review:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -628,7 +633,7 @@ jobs:
           if-no-files-found: error
   macro_fred_priority_review:
     needs: [cross_asset_review]
-    if: ${{ always() && !cancelled() }}
+    if: ${{ always() && !cancelled() && (github.event_name != 'push' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -674,7 +679,7 @@ jobs:
           if-no-files-found: error
   macro_fred_international_review:
     needs: [macro_fred_priority_review]
-    if: ${{ always() && !cancelled() }}
+    if: ${{ always() && !cancelled() && (github.event_name != 'push' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -721,7 +726,7 @@ jobs:
           if-no-files-found: error
   macro_fred_us_review:
     needs: [macro_fred_international_review]
-    if: ${{ always() && !cancelled() }}
+    if: ${{ always() && !cancelled() && (github.event_name != 'push' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -768,6 +773,7 @@ jobs:
           if-no-files-found: error
 
   macro_national_review:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -879,6 +885,7 @@ jobs:
           if-no-files-found: error
 
   eurex_ois_review:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     # Optional review-only receipt. A failure must not block existing acquisition jobs.
     continue-on-error: true
     runs-on: ubuntu-latest
