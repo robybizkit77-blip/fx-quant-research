@@ -76,6 +76,7 @@ def catalog(data,up,receipt):
     direct={(x["currency"],x["site_index"]):x for x in receipt.get("fred_direct_batch",[])}
     eurostat={(x["currency"],x["site_index"]):x for x in receipt.get("eurostat_direct_batch",[])}
     statcan={(x["currency"],x["site_index"]):x for x in receipt.get("statcan_direct_batch",[])}
+    ons={(x["currency"],x["site_index"]):x for x in receipt.get("ons_direct_batch",[])}
     rows=[];groups=defaultdict(list);fred=defaultdict(list)
     for c,series in data["macro"].items():
         engine={r["id"]:r for r in up[c]}
@@ -105,11 +106,14 @@ def catalog(data,up,receipt):
             sc_status=statcan.get((c,i),{}).get("status")
             if sc_status=="DIRECT_APPEND_TESTED":state="DIRECT_STATCAN_APPEND_TESTED"
             elif sc_status=="DIRECT_CONTRACT_MATCH_NO_TAIL":state="DIRECT_STATCAN_CONTRACT_MATCH"
+            ons_status=ons.get((c,i),{}).get("status")
+            if ons_status=="DIRECT_APPEND_TESTED":state="DIRECT_ONS_APPEND_TESTED"
+            elif ons_status=="DIRECT_CONTRACT_MATCH_NO_TAIL":state="DIRECT_ONS_CONTRACT_MATCH"
             row={"currency":c,"site_index":i,"label":s.get("label"),"engine_id":eid,"source_family":family,"source_host":u.hostname if u else None,"source_url":url,"source_series_id":s.get("source_series_id"),"fred_series_id":explicit,"fred_url_id":fid,"fred_identity_status":fstatus,"unit":s.get("unit"),"frequency":s.get("frequency"),"last_date":s.get("last_date"),"observation_count":len(s["dates"]),"state":state,"metadata_keys":sorted(k for k in s if k not in ("dates","values"))}
             rows.append(row);groups[family].append(row)
             if fstatus=="FRED_EXACT_URL_ID":fred[fid].append(row)
     need(len(rows)==1240,"source catalog site inventory")
-    active={"APPEND_TESTED_THIS_RUN","BASE_CONTRACT_MATCH","DIRECT_MATCH_NO_TAIL","CONTRACT_MATCH_NO_TAIL","DIRECT_FRED_APPEND_TESTED","DIRECT_FRED_CONTRACT_MATCH","DIRECT_EUROSTAT_APPEND_TESTED","DIRECT_EUROSTAT_CONTRACT_MATCH","DIRECT_STATCAN_APPEND_TESTED","DIRECT_STATCAN_CONTRACT_MATCH"}
+    active={"APPEND_TESTED_THIS_RUN","BASE_CONTRACT_MATCH","DIRECT_MATCH_NO_TAIL","CONTRACT_MATCH_NO_TAIL","DIRECT_FRED_APPEND_TESTED","DIRECT_FRED_CONTRACT_MATCH","DIRECT_EUROSTAT_APPEND_TESTED","DIRECT_EUROSTAT_CONTRACT_MATCH","DIRECT_STATCAN_APPEND_TESTED","DIRECT_STATCAN_CONTRACT_MATCH","DIRECT_ONS_APPEND_TESTED","DIRECT_ONS_CONTRACT_MATCH"}
     summary={}
     for family,rs in groups.items():
         pending=[r for r in rs if r["state"] not in active]
@@ -117,4 +121,4 @@ def catalog(data,up,receipt):
     fred_candidates=[r for r in rows if r["fred_identity_status"]=="FRED_EXACT_URL_ID" and r["state"]=="NOT_CONNECTED_TO_MACRO_ENGINE"]
     fred_counts=Counter(r["fred_url_id"] for r in fred_candidates)
     examples=[{k:r[k] for k in ("currency","label","fred_url_id","source_series_id","unit","frequency","last_date","observation_count")} for r in fred_candidates[:12]]
-    return {"publication":False,"new_admissions":0,"total":len(rows),"observations":sum(r["observation_count"] for r in rows),"states":dict(Counter(r["state"] for r in rows)),"configured_currently_matching":sum(r["state"] in active for r in rows),"direct_fred_configured":sum(r["state"] in ("DIRECT_FRED_APPEND_TESTED","DIRECT_FRED_CONTRACT_MATCH") for r in rows),"direct_eurostat_configured":sum(r["state"] in ("DIRECT_EUROSTAT_APPEND_TESTED","DIRECT_EUROSTAT_CONTRACT_MATCH") for r in rows),"direct_statcan_configured":sum(r["state"] in ("DIRECT_STATCAN_APPEND_TESTED","DIRECT_STATCAN_CONTRACT_MATCH") for r in rows),"families":summary,"fred_exact_url_unconnected_rows":len(fred_candidates),"fred_exact_url_unconnected_unique_ids":len(fred_counts),"fred_duplicate_ids":sum(n>1 for n in fred_counts.values()),"fred_examples":examples,"metadata_key_counts":dict(Counter(k for r in rows for k in r["metadata_keys"])),"rows":rows}
+    return {"publication":False,"new_admissions":0,"total":len(rows),"observations":sum(r["observation_count"] for r in rows),"states":dict(Counter(r["state"] for r in rows)),"configured_currently_matching":sum(r["state"] in active for r in rows),"direct_fred_configured":sum(r["state"] in ("DIRECT_FRED_APPEND_TESTED","DIRECT_FRED_CONTRACT_MATCH") for r in rows),"direct_eurostat_configured":sum(r["state"] in ("DIRECT_EUROSTAT_APPEND_TESTED","DIRECT_EUROSTAT_CONTRACT_MATCH") for r in rows),"direct_statcan_configured":sum(r["state"] in ("DIRECT_STATCAN_APPEND_TESTED","DIRECT_STATCAN_CONTRACT_MATCH") for r in rows),"direct_ons_configured":sum(r["state"] in ("DIRECT_ONS_APPEND_TESTED","DIRECT_ONS_CONTRACT_MATCH") for r in rows),"families":summary,"fred_exact_url_unconnected_rows":len(fred_candidates),"fred_exact_url_unconnected_unique_ids":len(fred_counts),"fred_duplicate_ids":sum(n>1 for n in fred_counts.values()),"fred_examples":examples,"metadata_key_counts":dict(Counter(k for r in rows for k in r["metadata_keys"])),"rows":rows}
