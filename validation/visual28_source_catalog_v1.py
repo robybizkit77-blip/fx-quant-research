@@ -82,6 +82,7 @@ def catalog(data,up,receipt):
     revisions={(x["currency"],x["site_index"]):x for x in receipt.get("revision_batch",[])}
     cb={(x["currency"],x["site_index"]):x for x in receipt.get("cb_bulk_batch",[])}
     seco={(x["currency"],x["site_index"]):x for x in receipt.get("seco_batch",[])}
+    statcan_derived={(x["currency"],x["site_index"]):x for x in receipt.get("statcan_derived_batch",[])}
     rows=[];groups=defaultdict(list);fred=defaultdict(list)
     for c,series in data["macro"].items():
         engine={r["id"]:r for r in up[c]}
@@ -127,11 +128,14 @@ def catalog(data,up,receipt):
             seco_status=seco.get((c,i),{}).get("status")
             if seco_status=="DIRECT_APPEND_TESTED":state="DIRECT_SECO_APPEND_TESTED"
             elif seco_status=="DIRECT_CONTRACT_MATCH_NO_TAIL":state="DIRECT_SECO_CONTRACT_MATCH"
+            sd_status=statcan_derived.get((c,i),{}).get("status")
+            if sd_status=="DIRECT_APPEND_TESTED":state="DIRECT_STATCAN_DERIVED_APPEND_TESTED"
+            elif sd_status=="DIRECT_CONTRACT_MATCH_NO_TAIL":state="DIRECT_STATCAN_DERIVED_CONTRACT_MATCH"
             row={"currency":c,"site_index":i,"label":s.get("label"),"engine_id":eid,"source_family":family,"source_host":u.hostname if u else None,"source_url":url,"source_series_id":s.get("source_series_id"),"fred_series_id":explicit,"fred_url_id":fid,"fred_identity_status":fstatus,"unit":s.get("unit"),"frequency":s.get("frequency"),"last_date":s.get("last_date"),"observation_count":len(s["dates"]),"state":state,"metadata_keys":sorted(k for k in s if k not in ("dates","values"))}
             rows.append(row);groups[family].append(row)
             if fstatus=="FRED_EXACT_URL_ID":fred[fid].append(row)
     need(len(rows)==1240,"source catalog site inventory")
-    active={"APPEND_TESTED_THIS_RUN","BASE_CONTRACT_MATCH","DIRECT_MATCH_NO_TAIL","CONTRACT_MATCH_NO_TAIL","DIRECT_FRED_APPEND_TESTED","DIRECT_FRED_CONTRACT_MATCH","DIRECT_EUROSTAT_APPEND_TESTED","DIRECT_EUROSTAT_CONTRACT_MATCH","DIRECT_STATCAN_APPEND_TESTED","DIRECT_STATCAN_CONTRACT_MATCH","DIRECT_ONS_APPEND_TESTED","DIRECT_ONS_CONTRACT_MATCH","DIRECT_ABS_APPEND_TESTED","DIRECT_ABS_CONTRACT_MATCH","DIRECT_RBA_APPEND_TESTED","DIRECT_RBA_CONTRACT_MATCH","REVISION_VINTAGE_TESTED","DIRECT_CB_APPEND_TESTED","DIRECT_CB_CONTRACT_MATCH","DIRECT_SECO_APPEND_TESTED","DIRECT_SECO_CONTRACT_MATCH"}
+    active={"APPEND_TESTED_THIS_RUN","BASE_CONTRACT_MATCH","DIRECT_MATCH_NO_TAIL","CONTRACT_MATCH_NO_TAIL","DIRECT_FRED_APPEND_TESTED","DIRECT_FRED_CONTRACT_MATCH","DIRECT_EUROSTAT_APPEND_TESTED","DIRECT_EUROSTAT_CONTRACT_MATCH","DIRECT_STATCAN_APPEND_TESTED","DIRECT_STATCAN_CONTRACT_MATCH","DIRECT_ONS_APPEND_TESTED","DIRECT_ONS_CONTRACT_MATCH","DIRECT_ABS_APPEND_TESTED","DIRECT_ABS_CONTRACT_MATCH","DIRECT_RBA_APPEND_TESTED","DIRECT_RBA_CONTRACT_MATCH","REVISION_VINTAGE_TESTED","DIRECT_CB_APPEND_TESTED","DIRECT_CB_CONTRACT_MATCH","DIRECT_SECO_APPEND_TESTED","DIRECT_SECO_CONTRACT_MATCH","DIRECT_STATCAN_DERIVED_APPEND_TESTED","DIRECT_STATCAN_DERIVED_CONTRACT_MATCH"}
     summary={}
     for family,rs in groups.items():
         pending=[r for r in rs if r["state"] not in active]
