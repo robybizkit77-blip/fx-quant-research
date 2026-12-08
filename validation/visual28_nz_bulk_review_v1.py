@@ -1,0 +1,55 @@
+"""Inventory and bounded official source access for all 32 remaining NZ rows. Read-only."""
+import re
+from collections import Counter
+from urllib.parse import urlparse,urljoin
+from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
+from validation.visual28_guarded_append_v1 import need,digest
+from validation.visual28_liquidity_batch_v1 import get
+from validation.visual28_fso_source_review_v1 import AssetPage
+IDX=(1,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,39,49,50,51)
+def official(u):
+    p=urlparse(u);h=p.hostname or ""
+    return p.scheme=="https" and not p.username and not p.password and any(h==x or h.endswith("."+x) for x in ("rbnz.govt.nz","stats.govt.nz"))
+def inspect(url):
+    from openpyxl import load_workbook
+    need(official(url),"NZ official source")
+    raw,h=get(url);r={"url":url,"sha256":h,"size":len(raw)}
+    if raw[:2]==b"PK":
+        try:wb=load_workbook(BytesIO(raw),read_only=True,data_only=True)
+        except Exception:r.update(kind="ZIP_OR_OTHER");return r
+        try:
+            sheets=[]
+            for ws in wb.worksheets[:20]:
+                if ws.max_row is None or ws.max_column is None:ws.calculate_dimension(force=True)
+                rows=list(ws.iter_rows(min_row=1,max_row=min(ws.max_row or 1,12),max_col=min(ws.max_column or 1,35),values_only=True))
+                sheets.append({"sheet":ws.title,"rows":ws.max_row,"columns":ws.max_column,"headers":[[str(x)[:130] if x is not None else None for x in y] for y in rows]})
+            r.update(kind="XLSX",sheets=sheets)
+        finally:wb.close()
+    else:
+        text=raw.decode("utf-8-sig",errors="replace")
+        if "<html" in text[:3000].lower() or "<!doctype" in text[:3000].lower():
+            p=AssetPage();p.feed(text)
+            r.update(kind="HTML",links=[{"url":urljoin(url,u),"label":label} for u,label in p.links if official(urljoin(url,u)) and re.search(r"\.xlsx?(?:\?|$)|\.csv(?:\?|$)|\.zip(?:\?|$)",u,re.I)][:50])
+        elif raw.startswith(b"%PDF"):r.update(kind="PDF")
+        else:r.update(kind="TEXT",sample=text[:3000])
+    return r
+def review(data,cutoff):
+    rows=[];urls=set();rbnz=set()
+    for i in IDX:
+        s=data["macro"]["NZD"][i];p=s.get("current_vintage_provenance") or {};route=s.get("external_sync_route") or {}
+        candidates={u for u in [s.get("source_url"),p.get("source_url"),route.get("source_url")] if u and official(u)}
+        urls.update(u for u in candidates if "stats.govt.nz" in urlparse(u).hostname)
+        rbnz.update(u for u in candidates if "rbnz.govt.nz" in urlparse(u).hostname)
+        rows.append({"currency":"NZD","site_index":i,"label":s["label"],"source_series_id":s.get("source_series_id"),"engine_series_id":s.get("engine_series_id"),"unit":s["unit"],"frequency":s["frequency"],"count":len(s["dates"]),"last_date":s["last_date"],"provenance":{k:v for k,v in p.items() if isinstance(v,(str,int,float,bool))},"route":{k:v for k,v in route.items() if isinstance(v,(str,int,float,bool))},"official_candidates":sorted(candidates),"status":"SCHEMA_REVIEW"})
+    def safe(url):
+        try:return inspect(url)
+        except Exception as e:return {"url":url,"kind":"BLOCKED_SOURCE_ACCESS","reason":str(e)[:250]}
+    # RBNZ previously returned 403. A single representative probe, no repeated requests.
+    assets=[]
+    if rbnz:
+        a=safe(sorted(rbnz)[0]);assets.append(a)
+        if a["kind"]!="BLOCKED_SOURCE_ACCESS":
+            with ThreadPoolExecutor(max_workers=2) as pool:assets.extend(pool.map(safe,sorted(rbnz)[1:]))
+    with ThreadPoolExecutor(max_workers=2) as pool:assets.extend(pool.map(safe,sorted(urls)))
+    return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"assets":assets}
