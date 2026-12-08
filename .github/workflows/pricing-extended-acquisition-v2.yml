@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '25 12 * * 1-5'
   push:
-    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1, research/visual28-chf-macro-v1]
+    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1, research/visual28-chf-macro-v1, research/visual28-chf-seco-validation]
     paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py']
 permissions:
   contents: read
@@ -334,6 +334,47 @@ jobs:
           fields=dict(meta.get(route,{}).get("fields",[]))
           verified=all(fields.get(f"/timeseries/{i}/metadata/unit")=="In CHF millions" and fields.get(f"/timeseries/{i}/metadata/frequency")=="P1M" and fields.get(f"/timeseries/{i}/metadata/scale")=="" for i in range(5))
           print("CHF_CREDIT_UNIT_CERTIFICATE",json.dumps({"match":verified,"components":5,"source_unit":"CHF millions","local_unit":"CHF billions","conversion_divisor":1000,"metadata_sha256":meta.get(route,{}).get("sha256"),"scope":"unit and frequency; exact numeric hash checked separately","publication":False}),flush=True)
+          PY
+
+      - name: Independently recompute SECO quarterly growth from real CSA levels
+        run: |
+          python - <<'PY'
+          import csv,io,hashlib,json,urllib.request,urllib.parse,datetime
+          from decimal import Decimal
+          url="https://scheduler.swissdatas.ch/scheduled/ch-seco-gdp.csv"
+          with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"FX Quant Research data validation/1.0","Accept":"text/csv"}),timeout=40) as response:
+              raw=response.read(25000001)
+              if response.status!=200 or urllib.parse.urlparse(response.url).hostname!="scheduler.swissdatas.ch" or len(raw)>25000000:raise ValueError("unexpected archive")
+          sha=hashlib.sha256(raw).hexdigest()
+          expected={
+              "manu":("1990-04-01",146,"b64beb1b4abec688658bae668447c9d68dbbc8d4ddfdab804568c586ae2a2c57"),
+              "inv_constr":("1980-04-01",186,"6f16ad011cefccf7bdf9ce84549111b4d31abaf6fd67e340719051c1eb7c7ad2"),
+              "cons_priv":("1980-04-01",186,"3efb19287ccea19b172eae27c67374d7f0daee0f39cdf5a3409ae651f20318a7")}
+          rows={k:{} for k in expected}
+          reader=csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
+          if reader.fieldnames!=["structure","type","seas_adj","date","value"]:raise ValueError("archive columns")
+          for r in reader:
+              k=r["structure"]
+              if k not in rows or r["type"]!="real" or r["seas_adj"]!="csa":continue
+              d=datetime.date.fromisoformat(r["date"])
+              if d.month not in (1,4,7,10) or d.day!=1 or d in rows[k]:raise ValueError("quarter identity")
+              if not r["value"] or r["value"] in ("NA","NaN"):continue
+              v=Decimal(r["value"])
+              if not v.is_finite() or v<=0:raise ValueError("invalid level")
+              rows[k][d]=v
+          res={}
+          for k,(start,n,h) in expected.items():
+              derived={}
+              for d,v in sorted(rows[k].items()):
+                  month=d.month-3
+                  prev=datetime.date(d.year if month>0 else d.year-1,month if month>0 else month+12,1)
+                  if prev not in rows[k]:continue
+                  derived[d.isoformat()]=(v/rows[k][prev]-1)*100
+              old=sorted((d,v) for d,v in derived.items() if start<=d<="2026-07-01")
+              digest=hashlib.sha256("".join(f"{d},{v:.8f}\n" for d,v in old).encode()).hexdigest()
+              res[k]={"count":len(old),"hash":digest,"match":len(old)==n and digest==h,"recent":[(d,str(v)) for d,v in old[-4:]],"new":[(d,str(v)) for d,v in sorted(derived.items()) if d>"2026-07-01"]}
+          print("CHF_SECO_QOQ_CERTIFICATE",json.dumps({"source":url,"sha256":sha,"archive_match":sha=="aa623b6a0cef330c56634f488376f5fb1027b6e1125995d351544e9b312945ea","series":res,"publication":False,"point_in_time_certified":False}),flush=True)
+          if not all(x["match"] for x in res.values()):raise ValueError("transformed history mismatch")
           PY
 
   review:
