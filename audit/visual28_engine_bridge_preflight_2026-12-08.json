@@ -1,0 +1,32 @@
+{
+  "as_of": "2026-12-08",
+  "upstream_commit": "d7784ee4de9b9255a81fab17a76009ac4b274f32",
+  "seed_sha256": "8cbadd523c45c0415a09fa75ee1042bf0983c86f3b9ee00edf101e9643a897de",
+  "seed_series": 1240,
+  "seed_observations": 565596,
+  "previous_assembly_observations": 565743,
+  "manifest_sections_verified": 14,
+  "contract_overlap_fingerprint_matches": 17,
+  "overlap_observations": 1647,
+  "fingerprint_method": "FNV-1a 64-bit over normalized ASCII period, NUL, IEEE754 big-endian float; diagnostic only",
+  "shared_registry_verified": 46,
+  "prospective_new": [
+    {
+      "id": "EA_EUROSYSTEM_TOTAL_ASSETS_history_value",
+      "period": "2026-W49",
+      "value": 5891667
+    },
+    {
+      "id": "EA_EXCESS_LIQUIDITY_history_value",
+      "period": "2026-12-07",
+      "value": 2030279
+    }
+  ],
+  "publication": false,
+  "actions_runs_started": 0,
+  "limitations": [
+    "Actual local Python bridge end-to-end not executed: container DNS unavailable; network retrieved via GitHub connector, independent overlap fingerprint check locally.",
+    "Seed is older than previously verified assembly; do not promote or reset production from this receipt.",
+    "No new source certifications or publication."
+  ]
+}
