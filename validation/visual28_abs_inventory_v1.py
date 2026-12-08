@@ -11,6 +11,19 @@ from validation.visual28_liquidity_batch_v1 import get
 from validation.visual28_eurostat_direct_bulk_v1 import history,ending
 
 HOST="www.abs.gov.au"
+# Publisher labels observed directly in run 48088518626; canonical units separately pinned.
+FREQUENCY={"month":"monthly","quarter":"quarterly"}
+REVIEWED_UNITS={
+ "A84426277X":("000 Hours","Milioni di ore, SA","0.001"),
+ "A85255719L":("000","Migliaia, SA","1"),
+ "A85255725J":("Percent","%, SA","1"),
+ "A85255726K":("Percent","%, SA","1"),
+ "A83728646C":("$ Millions","Milioni AUD, NSA","1"),
+ "A83728647F":("$\'000","Migliaia AUD, NSA","1"),
+ "A83728645A":("000","Migliaia, NSA","1"),
+ "A2325846C":("Index Numbers","Indice, NSA","1"),
+}
+
 def norm(x):return " ".join(re.sub(r"[;\s]+"," ",str(x or "").strip()).casefold().split())
 def one(x):
     if isinstance(x,list):
@@ -58,6 +71,8 @@ def metadata(s):
     hashes=[p.get("sha256")] if "sha256" in p else [x["sha256"] for x in p["source_files"]]
     need(len(hashes)==1 and digest(hashes[0]),"ABS original archive hash")
     factor=Decimal(str(p.get("unit_transform",1)))
+    if code in REVIEWED_UNITS:
+        _,unit,scale=REVIEWED_UNITS[code];need(s["unit"]==unit,"ABS reviewed canonical unit");factor=Decimal(scale)
     need(factor in (Decimal(1),Decimal("0.001"),Decimal(-1)),"ABS unknown unit transform")
     return p,factor
 def scan(wb,entries):
@@ -99,10 +114,12 @@ def audit(data,cutoff):
                 need(len(found.get(code,[]))==1,"ABS exact column count")
                 x=found[code][0];f={"monthly":"M","quarterly":"Q"}[s["frequency"]]
                 r.update(source_url=src,source_sha256=h,release_page_sha256=ph,sheet=x["sheet"],source_title=x["title"],source_unit=x["unit"],source_type=x["type"],source_frequency=x["frequency"])
-                need(norm(x["frequency"])==s["frequency"],"ABS frequency")
+                need(FREQUENCY.get(norm(x["frequency"]))==s["frequency"],"ABS frequency")
                 if p.get("sheet"):need(x["sheet"]==p["sheet"],"ABS sheet")
                 expected=one(p.get("source_title") or p.get("definition") or p.get("source_table"))
                 expected_unit=one(p.get("source_unit"))
+                if code in REVIEWED_UNITS:expected_unit=REVIEWED_UNITS[code][0]
+                if code in ("A84423042A","A84423046K") and expected.startswith("Table 001: "):expected=expected.removeprefix("Table 001: ")
                 expected_type=p.get("source_series_type")
                 if expected and "|" in expected:
                     pieces=expected.split("|");need(len(pieces)==3,"ABS combined definition");expected,expected_type,expected_unit=pieces
@@ -111,7 +128,9 @@ def audit(data,cutoff):
                 need(expected and norm(x["title"])==norm(expected),"ABS title review")
                 need(expected_unit and norm(x["unit"])==norm(expected_unit),"ABS unit review")
                 if expected_type:need(norm(x["type"])==norm(expected_type),"ABS adjustment review")
-                else:need(bool(x["type"]),"ABS adjustment absent")
+                else:
+                    # Definition-array contracts are explicitly seasonally adjusted in the canonical unit.
+                    need(isinstance(p.get("definition"),list) and re.search(r"\bSA\b",s["unit"]) and norm(x["type"])=="seasonally adjusted","ABS adjustment review")
                 vals={}
                 for d,v in x["values"]:
                     if isinstance(v,str) and v.strip() in ("","..","-","na","n.p."):continue
