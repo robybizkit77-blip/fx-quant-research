@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '25 12 * * 1-5'
   push:
-    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1]
+    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1, research/visual28-chf-macro-v1]
     paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py']
 permissions:
   contents: read
@@ -207,6 +207,57 @@ jobs:
           for label,fn in [("EUR",ecb),("CAD",statcan)]:
               try: print("CREDIT_DIRECT_RECEIPT",label,json.dumps({"status":"ACQUIRED_REVIEW_ONLY","data":fn(),"publication":False,"point_in_time_certified":False}),flush=True)
               except Exception as e: print("CREDIT_DIRECT_RECEIPT",label,json.dumps({"status":"BLOCKED","reason":str(e)[:400]}),flush=True)
+          PY
+
+      - name: Review CHF employment, production and credit alternatives
+        run: |
+          python - <<'PY'
+          import csv,io,hashlib,json,urllib.request,urllib.parse
+          from decimal import Decimal
+          def get(url):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"FX Quant Research data validation/1.0","Accept":"*/*"}),timeout=40) as r:
+                  raw=r.read(20000001)
+                  if r.status!=200 or urllib.parse.urlparse(r.url).hostname!=urllib.parse.urlparse(url).hostname or len(raw)>20000000:raise ValueError("unexpected response")
+              return raw,hashlib.sha256(raw).hexdigest()
+          def compare(rows,start,end,n,expected):
+              a=sorted((d,v) for d,v in rows.items() if start<=d<=end)
+              h=hashlib.sha256("".join(f"{d},{v:.3f}\n" for d,v in a).encode()).hexdigest()
+              return {"count":len(a),"hash":h,"match":len(a)==n and h==expected,"latest":max(rows),"new":sorted((d,str(v)) for d,v in rows.items() if d>end)}
+          def estat(dataset,filters,start,end,n,h):
+              url="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"+dataset+"?"+urllib.parse.urlencode(dict(filters,lang="EN",sinceTimePeriod=start))
+              raw,sha=get(url);j=json.loads(raw);ids=j["id"];sizes=j["size"]
+              if any(sizes[i]!=1 for i,k in enumerate(ids) if k!="time"):raise ValueError("ambiguous dimensions")
+              for k,v in filters.items():
+                  if set(j["dimension"][k]["category"]["index"])!={v}:raise ValueError("dimension identity "+k)
+              time=j["dimension"]["time"]["category"]["index"]
+              rows={d:Decimal(str(j["value"][str(i)])) for d,i in time.items() if str(i) in j["value"]}
+              return compare(rows,start,end,n,h)|{"url":url,"sha256":sha,"flags":j.get("status",{})}
+          def snb(cube,selection,start,end,n,h,aggregate=False):
+              url="https://data.snb.ch/api/cube/"+cube+"/data/csv/en?"+urllib.parse.urlencode({"dimSel":selection,"fromDate":start,"toDate":"2026-12-08"})
+              raw,sha=get(url);rows=list(csv.reader(io.StringIO(raw.decode("utf-8-sig")),delimiter=";"))
+              heads=[(i,r) for i,r in enumerate(rows) if "Date" in r and "Value" in r]
+              if len(heads)!=1:raise ValueError("SNB header")
+              i,header=heads[0];data={}
+              expected={"AV1","KC5A","KC5B","KC5C","KC5D","KC5E","T1","F"} if aggregate else {"FH","L35J","MP0"}
+              for row in rows[i+1:]:
+                  if not row or not any(row):continue
+                  r=dict(zip(header,row));dims=tuple(r[k] for k in header if k.startswith("D") and k!="Date")
+                  if not set(dims).issubset(expected):raise ValueError("SNB dimensions "+str(dims))
+                  if not r["Value"] or r["Value"] in ("-","NA"):continue
+                  v=Decimal(r["Value"]);bucket=data.setdefault(r["Date"],{})
+                  if not v.is_finite() or dims in bucket:raise ValueError("duplicate or invalid")
+                  bucket[dims]=v
+              size=5 if aggregate else 1
+              out={d:sum(vals.values()) for d,vals in data.items() if len(vals)==size}
+              return compare(out,start,end,n,h)|{"url":url,"sha256":sha,"incomplete_periods":[d for d,v in data.items() if len(v)!=size]}
+          tasks=[
+           ("CHF_EMP_SA",lambda:estat("lfsi_emp_q",{"freq":"Q","indic_em":"EMP_LFS","s_adj":"SA","sex":"T","age":"Y15-74","unit":"THS_PER","geo":"CH"},"2009-Q2","2026-Q2",69,"17820f5d2c42a7402d7d276648015f44484f39b45f05b408d656d48ee8859641")),
+           ("CHF_MANUFACTURING_SCA",lambda:estat("sts_inpr_m",{"freq":"M","indic_bt":"PRD","nace_r2":"C","s_adj":"SCA","unit":"PCH_PRE","geo":"CH"},"2010-11","2026-09",191,"62e88eaa464c52f93e0f29599da4cd4b3836c8e24516970ac70ed34f8b10e940")),
+           ("CHF_MORTGAGE_COST",lambda:snb("zikredlauf","D0(FH),D1(L35J),D2(MP0)","2009-05","2026-08",208,"e2bd5e99a760f0c5313b5e03d0733d2a7b77f02a2472a02dc2ad8893f8896299")),
+           ("CHF_USED_CREDIT",lambda:snb("bakredbetgrbm","D0(AV1),D1(KC5A,KC5B,KC5C,KC5D,KC5E),D2(T1),D3(F)","2009-03","2026-09",211,"6a4aab9d321941b59a82b3c7c7ec818b9973db1542e47b774b1849fb97faa794",True))]
+          for name,fn in tasks:
+              try: print("CHF_MACRO_RECEIPT",name,json.dumps({"status":"REVIEW_ONLY","data":fn(),"publication":False}),flush=True)
+              except Exception as e: print("CHF_MACRO_RECEIPT",name,json.dumps({"status":"BLOCKED","reason":str(e)[:300]}),flush=True)
           PY
 
   review:
