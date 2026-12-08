@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '25 12 * * 1-5'
   push:
-    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1, research/visual28-chf-macro-v1, research/visual28-chf-seco-validation]
+    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1, research/visual28-chf-macro-v1, research/visual28-chf-seco-validation, research/visual28-assembly-bridge-v1]
     paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py']
 permissions:
   contents: read
@@ -376,6 +376,126 @@ jobs:
           print("CHF_SECO_QOQ_CERTIFICATE",json.dumps({"source":url,"sha256":sha,"archive_match":sha=="aa623b6a0cef330c56634f488376f5fb1027b6e1125995d351544e9b312945ea","series":res,"publication":False,"point_in_time_certified":False}),flush=True)
           if not all(x["match"] for x in res.values()):raise ValueError("transformed history mismatch")
           PY
+
+
+
+  visual28_private_assembly:
+    # Private release is a persistent seed, not a second site or a scheduled task.
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/research/visual28-assembly-bridge-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      APPROVED_SHA: "8cbadd523c45c0415a09fa75ee1042bf0983c86f3b9ee00edf101e9643a897de"
+      SEED_TAG: visual28-seed-20261208
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch and authenticate the persistent private input
+        id: seed
+        run: |
+          python - <<'PY'
+          import json,os,urllib.request,urllib.error,urllib.parse,hashlib
+          from pathlib import Path
+          repo=os.environ["GITHUB_REPOSITORY"]
+          if repo!="robybizkit77-blip/fx-quant-research":raise ValueError("repository identity")
+          api="https://api.github.com/repos/"+repo
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  dest=urllib.parse.urlparse(newurl)
+                  if dest.scheme!="https" or dest.hostname not in {"api.github.com","release-assets.githubusercontent.com","objects.githubusercontent.com","github.com"}:raise ValueError("unexpected download host")
+                  redirected=super().redirect_request(req,fp,code,msg,headers,newurl)
+                  if dest.hostname!="api.github.com":
+                      redirected.remove_header("Authorization")
+                  return redirected
+          opener=urllib.request.build_opener(SafeRedirect())
+          def fetch(url,accept,limit):
+              req=urllib.request.Request(url,headers={"Accept":accept,"User-Agent":"FX Quant Research private assembly","Authorization":"Bearer "+os.environ["GH_TOKEN"],"X-GitHub-Api-Version":"2022-11-28"})
+              with opener.open(req,timeout=40) as f:
+                  raw=f.read(limit+1)
+                  if f.status!=200 or len(raw)>limit:raise ValueError("invalid private input response")
+              return raw
+          def flag(value):
+              with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("configured="+value+"\n")
+          info=json.loads(fetch(api,"application/vnd.github+json",1_000_000))
+          if info.get("private") is not True:raise ValueError("seed repository must remain private")
+          try:
+              release=json.loads(fetch(api+"/releases/tags/"+os.environ["SEED_TAG"],"application/vnd.github+json",2_000_000))
+          except urllib.error.HTTPError as e:
+              if e.code!=404:raise
+              flag("false")
+              print("VISUAL28_ASSEMBLY_STATUS=BLOCKED_PRIVATE_SEED_MISSING")
+              with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:f.write("### Visual 28: input privato mancante\nNessun assemblaggio o pubblicazione eseguiti.\n")
+              raise SystemExit(0)
+          if release.get("tag_name")!=os.environ["SEED_TAG"] or release.get("draft") is not False:raise ValueError("seed release identity")
+          print("VISUAL28_RELEASE_METADATA",json.dumps({"tag":release.get("tag_name"),"draft":release.get("draft"),"target":release.get("target_commitish"),"assets":[{"name":a.get("name"),"size":a.get("size"),"state":a.get("state")} for a in release.get("assets",[])]}),flush=True)
+          assets=[a for a in release.get("assets",[]) if a.get("name")=="visual28.html" and a.get("state")=="uploaded"]
+          if len(assets)!=1:raise ValueError("expected one visual28.html release asset")
+          a=assets[0];aid=a["id"]
+          if type(aid) is not int or aid<=0 or type(a.get("size")) is not int or not 1<=a["size"]<=30_000_000:raise ValueError("seed asset metadata")
+          raw=fetch(api+"/releases/assets/"+str(aid),"application/octet-stream",30_000_000)
+          if len(raw)!=a["size"] or hashlib.sha256(raw).hexdigest()!=os.environ["APPROVED_SHA"]:raise ValueError("seed fingerprint")
+          p=Path(os.environ["RUNNER_TEMP"])/"visual28-input"
+          p.mkdir(exist_ok=False);(p/"visual28.html").write_bytes(raw)
+          flag("true")
+          print("VISUAL28_SEED_VERIFIED",os.environ["APPROVED_SHA"])
+          PY
+      - name: Guarded append-only candidate assembly
+        if: steps.seed.outputs.configured == 'true'
+        run: |
+          python - <<'PY'
+          import json,os,urllib.request,urllib.parse
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_guarded_append_v1 import assemble,blob,sha,snapshot,need,CONTRACTS,verify_shared_registry
+          root=Path(os.environ["RUNNER_TEMP"])
+          raw=(root/"visual28-input"/"visual28.html").read_bytes()
+          need(sha(raw)==os.environ["APPROVED_SHA"],"seed fingerprint")
+          original=snapshot(raw)
+          need(sum(len(row["dates"]) for rows in original["macro"].values() for row in rows)==565596,"approved seed observation inventory")
+          need(verify_shared_registry(raw,original)==46,"seed shared registry")
+          import re
+          engine="robybizkit77-blip/global-macro-fx-quant"
+          path="live_data/sections/MACRO_SERIES.json"
+          api="https://api.github.com/repos/"+engine
+          def github_json(url):
+              req=urllib.request.Request(url,headers={"Accept":"application/vnd.github.object+json","User-Agent":"FX Quant Research read-only upstream verification"})
+              with urllib.request.urlopen(req,timeout=30) as f:
+                  body=f.read(5_000_001)
+                  need(f.status==200 and urllib.parse.urlparse(f.url).hostname=="api.github.com" and len(body)<=5_000_000,"upstream API response")
+              return json.loads(body)
+          ref=github_json(api+"/git/ref/heads/main")
+          commit=ref["object"]["sha"]
+          need(ref["ref"]=="refs/heads/main" and ref["object"]["type"]=="commit" and re.fullmatch(r"[a-f0-9]{40}",commit),"upstream ref")
+          meta=github_json(api+"/contents/"+path+"?ref="+commit)
+          expected=meta["sha"]
+          need(meta["type"]=="file" and meta["path"]==path and re.fullmatch(r"[a-f0-9]{40}",expected) and 0<meta["size"]<=5_000_000,"upstream file identity")
+          url="https://raw.githubusercontent.com/"+engine+"/"+commit+"/"+path
+          with urllib.request.urlopen(url,timeout=35) as f:
+              upstream=f.read(5_000_001)
+              need(f.status==200 and urllib.parse.urlparse(f.url).hostname=="raw.githubusercontent.com" and len(upstream)==meta["size"] and blob(upstream)==expected,"upstream response")
+          candidate,receipt=assemble(raw,upstream,expected,date.today(),os.environ["APPROVED_SHA"])
+          receipt["upstream_commit"]=commit
+          need(receipt["shared_registry_passed"]==46 and len(receipt["rows"])==len(CONTRACTS),"candidate scope")
+          out=root/"visual28-shadow"
+          out.mkdir(exist_ok=False)
+          (out/"visual28.html").write_bytes(candidate)
+          receipt.update({"ranking_recomputed":False,"publication":False,"seed_tag":os.environ["SEED_TAG"],"scope":"17 macro source contracts; shared views only"})
+          (out/"receipt.json").write_text(json.dumps(receipt,sort_keys=True,indent=2))
+          print("VISUAL28_ASSEMBLY_STATUS=UNPUBLISHED_SHADOW")
+          print("VISUAL28_ASSEMBLY_RECEIPT",json.dumps(receipt,sort_keys=True))
+          PY
+      - name: Keep candidate in private workflow artifacts only
+        if: steps.seed.outputs.configured == 'true' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual28-unpublished-shadow
+          path: ${{ runner.temp }}/visual28-shadow/
+          retention-days: 7
+          if-no-files-found: error
 
   review:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
