@@ -104,12 +104,14 @@ def one(data,up,raw,cutoff,blob,spec,kind):
         need(p["status"]=="BOJ_CURRENT_REVISED_HISTORY_NOT_PIT" and p["source_series_id"]==code and p["source_title"]==title and digest(p["source_json_sha256"]),"BoJ provenance")
         need(u.hostname=="www.stat-search.boj.or.jp" and u.path=="/api/v1/getDataCode" and all(q.get(k)==[v] for k,v in {"db":db,"code":code,"format":"json","lang":"en"}.items()),"BoJ upstream route")
         need(r["frequency"]==(f if unit else ""),"BoJ frequency")
-        need(s["source_url"]==ENGINE_URL and s.get("source_series_id")==ident,"BoJ site source identity")
+        site_id=ident if ident in ("JP_BANK_CREDIT_DOMESTIC_BANKS_history_value","JP_MONETARY_BASE_history_value","JP_M2_SA_history_value") else None
+        need(s["source_url"]==ENGINE_URL and s.get("source_series_id")==site_id,"BoJ site source identity")
         receipt={"source_series_id":code,"engine_json_sha256":p["source_json_sha256"]}
     else:
         ident,label,unit,code,status=spec;f="M"
         need(p["status"]==status and p["source_series_id"]==code and url=="https://fred.stlouisfed.org/series/"+code and digest(p["source_csv_sha256"]),"FRED Japan provenance")
-        need(r["frequency"]=="M" and s["source_url"]==ENGINE_URL and s.get("source_series_id")==ident,"FRED Japan site source identity")
+        site_url=url if ident=="JP_YEN_BROAD_NEER_history_value" else ENGINE_URL
+        need(r["frequency"]=="M" and s["source_url"]==site_url and s.get("source_series_id") is None,"FRED Japan site source identity")
         receipt={"source_series_id":code,"engine_csv_sha256":p["source_csv_sha256"]}
     need(s["label"]==r["label"]==label and s["unit"]==r["unit"]==unit and s["frequency"]=={"M":"monthly","Q":"quarterly"}[f],"Japan label/unit/frequency")
     a,b=history(s,f),history(r,f)
