@@ -38,7 +38,9 @@ def review(data,cutoff):
     rows=[];urls=set();rbnz=set()
     for i in IDX:
         s=data["macro"]["NZD"][i];p=s.get("current_vintage_provenance") or {};route=s.get("external_sync_route") or {}
-        candidates={u for u in [s.get("source_url"),p.get("source_url"),route.get("source_url")] if u and official(u)}
+        if not isinstance(p,dict):p={"legacy_value":str(p)}
+        if not isinstance(route,dict):route={"legacy_value":str(route)}
+        candidates={u for u in [s.get("source_url"),p.get("source_url"),route.get("source_url")] if isinstance(u,str) and u and official(u)}
         urls.update(u for u in candidates if "stats.govt.nz" in urlparse(u).hostname)
         rbnz.update(u for u in candidates if "rbnz.govt.nz" in urlparse(u).hostname)
         rows.append({"currency":"NZD","site_index":i,"label":s["label"],"source_series_id":s.get("source_series_id"),"engine_series_id":s.get("engine_series_id"),"unit":s["unit"],"frequency":s["frequency"],"count":len(s["dates"]),"last_date":s["last_date"],"provenance":{k:v for k,v in p.items() if isinstance(v,(str,int,float,bool))},"route":{k:v for k,v in route.items() if isinstance(v,(str,int,float,bool))},"official_candidates":sorted(candidates),"status":"SCHEMA_REVIEW"})
