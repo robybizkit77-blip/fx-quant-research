@@ -73,11 +73,11 @@ def cpi_review(data,cutoff):
             cols={j:d.strftime("%Y-%m") for j,d in enumerate(head) if isinstance(d,(date,datetime))}
             need(len(cols)==len(set(cols.values())),"unique monthly columns")
             out={}
-            for row in it:
+            for row_number,row in enumerate(it,5):
                 if not row or not row[0]:continue
                 code=str(row[0]);title=str(row[12]).strip()
                 if code not in pins.values() and not re.search(r"core inflation|core 1|core inflation 1|core index",title,re.I):continue
-                need(code not in out,"unique CPI row")
+                key=(code,row_number)
                 values={}
                 for j,d in cols.items():
                     v=row[j] if j<len(row) else None
@@ -86,7 +86,7 @@ def cpi_review(data,cutoff):
                     except Exception:continue
                     need(q.is_finite(),"finite CPI observation")
                     if ending(d,"M")<=cutoff:values[d]=q
-                out[code]=(title,values)
+                out[key]=(title,values,{"pos_no":str(row[1]),"pos_type":str(row[2]),"level":str(row[3]),"coicop":str(row[4]),"item":str(row[11]).strip()})
             return out,h
         finally:wb.close()
     try:
@@ -99,12 +99,13 @@ def cpi_review(data,cutoff):
         s=data["macro"]["CHF"][i];r={"site_index":i,"label":s["label"],"unit":s["unit"]}
         try:
             need(err is None,err or "FSO source unavailable")
-            codes=[pins[i]] if i in pins else [k for k,(title,v) in now.items() if re.search(r"core",title,re.I)]
+            codes=[k for k,(title,v,meta) in now.items() if (k[0]==pins[i] if i in pins else re.search(r"core",title,re.I))]
             a=history(s,"M");lo,hi=min(a),max(a);results=[]
-            for code in codes:
-                title,v=now[code];b={d:q for d,q in v.items() if lo<=d<=hi};common=set(a)&set(b)
-                prior=old.get(code,("",{}))[1];po={d:q for d,q in prior.items() if lo<=d<=hi}
-                results.append({"code":code,"title":title,"overlap":len(common),"different":sum(a[d]!=b[d] for d in common),"missing_source":len(set(a)-set(b)),"extra_source":len(set(b)-set(a)),"prior_overlap":len(set(a)&set(po)),"prior_different":sum(a[d]!=po[d] for d in set(a)&set(po)),"new_periods":[{"period":d,"value":str(q)} for d,q in sorted(v.items()) if d>hi],"status":"EXACT_MATCH" if len(common)>=20 and a==b else "HISTORY_REVIEW"})
+            for key in codes:
+                code,row_number=key;title,v,meta=now[key];b={d:q for d,q in v.items() if lo<=d<=hi};common=set(a)&set(b)
+                prior_rows=[(k,z) for k,z in old.items() if k[0]==code and z[0]==title and z[2]==meta]
+                prior=prior_rows[0][1][1] if len(prior_rows)==1 else {};po={d:q for d,q in prior.items() if lo<=d<=hi}
+                results.append({"code":code,"row_number":row_number,"title":title,"metadata":meta,"prior_candidate_rows":[k[1] for k,z in prior_rows],"overlap":len(common),"different":sum(a[d]!=b[d] for d in common),"missing_source":len(set(a)-set(b)),"extra_source":len(set(b)-set(a)),"prior_overlap":len(set(a)&set(po)),"prior_different":sum(a[d]!=po[d] for d in set(a)&set(po)),"new_periods":[{"period":d,"value":str(q)} for d,q in sorted(v.items()) if d>hi],"status":"EXACT_MATCH" if len(common)>=20 and a==b else "HISTORY_REVIEW"})
             r.update(status="DIAGNOSTIC",source_sha256=h,original_sha256=oh,rows=results)
         except Exception as e:r.update(status="BLOCKED_SOURCE_REVIEW",reason=str(e)[:250])
         reports.append(r)
