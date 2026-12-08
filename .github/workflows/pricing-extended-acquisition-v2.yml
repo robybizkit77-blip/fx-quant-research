@@ -5,7 +5,7 @@ on:
     - cron: '25 12 * * 1-5'
   push:
     branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1, research/visual28-chf-macro-v1, research/visual28-chf-seco-validation, research/visual28-assembly-bridge-v1, research/visual28-inventory-v1, research/visual28-liquidity-batch-v1, research/visual28-neer-batch-v1, research/visual28-fred-us-v1, research/visual28-eurostat-ecb-v1, research/visual28-uk-source-family-v1, research/visual28-japan-family-v1, research/visual28-swiss-family-v1, research/visual28-canada-family-v1, research/visual28-aunz-family-v1, research/visual28-source-catalog-v1, research/visual28-fred-direct-bulk-v1, research/visual28-fred-metadata-contracts-v1, research/visual28-eurostat-direct-bulk-v1, research/visual28-statcan-inventory-v1]
-    paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py', 'validation/visual28_neer_batch_v1.py', 'validation/visual28_fred_us_v1.py', 'validation/visual28_eurostat_ecb_v1.py', 'validation/visual28_uk_source_family_v1.py', 'validation/visual28_japan_family_v1.py', 'validation/visual28_swiss_family_v1.py', 'validation/visual28_canada_family_v1.py', 'validation/visual28_aunz_family_v1.py', 'validation/visual28_source_catalog_v1.py', 'validation/visual28_fred_direct_bulk_v1.py', 'validation/visual28_fred_metadata_contracts_v1.py', 'validation/visual28_eurostat_direct_bulk_v1.py', 'validation/visual28_statcan_inventory_v1.py']
+    paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py', 'validation/visual28_neer_batch_v1.py', 'validation/visual28_fred_us_v1.py', 'validation/visual28_eurostat_ecb_v1.py', 'validation/visual28_uk_source_family_v1.py', 'validation/visual28_japan_family_v1.py', 'validation/visual28_swiss_family_v1.py', 'validation/visual28_canada_family_v1.py', 'validation/visual28_aunz_family_v1.py', 'validation/visual28_source_catalog_v1.py', 'validation/visual28_fred_direct_bulk_v1.py', 'validation/visual28_fred_metadata_contracts_v1.py', 'validation/visual28_eurostat_direct_bulk_v1.py', 'validation/visual28_statcan_inventory_v1.py', 'validation/visual28_statcan_direct_bulk_v1.py']
 permissions:
   contents: read
 concurrency:
@@ -520,6 +520,11 @@ jobs:
           from validation.visual28_eurostat_direct_bulk_v1 import extend as extend_eurostat_direct
           candidate,eurostat_direct=extend_eurostat_direct(raw,candidate,date.today())
           receipt["eurostat_direct_batch"]=eurostat_direct
+          from validation.visual28_statcan_direct_bulk_v1 import extend as extend_statcan
+          candidate,statcan_direct=extend_statcan(raw,candidate,date.today())
+          receipt["statcan_direct_batch"]=statcan_direct
+          from collections import Counter
+          print("VISUAL28_STATCAN_DIRECT_BULK",json.dumps({"statuses":dict(Counter(r["status"] for r in statcan_direct)),"rows":statcan_direct},ensure_ascii=False),flush=True)
           from collections import Counter
           print("VISUAL28_EUROSTAT_DIRECT_BULK",json.dumps({"statuses":dict(Counter(r["status"] for r in eurostat_direct)),"rows":eurostat_direct},ensure_ascii=False),flush=True)
           from collections import Counter
@@ -560,7 +565,7 @@ jobs:
           from validation.visual28_statcan_inventory_v1 import inventory as statcan_inventory
           sc_inventory=statcan_inventory(snapshot(candidate))
           (out/"statcan_inventory.json").write_text(json.dumps(sc_inventory,ensure_ascii=False,indent=2))
-          print("VISUAL28_STATCAN_INVENTORY",json.dumps(sc_inventory,ensure_ascii=False),flush=True)
+          print("VISUAL28_STATCAN_INVENTORY",json.dumps({k:v for k,v in sc_inventory.items() if k!="rows"},ensure_ascii=False),flush=True)
           print("VISUAL28_SOURCE_CATALOG",json.dumps({k:v for k,v in source_catalog.items() if k!="rows"},ensure_ascii=False,sort_keys=True),flush=True)
           print("VISUAL28_INVENTORY",json.dumps({k:v for k,v in inventory.items() if k!="rows"},ensure_ascii=False,sort_keys=True),flush=True)
           PY
