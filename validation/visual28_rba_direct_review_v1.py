@@ -46,7 +46,17 @@ def review(data,cutoff):
             try:
                 need(err is None,err or "RBA source unavailable")
                 p=s["current_vintage_provenance"]
-                need(p["status"]=="CURRENT_ARCHIVE_NOT_POINT_IN_TIME" and p["automatic_sync_approved"] is False and p["source_url"]==url and p["source_series_id"]==code and digest(p["sha256"]),"RBA pinned provenance")
+                need(p["status"]=="CURRENT_ARCHIVE_NOT_POINT_IN_TIME" and p["automatic_sync_approved"] is False and not p.get("derived"),"RBA pinned provenance")
+                name=url.rsplit("/",1)[1]
+                if "source_files" in p:
+                    need(len(p["source_files"])==1 and p["source_files"][0]["file"]==name,"RBA archived file")
+                    old_hash=p["source_files"][0]["sha256"]
+                else:
+                    need(p["source_file"]==name,"RBA archived file")
+                    old_hash=p["sha256"]
+                need(digest(old_hash) and p.get("source_url",url)==url and (p.get("source_series_id")==code or p.get("source_series_ids")==[code]),"RBA exact provenance")
+                r["archived_sha256"]=old_hash
+                r["archive_hash_unchanged"]=old_hash==h
                 need(ids.count(code)==1,"RBA unique ID")
                 j=ids.index(code);title=m["title"][j];unit=m["units"][j];freq=m["frequency"][j]
                 kind=m.get("series type",[""]*len(ids))[j]
@@ -54,21 +64,25 @@ def review(data,cutoff):
                 r.update(source_sha256=h,source_title=title,source_unit=unit,source_frequency=freq,source_type=kind,source_description=description,canonical_unit=s["unit"])
                 need(norm(freq)==s["frequency"],"RBA frequency")
                 expected=p.get("source_title") or p.get("definition")
-                need(norm(title)==norm(expected),"RBA title review")
+                need(bool(expected) and norm(expected) in (norm(title),norm(description)),"RBA title or description review")
                 if p.get("source_unit"):need(norm(unit)==norm(p["source_unit"]),"RBA source unit")
-                if p.get("source_series_type"):need(norm(kind)==norm(p["source_series_type"]),"RBA series type")
+                if p.get("source_series_type") and kind:need(norm(kind)==norm(p["source_series_type"]),"RBA series type")
+                r["adjustment_metadata_available"]=bool(kind)
+                r["source_publisher"]=m.get("source",[""]*len(ids))[j]
+                r["source_publication_date"]=m.get("publication date",[""]*len(ids))[j]
                 f={"monthly":"M","quarterly":"Q"}[s["frequency"]]
                 b={}
                 for row in rows:
                     if not row or len(row)<=j or not row[0].strip():continue
                     value=row[j].strip()
-                    if value.lower() in ("","-","na","n/a",".",".."):continue
+                    if value.lower() in ("","-","na","n/a",".","..","not available for publication"):continue
                     k=period(row[0].strip(),f);v=Decimal(value.replace(",",""))
                     need(v.is_finite() and k not in b,"RBA numeric identity")
                     b[k]=v
                 a=history(s,f);lo,hi=min(a),max(a);v={k:q for k,q in b.items() if lo<=k<=hi};common=set(a)&set(v)
                 r.update(overlap=len(common),different=sum(a[k]!=v[k] for k in common),missing_source=len(set(a)-set(v)),extra_source=len(set(v)-set(a)),prospective_new=sum(k>hi and ending(k,f)<=cutoff for k in b))
                 r["status"]="READ_ONLY_EXACT_MATCH" if len(common)>=20 and a==v else "HISTORY_REVIEW"
+                if r["status"]=="READ_ONLY_EXACT_MATCH" and not kind and p.get("source_series_type") and old_hash!=h:r["status"]="METADATA_REVIEW"
             except Exception as e:r.update(status="BLOCKED_SOURCE_REVIEW",reason=str(e)[:250])
             reports.append(r)
     need(len(reports)==38,"RBA cohort conservation")
