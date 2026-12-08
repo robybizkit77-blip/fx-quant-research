@@ -1,5 +1,5 @@
 """Eurostat archive connector. Group exact archived keys by dataset, preserve all old values."""
-import copy,csv,io,json,re,calendar
+import copy,csv,io,json,re,calendar,time
 from datetime import date
 from decimal import Decimal
 from collections import defaultdict,Counter
@@ -103,12 +103,23 @@ def extend(raw,candidate,cutoff):
     counts.update(r["dataset"] for r in reports)
     need(dict(counts)==DATASETS,"reviewed Eurostat cohort")
     tasks=[(k,[x[2] for x in rows],min(int(min(x[5])[:4]) for x in rows)) for k,rows in groups.items()]
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        results={k:(r,e) for k,r,e in pool.map(fetch,tasks)}
+    # Partition only the failing trade query up front: smaller exact selectors avoid
+    # a large Cartesian request. Retain the actual response hash for every series.
+    tasks=[(dataset,keys[i:i+2],start) for dataset,keys,start in tasks if dataset=="ext_st_easitc" for i in range(0,len(keys),2)]+[t for t in tasks if t[0]!="ext_st_easitc"]
+    def fetch_batch(task):
+        k,r,e=fetch(task)
+        if e and any("HTTP Error "+str(code) in e for code in (500,502,503,504)):
+            time.sleep(3)
+            k,r,e=fetch(task)
+        return task,k,r,e
+    results={}
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for task,k,r,e in pool.map(fetch_batch,tasks):
+            for key in task[1]:results[(k,key)]=(r,e)
     registry=json.loads(SHARED_REGISTRY.search(raw).group(1))
     for dataset,entries in groups.items():
-        result,error=results[dataset]
         for c,i,key,f,factor,a in entries:
+            result,error=results[(dataset,key)]
             s=data["macro"][c][i]
             receipt={"currency":c,"site_index":i,"dataset":dataset,"dimension_key":",".join(key),"label":s["label"],"unit":s["unit"],"added":0}
             try:
