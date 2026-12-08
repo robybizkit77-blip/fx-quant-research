@@ -5,7 +5,7 @@ on:
     - cron: '25 12 * * 1-5'
   push:
     branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1, research/visual28-chf-macro-v1, research/visual28-chf-seco-validation, research/visual28-assembly-bridge-v1, research/visual28-inventory-v1, research/visual28-liquidity-batch-v1, research/visual28-neer-batch-v1]
-    paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py']
+    paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py', 'validation/visual28_neer_batch_v1.py']
 permissions:
   contents: read
 concurrency:
