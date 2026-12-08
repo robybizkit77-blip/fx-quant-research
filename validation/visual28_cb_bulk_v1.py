@@ -20,7 +20,7 @@ def extend(raw,candidate,cutoff):
         if r["status"]!="READ_ONLY_EXACT_MATCH":return
         c,i=r["currency"],r["site_index"];a=history(s,f);hi=max(a)
         need(s.get("context_only") is True and not s.get("latest_only") and not s.get("engine_series_id"),"CB context identity")
-        need(not any(link["c"]==c and all(s.get(k)==v for k,v in link["macro_identity"].items()) for link in registry),"CB linked row")
+        need(not any(link["c"]==c and link["label"]==s["label"] and all(s.get(k)==v for k,v in link["macro_identity"].items()) for link in registry),"CB linked row")
         need(ending(hi,f)<=cutoff,"CB future stored period")
         tail=sorted((d,v) for d,v in values.items() if d>hi and ending(d,f)<=cutoff)
         if not tail:r["status"]="DIRECT_CONTRACT_MATCH_NO_TAIL";return
@@ -43,7 +43,7 @@ def extend(raw,candidate,cutoff):
             try:
                 lo=min(min(history(s,"M")) for i,s,p,c in batch)
                 url="https://www.stat-search.boj.or.jp/api/v1/getDataCode?"+urlencode({"format":"json","lang":"en","db":db,"startDate":lo.replace("-",""),"endDate":cutoff.strftime("%Y%m"),"code":",".join(codes)})
-                raw,h=get(url);j=json.loads(raw);need(str(j.get("STATUS"))=="200" and j.get("NEXTPOSITION") in (None,""),"BoJ response status")
+                rb,h=get(url);j=json.loads(rb);need(str(j.get("STATUS"))=="200" and j.get("NEXTPOSITION") in (None,""),"BoJ response status")
                 rows=j["RESULTSET"];need(len(rows)==len(codes),"BoJ batch response count");err=None
             except Exception as e:err=str(e)[:250]
             for i,s,p,c in batch:
@@ -71,7 +71,7 @@ def extend(raw,candidate,cutoff):
                 except Exception as e:r.update(status="BLOCKED_SOURCE_REVIEW",reason=str(e)[:250])
                 reports.append(r)
     url="https://www.bankofcanada.ca/valet/observations/group/Business_Outlook_Survey/json"
-    try:raw,h=get(url);j=json.loads(raw);err=None
+    try:rb,h=get(url);j=json.loads(rb);err=None
     except Exception as e:err=str(e)[:250]
     for i,c in [(36,"FSI"),(37,"FUTURESALES"),(38,"INVESTMACHEQUIP"),(39,"EMPLOY")]:
         s=data["macro"]["CAD"][i];r={"currency":"CAD","site_index":i,"label":s["label"],"source_series_id":c,"added":0}
