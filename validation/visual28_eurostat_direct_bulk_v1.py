@@ -86,7 +86,7 @@ def fetch(group):
             rows[k]=(vals,flags)
         return dataset,(rows,h,url,dims),None
     except Exception as e:return dataset,None,str(e)[:250]
-def extend(raw,candidate,cutoff):
+def extend(raw,candidate,cutoff,revision_evidence=None):
     data=snapshot(candidate);original=copy.deepcopy(data);groups=defaultdict(list);reports=[]
     for c,rows in data["macro"].items():
         for i,s in enumerate(rows):
@@ -131,7 +131,19 @@ def extend(raw,candidate,cutoff):
                 tail=sorted((d,v) for d,v in official.items() if d>hi and ending(d,f)<=cutoff)
                 receipt.update(source_url=url,source_sha256=h,source_dimensions=dims,conversion=str(factor),overlap=len(common),different=len(different),missing_site=len(b.keys()-a.keys()),missing_official=len(a.keys()-b.keys()),prospective_new=len(tail),first_release_PIT_certified=False,last_date=s["last_date"])
                 if len(common)<20 or a!=b:
-                    receipt.update(status="HISTORY_REVIEW",reason="full exact overlap not confirmed");reports.append(receipt);continue
+                    receipt.update(status="HISTORY_REVIEW",reason="full exact overlap not confirmed")
+                    if revision_evidence is not None:
+                        p=s["current_vintage_provenance"]
+                        changed=sorted(different)
+                        flagged={d:flags[d] for d in changed+[d for d,v in tail] if d in flags}
+                        evidence={"currency":c,"site_index":i,"dataset":dataset,"dimension_key":",".join(key),"source_series_id":s["source_series_id"],"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"archived_source_sha256":p["file_sha256"],"archive_as_of":p.get("as_of"),"original_archive_bytes_verified":False,"current_source_sha256":h,"current_source_url":url,"current_source_dimensions":dims,"observed_as_of":cutoff.isoformat(),"original_dates":list(s["dates"]),"original_values":list(s["values"]),"current_periods":sorted(b),"current_values":[str(b[d]) for d in sorted(b)],"revisions":[{"period":d,"old":str(a[d]),"current":str(b[d])} for d in changed],"new_values":[{"period":d,"value":str(v)} for d,v in tail],"current_flags":flagged,"archived_flags":p.get("flags_by_period",{}),"missing_current":sorted(set(a)-set(b)),"extra_current":sorted(set(b)-set(a)),"first_release_PIT_certified":False,"admission":False}
+                        if len(common)<20 or set(a)!=set(b):evidence["review_class"]="INCOMPLETE_OVERLAP"
+                        elif len(changed)==len(a):evidence["review_class"]="ALL_VALUES_CHANGED"
+                        elif any(set(v.split())&{"b","d","u"} for v in flagged.values()):evidence["review_class"]="FLAGGED_DEFINITION_OR_QUALITY"
+                        else:evidence["review_class"]="PARTIAL_REVISION_ORIGINAL_ARCHIVE_REQUIRED"
+                        receipt["review_class"]=evidence["review_class"]
+                        revision_evidence.append(evidence)
+                    reports.append(receipt);continue
                 need(ending(hi,f)<=cutoff,"future local period")
                 if not tail:receipt.update(status="DIRECT_CONTRACT_MATCH_NO_TAIL");reports.append(receipt);continue
                 links=[x for x in registry if x["c"]==c and x["label"]==s["label"] and all(s.get(k)==v for k,v in x["macro_identity"].items())]
