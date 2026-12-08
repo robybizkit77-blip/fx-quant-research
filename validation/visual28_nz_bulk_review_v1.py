@@ -30,7 +30,7 @@ def inspect(url):
         text=raw.decode("utf-8-sig",errors="replace")
         if "<html" in text[:3000].lower() or "<!doctype" in text[:3000].lower():
             p=AssetPage();p.feed(text)
-            r.update(kind="HTML",links=[{"url":urljoin(url,u),"label":label} for u,label in p.links if official(urljoin(url,u)) and re.search(r"\.xlsx?(?:\?|$)|\.csv(?:\?|$)|\.zip(?:\?|$)",u,re.I)][:50])
+            r.update(kind="HTML",page_title=(re.search(r"<title[^>]*>(.*?)</title>",text,re.I|re.S) or [None,""])[1][:250],body_excerpt=" ".join(" ".join(p.words).split())[:700],download_mentions=[m.group(0)[:350] for m in re.finditer(r"[^\s<>\"\']{0,220}(?:\.xlsx|\.csv|\.zip)(?:\?[^\s<>\"\']*)?",text,re.I)][:40],links=[{"url":urljoin(url,u),"label":label} for u,label in p.links if official(urljoin(url,u)) and re.search(r"\.xlsx?(?:\?|$)|\.csv(?:\?|$)|\.zip(?:\?|$)",u,re.I)][:50])
         elif raw.startswith(b"%PDF"):r.update(kind="PDF")
         else:r.update(kind="TEXT",sample=text[:3000])
     return r
@@ -47,6 +47,8 @@ def review(data,cutoff):
     def safe(url):
         try:return inspect(url)
         except Exception as e:return {"url":url,"kind":"BLOCKED_SOURCE_ACCESS","reason":str(e)[:250]}
+    urls.add("https://www.stats.govt.nz/information-releases/retail-trade-survey-september-2026-quarter/")
+    urls.add("https://www.stats.govt.nz/large-datasets/csv-files-for-download/")
     # RBNZ previously returned 403. A single representative probe, no repeated requests.
     assets=[]
     if rbnz:
