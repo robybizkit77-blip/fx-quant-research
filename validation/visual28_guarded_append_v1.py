@@ -103,6 +103,53 @@ def update_row(site, upstream, key, cutoff, upstream_blob):
     need(series(out)==a|dict(tail),"append scope")
     return out,len(aa),len(tail)
 
+SHARED_RATES = {
+    ("USD", "term_premium"): "US_THREEFYTP10_history_THREEFYTP10",
+    ("AUD", "real"): "AU_FCMYGBAGID_history_FCMYGBAGID",
+}
+SHARED_REGISTRY = re.compile(rb"const verifiedSharedSeries=(\[.*?\]);",re.S)
+
+def align_shared_rates(data):
+    """Update only the two reviewed dependent histories; preserve their metadata."""
+    rows=[]
+    for (c,k),ident in SHARED_RATES.items():
+        matches=[s for s in data["macro"][c] if s.get("engine_series_id")==ident]
+        need(len(matches)==1,"shared macro identity")
+        src=matches[0]
+        view=data["rates"][c][k]
+        a,b=series(view),series(src)
+        need(all(view.get(x)==src.get(x) for x in ("unit","source_url","source_series_id")),"shared source contract")
+        n=len(a)
+        need(src["dates"][:n]==view["dates"] and src["values"][:n]==view["values"],"shared history not exact prefix")
+        if "observation_count" in view:
+            need(view["observation_count"]==n,"shared count mismatch")
+        if len(b)>n:
+            view.update(dates=src["dates"][:],values=src["values"][:],last_date=src["last_date"],last_value=src["last_value"])
+            if "observation_count" in view:
+                view["observation_count"]=len(b)
+        rows.append({"currency":c,"view":k,"added":len(b)-n,"last_date":view["last_date"]})
+    return rows
+
+def verify_shared_registry(raw,data):
+    matches=list(SHARED_REGISTRY.finditer(raw))
+    need(len(matches)==1,"shared registry marker")
+    registry=json.loads(matches[0].group(1))
+    need(len(registry)==46,"shared registry count")
+    for r in registry:
+        c,k,sec=r["c"],r["k"],r["section"]
+        hits=[x for x in data["macro"][c] if x["label"]==r["label"] and all(x.get(key)==v for key,v in r["macro_identity"].items())]
+        other=data[sec][c][k]
+        need(len(hits)==1 and other and all(other.get(key)==v for key,v in r["view_identity"].items()),"shared registry identity "+c+" "+k)
+        src=hits[0]
+        month=src["frequency"]=="monthly"
+        def keys(row):
+            return [x[:7] if month else x for x in row["dates"]]
+        a,b=keys(src),keys(other)
+        av,bv=dict(zip(a,src["values"])),dict(zip(b,other["values"]))
+        common=av.keys() & bv.keys()
+        need(len(a)==len(av)==len(src["values"]) and len(b)==len(bv)==len(other["values"]) and common and all(av[x]==bv[x] for x in common) and a[-1]==b[-1],"shared registry data "+c+" "+k)
+    return len(registry)
+
 def assemble(raw, upstream_raw, expected_blob, cutoff, approved_sha=CANONICAL):
     need(approved_sha in {CANONICAL,REVIEWED_SHADOW} and sha(raw)==approved_sha,"unreviewed frontend")
     need(blob(upstream_raw)==expected_blob,"upstream Git blob mismatch")
@@ -126,6 +173,8 @@ def assemble(raw, upstream_raw, expected_blob, cutoff, approved_sha=CANONICAL):
     before_count=sum(len(s["dates"]) for a in old["macro"].values() for s in a)
     after_count=sum(len(s["dates"]) for a in out["macro"].values() for s in a)
     need(after_count-before_count==sum(r["added"] for r in rows),"observation conservation")
+    shared_rows=align_shared_rates(out)
+    shared_count=verify_shared_registry(raw,out)
     if out==old:
         candidate=raw
     else:
@@ -133,7 +182,7 @@ def assemble(raw, upstream_raw, expected_blob, cutoff, approved_sha=CANONICAL):
         payload=json.dumps(out,ensure_ascii=False,separators=(",",":"),allow_nan=False).replace("<","\\u003c").encode()
         candidate=raw[:m.start(1)]+payload+raw[m.end(1):]
         need(PAT.sub(b"",raw)==PAT.sub(b"",candidate) and snapshot(candidate)==out,"HTML roundtrip")
-    return candidate,{"status":"UNPUBLISHED_SHADOW","publication":False,"baseline_sha256":sha(raw),"candidate_sha256":sha(candidate),"upstream_blob":expected_blob,"observations_before":before_count,"observations_after":after_count,"rows":rows}
+    return candidate,{"status":"UNPUBLISHED_SHADOW","publication":False,"baseline_sha256":sha(raw),"candidate_sha256":sha(candidate),"upstream_blob":expected_blob,"observations_before":before_count,"observations_after":after_count,"rows":rows,"shared_rates":shared_rows,"shared_registry_passed":shared_count}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

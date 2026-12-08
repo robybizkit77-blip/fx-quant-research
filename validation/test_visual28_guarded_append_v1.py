@@ -46,4 +46,39 @@ class AppendGuard(unittest.TestCase):
     def test_unapproved_html(self):
         with self.assertRaises(ValueError):assemble(b"bad",b"{}",blob(b"{}"),self.cutoff)
 
+
+class SharedRates(unittest.TestCase):
+    def fixture(self):
+        from validation.visual28_guarded_append_v1 import SHARED_RATES
+        data={"macro":{},"rates":{}}
+        for (c,k),ident in SHARED_RATES.items():
+            src={"engine_series_id":ident,"unit":"Percent","source_url":"source","dates":["2026-01-01","2026-01-02"],"values":[1,2],"last_date":"2026-01-02","last_value":2}
+            view={"unit":"Percent","source_url":"source","dates":["2026-01-01"],"values":[1],"last_date":"2026-01-01","last_value":1,"observation_count":1,"label":"keep"}
+            data["macro"][c]=[src]
+            data["rates"][c]={k:view,"untouched":{"value":3}}
+        return data
+    def test_exact_prefix_append_and_repeat(self):
+        from validation.visual28_guarded_append_v1 import align_shared_rates
+        data=self.fixture(); before=copy.deepcopy(data)
+        rows=align_shared_rates(data)
+        self.assertEqual(sum(r["added"] for r in rows),2)
+        self.assertEqual(data["macro"],before["macro"])
+        for c in data["rates"]:
+            self.assertEqual(data["rates"][c]["untouched"],before["rates"][c]["untouched"])
+        self.assertEqual(data["rates"]["USD"]["term_premium"]["label"],"keep")
+        self.assertEqual(sum(r["added"] for r in align_shared_rates(data)),0)
+    def test_history_revision_block(self):
+        from validation.visual28_guarded_append_v1 import align_shared_rates
+        data=self.fixture()
+        data["rates"]["USD"]["term_premium"].update(values=[9],last_value=9)
+        with self.assertRaises(ValueError):align_shared_rates(data)
+    def test_unit_mismatch_block(self):
+        from validation.visual28_guarded_append_v1 import align_shared_rates
+        data=self.fixture()
+        data["rates"]["USD"]["term_premium"]["unit"]="bp"
+        with self.assertRaises(ValueError):align_shared_rates(data)
+    def test_registry_missing(self):
+        from validation.visual28_guarded_append_v1 import verify_shared_registry
+        with self.assertRaises(ValueError):verify_shared_registry(b"",self.fixture())
+
 if __name__=="__main__":unittest.main()
