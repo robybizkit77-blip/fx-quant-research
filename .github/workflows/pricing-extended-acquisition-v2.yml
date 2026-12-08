@@ -254,49 +254,16 @@ jobs:
               rows={d:Decimal(str(j["value"][str(i)])) for d,i in time.items() if str(i) in j["value"]}
               return compare(rows,start,end,n,h)|{"url":url,"sha256":sha,"flags":j.get("status",{})}
           def manufacturing():
-              # Single exact series; honour Eurostat's asynchronous extraction protocol.
-              import xml.etree.ElementTree as ET, time, uuid
-              filters={"freq":"M","indic_bt":"PRD","nace_r2":"C","s_adj":"SCA","unit":"PCH_PRE","geo":"CH"}
-              base="https://ec.europa.eu/eurostat/api/dissemination/"
-              url=base+"sdmx/2.1/data/STS_INPR_M/M.PRD.C.SCA.PCH_PRE.CH?format=TSV&compressed=true&startPeriod=2010-11"
-              raw,sha=get(url);receipts=[{"url":url,"sha256":sha}]
-              def unpack(blob):
-                  return gzip.decompress(blob) if blob[:2]==b"\x1f\x8b" else blob
-              def xml_fields(blob):
-                  root=ET.fromstring(unpack(blob))
-                  return {e.tag.rsplit("}",1)[-1]:e.text.strip() for e in root.iter() if e.text and e.text.strip() and len(e)==0}
-              payload=unpack(raw)
-              if payload.lstrip().startswith(b"<"):
-                  info=xml_fields(raw)
-                  if info.get("status") not in {"SUBMITTED","PROCESSING","AVAILABLE"} or "id" not in info:raise ValueError("Eurostat XML response: "+str(info)[:250])
-                  uid=str(uuid.UUID(info["id"]))
-                  state=info["status"]
-                  for _ in range(6):
-                      if state=="AVAILABLE":break
-                      time.sleep(10)
-                      u=base+"1.0/async/status/"+uid
-                      status_raw,status_sha=get(u);receipts.append({"url":u,"sha256":status_sha})
-                      state=xml_fields(status_raw).get("status")
-                      if state not in {"SUBMITTED","PROCESSING","AVAILABLE"}:raise ValueError("Eurostat async status "+str(state))
-                  if state!="AVAILABLE":raise ValueError("Eurostat extraction pending: "+uid)
-                  u=base+"1.0/async/data/"+uid
-                  raw,sha=get(u);receipts.append({"url":u,"sha256":sha});payload=unpack(raw)
-              table=list(csv.reader(io.StringIO(payload.decode("utf-8-sig")),delimiter="\t"))
-              if len(table)!=2:raise ValueError("Expected one exact TSV series; got "+str(len(table))+" rows; first field "+str(table[:1])[:180])
-              header,row=table
-              if len(row)!=len(header):raise ValueError("TSV length")
-              cols=header[0].split("\\")[0].split(",")
-              if set(cols)!=set(filters) or len(cols)!=len(filters) or dict(zip(cols,row[0].split(",")))!=filters:raise ValueError("TSV series identity")
-              rows={};flags={}
-              for date,cell in zip(header[1:],row[1:]):
-                  date=date.strip();parts=cell.split()
-                  if not parts or parts[0]==":":continue
-                  if date in rows:raise ValueError("duplicate period")
-                  v=Decimal(parts[0])
-                  if not v.is_finite():raise ValueError("nonfinite")
-                  rows[date]=v
-                  if len(parts)>1:flags[date]=" ".join(parts[1:])
-              return compare(rows,"2010-11","2026-09",191,"62e88eaa464c52f93e0f29599da4cd4b3836c8e24516970ac70ed34f8b10e940")|{"receipts":receipts,"definition":filters,"flags":{k:v for k,v in flags.items() if k>="2026-01"}}
+              # The monthly Eurostat series remains blocked, not replaced.
+              # Verify the separate quarterly SECO archive already used in staging.
+              url="https://scheduler.swissdatas.ch/scheduled/ch-seco-gdp.csv"
+              raw,sha=get(url)
+              expected="aa623b6a0cef330c56634f488376f5fb1027b6e1125995d351544e9b312945ea"
+              return {"match":sha==expected,"sha256":sha,"expected_sha256":expected,"url":url,
+                      "scope":"archive identity only, not monthly manufacturing revalidation",
+                      "alternative_series":["manu/real/csa:QoQ","inv_constr/real/csa:QoQ"],
+                      "monthly_eurostat_status":"BLOCKED_PREVIOUS_TIMEOUT",
+                      "publication":False,"header":raw.decode("utf-8-sig").splitlines()[:3]}
           def credit_metadata():
               # Separate source metadata from numeric conversion. Do not promote automatically.
               base="https://data.snb.ch/api/cube/bakredbetgrbm/"
@@ -350,7 +317,7 @@ jobs:
               return receipt
           tasks=[
            ("CHF_EMP_SA",lambda:estat("lfsi_emp_q",{"freq":"Q","indic_em":"EMP_LFS","s_adj":"SA","sex":"T","age":"Y15-74","unit":"THS_PER","geo":"CH"},"2009-Q2","2026-Q2",69,"17820f5d2c42a7402d7d276648015f44484f39b45f05b408d656d48ee8859641")),
-           ("CHF_MANUFACTURING_SCA",manufacturing),
+           ("CHF_SECO_QUARTERLY_ARCHIVE",manufacturing),
            ("CHF_MORTGAGE_COST",lambda:snb("zikredlauf","D0(FH),D1(L35J),D2(MP0)","2009-05","2026-08",208,"e2bd5e99a760f0c5313b5e03d0733d2a7b77f02a2472a02dc2ad8893f8896299")),
            ("CHF_USED_CREDIT",lambda:snb("bakredbetgrbm","D0(AV1),D1(KC5A,KC5B,KC5C,KC5D,KC5E),D2(T1),D3(F)","2009-03","2026-09",211,"6a4aab9d321941b59a82b3c7c7ec818b9973db1542e47b774b1849fb97faa794",True))]
           def run(task):
@@ -362,7 +329,11 @@ jobs:
           for task in tasks:
               name,res=run(task)
               print("CHF_MACRO_RECEIPT",name,json.dumps(res),flush=True)
-          credit_metadata()
+          meta=credit_metadata()
+          route=next((k for k in meta if k.startswith("data/json/en?")),None)
+          fields=dict(meta.get(route,{}).get("fields",[]))
+          verified=all(fields.get(f"/timeseries/{i}/metadata/unit")=="In CHF millions" and fields.get(f"/timeseries/{i}/metadata/frequency")=="P1M" and fields.get(f"/timeseries/{i}/metadata/scale")=="" for i in range(5))
+          print("CHF_CREDIT_UNIT_CERTIFICATE",json.dumps({"match":verified,"components":5,"source_unit":"CHF millions","local_unit":"CHF billions","conversion_divisor":1000,"metadata_sha256":meta.get(route,{}).get("sha256"),"scope":"unit and frequency; exact numeric hash checked separately","publication":False}),flush=True)
           PY
 
   review:
