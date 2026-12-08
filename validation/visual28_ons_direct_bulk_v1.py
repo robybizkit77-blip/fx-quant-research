@@ -5,7 +5,7 @@ from decimal import Decimal
 from collections import Counter,defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
-from urllib.parse import urlparse,urljoin
+from urllib.parse import urlparse,urljoin,parse_qs
 from validation.visual28_guarded_append_v1 import PAT,need,sha,snapshot,verify_shared_registry,SHARED_REGISTRY,digest
 from validation.visual28_liquidity_batch_v1 import get
 from validation.visual28_eurostat_direct_bulk_v1 import history,ending,format_period
@@ -195,7 +195,12 @@ def fetch(task):
         root=urlparse(url)
         for href in parser.urls:
             u=urlparse(urljoin(url,href))
-            if u.scheme=="https" and u.hostname=="www.ons.gov.uk" and not u.username and not u.password and not u.port and u.path.startswith(root.path.rsplit("/",1)[0]+"/") and u.path.rsplit("/",1)[-1].lower()==name:
+            if u.scheme!="https" or u.hostname!="www.ons.gov.uk" or u.username or u.password or u.port or u.fragment:continue
+            expected=root.path.rstrip("/")+"/"+name
+            # The official current edition uses /file?uri=<current dataset path>/<file>.
+            # Never accept superseded archive links or unrelated paths.
+            query=parse_qs(u.query)
+            if (u.path=="/file" and query=={"uri":[expected]}) or (u.path==expected and not u.query):
                 links.add(u.geturl())
         need(len(links)==1,"ONS current archive link count "+str(len(links)))
         src=next(iter(links));raw,h=get(src)
@@ -241,7 +246,7 @@ def extend(raw,candidate,cutoff):
             groups[name].append((i,s,code,f,title,a,rec))
         except Exception as e:reports.append(dict(rec,status="BLOCKED_IDENTITY",reason=str(e)[:200]))
     tasks=[(name,FILES[name],[(x[2],x[3]) for x in entries]) for name,entries in groups.items()]
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=1) as pool:
         results={name:(r,e) for name,r,e in pool.map(fetch,tasks)}
     registry=json.loads(SHARED_REGISTRY.search(raw).group(1))
     for name,entries in groups.items():
