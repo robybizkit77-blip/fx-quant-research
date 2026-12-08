@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '25 12 * * 1-5'
   push:
-    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1, research/visual28-chf-macro-v1, research/visual28-chf-seco-validation, research/visual28-assembly-bridge-v1, research/visual28-inventory-v1, research/visual28-liquidity-batch-v1]
+    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1, research/visual28-chf-macro-v1, research/visual28-chf-seco-validation, research/visual28-assembly-bridge-v1, research/visual28-inventory-v1, research/visual28-liquidity-batch-v1, research/visual28-neer-batch-v1]
     paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py']
 permissions:
   contents: read
@@ -381,7 +381,7 @@ jobs:
 
   visual28_private_assembly:
     # Private release is a persistent seed, not a second site or a scheduled task.
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/research/visual28-assembly-bridge-v1' || github.ref == 'refs/heads/research/visual28-inventory-v1' || github.ref == 'refs/heads/research/visual28-liquidity-batch-v1'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/research/visual28-assembly-bridge-v1' || github.ref == 'refs/heads/research/visual28-inventory-v1' || github.ref == 'refs/heads/research/visual28-liquidity-batch-v1' || github.ref == 'refs/heads/research/visual28-neer-batch-v1'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -483,6 +483,10 @@ jobs:
           from validation.visual28_liquidity_batch_v1 import extend
           candidate,batch=extend(raw,candidate,json.loads(upstream),date.today(),expected)
           receipt["liquidity_batch"]=batch
+          from validation.visual28_neer_batch_v1 import extend as extend_neer
+          candidate,neer=extend_neer(raw,candidate,json.loads(upstream),date.today(),expected)
+          receipt["neer_batch"]=neer
+          print("VISUAL28_NEER_BATCH",json.dumps(neer,ensure_ascii=False),flush=True)
           receipt["observations_after"]=sum(len(s["dates"]) for rows in snapshot(candidate)["macro"].values() for s in rows)
           receipt["candidate_sha256"]=sha(candidate)
           need(verify_shared_registry(raw,snapshot(candidate))==46,"extended shared registry")
@@ -490,7 +494,7 @@ jobs:
           out=root/"visual28-shadow"
           out.mkdir(exist_ok=False)
           (out/"visual28.html").write_bytes(candidate)
-          receipt.update({"ranking_recomputed":False,"publication":False,"seed_tag":os.environ["SEED_TAG"],"scope":"17 existing macro source contracts and separately guarded four-series liquidity batch; shared views only"})
+          receipt.update({"ranking_recomputed":False,"publication":False,"seed_tag":os.environ["SEED_TAG"],"scope":"17 base contracts, four liquidity contracts and separate NEER source review; shared views only"})
           (out/"receipt.json").write_text(json.dumps(receipt,sort_keys=True,indent=2))
           print("VISUAL28_ASSEMBLY_STATUS=UNPUBLISHED_SHADOW")
           print("VISUAL28_ASSEMBLY_RECEIPT",json.dumps(receipt,sort_keys=True))
