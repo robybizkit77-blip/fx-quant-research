@@ -129,12 +129,17 @@ def compare_all(data,cutoff,admit=None):
         for i,k in fields.items():reports.append(report(i,vals[i],h,url,{"type":t,"industry":"TL","size":"T","employment":"0","column":k}))
     except Exception as e:
         for i in [28,29,72,73]:reports.append({"site_index":i,"status":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250]})
+    try:
+        v,h,url=cpi_history(cutoff)
+        reports.append(report(2,v,h,url,"Japan national CPI: all items less fresh food / group 0161 / official annual percentage change"))
+    except Exception as e:reports.append({"site_index":2,"status":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250]})
     return reports
 
 PINS={
  0:("JP_IIP_history_value","Index 2020=100",84),
  1:("JP_RETAIL_history_value","Index 2020=100",84),
  5:("JP_EMPLOYED_history_value","10k persons",85),
+ 2:("JP_CPI_CORE_YOY_history_value","Percent YoY",670),
  28:(None,"% YoY",429),29:(None,"% YoY",429),
  72:("MHLW_TL_T_0_所定内給与","% YoY",429),
  73:("MHLW_TL_T_0_所定外労働時間","% YoY",429)
@@ -164,7 +169,7 @@ def extend(raw,candidate,cutoff):
     rows=compare_all(data,cutoff,admit)
     for r in rows:r.setdefault("currency","JPY");r.setdefault("added",0)
     count=lambda d:sum(len(s["dates"]) for v in d["macro"].values() for s in v)
-    need(len(rows)==7 and count(data)-count(original)==sum(r["added"] for r in rows),"e-Stat conservation")
+    need(len(rows)==8 and count(data)-count(original)==sum(r["added"] for r in rows),"e-Stat conservation")
     need(verify_shared_registry(raw,data)==46,"e-Stat registry")
     if data!=original:
         m=PAT.search(candidate)
@@ -172,3 +177,29 @@ def extend(raw,candidate,cutoff):
         candidate=candidate[:m.start(1)]+payload+candidate[m.end(1):]
         need(PAT.sub(b"",candidate)==PAT.sub(b"",raw) and snapshot(candidate)==data,"e-Stat HTML")
     return candidate,rows
+
+def cpi_history(cutoff):
+    import csv,io
+    from decimal import Decimal
+    from validation.visual28_eurostat_direct_bulk_v1 import ending
+    url="https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040482953&fileKind=1"
+    raw,h=get(url);need(digest(h),"CPI source hash")
+    try:text=raw.decode("utf-8-sig")
+    except UnicodeDecodeError:text=raw.decode("cp932")
+    rows=list(csv.reader(io.StringIO(text)))
+    need(len(rows)>670 and rows[0][0]=="類・品目" and rows[1][0]=="Group/Item" and rows[2][0]=="類・品目符号(Group/Item code)","CPI header identity")
+    cols=[j for j,x in enumerate(rows[2]) if x=="0161"]
+    need(len(cols)==1,"CPI unique code")
+    j=cols[0]
+    need(rows[0][j]=="生鮮食品を除く総合" and rows[1][j]=="All items, less fresh food","CPI exact item")
+    v={}
+    for row in rows[6:]:
+        if not row or not re.fullmatch(r"\d{6}",row[0]):continue
+        need(len(row)>j,"CPI row width")
+        q=row[j].strip()
+        if q in ("","-","－","…","...","***"):continue
+        d=row[0][:4]+"-"+row[0][4:]
+        need(ending(d,"M")<=cutoff and d not in v,"CPI unique completed month")
+        x=Decimal(q);need(x.is_finite(),"CPI finite value");v[d]=x
+    need(len(v)>=670,"CPI history coverage")
+    return v,h,url
