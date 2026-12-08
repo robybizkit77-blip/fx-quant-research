@@ -65,3 +65,22 @@ def review(data,cutoff):
     # FRED exact-ID only; other producers remain separate, not substituted with proxies.
     with ThreadPoolExecutor(max_workers=2) as pool:checks=[x for group in pool.map(one,sorted(fred)) for x in group]
     return {"publication":False,"new_admissions":0,"cohort":cohort,"pinned_matching":822,"pinned_pending":418,"count":len(rows),"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"fred_checks":checks}
+
+def extend_reviewed_engine_fred(raw,candidate,cutoff):
+    """Four exact pinned identities; no mutation, no tail or revision approval."""
+    from validation.visual28_guarded_append_v1 import snapshot,verify_shared_registry
+    data=snapshot(candidate);reports=[]
+    for (c,i,code),pin in REVIEWED_ENGINE_FRED.items():
+        s=data["macro"][c][i]
+        try:
+            fetched_code,fetched,error=fetch_safe(code)
+            need(fetched_code==code and fetched is not None,error or "FRED retrieval failed")
+            receipt,tail=assess(s,c,i,code,fetched,cutoff)
+            need(reviewed_engine_fred(s,{"currency":c,"site_index":i,"engine_id":s.get("engine_series_id")},code,receipt) and not tail,"engine FRED exact no-tail contract not confirmed")
+            receipt.update(status="DIRECT_CONTRACT_MATCH_NO_TAIL",metadata_contract="EXPLICIT_ENGINE_FRED_48163316319",added=0)
+            receipt.pop("reason",None)
+            reports.append(receipt)
+        except Exception as e:
+            reports.append({"currency":c,"site_index":i,"fred_id":code,"status":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250],"added":0})
+    need(len(reports)==4 and verify_shared_registry(raw,data)==46,"engine FRED registry and receipt inventory")
+    return candidate,reports
