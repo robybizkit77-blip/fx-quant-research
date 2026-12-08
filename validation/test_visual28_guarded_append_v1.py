@@ -218,4 +218,37 @@ class UKIADBExtension(unittest.TestCase):
         data["liq"]["GBP"]["credit"]["values"][0]=8
         with self.assertRaises(ValueError):align_uk_liquidity(data)
 
+class JapanBOJLoanExtension(unittest.TestCase):
+    def fixture(self):
+        from validation.visual28_guarded_append_v1 import ENGINE_URL
+        key=("JPY","JP_NEW_LOANS_RATE_history_value")
+        source="DLLR2CIDBNL1"
+        ds=[f"{2023+i//12}-{i%12+1:02d}" for i in range(25)]
+        site=dict(engine_series_id=key[1],source_series_id=key[1],source_url=ENGINE_URL,frequency="monthly",unit="Percent per annum",label="Tasso nuovi prestiti",dates=ds[:-1],values=[1]*24,last_date=ds[-2],last_value=1,observation_count=24)
+        up=dict(id=key[1],unit="Percent per annum",frequency="M",dates=ds,values=[1]*24+[1.1],last_date=ds[-1],last_value=1.1,current_vintage_provenance=dict(status="BOJ_CURRENT_REVISED_HISTORY_NOT_PIT",source_series_id=source,source_database="IR04",source_url="https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=IR04&code="+source,source_metadata={"SERIES_CODE":source,"UNIT":"Percent per annum","FREQUENCY":"MONTHLY","NAME_OF_TIME_SERIES":"New Loans and Discounts/Total/Domestically Licensed Banks"},source_json_sha256="a"*64,source_series_first_release_PIT_certified=False,runner_first_seen_utc="2025-02-01T10:00:00Z"))
+        return key,site,up
+    def test_jp_append_and_idempotency(self):
+        k,s,u=self.fixture()
+        out,n,m=update_row(s,u,k,date(2025,2,2),"c"*40)
+        self.assertEqual((n,m),(24,1))
+        self.assertEqual(out["last_date"],"2025-01")
+        self.assertEqual(out["dates"][:-1],s["dates"])
+        self.assertEqual(update_row(out,u,k,date(2025,2,2),"c"*40),(out,25,0))
+    def test_jp_revision_block(self):
+        k,s,u=self.fixture()
+        u["values"][0]=9
+        with self.assertRaises(ValueError):update_row(s,u,k,date(2025,2,2),"c"*40)
+    def test_jp_wrong_route_block(self):
+        k,s,u=self.fixture()
+        u["current_vintage_provenance"]["source_url"]=u["current_vintage_provenance"]["source_url"].replace("IR04","MD11")
+        with self.assertRaises(ValueError):update_row(s,u,k,date(2025,2,2),"c"*40)
+    def test_jp_wrong_metadata_block(self):
+        k,s,u=self.fixture()
+        u["current_vintage_provenance"]["source_metadata"]["UNIT"]="JPY"
+        with self.assertRaises(ValueError):update_row(s,u,k,date(2025,2,2),"c"*40)
+    def test_jp_unreleased_month_block(self):
+        k,s,u=self.fixture()
+        u["current_vintage_provenance"]["runner_first_seen_utc"]="2025-01-20T10:00:00Z"
+        with self.assertRaises(ValueError):update_row(s,u,k,date(2025,2,2),"c"*40)
+
 if __name__=="__main__":unittest.main()
