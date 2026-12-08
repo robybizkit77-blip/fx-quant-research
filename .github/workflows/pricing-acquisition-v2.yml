@@ -1,11 +1,8 @@
 name: Pricing acquisition G8 - ASX and ECB
+# Staging/research only. Manual dispatch while the monthly Actions budget is constrained.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '20 12 * * 1-5'
-  push:
-    branches: [main]
-    paths: ['.github/workflows/pricing-acquisition-v2.yml']
+
 permissions:
   contents: read
 concurrency:
