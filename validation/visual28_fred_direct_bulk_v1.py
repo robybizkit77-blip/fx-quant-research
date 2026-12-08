@@ -1,6 +1,6 @@
 """Bulk FRED table connector: one retrieval per ID, full history reconciliation.
-Only prior explicitly verified identity routes with matching live units/adjustment
-can append. All other rows are diagnostic; never replace the seed or publish.
+Only prior explicitly verified identity routes or pinned reviewed metadata contracts
+with matching live definitions and full history can append. All other rows are diagnostic; never replace the seed or publish.
 """
 import copy,json,re,calendar
 from datetime import date
@@ -100,7 +100,12 @@ def assess(s,c,i,code,result,cutoff):
     if diff:receipt["max_abs_difference"]=str(max(abs(a[d]-b[d]) for d in diff))
     if len(common)<20 or a!=b:
         receipt.update(status="HISTORY_REVIEW",reason="full exact overlap not confirmed");return receipt,[]
-    try:route_matches(s,code,meta)
+    try:
+        try:route_matches(s,code,meta);receipt["metadata_contract"]="PRIOR_ROUTE"
+        except Exception as prior_error:
+            from validation.visual28_fred_metadata_contracts_v1 import reviewed
+            need(reviewed(s,c,i,code,meta,len(common)),str(prior_error))
+            receipt["metadata_contract"]="EXPLICIT_REVIEW_48079107758"
     except Exception as e:
         receipt.update(status="DIRECT_REVIEW_ONLY",reason=str(e));return receipt,[]
     need(ending(hi,f)<=cutoff,"future local period")
