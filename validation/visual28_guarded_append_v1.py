@@ -13,7 +13,13 @@ CANONICAL = "8bdddc35489f00d00e0d7e91bef7595acb866ee5ba610eb501973db249e9059c"
 REVIEWED_SHADOW = "1dfa7062d5cbc50fc43e1ff0b00e0292de67c7237ea99b8c90a44dc61d57b3b6"
 REVIEWED_CROSS_SECTION = "d401ca453300c94696f48d023cd726db33d6fa25c5dab7cebce53d07d24df13a"
 REVIEWED_FRED_EXTENSION = "aa209c7e9913451395098e5b737140e42b6fed7b279dbc7703b4bff1cbaef3d9"
+REVIEWED_EUROZONE = "431c3b1e2c1261058b665016b91d48049938334ce62a0af6c7095c376f5f554e"
 CONTRACTS = {
+    ("EUR", "EA_HICP_CORE_YOY_history_value"): ("TOT_X_NRG_FOOD", "EUROSTAT"),
+    ("EUR", "EA_HICP_HEADLINE_YOY_history_value"): ("TOTAL", "EUROSTAT"),
+    ("EUR", "EA_HICP_SERVICES_YOY_history_value"): ("SERV", "EUROSTAT"),
+    ("EUR", "EA_EUROSYSTEM_TOTAL_ASSETS_history_value"): ("ILM.W.U2.C.T000000.Z5.Z01", "ECB"),
+    ("EUR", "EA_EXCESS_LIQUIDITY_history_value"): ("ILM.D.U2.C.EXLIQ.U2.EUR", "ECB"),
     ("USD", "US_MORTGAGE30US_history_MORTGAGE30US"): ("MORTGAGE30US", "FRED"),
     ("USD", "US_DTWEXBGS_history_value"): ("DTWEXBGS", "FRED"),
     ("USD", "US_T10YIE_history_T10YIE"): ("T10YIE", "FRED"),
@@ -63,7 +69,124 @@ def series(row):
         day(d)
     return dict(zip(ds,vs))
 
+EURO_CONTRACTS = {
+    "TOT_X_NRG_FOOD": ("Percent YoY","M","monthly","HICP core"),
+    "TOTAL": ("% YoY","M","monthly","HICP headline"),
+    "SERV": ("Percent YoY","M","monthly","HICP servizi"),
+    "ILM.W.U2.C.T000000.Z5.Z01": ("EUR millions","W","weekly","Eurosistema — totale attivi"),
+    "ILM.D.U2.C.EXLIQ.U2.EUR": ("EUR millions","D","daily","Liquidità in eccesso"),
+}
+ENGINE_URL="https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json"
+
+def euro_period(s, freq):
+    if freq=="M":
+        need(re.fullmatch(r"\d{4}-\d{2}(?:-01)?",s) is not None,"monthly date")
+        date.fromisoformat(s[:7]+"-01")
+        return s[:7]
+    if freq=="W":
+        need(re.fullmatch(r"\d{4}-W\d{2}",s) is not None,"ISO week")
+        date.fromisocalendar(int(s[:4]),int(s[-2:]),7)
+        return s
+    if s.endswith("T00:00:00Z"):
+        s=s[:-10]
+    day(s)
+    return s
+
+def euro_end(s,freq):
+    from calendar import monthrange
+    if freq=="M":
+        y,m=map(int,s.split("-"))
+        return date(y,m,monthrange(y,m)[1])
+    if freq=="W":
+        return date.fromisocalendar(int(s[:4]),int(s[-2:]),7)
+    return day(s)
+
+def euro_series(row,freq):
+    ds,vs=row["dates"],row["values"]
+    keys=[euro_period(d,freq) for d in ds]
+    need(bool(ds) and len(ds)==len(vs) and keys==sorted(set(keys)),"Euro period inventory")
+    need(all(type(v) in (float,int) and math.isfinite(v) for v in vs),"Euro values")
+    need(row["last_date"]==ds[-1] and row["last_value"]==vs[-1],"Euro summary")
+    return dict(zip(keys,vs))
+
+def euro_receipt(row,source,kind,cutoff,upstream_blob):
+    from urllib.parse import urlparse,parse_qs
+    unit,freq,_,_=EURO_CONTRACTS[source]
+    need(row["unit"]==unit and row["frequency"]==freq,"Euro unit/frequency")
+    p=row["current_vintage_provenance"]
+    need(p["source_series_first_release_PIT_certified"] is False and day(p["runner_first_seen_utc"][:10])<=cutoff,"Euro receipt chronology")
+    need(euro_end(euro_period(row["last_date"],freq),freq)<=day(p["runner_first_seen_utc"][:10]),"unreleased period")
+    u=urlparse(p["source_url"])
+    need(u.scheme=="https" and not u.username and not u.password and not u.port,"source URL")
+    q=parse_qs(u.query)
+    result={"status":"UNPUBLISHED_SHADOW","upstream_blob":upstream_blob,"first_release_PIT_certified":False}
+    if kind=="EUROSTAT":
+        filters={"freq":"M","unit":"RCH_A","coicop18":source,"geo":"EA"}
+        need(p["status"]=="OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT" and p["definition"]=={"dataset":"prc_hicp_minr","filters":filters,"geography":"EA changing composition"},"Eurostat definition")
+        need(u.hostname=="ec.europa.eu" and u.path=="/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr" and all(q.get(k)==[v] for k,v in filters.items()),"Eurostat route")
+        need(digest(p["source_json_sha256"]),"Eurostat hash")
+        result.update(source_json_sha256=p["source_json_sha256"],release_finality="NOT_CERTIFIED")
+        if source=="TOTAL":
+            result["method"]="official Eurostat annual rate; retained earlier index-derived history; exact overlap"
+    else:
+        path="/service/data/"+source.replace("ILM.","ILM/",1)
+        need(p["status"]=="ECB_CURRENT_REVISED_HISTORY_NOT_PIT" and p["source_series_id"]==source and p["no_synthetic_dates"] is True,"ECB identity")
+        need(u.hostname=="data-api.ecb.europa.eu" and u.path==path and q.get("format")==["csvdata"] and digest(p["source_csv_sha256"]),"ECB route/hash")
+        result["source_csv_sha256"]=p["source_csv_sha256"]
+    return result
+
+def update_euro_row(site,upstream,key,cutoff,upstream_blob):
+    source,kind=CONTRACTS[key]
+    unit,freq,sitefreq,label=EURO_CONTRACTS[source]
+    need(site["engine_series_id"]==upstream["id"]==key[1] and site["unit"]==unit and site["frequency"]==sitefreq and site["label"]==label,"Euro site identity")
+    if source=="TOTAL":
+        r=site["engine_reconciliation"]
+        need(site["source_series_id"]=="CP0000EZCCM086NEST" and site["source_url"]=="https://fred.stlouisfed.org/data/CP0000EZCCM086NEST" and r["engine_candidate_id"]==key[1] and r["automatic_sync_approved"] is True and r["status"]=="full_overlap_verified_append_only","headline historical bridge")
+    else:
+        need(site["source_url"]==ENGINE_URL,"Euro site route")
+        if kind=="EUROSTAT":
+            need(site["source_series_id"]==key[1],"Eurostat site identity")
+    a,b=euro_series(site,freq),euro_series(upstream,freq)
+    need(site["observation_count"]==len(a),"Euro count")
+    need(euro_end(max(a),freq)<=cutoff and euro_end(max(b),freq)<=cutoff,"Euro future period")
+    receipt=euro_receipt(upstream,source,kind,cutoff,upstream_blob)
+    lo,hi=max(min(a),min(b)),min(max(a),max(b))
+    aa={d:v for d,v in a.items() if lo<=d<=hi}
+    bb={d:v for d,v in b.items() if lo<=d<=hi}
+    need(len(aa)>=20 and aa==bb,"Euro overlap mismatch")
+    tail=[(d,v) for d,v in b.items() if d>max(a)]
+    if not tail:return copy.deepcopy(site),len(aa),0
+    hk="source_json_sha256" if kind=="EUROSTAT" else "source_csv_sha256"
+    need(site.get("staging_update_receipt",{}).get(hk)!=receipt[hk],"Euro append without new receipt")
+    out=copy.deepcopy(site)
+    ds=[d+"-01" if freq=="M" and len(site["last_date"])==10 else d for d,_ in tail]
+    out["dates"]+=ds
+    out["values"]+=[v for _,v in tail]
+    out.update(last_date=out["dates"][-1],last_value=out["values"][-1],observation_count=len(out["dates"]))
+    receipt["overlap_exact"]=len(aa)
+    out["staging_update_receipt"]=receipt
+    need(euro_series(out,freq)==a|dict(tail),"Euro append scope")
+    return out,len(aa),len(tail)
+
+def align_euro_liquidity(data):
+    src=[s for s in data["macro"]["EUR"] if s.get("engine_series_id")=="EA_EXCESS_LIQUIDITY_history_value"]
+    need(len(src)==1,"ECB liquidity macro identity")
+    src=src[0]; view=data["liq"]["EUR"]["liquidity"]
+    need(all(view.get(k)==src.get(k) for k in ("unit","source_url","source_series_id","label")),"ECB shared identity")
+    a,b=euro_series(view,"D"),euro_series(src,"D")
+    need(a=={d:v for d,v in b.items() if min(a)<=d<=max(a)},"ECB shared history mismatch")
+    tail=[(d,v) for d,v in b.items() if d>max(a)]
+    if "observation_count" in view:need(view["observation_count"]==len(a),"ECB shared count")
+    if tail:
+        view["dates"] += [d for d,_ in tail]
+        view["values"] += [v for _,v in tail]
+        view.update(last_date=view["dates"][-1],last_value=view["values"][-1])
+        if "observation_count" in view:view["observation_count"]=len(view["dates"])
+    return {"currency":"EUR","view":"liquidity","added":len(tail),"last_date":view["last_date"]}
+
 def source_receipt(row, source, kind, cutoff, upstream_blob):
+    if kind in ("ECB","EUROSTAT"):
+        return euro_receipt(row,source,kind,cutoff,upstream_blob)
     result = {"status":"UNPUBLISHED_SHADOW", "upstream_blob":upstream_blob}
     if kind=="FRED":
         p=row["current_vintage_provenance"]
@@ -89,6 +212,8 @@ def source_receipt(row, source, kind, cutoff, upstream_blob):
 
 def update_row(site, upstream, key, cutoff, upstream_blob):
     source, kind=CONTRACTS[key]
+    if kind in ("ECB","EUROSTAT"):
+        return update_euro_row(site,upstream,key,cutoff,upstream_blob)
     need(site["engine_series_id"]==upstream["id"]==key[1] and site["frequency"]==(FRED_CONTRACTS[source][2] if kind=="FRED" else "daily"), "row identity/frequency")
     if kind=="RBA":
         need(site["unit"]=="% p.a." and site["source_series_id"]==source and site["source_url"]=="https://www.rba.gov.au/statistics/tables/csv/f2-data.csv", "site RBA contract")
@@ -171,7 +296,7 @@ def verify_shared_registry(raw,data):
     return len(registry)
 
 def assemble(raw, upstream_raw, expected_blob, cutoff, approved_sha=CANONICAL):
-    need(approved_sha in {CANONICAL,REVIEWED_SHADOW,REVIEWED_CROSS_SECTION,REVIEWED_FRED_EXTENSION} and sha(raw)==approved_sha,"unreviewed frontend")
+    need(approved_sha in {CANONICAL,REVIEWED_SHADOW,REVIEWED_CROSS_SECTION,REVIEWED_FRED_EXTENSION,REVIEWED_EUROZONE} and sha(raw)==approved_sha,"unreviewed frontend")
     need(blob(upstream_raw)==expected_blob,"upstream Git blob mismatch")
     old=snapshot(raw)
     up=json.loads(upstream_raw)
@@ -194,6 +319,7 @@ def assemble(raw, upstream_raw, expected_blob, cutoff, approved_sha=CANONICAL):
     after_count=sum(len(s["dates"]) for a in out["macro"].values() for s in a)
     need(after_count-before_count==sum(r["added"] for r in rows),"observation conservation")
     shared_rows=align_shared_rates(out)
+    shared_liquidity=align_euro_liquidity(out)
     shared_count=verify_shared_registry(raw,out)
     if out==old:
         candidate=raw
@@ -202,7 +328,7 @@ def assemble(raw, upstream_raw, expected_blob, cutoff, approved_sha=CANONICAL):
         payload=json.dumps(out,ensure_ascii=False,separators=(",",":"),allow_nan=False).replace("<","\\u003c").encode()
         candidate=raw[:m.start(1)]+payload+raw[m.end(1):]
         need(PAT.sub(b"",raw)==PAT.sub(b"",candidate) and snapshot(candidate)==out,"HTML roundtrip")
-    return candidate,{"status":"UNPUBLISHED_SHADOW","publication":False,"baseline_sha256":sha(raw),"candidate_sha256":sha(candidate),"upstream_blob":expected_blob,"observations_before":before_count,"observations_after":after_count,"rows":rows,"shared_rates":shared_rows,"shared_registry_passed":shared_count}
+    return candidate,{"status":"UNPUBLISHED_SHADOW","publication":False,"baseline_sha256":sha(raw),"candidate_sha256":sha(candidate),"upstream_blob":expected_blob,"observations_before":before_count,"observations_after":after_count,"rows":rows,"shared_rates":shared_rows,"shared_liquidity":shared_liquidity,"shared_registry_passed":shared_count}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
