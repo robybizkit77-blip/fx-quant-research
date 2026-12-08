@@ -1,0 +1,108 @@
+"""Read-only source-family catalog of every canonical macro row.
+Exact identifiers are candidates, not permission to append. No network calls.
+"""
+from collections import Counter,defaultdict
+from urllib.parse import urlparse,parse_qs
+import re
+from validation.visual28_guarded_append_v1 import need
+
+PASS={"CONTRACT_MATCH_NO_NEW_DATA","DIRECT_SOURCE_MATCH_NO_NEW_DATA","UNPUBLISHED_SHADOW"}
+FAMILIES=[
+ ("FRED",("fred.stlouisfed.org","alfred.stlouisfed.org")),
+ ("ECB",("data-api.ecb.europa.eu","data.ecb.europa.eu","sdw.ecb.europa.eu","ecb.europa.eu")),
+ ("EUROSTAT",("ec.europa.eu","eurostat.ec.europa.eu")),
+ ("OECD",("sdmx.oecd.org","stats.oecd.org","oecd.org")),
+ ("ONS",("ons.gov.uk","api.beta.ons.gov.uk")),
+ ("BOE",("bankofengland.co.uk",)),
+ ("BOJ",("boj.or.jp","stat-search.boj.or.jp")),
+ ("E_STAT",("e-stat.go.jp",)),
+ ("METI",("meti.go.jp",)),
+ ("SNB",("snb.ch",)),
+ ("FSO",("bfs.admin.ch","statistik.admin.ch")),
+ ("SECO",("seco.admin.ch","swissdatas.ch")),
+ ("STATCAN",("statcan.gc.ca",)),
+ ("BOC",("bankofcanada.ca",)),
+ ("ABS",("abs.gov.au",)),
+ ("RBA",("rba.gov.au",)),
+ ("RBNZ",("rbnz.govt.nz",)),
+ ("STATS_NZ",("stats.govt.nz",)),
+ ("BIS",("bis.org",)),
+ ("IMF",("imf.org",)),
+ ("US_BLS",("bls.gov",)),
+ ("US_BEA",("bea.gov",)),
+ ("US_CENSUS",("census.gov",)),
+ ("US_TREASURY",("treasury.gov",)),
+ ("US_FED",("federalreserve.gov",)),
+ ("ENGINE_GITHUB",("github.com","raw.githubusercontent.com"))]
+def host_family(url):
+    if not isinstance(url,str) or not url.strip():return "NO_URL",None
+    try:u=urlparse(url);host=(u.hostname or "").lower()
+    except ValueError:return "INVALID_URL",None
+    if u.scheme not in ("http","https") or not host or u.username or u.password:return "INVALID_URL",None
+    for family,domains in FAMILIES:
+        if any(host==d or host.endswith("."+d) for d in domains):return family,u
+    return "OTHER",u
+
+def exact_fred_id(row,u):
+    if not u or u.hostname!="fred.stlouisfed.org" or u.scheme!="https":return None
+    match=re.fullmatch(r"/(?:series|data)/([A-Z0-9_]+)(?:\.txt)?/?",u.path)
+    if match and not u.query:return match[1]
+    if u.path=="/graph/fredgraph.csv":
+        q=parse_qs(u.query)
+        if set(q)<= {"id","cosd","coed"} and len(q.get("id",[]))==1 and re.fullmatch(r"[A-Z0-9_]+",q["id"][0]):return q["id"][0]
+    return None
+
+def catalog(data,up,receipt):
+    states={}
+    for x in receipt["rows"]:
+        key=(x["currency"],x["id"])
+        need(key not in states,"duplicate base receipt")
+        states[key]="APPEND_TESTED_THIS_RUN" if x["added"] else "BASE_CONTRACT_MATCH"
+    for name in ("liquidity_batch","neer_batch","fred_us_batch","eurostat_ecb_batch","uk_family_batch","japan_batch","swiss_batch","aunz_batch"):
+        for x in receipt.get(name,[]):
+            if not x.get("id") or not x.get("currency"):continue
+            key=(x["currency"],x["id"])
+            need(key not in states,"duplicate family receipt")
+            status=x.get("status")
+            if status in PASS:
+                states[key]="APPEND_TESTED_THIS_RUN" if x.get("added",0)>0 else ("DIRECT_MATCH_NO_TAIL" if x.get("direct_source_checked") or x.get("official_overlap") else "CONTRACT_MATCH_NO_TAIL")
+            else:states[key]="BLOCKED_CONTRACT"
+    for name in ("canada_batch","canada_review","uk_family_review","japan_review","swiss_review","aunz_review"):
+        default={"canada_batch":"CAD","canada_review":"CAD","uk_family_review":"GBP","japan_review":"JPY","swiss_review":"CHF"}.get(name)
+        for x in receipt.get(name,[]):
+            c=x.get("currency",default)
+            if c and x.get("id"):
+                states.setdefault((c,x["id"]),"DIRECT_REVIEW_ONLY" if name=="canada_batch" and x.get("official_overlap") else "REVIEW_ONLY")
+    rows=[];groups=defaultdict(list);fred=defaultdict(list)
+    for c,series in data["macro"].items():
+        engine={r["id"]:r for r in up[c]}
+        for i,s in enumerate(series):
+            eid=s.get("engine_series_id")
+            url=s.get("source_url")
+            family,u=host_family(url)
+            er=engine.get(eid,{})
+            p=er.get("current_vintage_provenance") or {}
+            resolved_family,_=host_family(p.get("source_url"))
+            if family=="ENGINE_GITHUB" and resolved_family not in ("NO_URL","INVALID_URL","ENGINE_GITHUB"):family=resolved_family
+            fid=exact_fred_id(s,u)
+            explicit=s.get("fred_series_id")
+            fstatus="NOT_FRED"
+            if family=="FRED":
+                if fid and explicit not in (None,"",fid):fstatus="FRED_ID_CONFLICT"
+                elif fid:fstatus="FRED_EXACT_URL_ID"
+                elif explicit:fstatus="FRED_FIELD_ONLY"
+                else:fstatus="FRED_ID_REVIEW"
+            state=states.get((c,eid),"ENGINE_MATCH_UNREVIEWED" if eid in engine else "NOT_CONNECTED_TO_MACRO_ENGINE")
+            row={"currency":c,"site_index":i,"label":s.get("label"),"engine_id":eid,"source_family":family,"source_host":u.hostname if u else None,"source_url":url,"source_series_id":s.get("source_series_id"),"fred_series_id":explicit,"fred_url_id":fid,"fred_identity_status":fstatus,"unit":s.get("unit"),"frequency":s.get("frequency"),"last_date":s.get("last_date"),"observation_count":len(s["dates"]),"state":state,"metadata_keys":sorted(k for k in s if k not in ("dates","values"))}
+            rows.append(row);groups[family].append(row)
+            if fstatus=="FRED_EXACT_URL_ID":fred[fid].append(row)
+    need(len(rows)==1240,"source catalog site inventory")
+    active={"APPEND_TESTED_THIS_RUN","BASE_CONTRACT_MATCH","DIRECT_MATCH_NO_TAIL","CONTRACT_MATCH_NO_TAIL"}
+    summary={}
+    for family,rs in groups.items():
+        pending=[r for r in rs if r["state"] not in active]
+        summary[family]={"total":len(rs),"configured_currently_matching":len(rs)-len(pending),"pending":len(pending),"unconnected":sum(r["state"]=="NOT_CONNECTED_TO_MACRO_ENGINE" for r in rs),"explicit_source_id":sum(bool(r["source_series_id"]) for r in rs),"missing_unit":sum(not r["unit"] for r in rs),"frequency":dict(Counter(str(r["frequency"]) for r in rs))}
+    fred_candidates=[r for r in rows if r["fred_identity_status"]=="FRED_EXACT_URL_ID" and r["state"]=="NOT_CONNECTED_TO_MACRO_ENGINE"]
+    fred_counts=Counter(r["fred_url_id"] for r in fred_candidates)
+    examples=[{k:r[k] for k in ("currency","label","fred_url_id","source_series_id","unit","frequency","last_date","observation_count")} for r in fred_candidates[:12]]
+    return {"publication":False,"new_admissions":0,"total":len(rows),"observations":sum(r["observation_count"] for r in rows),"states":dict(Counter(r["state"] for r in rows)),"configured_currently_matching":sum(r["state"] in active for r in rows),"families":summary,"fred_exact_url_unconnected_rows":len(fred_candidates),"fred_exact_url_unconnected_unique_ids":len(fred_counts),"fred_duplicate_ids":sum(n>1 for n in fred_counts.values()),"fred_examples":examples,"metadata_key_counts":dict(Counter(k for r in rows for k in r["metadata_keys"])),"rows":rows}
