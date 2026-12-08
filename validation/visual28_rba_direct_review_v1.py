@@ -1,13 +1,15 @@
-"""RBA official grouped CSV review, no canonical writes or admissions."""
-import csv,io,re
+"""Reviewed RBA direct series: guarded append in private staging only."""
+import copy,csv,io,re,json
 from collections import Counter,defaultdict
 from decimal import Decimal
 from datetime import datetime
-from validation.visual28_guarded_append_v1 import need,digest
+from validation.visual28_guarded_append_v1 import need,digest,PAT,snapshot,SHARED_REGISTRY,verify_shared_registry
 from validation.visual28_liquidity_batch_v1 import get
-from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+from validation.visual28_eurostat_direct_bulk_v1 import history,ending,format_period
 from validation.visual28_aunz_family_v1 import norm
 URL="https://www.rba.gov.au/statistics/tables/csv/"
+# Exact histories verified in run 48093678500. Other rows remain review-only.
+APPROVED=set("GRCPAIAD GRCPAISDR DGFACH12 DGFACOP12 DGFACBNW12 DGFABM12 GBUSEXP GUNIEXPY GUNIEXPYY GMAREXPY GMAREXPYY GBONYLD DMAM1S DMAM3S DMAMMB FLRBFOSBT FLRBFOLBT FLRBFNSBT FLRBFNMBT FLRBFNLBT GCPITIYP GCPINTIYP GCPIOCPMWMYP GCPIAGSAQP GCPIOCPMTMQP GICWMICS FNFYA3M FNFYA5M FNFYBBB3M FNFYBBB5M".split())
 def inventory(data):
     groups=defaultdict(list);excluded=[]
     for i,s in enumerate(data["macro"]["AUD"]):
@@ -36,8 +38,11 @@ def period(s,f):
         need(d.month in (3,6,9,12),"RBA quarterly anchor")
         return f"{d.year}-Q{(d.month-1)//3+1}"
     return d.strftime("%Y-%m")
-def review(data,cutoff):
+def extend(raw,candidate,cutoff):
+    data=snapshot(candidate);original=copy.deepcopy(data)
     groups,excluded=inventory(data);reports=[]
+    registry=json.loads(SHARED_REGISTRY.search(raw).group(1))
+    need(len(APPROVED)==30,"RBA reviewed cohort size")
     for url,entries in groups.items():
         try:h,ids,m,rows=load(url);err=None
         except Exception as e:err=str(e)[:250]
@@ -83,7 +88,29 @@ def review(data,cutoff):
                 r.update(overlap=len(common),different=sum(a[k]!=v[k] for k in common),missing_source=len(set(a)-set(v)),extra_source=len(set(v)-set(a)),prospective_new=sum(k>hi and ending(k,f)<=cutoff for k in b))
                 r["status"]="READ_ONLY_EXACT_MATCH" if len(common)>=20 and a==v else "HISTORY_REVIEW"
                 if r["status"]=="READ_ONLY_EXACT_MATCH" and not kind and p.get("source_series_type") and old_hash!=h:r["status"]="METADATA_REVIEW"
+                if code in APPROVED and r["status"]=="READ_ONLY_EXACT_MATCH":
+                    need(s.get("context_only") is True and not s.get("latest_only"),"RBA context identity")
+                    need(not any(link["c"]=="AUD" and all(s.get(k)==v for k,v in link["macro_identity"].items()) for link in registry),"RBA linked row needs dependency contract")
+                    need(ending(hi,f)<=cutoff,"future stored observation")
+                    tail=sorted((k,q) for k,q in b.items() if k>hi and ending(k,f)<=cutoff)
+                    if not tail:r["status"]="DIRECT_CONTRACT_MATCH_NO_TAIL"
+                    else:
+                        out=copy.deepcopy(s)
+                        out["dates"] += [format_period(k,f,s["last_date"]) for k,q in tail]
+                        out["values"] += [float(q) for k,q in tail]
+                        out.update(last_date=out["dates"][-1],last_value=out["values"][-1],observation_count=len(out["dates"]))
+                        need(history(out,f)==a|dict(tail),"RBA append roundtrip")
+                        r.update(status="DIRECT_APPEND_TESTED",added=len(tail),last_date=out["last_date"],first_release_PIT_certified=False,observed_as_of=cutoff.isoformat())
+                        out["staging_update_receipt"]=copy.deepcopy(r)
+                        data["macro"]["AUD"][i]=out
             except Exception as e:r.update(status="BLOCKED_SOURCE_REVIEW",reason=str(e)[:250])
             reports.append(r)
-    need(len(reports)==38,"RBA cohort conservation")
-    return {"publication":False,"new_admissions":0,"archives":len(groups),"statuses":dict(Counter(r["status"] for r in reports)),"rows":reports,"excluded":excluded}
+    count=lambda d:sum(len(s["dates"]) for v in d["macro"].values() for s in v)
+    need(len(reports)==38 and count(data)-count(original)==sum(r["added"] for r in reports),"RBA observation conservation")
+    need(verify_shared_registry(raw,data)==46,"RBA registry")
+    if data!=original:
+        m=PAT.search(candidate)
+        payload=json.dumps(data,ensure_ascii=False,separators=(",",":"),allow_nan=False).replace("<","\\u003c").encode()
+        candidate=candidate[:m.start(1)]+payload+candidate[m.end(1):]
+        need(PAT.sub(b"",candidate)==PAT.sub(b"",raw) and snapshot(candidate)==data,"RBA HTML integrity")
+    return candidate,reports,excluded

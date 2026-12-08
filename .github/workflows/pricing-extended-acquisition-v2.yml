@@ -533,6 +533,12 @@ jobs:
           candidate,abs_direct,abs_excluded=extend_abs(raw,candidate,date.today())
           receipt["abs_direct_batch"]=abs_direct
           receipt["abs_excluded"]=abs_excluded
+          from validation.visual28_rba_direct_review_v1 import extend as extend_rba
+          candidate,rba_direct,rba_excluded=extend_rba(raw,candidate,date.today())
+          receipt["rba_direct_batch"]=rba_direct
+          receipt["rba_excluded"]=rba_excluded
+          from collections import Counter
+          print("VISUAL28_RBA_DIRECT",json.dumps({"statuses":dict(Counter(r["status"] for r in rba_direct)),"rows":rba_direct},ensure_ascii=False),flush=True)
           from collections import Counter
           print("VISUAL28_ABS_DIRECT",json.dumps({"statuses":dict(Counter(r["status"] for r in abs_direct)),"rows":abs_direct},ensure_ascii=False),flush=True)
           from collections import Counter
@@ -583,15 +589,11 @@ jobs:
           ons_inv=ons_inventory(snapshot(candidate))
           (out/"ons_inventory.json").write_text(json.dumps(ons_inv,ensure_ascii=False,indent=2))
           (out/"abs_inventory.json").write_text(json.dumps({"publication":False,"rows":abs_direct,"excluded":abs_excluded},ensure_ascii=False,indent=2))
-          if os.environ.get("GITHUB_REF")=="refs/heads/research/visual28-abs-vintage-review-v1":
-              from validation.visual28_abs_vintage_review_v1 import review as review_abs_vintage
-              av=review_abs_vintage(original,date.today())
-              (out/"abs_vintage_review.json").write_text(json.dumps(av,ensure_ascii=False,indent=2))
-              print("VISUAL28_ABS_VINTAGE_REVIEW",json.dumps({k:v for k,v in av.items() if k!="revision_overlays"},ensure_ascii=False),flush=True)
-              from validation.visual28_rba_direct_review_v1 import review as review_rba
-              rr=review_rba(original,date.today())
-              (out/"rba_direct_review.json").write_text(json.dumps(rr,ensure_ascii=False,indent=2))
-              print("VISUAL28_RBA_DIRECT_REVIEW",json.dumps(rr,ensure_ascii=False),flush=True)
+          from validation.visual28_abs_vintage_review_v1 import review as review_abs_vintage
+          av=review_abs_vintage(original,date.today())
+          (out/"abs_vintage_review.json").write_text(json.dumps(av,ensure_ascii=False,indent=2))
+          print("VISUAL28_ABS_VINTAGE_REVIEW",json.dumps({k:v for k,v in av.items() if k!="revision_overlays"},ensure_ascii=False),flush=True)
+          (out/"rba_direct_review.json").write_text(json.dumps({"publication":False,"rows":rba_direct,"excluded":rba_excluded},ensure_ascii=False,indent=2))
           print("VISUAL28_ONS_INVENTORY",json.dumps({k:v for k,v in ons_inv.items() if k!="rows"},ensure_ascii=False),flush=True)
           print("VISUAL28_STATCAN_INVENTORY",json.dumps({k:v for k,v in sc_inventory.items() if k!="rows"},ensure_ascii=False),flush=True)
           print("VISUAL28_SOURCE_CATALOG",json.dumps({k:v for k,v in source_catalog.items() if k!="rows"},ensure_ascii=False,sort_keys=True),flush=True)
