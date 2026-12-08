@@ -1,0 +1,52 @@
+"""FSO grouped official source inventory and archive check; no automatic admissions."""
+import re
+from collections import Counter,defaultdict
+from urllib.parse import urlparse,urljoin
+from html.parser import HTMLParser
+from concurrent.futures import ThreadPoolExecutor
+from validation.visual28_guarded_append_v1 import need
+from validation.visual28_source_catalog_v1 import host_family
+from validation.visual28_liquidity_batch_v1 import get
+from validation.visual28_swiss_derived_v1 import fso
+class Links(HTMLParser):
+    def __init__(self):super().__init__(convert_charrefs=True);self.links=[]
+    def handle_starttag(self,tag,attrs):
+        if tag=="a" and dict(attrs).get("href"):self.links.append(dict(attrs)["href"])
+def official(url):
+    u=urlparse(url);host=u.hostname or ""
+    return u.scheme=="https" and not u.username and not u.password and any(host==d or host.endswith("."+d) for d in ("bfs.admin.ch","statistik.admin.ch"))
+def inspect(url):
+    try:
+        need(official(url),"FSO official HTTPS source")
+        raw,h=get(url)
+        if raw.startswith(b"PK"):
+            from openpyxl import load_workbook
+            from io import BytesIO
+            wb=load_workbook(BytesIO(raw),read_only=True,data_only=True)
+            try:
+                sheets=[]
+                for ws in wb.worksheets:
+                    rows=list(ws.iter_rows(min_row=1,max_row=8,max_col=min(ws.max_column or 20,30),values_only=True))
+                    sheets.append({"sheet":ws.title,"rows":ws.max_row,"columns":ws.max_column,"headers":[[str(v)[:150] if v is not None else None for v in row] for row in rows]})
+                return {"kind":"WORKBOOK","sha256":h,"sheets":sheets[:15]}
+            finally:wb.close()
+        if raw.startswith(b"%PDF"):return {"kind":"PDF_NOT_MACHINE_READABLE","sha256":h}
+        p=Links();p.feed(raw.decode("utf-8-sig",errors="replace"))
+        links=sorted(set(urljoin(url,x) for x in p.links if official(urljoin(url,x)) and (re.search(r"\.xlsx?(?:\?|$)|\.csv(?:\?|$)|/assets/\d+/master|/assetdetail/",x,re.I))))
+        return {"kind":"OFFICIAL_PAGE" if p.links else "ARCHIVE_OR_DATA","sha256":h,"candidate_download_links":links[:35],"prefix":raw[:160].decode("utf-8",errors="replace") if not p.links else None}
+    except Exception as e:return {"kind":"BLOCKED_SOURCE_ACCESS","reason":str(e)[:250]}
+def review(data,cutoff):
+    entries=[(i,s) for i,s in enumerate(data["macro"]["CHF"]) if host_family(s.get("source_url"))[0]=="FSO"]
+    need(len(entries)==27,"FSO cohort inventory")
+    archive_rows={r["site_index"]:r for r in fso(data,cutoff)}
+    urls=sorted(set(s["source_url"] for _,s in entries if s["source_url"]))
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        routes=dict(zip(urls,pool.map(inspect,urls)))
+    rows=[]
+    for i,s in entries:
+        r={"currency":"CHF","site_index":i,"label":s["label"],"source_series_id":s.get("source_series_id"),"source_url":s.get("source_url"),"frequency":s["frequency"],"unit":s["unit"],"last_date":s["last_date"],"engine_id":s.get("engine_series_id"),"route":s.get("external_sync_route"),"provenance":{k:v for k,v in (s.get("current_vintage_provenance") or {}).items() if k not in ("flags_by_period","dates","values","archive_differences")}}
+        if i in archive_rows:
+            a=archive_rows[i];r.update(status=a["status"],archive_overlap=a.get("overlap"),archive_different=a.get("different"),archive_reason=a.get("reason"),future_release_discovery_required=True)
+        else:r["status"]="SOURCE_SCHEMA_REVIEW_REQUIRED"
+        rows.append(r)
+    return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"distinct_source_routes":len(urls),"route_diagnostics":routes}
