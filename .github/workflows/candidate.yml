@@ -1,19 +1,8 @@
 name: P0.9c - protected candidate
+# Staging/research only. Manual dispatch while the monthly Actions budget is constrained.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17 6,17 * * 1-5'
-  push:
-    paths:
-      - baseline.html
-      - baseline.html.gz
-      - sync_guard.py
-      - test_guard.py
-      - audit_upstream.py
-      - test_audit_upstream.py
-      - macro_guard.py
-      - test_macro_guard.py
-      - .github/workflows/candidate.yml
+
 permissions:
   contents: read
 concurrency:
