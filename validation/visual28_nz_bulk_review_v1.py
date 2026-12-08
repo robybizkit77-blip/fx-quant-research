@@ -1,0 +1,159 @@
+"""Inventory and bounded official source access for all 32 remaining NZ rows. Read-only."""
+import re
+from collections import Counter
+from urllib.parse import urlparse,urljoin
+from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
+from validation.visual28_guarded_append_v1 import need,digest
+from validation.visual28_liquidity_batch_v1 import get
+from validation.visual28_fso_source_review_v1 import AssetPage
+IDX=(1,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,39,49,50,51)
+def official(u):
+    p=urlparse(u);h=p.hostname or ""
+    return p.scheme=="https" and not p.username and not p.password and any(h==x or h.endswith("."+x) for x in ("rbnz.govt.nz","stats.govt.nz"))
+def inspect(url):
+    from openpyxl import load_workbook
+    need(official(url),"NZ official source")
+    raw,h=get(url);r={"url":url,"sha256":h,"size":len(raw)}
+    if raw[:2]==b"PK":
+        try:wb=load_workbook(BytesIO(raw),read_only=True,data_only=True)
+        except Exception:r.update(kind="ZIP_OR_OTHER");return r
+        try:
+            sheets=[]
+            for ws in wb.worksheets[:20]:
+                if ws.max_row is None or ws.max_column is None:ws.calculate_dimension(force=True)
+                rows=list(ws.iter_rows(min_row=1,max_row=min(ws.max_row or 1,12),max_col=min(ws.max_column or 1,35),values_only=True))
+                sheets.append({"sheet":ws.title,"rows":ws.max_row,"columns":ws.max_column,"headers":[[str(x)[:130] if x is not None else None for x in y] for y in rows]})
+            r.update(kind="XLSX",sheets=sheets)
+        finally:wb.close()
+    else:
+        text=raw.decode("utf-8-sig",errors="replace")
+        if "<html" in text[:3000].lower() or "<!doctype" in text[:3000].lower():
+            p=AssetPage();p.feed(text)
+            r.update(kind="HTML",page_title=(re.search(r"<title[^>]*>(.*?)</title>",text,re.I|re.S) or [None,""])[1][:250],body_excerpt=" ".join(" ".join(p.words).split())[:700],download_mentions=[m.group(0)[:350] for m in re.finditer(r"[^\s<>\"\']{0,220}(?:\.xlsx|\.csv|\.zip)(?:\?[^\s<>\"\']*)?",text,re.I)][:40],links=[{"url":urljoin(url,u),"label":label} for u,label in p.links if official(urljoin(url,u)) and re.search(r"\.xlsx?(?:\?|$)|\.csv(?:\?|$)|\.zip(?:\?|$)",u,re.I)][:50])
+        elif raw.startswith(b"%PDF"):r.update(kind="PDF")
+        else:r.update(kind="TEXT",sample=text[:3000])
+    return r
+def review(data,cutoff):
+    rows=[];urls=set();rbnz=set()
+    for i in IDX:
+        s=data["macro"]["NZD"][i];p=s.get("current_vintage_provenance") or {};route=s.get("external_sync_route") or {}
+        if not isinstance(p,dict):p={"legacy_value":str(p)}
+        if not isinstance(route,dict):route={"legacy_value":str(route)}
+        candidates={u for u in [s.get("source_url"),p.get("source_url"),route.get("source_url")] if isinstance(u,str) and u and official(u)}
+        urls.update(u for u in candidates if "stats.govt.nz" in urlparse(u).hostname)
+        rbnz.update(u for u in candidates if "rbnz.govt.nz" in urlparse(u).hostname)
+        rows.append({"currency":"NZD","site_index":i,"label":s["label"],"source_series_id":s.get("source_series_id"),"engine_series_id":s.get("engine_series_id"),"unit":s["unit"],"frequency":s["frequency"],"count":len(s["dates"]),"last_date":s["last_date"],"provenance":{k:v for k,v in p.items() if isinstance(v,(str,int,float,bool))},"route":{k:v for k,v in route.items() if isinstance(v,(str,int,float,bool))},"official_candidates":sorted(candidates),"status":"SCHEMA_REVIEW"})
+    def safe(url):
+        try:return inspect(url)
+        except Exception as e:return {"url":url,"kind":"BLOCKED_SOURCE_ACCESS","reason":str(e)[:250]}
+    urls.add("https://www.stats.govt.nz/information-releases/retail-trade-survey-september-2026-quarter/")
+    urls.add("https://www.stats.govt.nz/large-datasets/csv-files-for-download/")
+    # RBNZ previously returned 403. A single representative probe, no repeated requests.
+    assets=[]
+    if rbnz:
+        a=safe(sorted(rbnz)[0]);assets.append(a)
+        if a["kind"]!="BLOCKED_SOURCE_ACCESS":
+            with ThreadPoolExecutor(max_workers=2) as pool:assets.extend(pool.map(safe,sorted(rbnz)[1:]))
+    with ThreadPoolExecutor(max_workers=2) as pool:assets.extend(pool.map(safe,sorted(urls)))
+    return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"assets":assets,"statsnz_archives":archive_review(data,cutoff),"statsnz_targeted":targeted_stats(data,cutoff)}
+
+RELEASES={
+ "building":("building-consents-issued-october-2026","building-consents-issued-october-2026.zip"),
+ "building_previous":("building-consents-issued-september-2026","building-consents-issued-september-2026.zip"),
+ "retail":("retail-trade-survey-september-2026-quarter","retail-trade-survey-september-2026-quarter.zip"),
+ "labour":("labour-market-statistics-september-2026-quarter","labour-market-statistics-september-2026-quarter.zip"),
+ "cpi":("consumers-price-index-september-2026-quarter","consumers-price-index-september-2026-quarter-tradeables-and-non-tradeables.csv")
+}
+def release_asset(key):
+    import html
+    slug,name=RELEASES[key]
+    page="https://www.stats.govt.nz/information-releases/"+slug+"/"
+    raw,ph=get(page);body=html.unescape(raw.decode("utf-8-sig")).replace("\\/","/")
+    links={urljoin(page,x) for x in re.findall(r'"DocumentLink"\s*:\s*"([^"]+)"',body) if x.rsplit("/",1)[-1]==name}
+    need(len(links)==1,"Stats NZ exact official release attachment")
+    url=next(iter(links));need(official(url) and urlparse(url).path.startswith("/assets/Uploads/"),"Stats NZ download host/path")
+    rb,h=get(url);need(digest(h) and digest(ph),"Stats NZ receipt hashes")
+    return rb,h,url,ph
+def archive_review(data,cutoff):
+    import csv,io,zipfile
+    from decimal import Decimal
+    from collections import defaultdict
+    ids={"BLDM.SFTZ1100A1S","LCIQ.SD53Z9"}
+    def inspect_archive(key):
+        try:
+            raw,h,url,ph=release_asset(key)
+            r={"key":key,"url":url,"sha256":h,"page_sha256":ph,"size":len(raw)}
+            if key=="cpi":
+                rd=csv.reader(io.StringIO(raw.decode("utf-8-sig")))
+                rows=[]
+                for j,row in enumerate(rd):
+                    if j<12 or any("tradeable" in str(x).lower() for x in row) and j<35:rows.append(row[:16])
+                r.update(kind="CSV",sample=rows)
+            else:
+                z=zipfile.ZipFile(io.BytesIO(raw));files=z.infolist()
+                need(sum(x.file_size for x in files)<300_000_000,"Stats NZ expanded archive limit")
+                out=[]
+                for f in files:
+                    if not f.filename.lower().endswith(".csv"):continue
+                    with z.open(f) as stream:
+                        reader=csv.reader(io.TextIOWrapper(stream,encoding="utf-8-sig",errors="strict"))
+                        header=next(reader,[]);sample=[];found=defaultdict(list);counts=Counter();total=0
+                        for row in reader:
+                            if total<3:sample.append(row[:15])
+                            total+=1
+                            if not row:continue
+                            for field in row[:4]:
+                                if field in ids:
+                                    found[field].append(row[:15]);counts[field]+=1
+                            if key=="retail" and len(row)>0 and "total retail" in " ".join(row).lower() and len(sample)<12:sample.append(row[:15])
+                        out.append({"file":f.filename,"header":header[:30],"sample":sample,"row_count":total,"exact_id_counts":dict(counts),"exact_id_samples":{k:v[:2]+v[-3:] for k,v in found.items()}})
+                r.update(kind="ZIP",files=out)
+            return r
+        except Exception as e:return {"key":key,"kind":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250]}
+    with ThreadPoolExecutor(max_workers=2) as pool:return list(pool.map(inspect_archive,RELEASES))
+
+def targeted_stats(data,cutoff):
+    import csv,io,html,zipfile,urllib.request,hashlib
+    from decimal import Decimal
+    from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+    def compact(i,values,code,meta,url,h,f):
+        s=data["macro"]["NZD"][i];a=history(s,f);b={d:v for d,v in values.items() if min(a)<=d<=max(a)};common=set(a)&set(b)
+        return {"site_index":i,"code":code,"metadata":meta,"url":url,"sha256":h,"status":"EXACT_MATCH" if len(common)>=20 and a==b else "HISTORY_REVIEW","overlap":len(common),"different":sum(a[d]!=b[d] for d in common),"missing":len(set(a)-set(b)),"max_difference":str(max((abs(a[d]-b[d]) for d in common),default=Decimal(0))),"tail":[[d,str(values[d])] for d in sorted(values) if d>max(a)]}
+    def read_rows(key):
+        raw,h,url,ph=release_asset(key)
+        if key=="cpi":return list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))),h,url
+        z=zipfile.ZipFile(io.BytesIO(raw));fs=[x for x in z.infolist() if x.filename.lower().endswith(".csv")]
+        need(len(fs)==1 and fs[0].file_size<100_000_000,"single bounded Stats NZ CSV")
+        with z.open(fs[0]) as stream:return list(csv.DictReader(io.TextIOWrapper(stream,encoding="utf-8-sig"))),h,url
+    def values(rows,f):
+        out={}
+        for x in rows:
+            d=x["Period"];v=x["Data_value"]
+            if v in ("","NA","..",None):continue
+            if f=="Q":
+                need(re.fullmatch(r"\d{4}\.(03|06|09|12)",d),"quarter format")
+                d=d[:4]+"-Q"+str(int(d[5:])//3)
+            else:need(re.fullmatch(r"\d{4}\.\d{2}",d),"month format");d=d.replace(".","-")
+            q=Decimal(v);need(q.is_finite() and d not in out and ending(d,f)<=cutoff,"Stats NZ unique completed observation")
+            out[d]=q
+        return out
+    reports=[]
+    for key in ("retail","cpi"):
+        try:
+            from collections import defaultdict
+            rows,h,url=read_rows(key);groups=defaultdict(list)
+            for x in rows:groups[x["Series_reference"]].append(x)
+            hits=[]
+            for code,rr in groups.items():
+                meta={k:v for k,v in rr[0].items() if k not in ("Period","Data_value","STATUS","Suppressed")}
+                title=" ".join(str(v) for k,v in meta.items() if k.startswith("Series_title")).lower()
+                if key=="retail":
+                    if not ("total" in title and ("retail" in title or "industries" in title) and "constant" in title and "seasonally adjusted" in title):continue
+                    hits.append({"code":code,"meta":meta,"review":compact(1,values(rr,"Q"),code,meta,url,h,"Q")})
+                else:
+                    if not ("tradeable" in title or "tradable" in title):continue
+                    hits.append({"code":code,"meta":meta,"count":len(rr),"last":[[x["Period"],x["Data_value"]] for x in rr[-3:]]})
+            reports.append({"key":key,"status":"CANDIDATES_REVIEW","hits":hits[:30]})
+        except Exception as e:reports.append({"key":key,"status":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250]})
+    return reports
