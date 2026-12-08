@@ -52,3 +52,68 @@ def review(data,cutoff):
         reports.append(r)
     need(len(reports)==5,"CAD rate cohort")
     return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in reports)),"rows":reports}
+
+# Exact contracts reviewed in run 48125763331; retain legacy empty unit metadata
+# to preserve existing shared identities. Source unit Percent is in the receipt.
+PINS={
+ 17:("Rendimento 10Y","CAD_RATES_2016_2026_10Y","Government of Canada benchmark bond yields, 10 year","1.17",9484,("history10",)),
+ 18:("Rendimento 2Y","CAD_RATES_2016_2026_2Y","Government of Canada benchmark bond yields, 2 year","1.13",8794,("history2",)),
+ 19:("Rendimento 5Y","CAD_RATES_2016_2026_5Y","Government of Canada benchmark bond yields, 5 year","1.15",9229,()),
+ 20:("Rendimento Long bond","CAD_RATES_2016_2026_Long","Government of Canada benchmark bond yields, long term","1.18",14262,()),
+ 21:("Rendimento Real long yield","CAD_RATES_2016_2026_RealLong","Real return benchmark bond yield, long term","1.19",8750,("real_long",))
+}
+def extend(raw,candidate,cutoff):
+    import copy,json
+    from urllib.parse import urlparse
+    from validation.visual28_guarded_append_v1 import PAT,snapshot,verify_shared_registry,digest
+    data=snapshot(candidate);original=copy.deepcopy(data)
+    rows=review(data,cutoff)["rows"]
+    def hist(row):
+        a=dict(zip(row["dates"],map(lambda v:Decimal(str(v)),row["values"])))
+        need(len(a)==len(row["dates"])==len(row["values"]) and row["dates"]==sorted(set(row["dates"])) and row["last_date"]==row["dates"][-1] and row["last_value"]==row["values"][-1],"rate history")
+        return a
+    def append(row,tail):
+        a=hist(row);out=copy.deepcopy(row)
+        need(all(d>max(a) for d in tail),"append only")
+        out["dates"]+=list(tail);out["values"] += [float(v) for v in tail.values()]
+        out.update(last_date=out["dates"][-1],last_value=out["values"][-1])
+        if "observation_count" in out:out["observation_count"]=len(out["dates"])
+        need(hist(out)==a|tail,"numeric roundtrip")
+        return out
+    for r in rows:
+        if r["status"]!="READ_ONLY_EXACT_MATCH_METADATA_REVIEW":continue
+        i=r["site_index"];s=data["macro"]["CAD"][i];label,eid,title,coordinate,n,views=PINS[i];vid=SPECS[i]
+        try:
+            need((s["label"],s["engine_series_id"],s["source_series_id"],s["unit"],s["frequency"])==(label,eid,vid,"","daily"),"pinned rate site identity")
+            u=urlparse(s["source_url"]);need(u.scheme=="https" and (u.hostname or "").endswith(".statcan.gc.ca") and not u.username and not u.password,"official site route")
+            need(r["definition"]=={"GEO":"Canada","Financial market statistics":title,"UOM":"Percent","SCALAR_FACTOR":"units","COORDINATE":coordinate},"pinned archive definition")
+            need(digest(r["source_sha256"]) and r["overlap"]>=n and not any(r[k] for k in ("different","missing_source","extra_source")),"full overlap")
+            need(not s.get("latest_only"),"latest-only guard")
+            need(tuple(sorted(x["view"] for x in r["shared_views"]))==tuple(sorted(views)) and not any(x["different"] for x in r["shared_views"]),"pinned shared views")
+            a=hist(s);tail={}
+            for x in r["new_values"]:
+                d=x["period"];v=Decimal(x["value"])
+                need(max(a)<d and date.fromisoformat(d)<=cutoff and x["flags"]==["",""] and v.is_finite() and d not in tail,"official tail")
+                tail[d]=v
+            need(len(tail)==r["prospective_new"] and list(tail)==sorted(tail),"tail inventory")
+            if not tail:r["status"]="DIRECT_CONTRACT_MATCH_NO_TAIL";continue
+            trial=copy.deepcopy(data)
+            out=append(s,tail)
+            for k in views:
+                view=trial["rates"]["CAD"][k];b=hist(view)
+                need(view["source_series_id"]==vid and max(b)==max(a) and {d:v for d,v in a.items() if min(b)<=d<=max(b)}==b,"shared rate window")
+                trial["rates"]["CAD"][k]=append(view,tail)
+            r.update(status="DIRECT_APPEND_TESTED",added=len(tail),last_date=out["last_date"],first_release_PIT_certified=False,source_unit="Percent")
+            out["staging_update_receipt"]=copy.deepcopy(r);trial["macro"]["CAD"][i]=out
+            need(verify_shared_registry(raw,trial)==46,"rate registry")
+            data=trial
+        except Exception as e:r.update(status="BLOCKED_SOURCE_REVIEW",reason=str(e)[:250],added=0)
+    count=lambda d:sum(len(s["dates"]) for v in d["macro"].values() for s in v)
+    need(count(data)-count(original)==sum(r["added"] for r in rows),"CAD rate conservation")
+    need(verify_shared_registry(raw,data)==46,"CAD rate registry")
+    if data!=original:
+        m=PAT.search(candidate)
+        payload=json.dumps(data,ensure_ascii=False,separators=(",",":"),allow_nan=False).replace("<","\\u003c").encode()
+        candidate=candidate[:m.start(1)]+payload+candidate[m.end(1):]
+        need(PAT.sub(b"",candidate)==PAT.sub(b"",raw) and snapshot(candidate)==data,"CAD rate HTML")
+    return candidate,rows
