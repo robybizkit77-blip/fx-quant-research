@@ -4,8 +4,8 @@ on:
   schedule:
     - cron: '25 12 * * 1-5'
   push:
-    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1, research/visual28-chf-macro-v1, research/visual28-chf-seco-validation, research/visual28-assembly-bridge-v1, research/visual28-inventory-v1, research/visual28-liquidity-batch-v1, research/visual28-neer-batch-v1, research/visual28-fred-us-v1, research/visual28-eurostat-ecb-v1, research/visual28-uk-source-family-v1, research/visual28-japan-family-v1, research/visual28-swiss-family-v1, research/visual28-canada-family-v1, research/visual28-aunz-family-v1, research/visual28-source-catalog-v1, research/visual28-fred-direct-bulk-v1, research/visual28-fred-metadata-contracts-v1, research/visual28-eurostat-direct-bulk-v1, research/visual28-statcan-inventory-v1, research/visual28-ons-inventory-v1, research/visual28-abs-inventory-v1, research/visual28-abs-vintage-review-v1, research/visual28-revision-policy-v1, research/visual28-bulk-reliability-v1, research/visual28-eu-uk-revision-review-v1, research/visual28-cb-bulk-v1, research/visual28-multi-family-v1]
-    paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py', 'validation/visual28_neer_batch_v1.py', 'validation/visual28_fred_us_v1.py', 'validation/visual28_eurostat_ecb_v1.py', 'validation/visual28_uk_source_family_v1.py', 'validation/visual28_japan_family_v1.py', 'validation/visual28_swiss_family_v1.py', 'validation/visual28_canada_family_v1.py', 'validation/visual28_aunz_family_v1.py', 'validation/visual28_source_catalog_v1.py', 'validation/visual28_fred_direct_bulk_v1.py', 'validation/visual28_fred_metadata_contracts_v1.py', 'validation/visual28_eurostat_direct_bulk_v1.py', 'validation/visual28_statcan_inventory_v1.py', 'validation/visual28_statcan_direct_bulk_v1.py', 'validation/visual28_ons_inventory_v1.py', 'validation/visual28_ons_direct_bulk_v1.py', 'validation/visual28_abs_inventory_v1.py', 'validation/visual28_abs_vintage_review_v1.py', 'validation/visual28_rba_direct_review_v1.py', 'validation/visual28_revision_policy_v1.py', 'validation/visual28_cb_bulk_v1.py', 'validation/visual28_multi_family_v1.py']
+    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1, research/visual28-chf-macro-v1, research/visual28-chf-seco-validation, research/visual28-assembly-bridge-v1, research/visual28-inventory-v1, research/visual28-liquidity-batch-v1, research/visual28-neer-batch-v1, research/visual28-fred-us-v1, research/visual28-eurostat-ecb-v1, research/visual28-uk-source-family-v1, research/visual28-japan-family-v1, research/visual28-swiss-family-v1, research/visual28-canada-family-v1, research/visual28-aunz-family-v1, research/visual28-source-catalog-v1, research/visual28-fred-direct-bulk-v1, research/visual28-fred-metadata-contracts-v1, research/visual28-eurostat-direct-bulk-v1, research/visual28-statcan-inventory-v1, research/visual28-ons-inventory-v1, research/visual28-abs-inventory-v1, research/visual28-abs-vintage-review-v1, research/visual28-revision-policy-v1, research/visual28-bulk-reliability-v1, research/visual28-eu-uk-revision-review-v1, research/visual28-cb-bulk-v1, research/visual28-multi-family-v1, research/visual28-statcan-derived-v1]
+    paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py', 'validation/visual28_neer_batch_v1.py', 'validation/visual28_fred_us_v1.py', 'validation/visual28_eurostat_ecb_v1.py', 'validation/visual28_uk_source_family_v1.py', 'validation/visual28_japan_family_v1.py', 'validation/visual28_swiss_family_v1.py', 'validation/visual28_canada_family_v1.py', 'validation/visual28_aunz_family_v1.py', 'validation/visual28_source_catalog_v1.py', 'validation/visual28_fred_direct_bulk_v1.py', 'validation/visual28_fred_metadata_contracts_v1.py', 'validation/visual28_eurostat_direct_bulk_v1.py', 'validation/visual28_statcan_inventory_v1.py', 'validation/visual28_statcan_direct_bulk_v1.py', 'validation/visual28_ons_inventory_v1.py', 'validation/visual28_ons_direct_bulk_v1.py', 'validation/visual28_abs_inventory_v1.py', 'validation/visual28_abs_vintage_review_v1.py', 'validation/visual28_rba_direct_review_v1.py', 'validation/visual28_revision_policy_v1.py', 'validation/visual28_cb_bulk_v1.py', 'validation/visual28_multi_family_v1.py', 'validation/visual28_statcan_derived_v1.py']
 permissions:
   contents: read
 concurrency:
@@ -381,7 +381,7 @@ jobs:
 
   visual28_targeted_source_review:
     # Private release is a persistent seed, not a second site or a scheduled task.
-    if: github.ref == 'refs/heads/research/visual28-multi-family-v1'
+    if: github.ref == 'refs/heads/research/visual28-multi-family-v1' || github.ref == 'refs/heads/research/visual28-statcan-derived-v1'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions:
@@ -454,7 +454,10 @@ jobs:
           from datetime import date
           from pathlib import Path
           from validation.visual28_guarded_append_v1 import sha,snapshot,need,verify_shared_registry
-          from validation.visual28_multi_family_v1 import review
+          if os.environ["GITHUB_REF"]=="refs/heads/research/visual28-statcan-derived-v1":
+              from validation.visual28_statcan_derived_v1 import review
+          else:
+              from validation.visual28_multi_family_v1 import review
           raw=(Path(os.environ["RUNNER_TEMP"])/"visual28-input"/"visual28.html").read_bytes()
           need(sha(raw)==os.environ["APPROVED_SHA"],"seed fingerprint")
           original=snapshot(raw)
@@ -465,7 +468,7 @@ jobs:
           out=Path("targeted-source-review")
           out.mkdir()
           (out/"multi_family_review.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
-          print("VISUAL28_MULTI_FAMILY_REVIEW",json.dumps(result,ensure_ascii=False),flush=True)
+          print("VISUAL28_TARGETED_REVIEW",json.dumps(result,ensure_ascii=False),flush=True)
           PY
       - uses: actions/upload-artifact@v4
         if: steps.seed.outputs.configured == 'true'
