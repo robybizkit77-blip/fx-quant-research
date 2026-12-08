@@ -254,30 +254,60 @@ jobs:
               rows={d:Decimal(str(j["value"][str(i)])) for d,i in time.items() if str(i) in j["value"]}
               return compare(rows,start,end,n,h)|{"url":url,"sha256":sha,"flags":j.get("status",{})}
           def manufacturing():
+              # Official compressed bulk route; only the exact CHF series is retained.
               filters={"freq":"M","indic_bt":"PRD","nace_r2":"C","s_adj":"SCA","unit":"PCH_PRE","geo":"CH"}
-              start,end="2010-11","2026-09"
-              periods=[("2010-11","2014-12"),("2015-01","2018-12"),("2019-01","2022-12"),("2023-01","2026-12")]
-              def part(period):
-                  lo,hi=period
-                  url="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/sts_inpr_m?"+urllib.parse.urlencode(dict(filters,lang="EN",sinceTimePeriod=lo,untilTimePeriod=hi))
-                  raw,sha=get(url);j=json.loads(raw)
-                  if set(j["id"])!=set(filters)|{"time"}:raise ValueError("unexpected dimension")
-                  for k,v in filters.items():
-                      if set(j["dimension"][k]["category"]["index"])!={v}:raise ValueError("dimension identity "+k)
-                  idx=j["dimension"]["time"]["category"]["index"]
-                  values={d:Decimal(str(j["value"][str(ix)])) for d,ix in idx.items() if str(ix) in j["value"]}
-                  if any(not lo<=d<=hi or not v.is_finite() for d,v in values.items()):raise ValueError("invalid observation")
-                  return values,{"url":url,"sha256":sha,"count":len(values),"flags":j.get("status",{})}
-              try:
-                  with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-                      pieces=list(pool.map(part,periods))
-                  rows={};receipts=[]
-                  for vals,r in pieces:
-                      if set(rows)&set(vals):raise ValueError("duplicate period")
-                      rows.update(vals);receipts.append(r)
-                  return compare(rows,start,end,191,"62e88eaa464c52f93e0f29599da4cd4b3836c8e24516970ac70ed34f8b10e940")|{"segments":receipts,"definition":filters}
-              except Exception as e:
-                  raise ValueError("bounded exact-series requests: "+str(e))
+              url="https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/STS_INPR_M?format=TSV&compressed=true"
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"FX Quant Research data validation/1.0","Accept":"*/*"}),timeout=90) as r:
+                  raw=r.read(80000001)
+                  if r.status!=200 or urllib.parse.urlparse(r.url).hostname!="ec.europa.eu" or len(raw)>80000000:raise ValueError("Eurostat bulk response")
+              if raw[:2]!=b"\x1f\x8b":raise ValueError("Expected gzip archive")
+              with gzip.GzipFile(fileobj=io.BytesIO(raw)) as gz:
+                  reader=io.TextIOWrapper(gz,encoding="utf-8-sig")
+                  header=reader.readline().rstrip("\r\n").split("\t")
+                  cols=header[0].split("\\")[0].split(",")
+                  if set(cols)!=set(filters) or len(cols)!=len(filters):raise ValueError("Unexpected TSV dimensions "+str(cols))
+                  target=",".join(filters[k] for k in cols)
+                  matches=[]
+                  for line in reader:
+                      if line.split("\t",1)[0]==target:
+                          matches.append(line.rstrip("\r\n").split("\t"))
+                          if len(matches)>1:raise ValueError("Duplicate CHF series")
+                  if len(matches)!=1:raise ValueError("CHF series not found")
+              row=matches[0]
+              if len(row)!=len(header):raise ValueError("TSV length")
+              rows={};flags={}
+              for date,cell in zip(header[1:],row[1:]):
+                  date=date.strip();parts=cell.split()
+                  if not parts or parts[0]==":":continue
+                  if date in rows:raise ValueError("duplicate period")
+                  v=Decimal(parts[0])
+                  if not v.is_finite():raise ValueError("nonfinite")
+                  rows[date]=v
+                  if len(parts)>1:flags[date]=" ".join(parts[1:])
+              return compare(rows,"2010-11","2026-09",191,"62e88eaa464c52f93e0f29599da4cd4b3836c8e24516970ac70ed34f8b10e940")|{"url":url,"sha256":hashlib.sha256(raw).hexdigest(),"definition":filters,"flags":{k:v for k,v in flags.items() if k>="2026-01"}}
+          def credit_metadata():
+              # Separate source metadata from numeric conversion. Do not promote automatically.
+              base="https://data.snb.ch/api/cube/bakredbetgrbm/"
+              result={}
+              for route in ["dimensions/en","metadata/en","data/json/en?dimSel=D0%28AV1%29%2CD1%28KC5A%29%2CD2%28T1%29%2CD3%28F%29&fromDate=2026-09&toDate=2026-09"]:
+                  try:
+                      raw,sha=get(base+route)
+                      payload=json.loads(raw)
+                      def select(x,path=""):
+                          found=[]
+                          if isinstance(x,dict):
+                              for k,v in x.items():
+                                  p=path+"/"+k
+                                  if any(s in k.lower() for s in ("unit","scale","currency","title","frequency")) and not isinstance(v,(list,dict)):
+                                      found.append((p,v))
+                                  if isinstance(v,(dict,list)):found.extend(select(v,p))
+                          elif isinstance(x,list):
+                              for i,v in enumerate(x):found.extend(select(v,path+"/"+str(i)))
+                          return found
+                      result[route]={"sha256":sha,"fields":select(payload)[:70]}
+                  except Exception as e:result[route]={"error":str(e)[:200]}
+              print("CHF_CREDIT_UNIT_METADATA",json.dumps(result),flush=True)
+              return result
           def snb(cube,selection,start,end,n,h,aggregate=False):
               url="https://data.snb.ch/api/cube/"+cube+"/data/csv/en?"+urllib.parse.urlencode({"dimSel":selection,"fromDate":start,"toDate":"2026-12-08"})
               raw,sha=get(url);rows=list(csv.reader(io.StringIO(raw.decode("utf-8-sig")),delimiter=";"))
@@ -320,6 +350,7 @@ jobs:
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
               for name,res in pool.map(run,tasks):
                   print("CHF_MACRO_RECEIPT",name,json.dumps(res),flush=True)
+          credit_metadata()
           PY
 
   review:
