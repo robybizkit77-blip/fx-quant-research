@@ -51,4 +51,61 @@ def review(data,cutoff):
             a=archive_rows[i];r.update(status=a["status"],archive_overlap=a.get("overlap"),archive_different=a.get("different"),archive_reason=a.get("reason"),future_release_discovery_required=True)
         else:r["status"]="SOURCE_SCHEMA_REVIEW_REQUIRED"
         rows.append(r)
-    return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"distinct_source_routes":len(urls),"route_diagnostics":routes}
+    return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"distinct_source_routes":len(urls),"route_diagnostics":routes,"cpi_review":cpi_review(data,cutoff)}
+
+# Exact published annual-change sheet, not a reconstruction from CPI index levels.
+def cpi_review(data,cutoff):
+    from datetime import date,datetime
+    from decimal import Decimal
+    from io import BytesIO
+    from openpyxl import load_workbook
+    from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+    current="https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071038/master"
+    original="https://dam-api.bfs.admin.ch/hub/api/dam/assets/36970583/master"
+    pins={3:"100_100",36:"1819_118",37:"1819_119",38:"110_101",39:"110_102"}
+    def load(url,expected):
+        raw,h=get(url);need(h==expected,"pinned workbook hash")
+        wb=load_workbook(BytesIO(raw),read_only=True,data_only=True)
+        try:
+            ws=wb["VAR_m-12"];it=ws.iter_rows(values_only=True)
+            top=[next(it) for _ in range(4)]
+            head=top[-1];need(tuple(head[:5])==("Code","PosNo","PosType","Level","COICOP") and head[12]=="PosTxt_E" and "Vorjahresmonat (%)" in str(top[0][5]),"FSO annual change schema")
+            cols={j:d.strftime("%Y-%m") for j,d in enumerate(head) if isinstance(d,(date,datetime))}
+            need(len(cols)==len(set(cols.values())),"unique monthly columns")
+            out={}
+            for row in it:
+                if not row or not row[0]:continue
+                code=str(row[0]);title=str(row[12]).strip()
+                if code not in pins.values() and not re.search(r"core inflation|core 1|core inflation 1|core index",title,re.I):continue
+                need(code not in out,"unique CPI row")
+                values={}
+                for j,d in cols.items():
+                    v=row[j] if j<len(row) else None
+                    if v is None or isinstance(v,str) and v.strip() in ("","-","...","..","x"):continue
+                    try:q=Decimal(str(v))
+                    except Exception:continue
+                    need(q.is_finite(),"finite CPI observation")
+                    if ending(d,"M")<=cutoff:values[d]=q
+                out[code]=(title,values)
+            return out,h
+        finally:wb.close()
+    try:
+        now,h=load(current,"e306d59648ccda3e74c037495a4ce7ed1a2bf38b80e29d1408473ceda596bc5e")
+        old,oh=load(original,"0add4b699967e71c609dee342bf9c6e5cd04fd0dc7f272026b775f7a43667004")
+        err=None
+    except Exception as e:err=str(e)[:250];now={};old={}
+    reports=[]
+    for i in [2,3,36,37,38,39]:
+        s=data["macro"]["CHF"][i];r={"site_index":i,"label":s["label"],"unit":s["unit"]}
+        try:
+            need(err is None,err or "FSO source unavailable")
+            codes=[pins[i]] if i in pins else [k for k,(title,v) in now.items() if re.search(r"core",title,re.I)]
+            a=history(s,"M");lo,hi=min(a),max(a);results=[]
+            for code in codes:
+                title,v=now[code];b={d:q for d,q in v.items() if lo<=d<=hi};common=set(a)&set(b)
+                prior=old.get(code,("",{}))[1];po={d:q for d,q in prior.items() if lo<=d<=hi}
+                results.append({"code":code,"title":title,"overlap":len(common),"different":sum(a[d]!=b[d] for d in common),"missing_source":len(set(a)-set(b)),"extra_source":len(set(b)-set(a)),"prior_overlap":len(set(a)&set(po)),"prior_different":sum(a[d]!=po[d] for d in set(a)&set(po)),"new_periods":[{"period":d,"value":str(q)} for d,q in sorted(v.items()) if d>hi],"status":"EXACT_MATCH" if len(common)>=20 and a==b else "HISTORY_REVIEW"})
+            r.update(status="DIAGNOSTIC",source_sha256=h,original_sha256=oh,rows=results)
+        except Exception as e:r.update(status="BLOCKED_SOURCE_REVIEW",reason=str(e)[:250])
+        reports.append(r)
+    return reports
