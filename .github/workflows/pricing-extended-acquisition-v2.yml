@@ -254,27 +254,39 @@ jobs:
               rows={d:Decimal(str(j["value"][str(i)])) for d,i in time.items() if str(i) in j["value"]}
               return compare(rows,start,end,n,h)|{"url":url,"sha256":sha,"flags":j.get("status",{})}
           def manufacturing():
-              # Official compressed bulk route; only the exact CHF series is retained.
+              # Single exact series; honour Eurostat's asynchronous extraction protocol.
+              import xml.etree.ElementTree as ET, time, uuid
               filters={"freq":"M","indic_bt":"PRD","nace_r2":"C","s_adj":"SCA","unit":"PCH_PRE","geo":"CH"}
-              url="https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/STS_INPR_M?format=TSV&compressed=true"
-              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"FX Quant Research data validation/1.0","Accept":"*/*"}),timeout=90) as r:
-                  raw=r.read(80000001)
-                  if r.status!=200 or urllib.parse.urlparse(r.url).hostname!="ec.europa.eu" or len(raw)>80000000:raise ValueError("Eurostat bulk response")
-              if raw[:2]!=b"\x1f\x8b":raise ValueError("Expected gzip archive")
-              with gzip.GzipFile(fileobj=io.BytesIO(raw)) as gz:
-                  reader=io.TextIOWrapper(gz,encoding="utf-8-sig")
-                  header=reader.readline().rstrip("\r\n").split("\t")
-                  cols=header[0].split("\\")[0].split(",")
-                  if set(cols)!=set(filters) or len(cols)!=len(filters):raise ValueError("Unexpected TSV dimensions "+str(cols))
-                  target=",".join(filters[k] for k in cols)
-                  matches=[]
-                  for line in reader:
-                      if line.split("\t",1)[0]==target:
-                          matches.append(line.rstrip("\r\n").split("\t"))
-                          if len(matches)>1:raise ValueError("Duplicate CHF series")
-                  if len(matches)!=1:raise ValueError("CHF series not found")
-              row=matches[0]
+              base="https://ec.europa.eu/eurostat/api/dissemination/"
+              url=base+"sdmx/2.1/data/STS_INPR_M/M.PRD.C.SCA.PCH_PRE.CH?format=TSV&compressed=true&startPeriod=2010-11"
+              raw,sha=get(url);receipts=[{"url":url,"sha256":sha}]
+              def unpack(blob):
+                  return gzip.decompress(blob) if blob[:2]==b"\x1f\x8b" else blob
+              def xml_fields(blob):
+                  root=ET.fromstring(unpack(blob))
+                  return {e.tag.rsplit("}",1)[-1]:e.text.strip() for e in root.iter() if e.text and e.text.strip() and len(e)==0}
+              payload=unpack(raw)
+              if payload.lstrip().startswith(b"<"):
+                  info=xml_fields(raw)
+                  if info.get("status") not in {"SUBMITTED","PROCESSING","AVAILABLE"} or "id" not in info:raise ValueError("Eurostat XML response: "+str(info)[:250])
+                  uid=str(uuid.UUID(info["id"]))
+                  state=info["status"]
+                  for _ in range(6):
+                      if state=="AVAILABLE":break
+                      time.sleep(10)
+                      u=base+"1.0/async/status/"+uid
+                      status_raw,status_sha=get(u);receipts.append({"url":u,"sha256":status_sha})
+                      state=xml_fields(status_raw).get("status")
+                      if state not in {"SUBMITTED","PROCESSING","AVAILABLE"}:raise ValueError("Eurostat async status "+str(state))
+                  if state!="AVAILABLE":raise ValueError("Eurostat extraction pending: "+uid)
+                  u=base+"1.0/async/data/"+uid
+                  raw,sha=get(u);receipts.append({"url":u,"sha256":sha});payload=unpack(raw)
+              table=list(csv.reader(io.StringIO(payload.decode("utf-8-sig")),delimiter="\t"))
+              if len(table)!=2:raise ValueError("Expected one exact TSV series; got "+str(len(table))+" rows; first field "+str(table[:1])[:180])
+              header,row=table
               if len(row)!=len(header):raise ValueError("TSV length")
+              cols=header[0].split("\\")[0].split(",")
+              if set(cols)!=set(filters) or len(cols)!=len(filters) or dict(zip(cols,row[0].split(",")))!=filters:raise ValueError("TSV series identity")
               rows={};flags={}
               for date,cell in zip(header[1:],row[1:]):
                   date=date.strip();parts=cell.split()
@@ -284,12 +296,12 @@ jobs:
                   if not v.is_finite():raise ValueError("nonfinite")
                   rows[date]=v
                   if len(parts)>1:flags[date]=" ".join(parts[1:])
-              return compare(rows,"2010-11","2026-09",191,"62e88eaa464c52f93e0f29599da4cd4b3836c8e24516970ac70ed34f8b10e940")|{"url":url,"sha256":hashlib.sha256(raw).hexdigest(),"definition":filters,"flags":{k:v for k,v in flags.items() if k>="2026-01"}}
+              return compare(rows,"2010-11","2026-09",191,"62e88eaa464c52f93e0f29599da4cd4b3836c8e24516970ac70ed34f8b10e940")|{"receipts":receipts,"definition":filters,"flags":{k:v for k,v in flags.items() if k>="2026-01"}}
           def credit_metadata():
               # Separate source metadata from numeric conversion. Do not promote automatically.
               base="https://data.snb.ch/api/cube/bakredbetgrbm/"
               result={}
-              for route in ["dimensions/en","metadata/en","data/json/en?dimSel=D0%28AV1%29%2CD1%28KC5A%29%2CD2%28T1%29%2CD3%28F%29&fromDate=2026-09&toDate=2026-09"]:
+              for route in ["dimensions/en","metadata/en","data/json/en?dimSel=D0%28AV1%29%2CD1%28KC5A%2CKC5B%2CKC5C%2CKC5D%2CKC5E%29%2CD2%28T1%29%2CD3%28F%29&fromDate=2026-09&toDate=2026-09"]:
                   try:
                       raw,sha=get(base+route)
                       payload=json.loads(raw)
@@ -347,9 +359,9 @@ jobs:
                   d=fn()
                   return name,{"status":"MATCH" if d["match"] else "NORMALIZED_MATCH_METADATA_PENDING" if d.get("normalized_match") else "MISMATCH","data":d,"publication":False}
               except Exception as e: return name,{"status":"BLOCKED","reason":str(e)[:500]}
-          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-              for name,res in pool.map(run,tasks):
-                  print("CHF_MACRO_RECEIPT",name,json.dumps(res),flush=True)
+          for task in tasks:
+              name,res=run(task)
+              print("CHF_MACRO_RECEIPT",name,json.dumps(res),flush=True)
           credit_metadata()
           PY
 
