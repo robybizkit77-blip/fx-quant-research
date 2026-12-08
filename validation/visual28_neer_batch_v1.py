@@ -31,7 +31,7 @@ def chf(data,up,cutoff,blob):
     meta=ts[0]["metadata"];key=ts[0].get("key",meta.get("key"))
     print("VISUAL28_NEER_META",json.dumps({"currency":"CHF","key":key,"metadata":meta},ensure_ascii=False),flush=True)
     unit=str(meta.get("unit",""))
-    need(key==CHF_KEY and meta.get("frequency")=="P1D" and re.search(r"2000\s*=\s*100",unit.replace("\u00a0"," "),re.I) and re.search(r"dec",unit,re.I) and meta.get("scale","")=="","CHF NEER official metadata")
+    need(key==CHF_KEY and meta.get("frequency")=="P1D_L" and re.search(r"2000\s*=\s*100",unit.replace("\u00a0"," "),re.I) and re.search(r"dec",unit,re.I) and meta.get("scale","")=="","CHF NEER official metadata")
     raw,h=get(root+"csv/en?"+params);table=list(csv.reader(io.StringIO(raw.decode("utf-8-sig")),delimiter=";"))
     heads=[j for j,row in enumerate(table) if set(("Date","D0","D1","D2","Value"))<=set(row)]
     need(len(heads)==1,"CHF NEER CSV header")
@@ -43,6 +43,7 @@ def chf(data,up,cutoff,blob):
         if not v or v in ("-","NA"):continue
         need(d not in values,"CHF NEER duplicate");values[d]=Decimal(v)
         need(values[d].is_finite(),"CHF NEER nonfinite")
+    need(all(__import__("datetime").date.fromisoformat(d).weekday()<5 for d in b),"CHF daily working-date inventory")
     direct=compare_direct(b,values,"0.0001")
     tail=sorted((d,v) for d,v in b.items() if d>max(a))
     receipt={"status":"UNPUBLISHED_SHADOW","currency":"CHF","id":CHF_ID,"official_series":key,"official_overlap":direct,"overlap_exact":overlap,"source_csv_sha256":h,"source_metadata_sha256":jh,"source_unit":unit,"first_release_PIT_certified":False,"upstream_blob":blob,"added":len(tail)}
