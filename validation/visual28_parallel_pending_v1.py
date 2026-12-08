@@ -10,6 +10,28 @@ from validation.visual28_source_catalog_v1 import catalog,host_family,exact_fred
 from validation.visual28_guarded_append_v1 import need
 from validation.visual28_fred_direct_bulk_v1 import fetch_safe,assess
 COHORTS={"USD":{"USD"},"EUR":{"EUR"},"GBP":{"GBP"},"JPY_CHF":{"JPY","CHF"},"AUD_CAD":{"AUD","CAD"},"NZD":{"NZD"}}
+# Explicit read-only identity review from run 48163316319. Engine-backed
+# rows still require a separate guarded assembly and registry validation.
+REVIEWED_ENGINE_FRED={
+    ("USD",0,"PCEC96"):("US_PCEC96_history_value","Consumi reali","Billions of Chained 2017 Dollars SAAR","monthly","Real Personal Consumption Expenditures","U.S. Bureau of Economic Analysis","Billions of Chained 2017 Dollars","Seasonally Adjusted Annual Rate","Monthly",238),
+    ("USD",3,"DSPIC96"):("US_DSPIC96_history_DSPIC96","Reddito disponibile reale","Billions of Chained 2017 Dollars SAAR","monthly","Real Disposable Personal Income","U.S. Bureau of Economic Analysis","Billions of Chained 2017 Dollars","Seasonally Adjusted Annual Rate","Monthly",814),
+    ("USD",25,"DRTSCILM"):("US_SLOOS_CI_LARGE_MIDDLE_history_value","SLOOS — standard credito imprese","Percent, not seasonally adjusted","quarterly","Net Percentage of Domestic Banks Tightening Standards for Commercial and Industrial Loans to Large and Middle-Market Firms","Board of Governors of the Federal Reserve System (US)","Percent","Not Seasonally Adjusted","Quarterly",147),
+    ("USD",39,"UNRATE"):("US_UNRATE_history_value","Disoccupazione","%","monthly","Unemployment Rate","U.S. Bureau of Labor Statistics","Percent","Seasonally Adjusted","Monthly",946),
+}
+def reviewed_engine_fred(s,r,code,receipt):
+    pin=REVIEWED_ENGINE_FRED.get((r["currency"],r["site_index"],code))
+    if not pin or receipt["status"]!="DIRECT_REVIEW_ONLY":return False
+    engine,label,unit,freq,title,source,live_unit,sa,live_freq,n=pin
+    m=receipt["official_metadata"];route=s.get("external_sync_route") or {}
+    return (
+        (r["engine_id"],s["label"],s["unit"],s["frequency"])==(engine,label,unit,freq)
+        and s.get("source_url")=="https://fred.stlouisfed.org/series/"+code
+        and route.get("source_series_id")==code
+        and route.get("transform") in (None,"","identity","identity candidate")
+        and (m["Series ID"],m["Title"],m["Source"],m["Units"],m["Seasonal Adjustment"],m["Frequency"])==(code,title,source,live_unit,sa,live_freq)
+        and receipt["overlap"]>=n and not any(receipt[k] for k in ("different","missing_site","missing_official","prospective_new"))
+        and receipt["overlap"]==len(s["dates"])
+    )
 def review(data,cutoff):
     receipt=json.loads(Path("validation/visual28_822_receipt_index_v1.json").read_text())
     c=catalog(data,{k:[] for k in data["macro"]},receipt)
@@ -35,6 +57,8 @@ def review(data,cutoff):
             try:
                 need(fetched_code==code and fetched is not None,error or "FRED retrieval failed")
                 receipt,tail=assess(s,r["currency"],r["site_index"],code,fetched,cutoff)
+                if reviewed_engine_fred(s,r,code,receipt):
+                    receipt.update(status="ENGINE_IDENTITY_RECONCILED_REVIEW_ONLY",metadata_contract="EXPLICIT_ENGINE_FRED_48163316319",reason="guarded assembly and shared registry validation still required")
                 out.append({"currency":r["currency"],"site_index":r["site_index"],"code":code,"assessment":receipt,"prospective_tail_count":len(tail)})
             except Exception as e:out.append({"currency":r["currency"],"site_index":r["site_index"],"code":code,"reason":str(e)[:250]})
         return out
