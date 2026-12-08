@@ -15,6 +15,7 @@ REVIEWED_CROSS_SECTION = "d401ca453300c94696f48d023cd726db33d6fa25c5dab7cebce53d
 REVIEWED_FRED_EXTENSION = "aa209c7e9913451395098e5b737140e42b6fed7b279dbc7703b4bff1cbaef3d9"
 REVIEWED_EUROZONE = "431c3b1e2c1261058b665016b91d48049938334ce62a0af6c7095c376f5f554e"
 REVIEWED_UK = "a7fb20fae0c5dde1f34c8e7ceac96d97a404ad643cc6dda8b147e98455f02c21"
+REVIEWED_CHF_MACRO = "8cbadd523c45c0415a09fa75ee1042bf0983c86f3b9ee00edf101e9643a897de"
 CONTRACTS = {
     ("JPY", "JP_NEW_LOANS_RATE_history_value"): ("DLLR2CIDBNL1", "BOJ_IR04"),
     ("GBP", "UK_SECURED_LENDING_YOY_history_value"): ("LPMVTYI","BOE_IADB"),
@@ -436,7 +437,7 @@ def verify_shared_registry(raw,data):
     return len(registry)
 
 def assemble(raw, upstream_raw, expected_blob, cutoff, approved_sha=CANONICAL):
-    need(approved_sha in {CANONICAL,REVIEWED_SHADOW,REVIEWED_CROSS_SECTION,REVIEWED_FRED_EXTENSION,REVIEWED_EUROZONE,REVIEWED_UK} and sha(raw)==approved_sha,"unreviewed frontend")
+    need(approved_sha in {CANONICAL,REVIEWED_SHADOW,REVIEWED_CROSS_SECTION,REVIEWED_FRED_EXTENSION,REVIEWED_EUROZONE,REVIEWED_UK,REVIEWED_CHF_MACRO} and sha(raw)==approved_sha,"unreviewed frontend")
     need(blob(upstream_raw)==expected_blob,"upstream Git blob mismatch")
     old=snapshot(raw)
     up=json.loads(upstream_raw)
