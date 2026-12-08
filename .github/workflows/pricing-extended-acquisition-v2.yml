@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '25 12 * * 1-5'
   push:
-    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1]
+    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1, research/visual28-chf-macro-v1]
     paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py']
 permissions:
   contents: read
@@ -207,6 +207,133 @@ jobs:
           for label,fn in [("EUR",ecb),("CAD",statcan)]:
               try: print("CREDIT_DIRECT_RECEIPT",label,json.dumps({"status":"ACQUIRED_REVIEW_ONLY","data":fn(),"publication":False,"point_in_time_certified":False}),flush=True)
               except Exception as e: print("CREDIT_DIRECT_RECEIPT",label,json.dumps({"status":"BLOCKED","reason":str(e)[:400]}),flush=True)
+          PY
+
+      - name: Review CHF employment, production and credit alternatives
+        run: |
+          python - <<'PY'
+          import csv,io,hashlib,json,urllib.request,urllib.parse,concurrent.futures,gzip
+          from decimal import Decimal
+          def get(url):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"FX Quant Research data validation/1.0","Accept":"*/*"}),timeout=25) as r:
+                  raw=r.read(20000001)
+                  if r.status!=200 or urllib.parse.urlparse(r.url).hostname!=urllib.parse.urlparse(url).hostname or len(raw)>20000000:raise ValueError("unexpected response")
+              return raw,hashlib.sha256(raw).hexdigest()
+          def compare(rows,start,end,n,expected):
+              a=sorted((d,v) for d,v in rows.items() if start<=d<=end)
+              h=hashlib.sha256("".join(f"{d},{v:.3f}\n" for d,v in a).encode()).hexdigest()
+              return {"count":len(a),"hash":h,"match":len(a)==n and h==expected,"latest":max(rows),"new":sorted((d,str(v)) for d,v in rows.items() if d>end)}
+          def estat(dataset,filters,start,end,n,h):
+              url="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"+dataset+"?"+urllib.parse.urlencode(dict(filters,lang="EN",sinceTimePeriod=start))
+              try:
+                  raw,sha=get(url)
+              except Exception as e:
+                  # Same dataset and exact dimensional key; try the filtered SDMX TSV endpoint.
+                  key=".".join(filters.values())
+                  tsv="https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/"+dataset+"/"+key+"?"+urllib.parse.urlencode({"format":"TSV","startPeriod":start})
+                  try: raw,sha=get(tsv)
+                  except Exception as e2: raise ValueError("JSON: "+str(e)+"; SDMX: "+str(e2))
+                  payload=gzip.decompress(raw) if raw[:2]==b"\x1f\x8b" else raw
+                  table=list(csv.reader(io.StringIO(payload.decode("utf-8-sig")),delimiter="\t"))
+                  if len(table)!=2:raise ValueError("SDMX single-series expected")
+                  cols=table[0][0].split("\\")[0].split(",")
+                  observed=dict(zip(cols,table[1][0].split(",")))
+                  if observed!=filters:raise ValueError("SDMX identity "+str(observed))
+                  rows={};flags={}
+                  for d,v in zip(table[0][1:],table[1][1:]):
+                      d=d.strip();parts=v.split()
+                      if not parts or parts[0]==":":continue
+                      rows[d]=Decimal(parts[0])
+                      if len(parts)>1:flags[d]=" ".join(parts[1:])
+                  return compare(rows,start,end,n,h)|{"url":tsv,"sha256":sha,"flags":flags}
+              j=json.loads(raw);ids=j["id"];sizes=j["size"]
+              if any(sizes[i]!=1 for i,k in enumerate(ids) if k!="time"):raise ValueError("ambiguous dimensions")
+              for k,v in filters.items():
+                  if set(j["dimension"][k]["category"]["index"])!={v}:raise ValueError("dimension identity "+k)
+              time=j["dimension"]["time"]["category"]["index"]
+              rows={d:Decimal(str(j["value"][str(i)])) for d,i in time.items() if str(i) in j["value"]}
+              return compare(rows,start,end,n,h)|{"url":url,"sha256":sha,"flags":j.get("status",{})}
+          def manufacturing():
+              # The monthly Eurostat series remains blocked, not replaced.
+              # Verify the separate quarterly SECO archive already used in staging.
+              url="https://scheduler.swissdatas.ch/scheduled/ch-seco-gdp.csv"
+              raw,sha=get(url)
+              expected="aa623b6a0cef330c56634f488376f5fb1027b6e1125995d351544e9b312945ea"
+              return {"match":sha==expected,"sha256":sha,"expected_sha256":expected,"url":url,
+                      "scope":"archive identity only, not monthly manufacturing revalidation",
+                      "alternative_series":["manu/real/csa:QoQ","inv_constr/real/csa:QoQ"],
+                      "monthly_eurostat_status":"BLOCKED_PREVIOUS_TIMEOUT",
+                      "publication":False,"header":raw.decode("utf-8-sig").splitlines()[:3]}
+          def credit_metadata():
+              # Separate source metadata from numeric conversion. Do not promote automatically.
+              base="https://data.snb.ch/api/cube/bakredbetgrbm/"
+              result={}
+              for route in ["dimensions/en","metadata/en","data/json/en?dimSel=D0%28AV1%29%2CD1%28KC5A%2CKC5B%2CKC5C%2CKC5D%2CKC5E%29%2CD2%28T1%29%2CD3%28F%29&fromDate=2026-09&toDate=2026-09"]:
+                  try:
+                      raw,sha=get(base+route)
+                      payload=json.loads(raw)
+                      def select(x,path=""):
+                          found=[]
+                          if isinstance(x,dict):
+                              for k,v in x.items():
+                                  p=path+"/"+k
+                                  if any(s in k.lower() for s in ("unit","scale","currency","title","frequency")) and not isinstance(v,(list,dict)):
+                                      found.append((p,v))
+                                  if isinstance(v,(dict,list)):found.extend(select(v,p))
+                          elif isinstance(x,list):
+                              for i,v in enumerate(x):found.extend(select(v,path+"/"+str(i)))
+                          return found
+                      result[route]={"sha256":sha,"fields":select(payload)[:70]}
+                  except Exception as e:result[route]={"error":str(e)[:200]}
+              print("CHF_CREDIT_UNIT_METADATA",json.dumps(result),flush=True)
+              return result
+          def snb(cube,selection,start,end,n,h,aggregate=False):
+              url="https://data.snb.ch/api/cube/"+cube+"/data/csv/en?"+urllib.parse.urlencode({"dimSel":selection,"fromDate":start,"toDate":"2026-12-08"})
+              raw,sha=get(url);rows=list(csv.reader(io.StringIO(raw.decode("utf-8-sig")),delimiter=";"))
+              heads=[(i,r) for i,r in enumerate(rows) if "Date" in r and "Value" in r]
+              if len(heads)!=1:raise ValueError("SNB header")
+              i,header=heads[0];data={}
+              expected={"AV1","KC5A","KC5B","KC5C","KC5D","KC5E","T1","F"} if aggregate else {"FH","L35J","MP0"}
+              for row in rows[i+1:]:
+                  if not row or not any(row):continue
+                  r=dict(zip(header,row));dims=tuple(r[k] for k in header if k.startswith("D") and k!="Date")
+                  if not set(dims).issubset(expected):raise ValueError("SNB dimensions "+str(dims))
+                  if not r["Value"] or r["Value"] in ("-","NA"):continue
+                  v=Decimal(r["Value"]);bucket=data.setdefault(r["Date"],{})
+                  if not v.is_finite() or dims in bucket:raise ValueError("duplicate or invalid")
+                  bucket[dims]=v
+              size=5 if aggregate else 1
+              out={d:sum(vals.values()) for d,vals in data.items() if len(vals)==size}
+              receipt=compare(out,start,end,n,h)|{"url":url,"sha256":sha,"incomplete_periods":[d for d,v in data.items() if len(v)!=size]}
+              if aggregate:
+                  receipt["raw_sample"]=[(d,str(v)) for d,v in sorted(out.items())[-3:]]
+                  # Local canonical storage is in CHF billions; raw source numbers match after /1000.
+                  # Numeric reconciliation only; metadata unit remains a separate admission check.
+                  receipt["div1000_diagnostic"]=compare({d:v/Decimal(1000) for d,v in out.items()},start,end,n,h)
+                  receipt["normalized_match"]=receipt["div1000_diagnostic"]["match"]
+                  receipt["normalized_unit"]="CHF billions (local)"
+                  receipt["source_unit_metadata_certified"]=False
+                  receipt["source_header"]=raw.decode("utf-8-sig").splitlines()[:4]
+              return receipt
+          tasks=[
+           ("CHF_EMP_SA",lambda:estat("lfsi_emp_q",{"freq":"Q","indic_em":"EMP_LFS","s_adj":"SA","sex":"T","age":"Y15-74","unit":"THS_PER","geo":"CH"},"2009-Q2","2026-Q2",69,"17820f5d2c42a7402d7d276648015f44484f39b45f05b408d656d48ee8859641")),
+           ("CHF_SECO_QUARTERLY_ARCHIVE",manufacturing),
+           ("CHF_MORTGAGE_COST",lambda:snb("zikredlauf","D0(FH),D1(L35J),D2(MP0)","2009-05","2026-08",208,"e2bd5e99a760f0c5313b5e03d0733d2a7b77f02a2472a02dc2ad8893f8896299")),
+           ("CHF_USED_CREDIT",lambda:snb("bakredbetgrbm","D0(AV1),D1(KC5A,KC5B,KC5C,KC5D,KC5E),D2(T1),D3(F)","2009-03","2026-09",211,"6a4aab9d321941b59a82b3c7c7ec818b9973db1542e47b774b1849fb97faa794",True))]
+          def run(task):
+              name,fn=task
+              try:
+                  d=fn()
+                  return name,{"status":"MATCH" if d["match"] else "NORMALIZED_MATCH_METADATA_PENDING" if d.get("normalized_match") else "MISMATCH","data":d,"publication":False}
+              except Exception as e: return name,{"status":"BLOCKED","reason":str(e)[:500]}
+          for task in tasks:
+              name,res=run(task)
+              print("CHF_MACRO_RECEIPT",name,json.dumps(res),flush=True)
+          meta=credit_metadata()
+          route=next((k for k in meta if k.startswith("data/json/en?")),None)
+          fields=dict(meta.get(route,{}).get("fields",[]))
+          verified=all(fields.get(f"/timeseries/{i}/metadata/unit")=="In CHF millions" and fields.get(f"/timeseries/{i}/metadata/frequency")=="P1M" and fields.get(f"/timeseries/{i}/metadata/scale")=="" for i in range(5))
+          print("CHF_CREDIT_UNIT_CERTIFICATE",json.dumps({"match":verified,"components":5,"source_unit":"CHF millions","local_unit":"CHF billions","conversion_divisor":1000,"metadata_sha256":meta.get(route,{}).get("sha256"),"scope":"unit and frequency; exact numeric hash checked separately","publication":False}),flush=True)
           PY
 
   review:
