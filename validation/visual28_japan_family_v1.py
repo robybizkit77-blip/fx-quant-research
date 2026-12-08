@@ -95,6 +95,7 @@ def append(r,tail,f,receipt=None):
     return out
 def one(data,up,raw,cutoff,blob,spec,kind):
     ident=spec[0];i,s,r=pair(data,up,ident);p=r["current_vintage_provenance"]
+    print("VISUAL28_JPY_SITE_META",json.dumps({"id":ident,"source_url":s.get("source_url"),"source_series_id":s.get("source_series_id"),"label":s.get("label"),"unit":s.get("unit"),"frequency":s.get("frequency")},ensure_ascii=False),flush=True)
     need(p["source_series_first_release_PIT_certified"] is False and day(p["runner_first_seen_utc"][:10])<=cutoff,"receipt chronology")
     url=p["source_url"];u=urllib.parse.urlparse(url);q=urllib.parse.parse_qs(u.query)
     need(u.scheme=="https" and not u.username and not u.password and not u.port,"source URL")
