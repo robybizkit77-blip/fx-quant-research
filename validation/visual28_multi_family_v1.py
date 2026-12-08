@@ -16,7 +16,7 @@ def cmp(s,values,f,cutoff,r,tolerance=0):
     a=history(s,f);lo,hi=min(a),max(a);b={d:v for d,v in values.items() if lo<=d<=hi};common=set(a)&set(b)
     diffs=[d for d in common if abs(a[d]-b[d])>Decimal(str(tolerance))]
     r.update(overlap=len(common),different=len(diffs),missing_source=len(set(a)-set(b)),extra_source=len(set(b)-set(a)),max_abs_difference=str(max((abs(a[d]-b[d]) for d in common),default=Decimal(0))),prospective_new=sum(d>hi and ending(d,f)<=cutoff for d in values),tolerance=str(tolerance))
-    r["status"]="READ_ONLY_EXACT_MATCH" if len(common)>=20 and set(a)==set(b) and not diffs else "HISTORY_REVIEW"
+    r["status"]=("READ_ONLY_EXACT_MATCH" if a==b else "READ_ONLY_ROUNDING_MATCH") if len(common)>=20 and set(a)==set(b) and not diffs else "HISTORY_REVIEW"
 def seco(data,cutoff):
     entries=[(i,data["macro"]["CHF"][i]) for i in [22,24,25,27,28,*range(50,79)]]
     try:
@@ -31,9 +31,9 @@ def seco(data,cutoff):
             need(len(hits)==1,"SECO dimension unavailable "+str(names));return hits[0]
         dc=pick(("date","period","time","timeperiod","quarter"))
         vc=pick(("value","values","obsvalue"))
-        ec=pick(("variable","series","indicator","component","item","aggregate","account"))
-        uc=pick(("unit","price","prices","valuation","measure","pricetype"))
-        ac=pick(("adjustment","seasonaladjustment","sa","adjust","seasonal","adjustmenttype"))
+        ec=pick(("structure",))
+        uc=pick(("type",))
+        ac=pick(("seasadj",))
         vals=defaultdict(dict)
         for x in reader:
             if x[vc] in ("",None,"NA",":"):continue
@@ -67,15 +67,15 @@ def seco(data,cutoff):
 def boe(data,cutoff):
     entries=[(i,data["macro"]["GBP"][i]) for i in range(222,227)]
     codes=[s["source_series_id"] for i,s in entries];start=min(min(history(s,"M")) for i,s in entries)
-    params={"CSVF":"TT","DAT":"RNG","FD":"1","FM":"Jan","FNY":"Y","FY":start[:4],"Filter":"N","FromSeries":"1","SeriesCodes":",".join(codes),"TD":str(cutoff.day),"TM":cutoff.strftime("%b"),"TY":str(cutoff.year),"ToSeries":"50","VPD":"Y","VFD":"N"}
+    params={"CSVF":"TT","DAT":"RNG","FD":"1","FM":"Jan","FNY":"Y","FY":start[:4],"Filter":"N","FromSeries":"1","SeriesCodes":",".join(codes),"TD":str(cutoff.day),"TM":cutoff.strftime("%b"),"TY":str(cutoff.year),"ToSeries":"50","UsingCodes":"Y","VPD":"Y","VFD":"N"}
     url="https://www.bankofengland.co.uk/boeapps/database/fromshowcolumns.asp?"+urlencode(params)
     try:
-        raw,h=get(url);reader=csv.DictReader(io.StringIO(raw.decode("utf-8-sig")));fields=reader.fieldnames;need(fields and fields[0].strip().lower()=="date" and set(fields[1:])==set(codes),"BoE grouped exact column IDs")
+        raw,h=get(url);reader=csv.DictReader(io.StringIO(raw.decode("utf-8-sig")));fields=reader.fieldnames;print("VISUAL28_BOE_HEADER",json.dumps(fields,ensure_ascii=False),flush=True);need(fields and fields[0].strip().lower()=="date" and set(x.strip() for x in fields[1:])==set(codes),"BoE grouped exact column IDs");col={x.strip():x for x in fields[1:]}
         values=defaultdict(dict)
         for x in reader:
             d=datetime.strptime(x[fields[0]].strip(),"%d %b %Y").strftime("%Y-%m")
             for c in codes:
-                v=x[c]
+                v=x[col[c]]
                 if v in ("",None,".."):continue
                 q=Decimal(v);need(d not in values[c] and q.is_finite(),"BoE observation uniqueness");values[c][d]=q
         err=None
@@ -130,7 +130,8 @@ def nz(data,cutoff):
             reports.append(r)
     return reports
 def review(data,cutoff):
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        groups=list(pool.map(lambda f:f(data,cutoff),(seco,boe,nz)))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        groups=list(pool.map(lambda f:f(data,cutoff),(seco,boe)))
+    groups.append([{"currency":"NZD","site_index":i,"label":data["macro"]["NZD"][i]["label"],"source_series_id":data["macro"]["NZD"][i]["source_series_id"],"added":0,"status":"DEFERRED_SOURCE_ACCESS","reason":"Publisher HTTP 403 in run 48107435675; no repeated access attempt"} for i in range(18,24)])
     rows=[r for group in groups for r in group];need(len(rows)==45,"multi-family cohort")
     return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows}
