@@ -29,12 +29,13 @@ def review(data,cutoff):
         if code and family=="FRED" and s.get("fred_series_id") in (None,"",code):fred[code].append((s,result))
         rows.append(result)
     def one(code):
-        fetched=fetch_safe(code)
+        fetched_code,fetched,error=fetch_safe(code)
         out=[]
         for s,r in fred[code]:
             try:
-                q=assess(s,r["currency"],r["site_index"],code,fetched,cutoff)
-                out.append({"currency":r["currency"],"site_index":r["site_index"],"code":code,"assessment":q})
+                need(fetched_code==code and fetched is not None,error or "FRED retrieval failed")
+                receipt,tail=assess(s,r["currency"],r["site_index"],code,fetched,cutoff)
+                out.append({"currency":r["currency"],"site_index":r["site_index"],"code":code,"assessment":receipt,"prospective_tail_count":len(tail)})
             except Exception as e:out.append({"currency":r["currency"],"site_index":r["site_index"],"code":code,"reason":str(e)[:250]})
         return out
     # FRED exact-ID only; other producers remain separate, not substituted with proxies.
