@@ -56,4 +56,59 @@ def review(data,cutoff):
         if a["kind"]!="BLOCKED_SOURCE_ACCESS":
             with ThreadPoolExecutor(max_workers=2) as pool:assets.extend(pool.map(safe,sorted(rbnz)[1:]))
     with ThreadPoolExecutor(max_workers=2) as pool:assets.extend(pool.map(safe,sorted(urls)))
-    return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"assets":assets}
+    return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"assets":assets,"statsnz_archives":archive_review(data,cutoff)}
+
+RELEASES={
+ "building":("building-consents-issued-october-2026","building-consents-issued-october-2026.zip"),
+ "building_previous":("building-consents-issued-september-2026","building-consents-issued-september-2026.zip"),
+ "retail":("retail-trade-survey-september-2026-quarter","retail-trade-survey-september-2026-quarter.zip"),
+ "labour":("labour-market-statistics-september-2026-quarter","labour-market-statistics-september-2026-quarter.zip"),
+ "cpi":("consumers-price-index-september-2026-quarter","consumers-price-index-september-2026-quarter-tradeables-and-non-tradeables.csv")
+}
+def release_asset(key):
+    import html
+    slug,name=RELEASES[key]
+    page="https://www.stats.govt.nz/information-releases/"+slug+"/"
+    raw,ph=get(page);body=html.unescape(raw.decode("utf-8-sig")).replace("\\/","/")
+    links={urljoin(page,x) for x in re.findall(r'"DocumentLink"\s*:\s*"([^"]+)"',body) if x.rsplit("/",1)[-1]==name}
+    need(len(links)==1,"Stats NZ exact official release attachment")
+    url=next(iter(links));need(official(url) and urlparse(url).path.startswith("/assets/Uploads/"),"Stats NZ download host/path")
+    rb,h=get(url);need(digest(h) and digest(ph),"Stats NZ receipt hashes")
+    return rb,h,url,ph
+def archive_review(data,cutoff):
+    import csv,io,zipfile
+    from decimal import Decimal
+    from collections import defaultdict
+    ids={"BLDM.SFTZ1100A1S","LCIQ.SD53Z9"}
+    def inspect_archive(key):
+        try:
+            raw,h,url,ph=release_asset(key)
+            r={"key":key,"url":url,"sha256":h,"page_sha256":ph,"size":len(raw)}
+            if key=="cpi":
+                rd=csv.reader(io.StringIO(raw.decode("utf-8-sig")))
+                rows=[]
+                for j,row in enumerate(rd):
+                    if j<12 or any("tradeable" in str(x).lower() for x in row) and j<35:rows.append(row[:16])
+                r.update(kind="CSV",sample=rows)
+            else:
+                z=zipfile.ZipFile(io.BytesIO(raw));files=z.infolist()
+                need(sum(x.file_size for x in files)<300_000_000,"Stats NZ expanded archive limit")
+                out=[]
+                for f in files:
+                    if not f.filename.lower().endswith(".csv"):continue
+                    with z.open(f) as stream:
+                        reader=csv.reader(io.TextIOWrapper(stream,encoding="utf-8-sig",errors="strict"))
+                        header=next(reader,[]);sample=[];found=defaultdict(list);counts=Counter();total=0
+                        for row in reader:
+                            if total<3:sample.append(row[:15])
+                            total+=1
+                            if not row:continue
+                            for field in row[:4]:
+                                if field in ids:
+                                    found[field].append(row[:15]);counts[field]+=1
+                            if key=="retail" and len(row)>0 and "total retail" in " ".join(row).lower() and len(sample)<12:sample.append(row[:15])
+                        out.append({"file":f.filename,"header":header[:30],"sample":sample,"row_count":total,"exact_id_counts":dict(counts),"exact_id_samples":{k:v[:2]+v[-3:] for k,v in found.items()}})
+                r.update(kind="ZIP",files=out)
+            return r
+        except Exception as e:return {"key":key,"kind":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250]}
+    with ThreadPoolExecutor(max_workers=2) as pool:return list(pool.map(inspect_archive,RELEASES))
