@@ -16,6 +16,7 @@ REVIEWED_FRED_EXTENSION = "aa209c7e9913451395098e5b737140e42b6fed7b279dbc7703b4b
 REVIEWED_EUROZONE = "431c3b1e2c1261058b665016b91d48049938334ce62a0af6c7095c376f5f554e"
 REVIEWED_UK = "a7fb20fae0c5dde1f34c8e7ceac96d97a404ad643cc6dda8b147e98455f02c21"
 CONTRACTS = {
+    ("JPY", "JP_NEW_LOANS_RATE_history_value"): ("DLLR2CIDBNL1", "BOJ_IR04"),
     ("GBP", "UK_SECURED_LENDING_YOY_history_value"): ("LPMVTYI","BOE_IADB"),
     ("GBP", "UK_MORTGAGE_RATE_2Y_75LTV_history_value"): ("IUMBV34","BOE_IADB"),
     ("GBP", "UK_BOE_APF_LOAN_history_value"): ("RPWZ4TM","BOE_IADB"),
@@ -286,7 +287,41 @@ def align_uk_liquidity(data):
         rows.append({"currency":"GBP","view":k,"added":len(tail),"last_date":view["last_date"]})
     return rows
 
+def jp_loan_receipt(row,source,cutoff,upstream_blob):
+    from urllib.parse import urlparse,parse_qs
+    p=row["current_vintage_provenance"]
+    need(source=="DLLR2CIDBNL1" and row["unit"]=="Percent per annum" and row["frequency"]=="M","BOJ loan identity/unit/frequency")
+    need(p["status"]=="BOJ_CURRENT_REVISED_HISTORY_NOT_PIT" and p["source_series_id"]==source and p["source_database"]=="IR04" and p["source_series_first_release_PIT_certified"] is False,"BOJ loan provenance")
+    need(p["source_metadata"]=={"SERIES_CODE":source,"UNIT":"Percent per annum","FREQUENCY":"MONTHLY","NAME_OF_TIME_SERIES":"New Loans and Discounts/Total/Domestically Licensed Banks"},"BOJ loan metadata")
+    u=urlparse(p["source_url"]); q=parse_qs(u.query)
+    need(u.scheme=="https" and u.hostname=="www.stat-search.boj.or.jp" and not u.username and not u.password and not u.port and u.path=="/api/v1/getDataCode" and all(q.get(k)==[v] for k,v in {"format":"json","lang":"en","db":"IR04","code":source}.items()),"BOJ loan route")
+    need(euro_end(uk_period(row["last_date"],"M"),"M")<=day(p["runner_first_seen_utc"][:10])<=cutoff,"BOJ loan chronology")
+    need(digest(p["source_json_sha256"]),"BOJ loan source hash")
+    return {"status":"UNPUBLISHED_SHADOW","upstream_blob":upstream_blob,"source_series_id":source,"source_json_sha256":p["source_json_sha256"],"first_release_PIT_certified":False}
+
+def update_jp_loan_row(site,upstream,key,cutoff,upstream_blob):
+    source,_=CONTRACTS[key]
+    need(site["engine_series_id"]==upstream["id"]==key[1] and site["source_series_id"]==key[1] and site["label"]=="Tasso nuovi prestiti" and site["frequency"]=="monthly" and site["unit"]=="Percent per annum" and site["source_url"]==ENGINE_URL,"BOJ loan site contract")
+    a,b=uk_series(site,"M"),uk_series(upstream,"M")
+    need(site["observation_count"]==len(a),"BOJ loan count")
+    need(euro_end(max(a),"M")<=cutoff and euro_end(max(b),"M")<=cutoff,"BOJ loan future period")
+    receipt=jp_loan_receipt(upstream,source,cutoff,upstream_blob)
+    lo,hi=max(min(a),min(b)),min(max(a),max(b))
+    aa={d:v for d,v in a.items() if lo<=d<=hi};bb={d:v for d,v in b.items() if lo<=d<=hi}
+    need(len(aa)>=20 and aa==bb,"BOJ loan overlap mismatch")
+    tail=[(d,v) for d,v in b.items() if d>max(a)]
+    if not tail:return copy.deepcopy(site),len(aa),0
+    need(site.get("staging_update_receipt",{}).get("source_json_sha256")!=receipt["source_json_sha256"],"BOJ loan append without new receipt")
+    out=copy.deepcopy(site)
+    out["dates"] += [uk_format(d,site["last_date"],"M") for d,_ in tail]
+    out["values"] += [v for _,v in tail]
+    out.update(last_date=out["dates"][-1],last_value=out["values"][-1],observation_count=len(out["dates"]))
+    receipt["overlap_exact"]=len(aa);out["staging_update_receipt"]=receipt
+    need(uk_series(out,"M")==a|dict(tail),"BOJ loan append scope")
+    return out,len(aa),len(tail)
+
 def source_receipt(row, source, kind, cutoff, upstream_blob):
+    if kind=="BOJ_IR04":return jp_loan_receipt(row,source,cutoff,upstream_blob)
     if kind=="BOE_IADB":return uk_receipt(row,source,cutoff,upstream_blob)
     if kind in ("ECB","EUROSTAT"):
         return euro_receipt(row,source,kind,cutoff,upstream_blob)
@@ -315,6 +350,7 @@ def source_receipt(row, source, kind, cutoff, upstream_blob):
 
 def update_row(site, upstream, key, cutoff, upstream_blob):
     source, kind=CONTRACTS[key]
+    if kind=="BOJ_IR04":return update_jp_loan_row(site,upstream,key,cutoff,upstream_blob)
     if kind=="BOE_IADB":return update_uk_row(site,upstream,key,cutoff,upstream_blob)
     if kind in ("ECB","EUROSTAT"):
         return update_euro_row(site,upstream,key,cutoff,upstream_blob)
