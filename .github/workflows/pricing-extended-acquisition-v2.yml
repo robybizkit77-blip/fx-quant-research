@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '25 12 * * 1-5'
   push:
-    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1]
+    branches: [main, research/visual28-uk-iadb-v1, research/visual28-jp-boj-v1, research/visual28-chf-snb-v1, research/visual28-eur-cad-credit-v1]
     paths: ['.github/workflows/pricing-extended-acquisition-v2.yml', 'validation/visual28_guarded_append_v1.py', 'validation/test_visual28_guarded_append_v1.py']
 permissions:
   contents: read
@@ -155,6 +155,58 @@ jobs:
           common=sorted(set.intersection(*(set(out[k]) for k in ids)))
           print("CHF_SNB_DIRECT_RECEIPT",json.dumps({"source":url,"sha256":hashlib.sha256(raw).hexdigest(),"series":res,"latest_common":common[-1] if common else None,"publication":False,"first_release_PIT_certified":False}),flush=True)
           if not all(x["match"] for x in res.values()):raise ValueError("protected SNB history mismatch")
+          PY
+
+      - name: Review alternative ECB and StatCan credit definitions against fixed histories
+        run: |
+          python - <<'PY'
+          import csv,io,hashlib,json,datetime,urllib.request,urllib.parse
+          from decimal import Decimal
+          def get(url,body=None):
+              req=urllib.request.Request(url,data=body,headers={"User-Agent":"FX Quant Research data validation/1.0","Accept":"*/*","Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=45) as f:
+                  raw=f.read(20000001)
+                  if f.status!=200 or urllib.parse.urlparse(f.url).hostname!=urllib.parse.urlparse(url).hostname or len(raw)>20000000:raise ValueError("unexpected response")
+              return raw,hashlib.sha256(raw).hexdigest()
+          def result(rows,start,end,n,expected):
+              old=sorted((d,v) for d,v in rows.items() if start<=d<=end)
+              h=hashlib.sha256("".join(f"{d},{v:.8f}\n" for d,v in old).encode()).hexdigest()
+              return {"count":len(old),"hash":h,"match":len(old)==n and h==expected,"latest":max(rows),"recent":sorted((d,str(v)) for d,v in rows.items())[-3:],"new":sorted((d,str(v)) for d,v in rows.items() if d>end)}
+          def ecb():
+              res={}
+              for sector,h in {"2250":"392656905a4de697257fa0d61334c51cc50e39a3c3993409fa6641b8fed042cf","2240":"dcb1a68f28a10f99642e61ba599dfcd73a81b5adf34f6fffcfaac0a734706e2d"}.items():
+                  key="M.U2.Y.U.A20T.A.I.U2."+sector+".Z01.A"
+                  url="https://data-api.ecb.europa.eu/service/data/BSI/"+key+"?format=csvdata&startPeriod=2016-01"
+                  raw,sha=get(url);rows={};flags={}
+                  for r in csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))):
+                      if r["KEY"]!="BSI."+key:raise ValueError("ECB series identity")
+                      d=r["TIME_PERIOD"];v=Decimal(r["OBS_VALUE"])
+                      if d in rows or not v.is_finite():raise ValueError("ECB observation")
+                      rows[d]=v;flags[d]=r.get("OBS_STATUS")
+                  res[key]=result(rows,"2016-01","2026-10",130,h)|{"url":url,"sha256":sha,"latest_flag":flags[max(rows)]}
+              return res
+          def statcan():
+              ids=[1231415625,1231415688,1231415692]
+              base="https://www150.statcan.gc.ca/t1/wds/rest/"
+              raw,sha=get(base+"getDataFromVectorsAndLatestNPeriods",json.dumps([{"vectorId":v,"latestN":500} for v in ids]).encode())
+              meta,mh=get(base+"getSeriesInfoFromVector",json.dumps([{"vectorId":v} for v in ids]).encode())
+              out={};info={}
+              for item in json.loads(raw):
+                  if item.get("status")!="SUCCESS":raise ValueError("StatCan response "+str(item)[:200])
+                  o=item["object"];key=int(o["vectorId"]);rows={};scalars=set()
+                  for p in o["vectorDataPoint"]:
+                      if p.get("value") is None:continue
+                      d=p["refPer"][:7];v=Decimal(str(p["value"]))
+                      if not v.is_finite() or d in rows:raise ValueError("StatCan observation")
+                      rows[d]=v;scalars.add(p.get("scalarFactorCode"))
+                  out[key]=rows;info[key]={"productId":o.get("productId"),"coordinate":o.get("coordinate"),"scalarFactorCodes":sorted(scalars,key=str)}
+              if set(out)!=set(ids):raise ValueError("StatCan vector identity")
+              if set(out[ids[1]])!=set(out[ids[2]]):raise ValueError("StatCan component dates differ")
+              total={d:v+out[ids[2]][d] for d,v in out[ids[1]].items()}
+              return {"households":result(out[ids[0]],"1990-01","2026-09",441,"62d7fce14d4bee7beb25bd54fc50ce9bcd2b730ce0faefc6e0874d88c0e7040a"),"business":result(total,"1990-01","2026-09",441,"f27b7521380bf47a843110a942134d0dd8c0a507ae90733fbfd1cd2d12f9b211"),"vectors":info,"sha256":sha,"metadata_sha256":mh,"metadata":[{"vectorId":x.get("object",{}).get("vectorId"),"productId":x.get("object",{}).get("productId"),"seriesTitleEn":x.get("object",{}).get("seriesTitleEn"),"uom":x.get("object",{}).get("uom"),"scalarFactorCode":x.get("object",{}).get("scalarFactorCode")} for x in json.loads(meta)]}
+          for label,fn in [("EUR",ecb),("CAD",statcan)]:
+              try: print("CREDIT_DIRECT_RECEIPT",label,json.dumps({"status":"ACQUIRED_REVIEW_ONLY","data":fn(),"publication":False,"point_in_time_certified":False}),flush=True)
+              except Exception as e: print("CREDIT_DIRECT_RECEIPT",label,json.dumps({"status":"BLOCKED","reason":str(e)[:400]}),flush=True)
           PY
 
   review:
