@@ -178,6 +178,9 @@ class Links(HTMLParser):
         if tag=="a":
             href=dict(attrs).get("href","")
             if href:self.urls.append(href)
+ROLLING_END_MONTH={88,89,90,91,92,93,94,95,96,97,98,99}
+def end_month(d):
+    y,m=map(int,d.split("-"));return f"{y+(m==12):04d}-{m%12+1:02d}"
 def archive_period(s,f):
     s=s.strip()
     if f=="M":
@@ -280,6 +283,11 @@ def extend(raw,candidate,cutoff):
                 need(rd<=cutoff and (code,f) in official,"ONS release or CDID")
                 actual,values=official[(code,f)]
                 need(" ".join(actual.split())==" ".join(title.split()),"ONS publisher title changed")
+                if i in ROLLING_END_MONTH:
+                    need(name=="lms.csv" and f=="M" and "etichetta spostata dal mese centrale al finale" in s["history_note"],"ONS rolling-month contract")
+                    shifted={end_month(d):v for d,v in values.items()}
+                    need(len(shifted)==len(values),"ONS rolling-month uniqueness")
+                    values=shifted;rec["reference_period_conversion"]="CENTER_MONTH_TO_END_MONTH_PLUS_ONE"
                 lo,hi=min(a),max(a);b={d:v for d,v in values.items() if lo<=d<=hi};common=set(a)&set(b)
                 diff=sum(a[d]!=b[d] for d in common)
                 tail=sorted((d,v) for d,v in values.items() if d>hi and ending(d,f)<=cutoff)
