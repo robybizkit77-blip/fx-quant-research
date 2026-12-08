@@ -54,14 +54,14 @@ class SharedRates(unittest.TestCase):
         for (c,k),ident in SHARED_RATES.items():
             src={"engine_series_id":ident,"unit":"Percent","source_url":"source","dates":["2026-01-01","2026-01-02"],"values":[1,2],"last_date":"2026-01-02","last_value":2}
             view={"unit":"Percent","source_url":"source","dates":["2026-01-01"],"values":[1],"last_date":"2026-01-01","last_value":1,"observation_count":1,"label":"keep"}
-            data["macro"][c]=[src]
-            data["rates"][c]={k:view,"untouched":{"value":3}}
+            data["macro"].setdefault(c,[]).append(src)
+            data["rates"].setdefault(c,{"untouched":{"value":3}})[k]=view
         return data
     def test_exact_prefix_append_and_repeat(self):
         from validation.visual28_guarded_append_v1 import align_shared_rates
         data=self.fixture(); before=copy.deepcopy(data)
         rows=align_shared_rates(data)
-        self.assertEqual(sum(r["added"] for r in rows),2)
+        self.assertEqual(sum(r["added"] for r in rows),4)
         self.assertEqual(data["macro"],before["macro"])
         for c in data["rates"]:
             self.assertEqual(data["rates"][c]["untouched"],before["rates"][c]["untouched"])
@@ -80,5 +80,46 @@ class SharedRates(unittest.TestCase):
     def test_registry_missing(self):
         from validation.visual28_guarded_append_v1 import verify_shared_registry
         with self.assertRaises(ValueError):verify_shared_registry(b"",self.fixture())
+
+
+    def test_shorter_view_window_keeps_original_start(self):
+        from validation.visual28_guarded_append_v1 import align_shared_rates
+        data=self.fixture()
+        src=next(x for x in data["macro"]["USD"] if x["engine_series_id"]=="US_DFII10_history_DFII10")
+        src["dates"].insert(0,"2025-12-31");src["values"].insert(0,0.9)
+        align_shared_rates(data)
+        self.assertEqual(data["rates"]["USD"]["real"]["dates"],["2026-01-01","2026-01-02"])
+
+class FredExtension(unittest.TestCase):
+    def fixture(self,source):
+        from validation.visual28_guarded_append_v1 import FRED_CONTRACTS
+        unit, freq, site_freq, label, route=FRED_CONTRACTS[source]
+        key=next(k for k,v in CONTRACTS.items() if v==(source,"FRED"))
+        step=7 if freq=="W" else 1
+        ds=[(date(2025,1,1)+timedelta(days=i*step)).isoformat() for i in range(25)]
+        url="https://fred.stlouisfed.org/series/"+source
+        site=dict(engine_series_id=key[1],frequency=site_freq,unit=unit,label=label,source_url=url if route=="direct" else "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",fred_series_id=source,dates=ds[:-1],values=[1.0]*24,last_date=ds[-2],last_value=1.0,observation_count=24)
+        up=dict(id=key[1],unit=unit,frequency=freq,dates=ds,values=[1.0]*24+[1.1],last_date=ds[-1],last_value=1.1,current_vintage_provenance=dict(status="FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",source_series_id=source,source_url=url,source_series_first_release_PIT_certified=False,runner_first_seen_utc="2025-12-01T10:00:00Z",source_units_verified=unit.lower()+" , not seasonally adjusted",source_csv_sha256="a"*64,source_metadata_sha256="b"*64))
+        return key,site,up
+    def test_four_fred_contracts_and_no_model_estimate_mislabel(self):
+        for source in ("MORTGAGE30US","DTWEXBGS","T10YIE","DFII10"):
+            with self.subTest(source=source):
+                key,site,up=self.fixture(source)
+                out,n,k=update_row(site,up,key,date(2025,12,2),"c"*40)
+                self.assertEqual((n,k),(24,1))
+                self.assertFalse(out["staging_update_receipt"]["model_estimate_not_market_quote"])
+                self.assertEqual(out["dates"][:-1],site["dates"])
+    def test_wrong_weekly_frequency_block(self):
+        key,site,up=self.fixture("MORTGAGE30US")
+        up["frequency"]="D"
+        with self.assertRaises(ValueError):update_row(site,up,key,date(2025,12,2),"c"*40)
+    def test_wrong_index_unit_block(self):
+        key,site,up=self.fixture("DTWEXBGS")
+        up["unit"]="Percent"
+        with self.assertRaises(ValueError):update_row(site,up,key,date(2025,12,2),"c"*40)
+    def test_wrong_direct_source_block(self):
+        key,site,up=self.fixture("DFII10")
+        site["fred_series_id"]="DGS10"
+        with self.assertRaises(ValueError):update_row(site,up,key,date(2025,12,2),"c"*40)
 
 if __name__=="__main__":unittest.main()
