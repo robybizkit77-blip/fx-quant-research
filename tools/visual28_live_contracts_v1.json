@@ -2037,5 +2037,559 @@
       "fred_series_id": null,
       "engine_series_id": "AU_FCMYGBAG2D_history_FCMYGBAG2D"
     }
+  },
+  {
+    "c": "EUR",
+    "id": "EA_HH_LOANS_history_value",
+    "kind": "ECB_BSI_PIN",
+    "code": "BSI.M.U2.N.A.A20.A.1.U2.2250.Z01.E",
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "Prestiti famiglie",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "EA_HH_LOANS_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "ECB_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://data-api.ecb.europa.eu/service/data/BSI/M.U2.N.A.A20.A.1.U2.2250.Z01.E?format=csvdata&startPeriod=2019-10",
+    "upstreamFrequency": "",
+    "receiptFields": {
+      "source_units": "EUR millions",
+      "source_frequency": "M"
+    }
+  },
+  {
+    "c": "EUR",
+    "id": "EA_NFC_LOANS_history_value",
+    "kind": "ECB_BSI_PIN",
+    "code": "BSI.M.U2.N.A.A20.A.1.U2.2240.Z01.E",
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "Prestiti imprese",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "EA_NFC_LOANS_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "ECB_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://data-api.ecb.europa.eu/service/data/BSI/M.U2.N.A.A20.A.1.U2.2240.Z01.E?format=csvdata&startPeriod=2019-10",
+    "upstreamFrequency": "",
+    "receiptFields": {
+      "source_units": "EUR millions",
+      "source_frequency": "M"
+    }
+  },
+  {
+    "c": "EUR",
+    "id": "EA_M3_history_value",
+    "kind": "ECB_BSI_PIN",
+    "code": "BSI.M.U2.Y.V.M30.X.1.U2.2300.Z01.E",
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "M3",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "EA_M3_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "ECB_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://data-api.ecb.europa.eu/service/data/BSI/M.U2.Y.V.M30.X.1.U2.2300.Z01.E?format=csvdata&startPeriod=2019-10",
+    "upstreamFrequency": "",
+    "receiptFields": {
+      "source_units": "EUR millions",
+      "source_frequency": "M"
+    }
+  },
+  {
+    "c": "EUR",
+    "id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Consumer",
+    "kind": "ECFIN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "Consumatori — fiducia",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Consumer",
+      "fred_series_id": null,
+      "engine_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Consumer"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "DG_ECFIN_EUROSTAT_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ei_bssi_m_r2?lang=EN&freq=M&indic=BS-CSMCI-BAL&s_adj=SA&geo=EA21&sinceTimePeriod=2019-10",
+    "upstreamFrequency": "",
+    "receiptFields": {
+      "dataset": "ei_bssi_m_r2",
+      "geography": "EA21 fixed composition",
+      "source_units": "balance percentage points",
+      "source_frequency": "M",
+      "month_end_is_reference_label_not_release_date": true
+    },
+    "sourceFilters": {
+      "freq": "M",
+      "indic": "BS-CSMCI-BAL",
+      "s_adj": "SA",
+      "geo": "EA21"
+    },
+    "earlyReferenceMonth": true
+  },
+  {
+    "c": "EUR",
+    "id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Construction",
+    "kind": "ECFIN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "Costruzioni — fiducia",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Construction",
+      "fred_series_id": null,
+      "engine_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Construction"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "DG_ECFIN_EUROSTAT_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ei_bssi_m_r2?lang=EN&freq=M&indic=BS-CCI-BAL&s_adj=SA&geo=EA21&sinceTimePeriod=2019-10",
+    "upstreamFrequency": "",
+    "receiptFields": {
+      "dataset": "ei_bssi_m_r2",
+      "geography": "EA21 fixed composition",
+      "source_units": "balance percentage points",
+      "source_frequency": "M",
+      "month_end_is_reference_label_not_release_date": true
+    },
+    "sourceFilters": {
+      "freq": "M",
+      "indic": "BS-CCI-BAL",
+      "s_adj": "SA",
+      "geo": "EA21"
+    },
+    "earlyReferenceMonth": true
+  },
+  {
+    "c": "EUR",
+    "id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_ESI",
+    "kind": "ECFIN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "Economic Sentiment Indicator",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_ESI",
+      "fred_series_id": null,
+      "engine_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_ESI"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "DG_ECFIN_EUROSTAT_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ei_bssi_m_r2?lang=EN&freq=M&indic=BS-ESI-I&s_adj=SA&geo=EA21&sinceTimePeriod=2019-10",
+    "upstreamFrequency": "",
+    "receiptFields": {
+      "dataset": "ei_bssi_m_r2",
+      "geography": "EA21 fixed composition",
+      "source_units": "index long-run mean 100",
+      "source_frequency": "M",
+      "month_end_is_reference_label_not_release_date": true
+    },
+    "sourceFilters": {
+      "freq": "M",
+      "indic": "BS-ESI-I",
+      "s_adj": "SA",
+      "geo": "EA21"
+    },
+    "earlyReferenceMonth": true
+  },
+  {
+    "c": "EUR",
+    "id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_EEI",
+    "kind": "ECFIN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "Employment Expectations Indicator",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_EEI",
+      "fred_series_id": null,
+      "engine_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_EEI"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "DG_ECFIN_EUROSTAT_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ei_bsee_m_r2?lang=EN&freq=M&indic=BS-EEI-I&s_adj=SA&geo=EA21&unit=INX&sinceTimePeriod=2019-10",
+    "upstreamFrequency": "",
+    "receiptFields": {
+      "dataset": "ei_bsee_m_r2",
+      "geography": "EA21 fixed composition",
+      "source_units": "index long-run mean 100",
+      "source_frequency": "M",
+      "month_end_is_reference_label_not_release_date": true
+    },
+    "sourceFilters": {
+      "freq": "M",
+      "indic": "BS-EEI-I",
+      "s_adj": "SA",
+      "geo": "EA21",
+      "unit": "INX"
+    },
+    "earlyReferenceMonth": true
+  },
+  {
+    "c": "EUR",
+    "id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Industry",
+    "kind": "ECFIN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "Industria — fiducia",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Industry",
+      "fred_series_id": null,
+      "engine_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Industry"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "DG_ECFIN_EUROSTAT_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ei_bssi_m_r2?lang=EN&freq=M&indic=BS-ICI-BAL&s_adj=SA&geo=EA21&sinceTimePeriod=2019-10",
+    "upstreamFrequency": "",
+    "receiptFields": {
+      "dataset": "ei_bssi_m_r2",
+      "geography": "EA21 fixed composition",
+      "source_units": "balance percentage points",
+      "source_frequency": "M",
+      "month_end_is_reference_label_not_release_date": true
+    },
+    "sourceFilters": {
+      "freq": "M",
+      "indic": "BS-ICI-BAL",
+      "s_adj": "SA",
+      "geo": "EA21"
+    },
+    "earlyReferenceMonth": true
+  },
+  {
+    "c": "EUR",
+    "id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Retail",
+    "kind": "ECFIN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "Retail — fiducia",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Retail",
+      "fred_series_id": null,
+      "engine_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Retail"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "DG_ECFIN_EUROSTAT_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ei_bssi_m_r2?lang=EN&freq=M&indic=BS-RCI-BAL&s_adj=SA&geo=EA21&sinceTimePeriod=2019-10",
+    "upstreamFrequency": "",
+    "receiptFields": {
+      "dataset": "ei_bssi_m_r2",
+      "geography": "EA21 fixed composition",
+      "source_units": "balance percentage points",
+      "source_frequency": "M",
+      "month_end_is_reference_label_not_release_date": true
+    },
+    "sourceFilters": {
+      "freq": "M",
+      "indic": "BS-RCI-BAL",
+      "s_adj": "SA",
+      "geo": "EA21"
+    },
+    "earlyReferenceMonth": true
+  },
+  {
+    "c": "EUR",
+    "id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Services",
+    "kind": "ECFIN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "Servizi — fiducia",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Services",
+      "fred_series_id": null,
+      "engine_series_id": "EA_ECFIN_BCS_LEAD_INDICATORS_history_Services"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "DG_ECFIN_EUROSTAT_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ei_bssi_m_r2?lang=EN&freq=M&indic=BS-SCI-BAL&s_adj=SA&geo=EA21&sinceTimePeriod=2019-10",
+    "upstreamFrequency": "",
+    "receiptFields": {
+      "dataset": "ei_bssi_m_r2",
+      "geography": "EA21 fixed composition",
+      "source_units": "balance percentage points",
+      "source_frequency": "M",
+      "month_end_is_reference_label_not_release_date": true
+    },
+    "sourceFilters": {
+      "freq": "M",
+      "indic": "BS-SCI-BAL",
+      "s_adj": "SA",
+      "geo": "EA21"
+    },
+    "earlyReferenceMonth": true
+  },
+  {
+    "c": "JPY",
+    "id": "JP_BOJ_RESERVE_BALANCES_history_value",
+    "kind": "BOJ_BOOK_PIN",
+    "code": "BOJ_MBLONG_AVERAGE_RESERVE_BALANCES",
+    "f": "M",
+    "unit": "100 million yen",
+    "site": {
+      "label": "BoJ — reserve balances",
+      "unit": "100 million yen",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "JP_BOJ_RESERVE_BALANCES_history_value"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "BOJ_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.boj.or.jp/en/statistics/boj/other/mb/mblong.xlsx",
+    "upstreamFrequency": "M"
+  },
+  {
+    "c": "JPY",
+    "id": "JP_BOJ_TOTAL_ASSETS_history_value",
+    "kind": "FRED_BOJ_PIN",
+    "code": "JPNASSETS",
+    "f": "M",
+    "unit": "100 million yen",
+    "site": {
+      "label": "BoJ — totale attivi",
+      "unit": "100 million yen",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "JP_BOJ_TOTAL_ASSETS_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_BOJ_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/JPNASSETS",
+    "upstreamFrequency": "M"
+  },
+  {
+    "c": "JPY",
+    "id": "JP_M3_SA_history_value",
+    "kind": "BOJ_NATIVE_PIN",
+    "code": "MAM1XAM3M3MO",
+    "f": "M",
+    "unit": "100 million yen",
+    "site": {
+      "label": "M3",
+      "unit": "100 million yen",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "JP_M3_SA_history_value"
+    },
+    "hashField": "source_history_sha256",
+    "upstreamStatus": "CERTIFIED_NATIVE_BOJ_CURRENT_VINTAGE_NOT_PIT",
+    "sourceRoute": "https://www.stat-search.boj.or.jp/api/v1/getDataCode",
+    "upstreamFrequency": "M",
+    "receiptFields": {
+      "source_database": "MD02",
+      "source_runtime": "NATIVE_LIQ_DATA.JPY.money"
+    }
+  },
+  {
+    "c": "CHF",
+    "id": "CH_PRODUCTION_history_value",
+    "kind": "FSO_ASSET",
+    "code": "FSO_INDPAU_BE_SA_2021",
+    "f": "M",
+    "unit": "Index 2021=100",
+    "site": {
+      "label": "Produzione industriale",
+      "unit": "Index 2021=100",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "CH_PRODUCTION_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CH_PRODUCTION_history_value"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "FSO_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://statistik.admin.ch/en/asset/37030901",
+    "upstreamFrequency": "M"
+  },
+  {
+    "c": "CHF",
+    "id": "CH_CPI_CORE1_YOY_history_value",
+    "kind": "FSO_DAM",
+    "code": "FSO_LIK25B25_CORE1_YOY",
+    "f": "M",
+    "unit": "Percent YoY",
+    "site": {
+      "label": "CPI core",
+      "unit": "Percent YoY",
+      "frequency": "monthly",
+      "source_url": "https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071038/master",
+      "source_series_id": "CH_CPI_CORE1_YOY_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CH_CPI_CORE1_YOY_history_value"
+    },
+    "hashField": "source_sha256",
+    "upstreamStatus": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071038/master",
+    "upstreamFrequency": "M"
+  },
+  {
+    "c": "CHF",
+    "id": "CH_CPI_HEADLINE_YOY_history_value",
+    "kind": "FSO_DAM",
+    "code": "FSO_LIK25B25_TOTAL_YOY",
+    "f": "M",
+    "unit": "Percent YoY",
+    "site": {
+      "label": "CPI headline",
+      "unit": "Percent YoY",
+      "frequency": "monthly",
+      "source_url": "https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071038/master",
+      "source_series_id": "CH_CPI_HEADLINE_YOY_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CH_CPI_HEADLINE_YOY_history_value"
+    },
+    "hashField": "source_sha256",
+    "upstreamStatus": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071038/master",
+    "upstreamFrequency": "M"
+  },
+  {
+    "c": "AUD",
+    "id": "AU_HOUSEHOLD_SPENDING_history_value",
+    "kind": "ABS_MONTH_ARCHIVE",
+    "code": "A130200584T",
+    "f": "M",
+    "unit": "AUD million SA current price",
+    "site": {
+      "label": "Spesa famiglie",
+      "unit": "AUD million SA current price",
+      "frequency": "monthly",
+      "source_url": "https://www.abs.gov.au/statistics/economy/finance/monthly-household-spending-indicator/oct-2026/5682001.xlsx",
+      "source_series_id": "A130200584T",
+      "fred_series_id": null,
+      "engine_series_id": "AU_HOUSEHOLD_SPENDING_history_value"
+    },
+    "hashField": "source_xlsx_sha256",
+    "upstreamStatus": "ABS_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.abs.gov.au/statistics/economy/finance/monthly-household-spending-indicator/oct-2026/5682001.xlsx",
+    "upstreamFrequency": "M",
+    "receiptFields": {
+      "source_title": "Household spending ;  Total (Household Spending Categories) ;  Australia ;  Current Price ;",
+      "source_unit": "$ millions"
+    }
+  },
+  {
+    "c": "AUD",
+    "id": "AU_UNEMP_RATE_history_value",
+    "kind": "ABS_MONTH_ARCHIVE",
+    "code": "A84423050A",
+    "f": "M",
+    "unit": "%",
+    "site": {
+      "label": "Disoccupazione",
+      "unit": "%",
+      "frequency": "monthly",
+      "source_url": "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/oct-2026/62020001.xlsx",
+      "source_series_id": "A84423050A",
+      "fred_series_id": null,
+      "engine_series_id": "AU_UNEMP_RATE_history_value"
+    },
+    "hashField": "source_xlsx_sha256",
+    "upstreamStatus": "ABS_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/oct-2026/62020001.xlsx",
+    "upstreamFrequency": "M",
+    "receiptFields": {
+      "source_title": "Unemployment rate ;  Persons ;",
+      "source_unit": "percent"
+    }
+  },
+  {
+    "c": "AUD",
+    "id": "AU_EMPLOYMENT_history_value",
+    "kind": "ABS_MONTH_ARCHIVE",
+    "code": "A84423043C",
+    "f": "M",
+    "unit": "thousand persons SA",
+    "site": {
+      "label": "Occupazione",
+      "unit": "thousand persons SA",
+      "frequency": "monthly",
+      "source_url": "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/oct-2026/62020001.xlsx",
+      "source_series_id": "A84423043C",
+      "fred_series_id": null,
+      "engine_series_id": "AU_EMPLOYMENT_history_value"
+    },
+    "hashField": "source_xlsx_sha256",
+    "upstreamStatus": "ABS_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/oct-2026/62020001.xlsx",
+    "upstreamFrequency": "M",
+    "receiptFields": {
+      "source_title": "Employed total ;  Persons ;",
+      "source_unit": "000"
+    }
+  },
+  {
+    "c": "AUD",
+    "id": "AU_AUD_TWI_history_value",
+    "kind": "RBA_TWI_PIN",
+    "code": "FXRTWI",
+    "f": "M",
+    "unit": "Index",
+    "site": {
+      "label": "AUD trade-weighted index",
+      "unit": "Index",
+      "frequency": "monthly",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/f11-data.csv",
+      "source_series_id": "FXRTWI",
+      "fred_series_id": null,
+      "engine_series_id": "AU_AUD_TWI_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.rba.gov.au/statistics/tables/csv/f11-data.csv",
+    "upstreamFrequency": "M",
+    "sourceMetadata": {
+      "title": "Trade-weighted Index May 1970 = 100",
+      "description": "Australian Dollar Trade-weighted Index",
+      "frequency": "Monthly",
+      "units": "Index",
+      "series id": "FXRTWI"
+    }
   }
 ]
