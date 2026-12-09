@@ -144,12 +144,14 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
     fx_report=apply_receipt(out,receipt.get('fx_fixings_v1'))
     from validation.visual28_dxy_v1 import apply as apply_dxy
     dxy_report=apply_dxy(out,receipt.get('dxy_fixings_v1'))
-    if added or fx_report['added'] or dxy_report['added']:
+    from validation.visual28_cross_v1 import apply as apply_cross
+    cross_report=apply_cross(out,receipt.get('cross_fixings_v1'))
+    if added or fx_report['added'] or dxy_report['added'] or cross_report['added']:
         m=PAT.search(current); payload=json.dumps(out,ensure_ascii=False,separators=(',',':'),allow_nan=False).replace('<','\\u003c').encode()
         result=current[:m.start(1)]+payload+current[m.end(1):]
         need(PAT.sub(b'',result)==PAT.sub(b'',current) and read(result)==out,'roundtrip')
     else: result=current
-    return result,{'status':'UNPUBLISHED_CONTINUITY_CANDIDATE','publication':False,'current_sha256':expected_current,'incoming_sha256':expected_incoming,'candidate_sha256':sha(result),'observations_before':count(a),'observations_after':count(out),'added':added,'fx_fixings':fx_report,'dxy_fixings':dxy_report,'shared_registry_passed':46,'rows':rows,'nonmacro_changes_preserved':[k for k in a if k!='macro' and out[k]!=b[k]],'nonmacro_sections_changed':[k for k in a if k!='macro' and out[k]!=a[k]]}
+    return result,{'status':'UNPUBLISHED_CONTINUITY_CANDIDATE','publication':False,'current_sha256':expected_current,'incoming_sha256':expected_incoming,'candidate_sha256':sha(result),'observations_before':count(a),'observations_after':count(out),'added':added,'fx_fixings':fx_report,'dxy_fixings':dxy_report,'cross_fixings':cross_report,'shared_registry_passed':46,'rows':rows,'nonmacro_changes_preserved':[k for k in a if k!='macro' and out[k]!=b[k]],'nonmacro_sections_changed':[k for k in a if k!='macro' and out[k]!=a[k]]}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

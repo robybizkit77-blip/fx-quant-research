@@ -1,0 +1,76 @@
+"""Replay the seven existing cross-asset source series against the current lock.
+No substitute instruments, historical rewrites, intraday claims or trade signals.
+Reuse the existing source parser; receipts retained only for acquired series.
+"""
+import argparse,copy,hashlib,json,math,urllib.request,urllib.parse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date,datetime
+from zoneinfo import ZoneInfo
+from pathlib import Path
+from tools.cross_asset_append import IDS,OTHER,parse_source,require
+SOURCES={**{k:"https://fred.stlouisfed.org/graph/fredgraph.csv?id="+v for k,v in IDS.items()},**OTHER}
+MAX_BYTES=600000
+def apply(d,r):
+    result={"status":"NOT_REQUESTED","added":0,"series":[]}
+    if not r:return result
+    require(r.get("schema")=="FXQ_CROSS_REPLAY_V1" and set(r["sources"])==set(SOURCES),"cross receipt inventory")
+    asof=date.fromisoformat(r["as_of"])
+    require(set(d["cross"])==set(SOURCES),"cross archive inventory")
+    out=copy.deepcopy(d["cross"])
+    for k,u in SOURCES.items():
+        rec=r["sources"][k];old=out[k];audit={"key":k,"status":"BLOCKED","added":0,"last_date":old["date"]}
+        try:
+            require(rec.get("status")=="RECEIVED",rec.get("reason","source unavailable"))
+            require(rec["url"]==u,"source identity")
+            raw=rec["text"].encode("utf-8")
+            require(len(raw)<=MAX_BYTES and hashlib.sha256(raw).hexdigest()==rec["sha256"],"source digest")
+            rows=parse_source(k,u,raw,asof)
+            hist=old["history"];prior=dict(hist)
+            require(len(prior)==len(hist) and list(prior)==sorted(prior) and len(hist)>=30,"archive dates")
+            require(old["date"]==hist[-1][0] and old["value"]==hist[-1][1],"archive summary")
+            overlap=set(prior)&set(rows);missing=set(prior)-overlap
+            require(len(overlap)>=30 and old["date"] in overlap,"overlap incomplete")
+            require(not missing or (k=="SX5E" and all(t<min(rows) for t in missing)),"history missing from source")
+            require(all(abs(prior[t]-rows[t])<=1e-8 for t in overlap),"historical revision")
+            require(0<=(asof-date.fromisoformat(max(rows))).days<=old["max_source_age_days"],"source stale")
+            new=[[t,rows[t]] for t in sorted(rows) if t>old["date"]]
+            require(all(0<(date.fromisoformat(y[0])-date.fromisoformat(x[0])).days<=5 for x,y in zip([hist[-1]]+new,new)),"gap requires review")
+            audit.update(status="NO_CHANGE",overlap=len(overlap),source_latest=max(rows))
+            if new:
+                hist=hist+new;prev,now=hist[-2:]
+                updated={**old,"history":hist,"date":now[0],"previous_date":prev[0],"value":now[1],"previous":prev[1],"change_1d_pct":round(100*(now[1]/prev[1]-1),4),"source_age_calendar_days":(asof-date.fromisoformat(now[0])).days,"source_receipt":{"sha256":rec["sha256"],"acquired_at":r["acquired_at"],"overlap":len(overlap),"source":u}}
+                require(hist[:len(old["history"])]==old["history"],"history changed")
+                out[k]=updated;audit.update(status="APPENDED",added=len(new),last_date=now[0])
+        except (ValueError,TypeError,KeyError,ArithmeticError) as e:audit["reason"]=str(e)[:200]
+        result["series"].append(audit)
+    result["added"]=sum(x["added"] for x in result["series"])
+    result["status"]="APPENDED" if result["added"] else "NO_ADMITTED_OBSERVATIONS"
+    result["blocked"]=sum(x["status"]=="BLOCKED" for x in result["series"])
+    if result["added"]:d["cross"]=out
+    return result
+def acquire():
+    now=datetime.now(ZoneInfo("Europe/Rome"))
+    def get(item):
+        k,u=item
+        try:
+            req=urllib.request.Request(u,headers={"Accept":"text/csv,text/plain,*/*","User-Agent":"Mozilla/5.0 FX Quant Research"})
+            with urllib.request.urlopen(req,timeout=25) as f:
+                require(f.status==200 and urllib.parse.urlsplit(f.url).scheme=="https" and urllib.parse.urlsplit(f.url).hostname==urllib.parse.urlsplit(u).hostname,"unexpected source response")
+                raw=f.read(MAX_BYTES+1)
+            require(0<len(raw)<=MAX_BYTES and not raw.lstrip().startswith(b"<"),"source content/size")
+            return k,{"status":"RECEIVED","url":u,"text":raw.decode("utf-8"),"sha256":hashlib.sha256(raw).hexdigest()}
+        except (OSError,ValueError,UnicodeError) as e:return k,{"status":"UNAVAILABLE","url":u,"reason":str(e)[:200]}
+    with ThreadPoolExecutor(max_workers=4) as ex:records=dict(ex.map(get,SOURCES.items()))
+    return {"schema":"FXQ_CROSS_REPLAY_V1","as_of":now.date().isoformat(),"acquired_at":now.isoformat(),"sources":records}
+def main():
+    from validation.visual28_continuity_v1 import read
+    p=argparse.ArgumentParser();p.add_argument("--current",type=Path,required=True);p.add_argument("--receipt",type=Path,required=True);a=p.parse_args()
+    d=read(a.current.read_bytes());r=acquire()
+    print("CROSS_ASSET_ACQUISITION "+json.dumps(apply(d,r),ensure_ascii=False))
+    assembly=json.loads(a.receipt.read_text());assembly["cross_fixings_v1"]=r
+    payload=json.dumps(assembly,ensure_ascii=False,indent=2)
+    if len(payload.encode("utf-8"))>7500000:
+        assembly["cross_fixings_v1"]={**r,"sources":{k:{"status":"UNAVAILABLE","reason":"receipt capacity guard"} for k in SOURCES}}
+        payload=json.dumps(assembly,ensure_ascii=False,indent=2)
+    a.receipt.write_text(payload)
+if __name__=="__main__":main()

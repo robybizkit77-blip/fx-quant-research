@@ -1,0 +1,23 @@
+import unittest,hashlib
+from datetime import date,timedelta
+from validation.visual28_cross_v1 import apply,SOURCES
+class TestCross(unittest.TestCase):
+    def fixture(self):
+        ds=[(date(2026,10,1)+timedelta(days=i)).isoformat() for i in range(60)]
+        history=[[t,float(100+i)] for i,t in enumerate(ds)]
+        d={"cross":{k:{"date":ds[-1],"value":history[-1][1],"history":[row[:] for row in history],"max_source_age_days":7} for k in SOURCES}}
+        records={k:{"status":"UNAVAILABLE"} for k in SOURCES}
+        end=(date.fromisoformat(ds[-1])+timedelta(days=1)).isoformat()
+        raw="observation_date,SP500\n"+"".join(f"{t},{v}\n" for t,v in history)+f"{end},160\n"
+        records["SP500"]={"status":"RECEIVED","url":SOURCES["SP500"],"text":raw,"sha256":hashlib.sha256(raw.encode()).hexdigest()}
+        return d,{"schema":"FXQ_CROSS_REPLAY_V1","as_of":end,"acquired_at":end,"sources":records}
+    def test_append(self):
+        d,r=self.fixture();old=d["cross"]["SP500"]["history"][:]
+        self.assertEqual(apply(d,r)["added"],1)
+        self.assertEqual(d["cross"]["SP500"]["history"][:-1],old)
+    def test_revision(self):
+        d,r=self.fixture();q=r["sources"]["SP500"];q["text"]=q["text"].replace(",100.0\n",",101.0\n");q["sha256"]=hashlib.sha256(q["text"].encode()).hexdigest()
+        self.assertEqual(apply(d,r)["added"],0)
+    def test_digest(self):
+        d,r=self.fixture();r["sources"]["SP500"]["sha256"]="0"*64
+        self.assertEqual(apply(d,r)["added"],0)
