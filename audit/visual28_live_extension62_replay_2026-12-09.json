@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-09",
+  "scope": "Visual 28 browser partial refresh extension 62 series: 17 previous + 45 reviewed from the public feed",
+  "upstream_commit": "03c4ca5c88062720a8a921b80f8f0de22e7f8efb",
+  "baseline_sha256": "de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a",
+  "candidate_sha256": "85ad5e346fc1e61561f5cb149e5a1caffb24f1d506ea73f88f6fb1eb662872b3",
+  "bridge_js_sha256": "162dba13d07bfd2fc5772379357c8f48d16f2ecf64e87338240724973aee7ae7",
+  "contracts_by_currency": {
+    "USD": 28,
+    "EUR": 7,
+    "GBP": 8,
+    "JPY": 1,
+    "CHF": 7,
+    "AUD": 11
+  },
+  "tests": {
+    "method": "Node replay on the real Visual 28 snapshot. Additional 45 source windows compared via independent FNV-1a fingerprints; reconstructed receipt fixtures exercise guards, not independent source-byte verification. Runtime uses real feed SHA-256 manifest and exact per-period equality.",
+    "contracts_passed": 62,
+    "actual_new_observations_in_replay": 2,
+    "inventory": 1240,
+    "shared_registry": 46,
+    "history_preserved": true,
+    "repeat_no_duplicates": true,
+    "negative_history_unit_source_dimension_tests": "PASS",
+    "new_shared_series_append_simulation": "PASS (synthetic test only; no simulated values delivered)",
+    "snapshot_bytes_unchanged_in_candidate": true
+  },
+  "excluded": [
+    {
+      "id": "US_UNRATE_history_value",
+      "reason": "Upstream receipt absent"
+    },
+    {
+      "id": "CH_NEER_NOMINAL_OVERALL_history_value",
+      "reason": "Source window longer; narrower exact overlap not verified this turn"
+    }
+  ],
+  "live_browser_extended": "NOT_TESTED",
+  "previous_two_series_browser": "USER_CONFIRMED",
+  "actions_started": 0,
+  "publication": false,
+  "source_code": "local candidate only; receipt does not commit the JS extension",
+  "remaining": "1178 macro series outside this browser refresh; persistent database writes, other data sections and editorial judgments not synchronized"
+}
