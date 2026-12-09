@@ -979,10 +979,11 @@ jobs:
           tag=$(jq -er .release_tag "$d/next-lock.json")
           asset=$(jq -er .asset_name "$d/next-lock.json")
           hash=$(jq -er .zip_sha256 "$d/next-lock.json")
+          python -m tools.visual28_checkpoint_view --lock "$d/next-lock.json" --zip "$d/$asset" --output "$d/FX_Quant_Research.html"
           test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$tag" "$d/$asset" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Visual 28 private checkpoint $GITHUB_RUN_ID" --notes "Verified continuity candidate. Private research archive only; not a website publication." --latest=false
+            gh release create "$tag" "$d/$asset" "$d/FX_Quant_Research.html" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Visual 28 private checkpoint $GITHUB_RUN_ID" --notes "Verified continuity candidate. Private research archive only; not a website publication." --latest=false
           fi
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "$d/release.json"
           python - "$d" <<'PY'
@@ -993,6 +994,10 @@ jobs:
           assets=[a for a in release['assets'] if a['name']==lock['asset_name']]
           assert len(assets)==1 and assets[0]['state']=='uploaded'
           assert assets[0]['size']==(d/lock['asset_name']).stat().st_size and assets[0]['digest']=='sha256:'+lock['zip_sha256']
+          import hashlib
+          html=d/'FX_Quant_Research.html'; views=[a for a in release['assets'] if a['name']==html.name]
+          assert len(views)==1 and views[0]['state']=='uploaded' and views[0]['size']==html.stat().st_size
+          assert views[0]['digest']=='sha256:'+hashlib.sha256(html.read_bytes()).hexdigest()
           PY
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           cp "$d/next-lock.json" validation/visual28_checkpoint_lock_v1.json

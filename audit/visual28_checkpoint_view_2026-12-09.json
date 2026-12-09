@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-09",
+  "checkpoint": "visual28-checkpoint-20261209-48270647231",
+  "checkpoint_sha256": "5cf52ce95ad0c8b9f12c43ce4c53854044e550f30d874ffbbefeaa01e218c287",
+  "actual_observations": 565745,
+  "new_indicators": [
+    "USD Breakeven 5Y",
+    "USD market inflation expectation 5Y5Y"
+  ],
+  "fresh_acquisition_catalog_matching": 823,
+  "site_series": 1240,
+  "browser_contracts": 138,
+  "view_build_sha256": "12624071ed4df2920c6d394fcfdbc2bc40f58a611533757f54f691f72655f15c",
+  "tests": "Actual downloaded ZIP matched permanent release digest; local build succeeded; Chromium replay with fixture on equivalent latest checkpoint HTML passed 138/138, no page errors, six test-only additions; live public network not tested.",
+  "workflow": "On new admitted observations, build same private downloadable HTML before releasing ZIP; validate both asset digests before rotating lock. Existing release unchanged. Schedule guard unchanged.",
+  "publication": false,
+  "limitations": "Not a hosted website, no automatic browser access to private release. Full 1240 live coverage and recomputation of judgments not completed. New build step not yet exercised by GitHub runner."
+}
