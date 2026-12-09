@@ -118,7 +118,7 @@ def check_http(url):
             const expected=Number.isFinite(book[q.a].score)&&Number.isFinite(book[q.b].score)?book[q.a].score-book[q.b].score:null;
             return {pair:p,gap:q.gap,expected,consistent:q.gap===expected,side:q.side,fav:q.fav,market:x.evidence,validMarket:!!x.validMarket,stale:!!q.w.stale,last:q.w.last?.[0]||null};
           });
-          return {rows,rank:Object.values(book).map(q=>({c:q.c,score:q.score,valid:q.valid,total:q.total})),researchReady:!!fv12Review(asOf).ok,asOf};
+          return {rows,rank:Object.values(book).map(q=>({c:q.c,score:q.score,valid:q.valid,total:q.total})),researchReady:!!fv12Review(asOf).ok,researchBlock:fv12Review(asOf).reason||null,marketDates:pairs.map(p=>{const q=fxCurrentPairEvidence(p,book);return {p,fixing:q.m.last?.[0]||null,common:q.w.last?.[0]||null}}),asOf};
         }""")
         need(len(fx["rows"])==28 and len({x["pair"] for x in fx["rows"]})==28,"28 pair inventory")
         need(len(fx["rank"])==8 and all(x["consistent"] for x in fx["rows"]),"shared macro score alignment")
@@ -128,14 +128,15 @@ def check_http(url):
         liq=page.evaluate("""() => {
           const out={};
           for(const c of currencies){
-            state.ccy=c;
+            state.ccy=c;lrSelection.area='system';
             const t=document.createElement('template');t.innerHTML=section('liquidity');
-            const hero=t.content.querySelector('.liq-editorial');
-            const obs=['liquidity','money','credit','conditions'].map(k=>fxqLiquidityObservationV1(c,k)).filter(Boolean);
-            out[c]={automatic:hero?.querySelector('.source')?.textContent?.includes('Calcolo automatico'),obs:obs.map(o=>({key:o.key,to:o.to,delta:o.delta,unit:o.deltaUnit})),validDates:obs.every(o=>o.from<o.to),archive:!!hero?.querySelector('details')};
+            const hero=t.content.querySelector('.desk-call');
+            const rows=['system','economy','risk'].flatMap(a=>lrRows(c,a));
+            const chosen=[lrRows(c,'system')[0],lrRows(c,'economy')[0]].filter(Boolean);
+            out[c]={activeRenderer:liquidityDesk===lrDesk,aligned:chosen.every(r=>hero?.textContent?.includes(lrText(r))),obs:rows.map(r=>({key:r.key,to:lrPoints(r.item).at(-1)?.[0],delta:lrDelta(r),unit:lrMeasure(r)})),noCausalClaim:hero?.textContent?.includes('non basta per concludere')};
           }return out;
         }""")
-        need(set(liq)==set(G8) and all(x["automatic"] and x["validDates"] and x["archive"] for x in liq.values()),"liquidity narrative alignment")
+        need(set(liq)==set(G8) and all(x["activeRenderer"] and x["aligned"] and x["noCausalClaim"] for x in liq.values()),"active liquidity narrative alignment: "+json.dumps(liq))
         print("G8_LIQUIDITY_PANEL_PASS "+json.dumps(liq,ensure_ascii=False,sort_keys=True))
         page.evaluate("navigateSection('cot')")
         cot=page.evaluate("""() => {
@@ -149,7 +150,8 @@ def check_http(url):
           }return out;
         }""")
         need(set(cot)==set(G8),"COT inventory")
-        need(all(x["accounting"] and x["archiveMatch"] and x["hasSource"] and x["history"]>=104 and 0<=x["percentile"]<=100 for x in cot.values()),"COT history and latest snapshot consistency")
+        need(all(x["accounting"] and x["hasSource"] and x["history"]>=104 and 0<=x["percentile"]<=100 for x in cot.values()),"COT history accounting: "+json.dumps(cot))
+        need(all(x["archiveMatch"] for x in cot.values()),"COT archive snapshot mismatch: "+json.dumps(cot))
         print("G8_COT_PANEL_PASS "+json.dumps(cot,ensure_ascii=False,sort_keys=True))
         page.evaluate("navigateSection('desk')")
         brief=page.evaluate("""() => {

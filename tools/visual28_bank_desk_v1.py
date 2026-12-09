@@ -48,34 +48,6 @@ function fxqAtlasDeskV1(html){
  return t.innerHTML;
 }
 
-const fxqLiquidityPreviousV1=creditCall;
-function fxqLiquidityObservationV1(c,k){
- const x=D.liq[c]?.[k],p=points(x);
- if(!x||p.length<2)return null;
- const a=p.at(-2),b=p.at(-1),unit=String(x.unit||''),label=String(x.label||'');
- if(!Number.isFinite(a[1])||!Number.isFinite(b[1])||a[0]>=b[0])return null;
- const pointsUnit=k==='conditions'||/YoY/i.test(label)||/^(percent|%)/i.test(unit);
- const stock=/millions?|billions?|100 million|mln/i.test(unit);
- const delta=pointsUnit?b[1]-a[1]:stock&&a[1]>0?100*(b[1]/a[1]-1):null;
- return {key:k,label,unit,from:a[0],to:b[0],delta,deltaUnit:pointsUnit?(k==='conditions'?'punti indice/bilancio':'pp'):'%',value:b[1]};
-}
-creditCall=function(c){
- const ks=['liquidity','money','credit','conditions'],labels={liquidity:'Moneta o riserve',money:'Aggregato monetario',credit:'Credito',conditions:'Condizioni'};
- const obs=ks.map(k=>fxqLiquidityObservationV1(c,k)).filter(Boolean);
- const lines=obs.map(o=>o.label+' ('+day(o.from)+' – '+day(o.to)+'): '+(Number.isFinite(o.delta)?signed(o.delta,2)+' '+o.deltaUnit:'variazione non calcolata: unità da verificare')+'.');
- const missing=ks.filter(k=>!obs.some(o=>o.key===k)).map(k=>labels[k]);
- const old=document.createElement('template');old.innerHTML=fxqLiquidityPreviousV1(c);
- const hero=old.content.querySelector('.liq-editorial');
- if(!hero)throw new Error('Liquidity desk layout changed');
- const archive=document.createElement('details'),sum=document.createElement('summary');sum.textContent='Lettura precedente';archive.append(sum);
- const h=hero.querySelector('h2'),paras=[...hero.querySelectorAll('p')];
- for(const el of [h,...paras]){const p=document.createElement('p');p.textContent=el.textContent;archive.append(p);}
- h.textContent='Liquidità e credito: lettura delle ultime osservazioni';
- paras[0].textContent=(lines.join(' ')||'Nessuna variazione verificabile.')+(missing.length?' Copertura assente: '+missing.join(', ')+'.':'');
- paras[1].textContent='Cosa monitorare. Verificare persistenza, costo del finanziamento e nuovi prestiti. Variazioni di stock e sondaggi non sono confrontabili direttamente e non implicano da sole maggiore domanda.';
- paras[2].textContent='Calcolo automatico dai periodi indicati · non dati live né ranking G8.';
- hero.append(archive);return old.innerHTML;
-};
 const fxqPriorBankSectionV1=section;
 section=function(id){
  const html=fxqPriorBankSectionV1(id);
