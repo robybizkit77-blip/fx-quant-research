@@ -11,6 +11,14 @@ from tools.cross_asset_append import IDS,OTHER,VIX_PRIMARY,parse_source,require
 SOURCES={**{k:"https://fred.stlouisfed.org/graph/fredgraph.csv?id="+v for k,v in IDS.items()},**OTHER,"VIX":VIX_PRIMARY}
 VIX_FALLBACK='https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS'
 MAX_BYTES=600000
+# Explicit one-time correction: identical closing values in Cboe and FRED
+# acquisition receipts from runs 48401577898 and 48398895880.
+VIX_RECONCILIATION={
+    "2026-11-27":(23.81,23.76),
+    "2026-11-30":(21.96,21.85),
+    "2026-12-01":(19.26,19.08),
+    "2026-12-02":(18.38,18.21),
+}
 def apply(d,r):
     result={"status":"NOT_REQUESTED","added":0,"series":[]}
     if not r:return result
@@ -51,22 +59,35 @@ def apply(d,r):
             conflicts=[{"date":t,"archive":prior[t],"source":rows[t],"difference":round(rows[t]-prior[t],10)} for t in sorted(overlap) if abs(prior[t]-rows[t])>1e-8]
             if conflicts:
                 audit.update(conflict_count=len(conflicts),conflict_examples=conflicts[:20],max_absolute_difference=max(abs(x["difference"]) for x in conflicts),source_url=rec["url"])
-            require(not conflicts,"historical revision")
+            revised=[]
+            if conflicts:
+                require(k=="VIX" and rec["url"]==VIX_PRIMARY and
+                        {x["date"]:(x["archive"],x["source"]) for x in conflicts}==VIX_RECONCILIATION and
+                        not old.get("reviewed_closing_reconciliation"),"historical revision")
+                revised=conflicts
+            require(not revised or len(overlap)>=30+len(revised),"insufficient unchanged VIX anchors")
             require(0<=(asof-date.fromisoformat(max(rows))).days<=old["max_source_age_days"],"source stale")
             new=[[t,rows[t]] for t in sorted(rows) if t>old["date"]]
             require(all(0<(date.fromisoformat(y[0])-date.fromisoformat(x[0])).days<=5 for x,y in zip([hist[-1]]+new,new)),"gap requires review")
             audit.update(status="NO_CHANGE",overlap=len(overlap),source_latest=max(rows))
-            if new:
-                hist=hist+new;prev,now=hist[-2:]
+            if new or revised:
+                hist=[[t,rows[t] if t in VIX_RECONCILIATION and revised else v] for t,v in hist]+new
+                prev,now=hist[-2:]
                 updated={**old,"history":hist,"date":now[0],"previous_date":prev[0],"value":now[1],"previous":prev[1],"change_1d_pct":round(100*(now[1]/prev[1]-1),4),"source_age_calendar_days":(asof-date.fromisoformat(now[0])).days,"source_receipt":{"sha256":rec["sha256"],"acquired_at":r["acquired_at"],"overlap":len(overlap),"source":rec["url"]}}
-                require(hist[:len(old["history"])]==old["history"],"history changed")
-                out[k]=updated;audit.update(status="APPENDED",added=len(new),last_date=now[0])
+                expected=[[t,VIX_RECONCILIATION[t][1] if revised and t in VIX_RECONCILIATION else v] for t,v in old["history"]]
+                require(hist[:len(expected)]==expected,"unreviewed history changed")
+                if revised:
+                    updated["reviewed_closing_reconciliation"]={"schema":"VIX_CLOSE_RECONCILIATION_V1","previous_values":revised,"observed_as_of":r["as_of"],"source_sha256":rec["sha256"],"source":VIX_PRIMARY,"corroborating_run_ids":[48398895880,48401577898]}
+                    audit["revised"]=len(revised)
+                out[k]=updated;audit.update(status="APPENDED" if new else "RECONCILED",added=len(new),last_date=now[0])
         except (ValueError,TypeError,KeyError,ArithmeticError) as e:audit["reason"]=str(e)[:200]
         result["series"].append(audit)
     result["added"]=sum(x["added"] for x in result["series"])
-    result["status"]="APPENDED" if result["added"] else "NO_ADMITTED_OBSERVATIONS"
+    revised=sum(x.get("revised",0) for x in result["series"])
+    if revised:result["revised"]=revised
+    result["status"]="APPENDED" if result["added"] else "RECONCILED" if revised else "NO_ADMITTED_OBSERVATIONS"
     result["blocked"]=sum(x["status"]=="BLOCKED" for x in result["series"])
-    if result["added"]:d["cross"]=out
+    if result["added"] or revised:d["cross"]=out
     return result
 def acquire():
     now=datetime.now(ZoneInfo("Europe/Rome"))

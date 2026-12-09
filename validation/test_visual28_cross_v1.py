@@ -46,6 +46,32 @@ class TestCross(unittest.TestCase):
             self.assertEqual(apply(d,r)["added"],1)
             self.assertEqual(d["cross"]["VIX"]["history"][:-1],old)
             self.assertEqual(d["cross"]["VIX"]["source_receipt"]["source"],url)
+    def reconciliation_fixture(self):
+        from validation.visual28_cross_v1 import VIX_PRIMARY,VIX_RECONCILIATION
+        d,r=self.fixture()
+        r["sources"]["SP500"]={"status":"UNAVAILABLE"}
+        ds=[(date(2026,10,1)+timedelta(days=i)).isoformat() for i in range(65)]
+        old=[[day,VIX_RECONCILIATION.get(day,(100.0,100.0))[0]] for day in ds]
+        d["cross"]["VIX"].update(history=old,date=ds[-1],value=old[-1][1])
+        r["as_of"]="2026-12-07";r["acquired_at"]=r["as_of"]
+        raw="DATE,OPEN,HIGH,LOW,CLOSE\n"+"".join(f"{date.fromisoformat(day):%m/%d/%Y},0,0,0,{VIX_RECONCILIATION.get(day,(v,v))[1]}\n" for day,v in old)
+        r["sources"]["VIX"]={"status":"RECEIVED","url":VIX_PRIMARY,"text":raw,"sha256":hashlib.sha256(raw.encode()).hexdigest()}
+        return d,r
+    def test_reviewed_vix_correction_without_new_period(self):
+        from validation.visual28_cross_v1 import VIX_RECONCILIATION
+        d,r=self.reconciliation_fixture()
+        report=apply(d,r)
+        self.assertEqual(report["revised"],4)
+        self.assertEqual(report["added"],0)
+        self.assertEqual(report["status"],"RECONCILED")
+        self.assertEqual({x["date"]:x["archive"] for x in d["cross"]["VIX"]["reviewed_closing_reconciliation"]["previous_values"]},{k:v[0] for k,v in VIX_RECONCILIATION.items()})
+        self.assertEqual(apply(d,r).get("revised",0),0)
+    def test_unreviewed_vix_correction_blocked(self):
+        d,r=self.reconciliation_fixture()
+        q=r["sources"]["VIX"];q["text"]=q["text"].replace(",23.76\n",",23.77\n");q["sha256"]=hashlib.sha256(q["text"].encode()).hexdigest()
+        before=[x[:] for x in d["cross"]["VIX"]["history"]]
+        self.assertEqual(apply(d,r).get("revised",0),0)
+        self.assertEqual(d["cross"]["VIX"]["history"],before)
     def test_revision_diagnostics(self):
         d,r=self.fixture();q=r["sources"]["SP500"];q["text"]=q["text"].replace(",100.0\n",",101.0\n");q["sha256"]=hashlib.sha256(q["text"].encode()).hexdigest()
         report=apply(d,r)
