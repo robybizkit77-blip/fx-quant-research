@@ -124,6 +124,40 @@ def check_http(url):
         need(len(fx["rank"])==8 and all(x["consistent"] for x in fx["rows"]),"shared macro score alignment")
         need(all(x["fav"] is None for x in fx["rows"] if x["gap"] is None),"missing macro not a direction")
         print("G8_FX_EXISTING_MODEL_AUDIT "+json.dumps(fx,ensure_ascii=False,sort_keys=True))
+        page.evaluate("navigateSection('liquidity')")
+        liq=page.evaluate("""() => {
+          const out={};
+          for(const c of currencies){
+            state.ccy=c;
+            const t=document.createElement('template');t.innerHTML=section('liquidity');
+            const hero=t.content.querySelector('.liq-editorial');
+            const obs=['liquidity','money','credit','conditions'].map(k=>fxqLiquidityObservationV1(c,k)).filter(Boolean);
+            out[c]={automatic:hero?.querySelector('.source')?.textContent?.includes('Calcolo automatico'),obs:obs.map(o=>({key:o.key,to:o.to,delta:o.delta,unit:o.deltaUnit})),validDates:obs.every(o=>o.from<o.to),archive:!!hero?.querySelector('details')};
+          }return out;
+        }""")
+        need(set(liq)==set(G8) and all(x["automatic"] and x["validDates"] and x["archive"] for x in liq.values()),"liquidity narrative alignment")
+        print("G8_LIQUIDITY_PANEL_PASS "+json.dumps(liq,ensure_ascii=False,sort_keys=True))
+        page.evaluate("navigateSection('cot')")
+        cot=page.evaluate("""() => {
+          const out={};
+          for(const c of currencies){
+            state.cotCurrency=c;
+            const h=cotArchive[c],r=cotArchiveReading(c),m=r.m;
+            const t=document.createElement('template');t.innerHTML=section('cot');
+            const hero=t.content.querySelector('.cot-story');
+            out[c]={date:m.date,net:m.net,weekly:m.weekly,percentile:m.p,z:m.z,history:h.dates.length,accounting:m.net===h.long.at(-1)-h.short.at(-1)&&m.weekly===r.long-r.short,archiveMatch:D.cot.currencies[c].net===m.net&&D.cot.currencies[c].date===m.date,hasSource:hero?.textContent?.includes('Non-commercial'),freshness:cotFreshness(m)};
+          }return out;
+        }""")
+        need(set(cot)==set(G8),"COT inventory")
+        need(all(x["accounting"] and x["archiveMatch"] and x["hasSource"] and x["history"]>=104 and 0<=x["percentile"]<=100 for x in cot.values()),"COT history and latest snapshot consistency")
+        print("G8_COT_PANEL_PASS "+json.dumps(cot,ensure_ascii=False,sort_keys=True))
+        page.evaluate("navigateSection('desk')")
+        brief=page.evaluate("""() => {
+          const q=deskCurrentBrief(),t=document.createElement('template');t.innerHTML=deskBriefing();
+          return {cards:t.content.querySelectorAll('.desk-brief-grid article').length,asOf:q.asOf,fxDate:q.fxDate,fxOK:q.fxOK,riskOK:q.riskOK,nonLive:t.content.textContent.includes('non un notiziario live')};
+        }""")
+        need(brief["cards"]==5 and brief["nonLive"],"briefing dynamic cards")
+        print("DESK_BRIEF_DYNAMIC_PASS "+json.dumps(brief,ensure_ascii=False))
         browser.close()
     need(not errors,"uncaught browser errors: "+str(errors[:4]))
     print("G8_PRICING_BROWSER_PASS "+json.dumps({"countries":len(results),"global_navigation":True,"fx_navigation":True,"headings":results,"uncaught_errors":len(errors),"external_requests_blocked":len(blocked),"live_network_tested":False},ensure_ascii=False))
