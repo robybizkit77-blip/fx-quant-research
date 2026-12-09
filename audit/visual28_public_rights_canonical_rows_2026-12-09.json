@@ -1,0 +1,2175 @@
+{
+  "date": "2026-12-09",
+  "status": "CANONICAL_METADATA_INVENTORY_ORIGIN_CANDIDATES_ONLY",
+  "source_job": 148222617694,
+  "summary": {
+    "checkpoint": "visual28-checkpoint-20261209-48270647231",
+    "families": {
+      "ABS": 94,
+      "BOC": 8,
+      "BOE": 30,
+      "BOJ": 27,
+      "ECB": 9,
+      "ENGINE_GITHUB": 98,
+      "EUROSTAT": 228,
+      "E_STAT": 4,
+      "FRED": 109,
+      "FSO": 25,
+      "ONS": 173,
+      "OTHER": 66,
+      "RBA": 57,
+      "RBNZ": 25,
+      "SECO": 37,
+      "SNB": 26,
+      "STATCAN": 216,
+      "STATS_NZ": 4,
+      "US_BLS": 4
+    },
+    "html_sha256": "5cf52ce95ad0c8b9f12c43ce4c53854044e550f30d874ffbbefeaa01e218c287",
+    "macro_observations": 565745,
+    "macro_series": 1240,
+    "nonmacro_sections_count": 12,
+    "priority_series": 273,
+    "publication": false,
+    "series_cleared": 0
+  },
+  "counts": {
+    "REVIEW_REQUIRED": 165,
+    "ORIGIN_CANDIDATE_NOT_VERIFIED": 105,
+    "DERIVATION_AND_RIGHTS_REVIEW": 3
+  },
+  "limitations": [
+    "Origin mappings are hypotheses based on recognized series identifiers, not verified producer metadata or redistribution rights.",
+    "Direct source IDs, numerical equivalence, historical vintages, license exceptions and nonmacro sections remain to be checked.",
+    "No series modified or cleared."
+  ],
+  "rows": [
+    {
+      "currency": "AUD",
+      "site_index": 2,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "AUD",
+      "site_index": 4,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "AUD",
+      "site_index": 23,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "AUD",
+      "site_index": 26,
+      "family": "FRED",
+      "fred_code": "QAUN628BIS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "AUD",
+      "site_index": 29,
+      "family": "FRED",
+      "fred_code": "LRAC64TTAUQ156S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "AUD",
+      "site_index": 30,
+      "family": "FRED",
+      "fred_code": "QAUHAM770A",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "AUD",
+      "site_index": 31,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "AUD",
+      "site_index": 32,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "AUD",
+      "site_index": 33,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "AUD",
+      "site_index": 40,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 1,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 2,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 3,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 6,
+      "family": "FRED",
+      "fred_code": "LRUNTTTTCAM156S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 7,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 8,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 9,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 10,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 11,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 12,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 13,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 14,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 15,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 16,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 22,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 23,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 29,
+      "family": "FRED",
+      "fred_code": "QCAN628BIS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 31,
+      "family": "FRED",
+      "fred_code": "NAEXKP02CAQ657S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 32,
+      "family": "FRED",
+      "fred_code": "LRAC64TTCAQ156S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 33,
+      "family": "FRED",
+      "fred_code": "LCEAMN01CAQ659S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 34,
+      "family": "FRED",
+      "fred_code": "QCAHAM770A",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "CAD",
+      "site_index": 35,
+      "family": "FRED",
+      "fred_code": "ODCNPI03CAQ659S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 0,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 1,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 4,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 5,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 6,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 7,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 8,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 9,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 10,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 11,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 12,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 13,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 19,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 29,
+      "family": "FRED",
+      "fred_code": "LRAC64TTCHQ156S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 30,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 31,
+      "family": "FRED",
+      "fred_code": "QCHN628BIS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 32,
+      "family": "FRED",
+      "fred_code": "QCHHAM770A",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 33,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 34,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 35,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 40,
+      "family": "FRED",
+      "fred_code": "BCOBLV02CHM460S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 41,
+      "family": "FRED",
+      "fred_code": "CHEBSEMFT02STSAM",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 42,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 43,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 44,
+      "family": "FRED",
+      "fred_code": "CSINFT02CHQ460S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "CHF",
+      "site_index": 83,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 0,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 1,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 2,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 3,
+      "family": "FRED",
+      "fred_code": "CP0000EZCCM086NEST",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "EUROSTAT",
+      "origin_reference": "https://ec.europa.eu/eurostat/databrowser/"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 4,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 6,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 7,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 8,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 9,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 10,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 11,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 12,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 13,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 14,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 15,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 16,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 19,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 20,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 21,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 22,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 23,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 24,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 25,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 26,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 27,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 34,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 35,
+      "family": "FRED",
+      "fred_code": "CLV10MNACB1GQSCAEA20Q",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "EUROSTAT",
+      "origin_reference": "https://ec.europa.eu/eurostat/databrowser/"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 36,
+      "family": "FRED",
+      "fred_code": "CLV10MNACB1GQSCAEA20Q",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "EUROSTAT",
+      "origin_reference": "https://ec.europa.eu/eurostat/databrowser/"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 37,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 38,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 39,
+      "family": "FRED",
+      "fred_code": "QXMHAM770A",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "EUR",
+      "site_index": 40,
+      "family": "FRED",
+      "fred_code": "QXMN628BIS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 5,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 7,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 8,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 9,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 10,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 11,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 12,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 13,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 14,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 15,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 16,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 17,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 18,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 19,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 27,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 32,
+      "family": "FRED",
+      "fred_code": "NAEXKP02GBQ657S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 33,
+      "family": "FRED",
+      "fred_code": "NAEXKP04GBQ657S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 34,
+      "family": "FRED",
+      "fred_code": "LRAC64TTGBQ156S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 35,
+      "family": "FRED",
+      "fred_code": "QGBN628BIS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 36,
+      "family": "FRED",
+      "fred_code": "QGBHAM770A",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 37,
+      "family": "FRED",
+      "fred_code": "PRCNTO01GBQ657S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 208,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 209,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "GBP",
+      "site_index": 210,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 0,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 1,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 2,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 3,
+      "family": "FRED",
+      "fred_code": "CPALTT01JPM659N",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 4,
+      "family": "FRED",
+      "fred_code": "LRUNTTTTJPM156S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 5,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 6,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 7,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 8,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 9,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 10,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 11,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 12,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 13,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 14,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 15,
+      "family": "FRED",
+      "fred_code": "NBJPBIS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 16,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 17,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 18,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 19,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 20,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 21,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 22,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 23,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 24,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 25,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 26,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 27,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 30,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 31,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 32,
+      "family": "FRED",
+      "fred_code": "QJPN628BIS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 33,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 34,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 35,
+      "family": "FRED",
+      "fred_code": "LRAC64TTJPQ156S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 36,
+      "family": "FRED",
+      "fred_code": "LCEAMN01JPQ659S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 37,
+      "family": "FRED",
+      "fred_code": "QJPHAM770A",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 38,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 39,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 40,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 41,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 42,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 43,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 44,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 45,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 50,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 51,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 52,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 53,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 54,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 55,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 58,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 59,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 60,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 61,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 62,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 63,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 64,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 65,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 66,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 67,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "JPY",
+      "site_index": 68,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 0,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 1,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 2,
+      "family": "FRED",
+      "fred_code": "CPALTT01NZQ659N",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 3,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 8,
+      "family": "FRED",
+      "fred_code": "LRUNTTTTNZQ156S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 9,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 31,
+      "family": "FRED",
+      "fred_code": "NAEXKP01NZQ657S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 32,
+      "family": "FRED",
+      "fred_code": "NAEXKP01NZQ657S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 33,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 34,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 35,
+      "family": "FRED",
+      "fred_code": "QNZN628BIS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 36,
+      "family": "FRED",
+      "fred_code": "NAEXKP04NZQ657S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 37,
+      "family": "FRED",
+      "fred_code": "NAEXKP02NZQ657S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 38,
+      "family": "FRED",
+      "fred_code": "LRAC64TTNZQ156S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 40,
+      "family": "FRED",
+      "fred_code": "QNZHAM770A",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 41,
+      "family": "FRED",
+      "fred_code": "ODCNPI03NZQ657S",
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 42,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 43,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 44,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 45,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 46,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 47,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "NZD",
+      "site_index": 48,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "USD",
+      "site_index": 0,
+      "family": "FRED",
+      "fred_code": "PCEC96",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BEA",
+      "origin_reference": "https://www.bea.gov/data"
+    },
+    {
+      "currency": "USD",
+      "site_index": 1,
+      "family": "FRED",
+      "fred_code": "NEWORDER",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "CENSUS",
+      "origin_reference": "https://www.census.gov/economic-indicators/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 2,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "USD",
+      "site_index": 3,
+      "family": "FRED",
+      "fred_code": "DSPIC96",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BEA",
+      "origin_reference": "https://www.bea.gov/data"
+    },
+    {
+      "currency": "USD",
+      "site_index": 4,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "USD",
+      "site_index": 5,
+      "family": "FRED",
+      "fred_code": "RRSFS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "CENSUS",
+      "origin_reference": "https://www.census.gov/economic-indicators/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 6,
+      "family": "FRED",
+      "fred_code": "PSAVERT",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BEA",
+      "origin_reference": "https://www.bea.gov/data"
+    },
+    {
+      "currency": "USD",
+      "site_index": 7,
+      "family": "FRED",
+      "fred_code": "CPILFESL",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 8,
+      "family": "FRED",
+      "fred_code": "CPIAUCSL",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 9,
+      "family": "FRED",
+      "fred_code": "PCEPILFE",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BEA",
+      "origin_reference": "https://www.bea.gov/data"
+    },
+    {
+      "currency": "USD",
+      "site_index": 10,
+      "family": "FRED",
+      "fred_code": "PCEPI",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BEA",
+      "origin_reference": "https://www.bea.gov/data"
+    },
+    {
+      "currency": "USD",
+      "site_index": 11,
+      "family": "FRED",
+      "fred_code": "ULCNFB",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 12,
+      "family": "FRED",
+      "fred_code": "JTSHIR",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 13,
+      "family": "FRED",
+      "fred_code": "JTSJOL",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 14,
+      "family": "FRED",
+      "fred_code": "JTSQUR",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 16,
+      "family": "FRED",
+      "fred_code": "OPHNFB",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 18,
+      "family": "FRED",
+      "fred_code": "CCSA",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "DOL",
+      "origin_reference": "https://oui.doleta.gov/unemploy/claims.asp"
+    },
+    {
+      "currency": "USD",
+      "site_index": 19,
+      "family": "FRED",
+      "fred_code": "ICSA",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "DOL",
+      "origin_reference": "https://oui.doleta.gov/unemploy/claims.asp"
+    },
+    {
+      "currency": "USD",
+      "site_index": 20,
+      "family": "FRED",
+      "fred_code": "HOUST",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "CENSUS",
+      "origin_reference": "https://www.census.gov/economic-indicators/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 21,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "USD",
+      "site_index": 22,
+      "family": "FRED",
+      "fred_code": "PERMIT",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "CENSUS",
+      "origin_reference": "https://www.census.gov/economic-indicators/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 23,
+      "family": "FRED",
+      "fred_code": "HSN1F",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "CENSUS",
+      "origin_reference": "https://www.census.gov/economic-indicators/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 24,
+      "family": "FRED",
+      "fred_code": "TOTBKCR",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 25,
+      "family": "FRED",
+      "fred_code": "DRTSCILM",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 26,
+      "family": "FRED",
+      "fred_code": "WALCL",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 27,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "USD",
+      "site_index": 28,
+      "family": "FRED",
+      "fred_code": "WRESBAL",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 29,
+      "family": "FRED",
+      "fred_code": "NFCI",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "CHICAGO_FED",
+      "origin_reference": "https://www.chicagofed.org/research/data/nfci/current-data"
+    },
+    {
+      "currency": "USD",
+      "site_index": 30,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "USD",
+      "site_index": 31,
+      "family": "FRED",
+      "fred_code": "T10YIE",
+      "status": "DERIVATION_AND_RIGHTS_REVIEW",
+      "origin_candidate": "FRED_DERIVED_TREASURY",
+      "origin_reference": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates"
+    },
+    {
+      "currency": "USD",
+      "site_index": 32,
+      "family": "FRED",
+      "fred_code": "DFII10",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "TREASURY",
+      "origin_reference": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates"
+    },
+    {
+      "currency": "USD",
+      "site_index": 33,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "USD",
+      "site_index": 34,
+      "family": "FRED",
+      "fred_code": "DGS10",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "TREASURY",
+      "origin_reference": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates"
+    },
+    {
+      "currency": "USD",
+      "site_index": 35,
+      "family": "FRED",
+      "fred_code": "DGS2",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "TREASURY",
+      "origin_reference": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates"
+    },
+    {
+      "currency": "USD",
+      "site_index": 36,
+      "family": "FRED",
+      "fred_code": "DGS30",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "TREASURY",
+      "origin_reference": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates"
+    },
+    {
+      "currency": "USD",
+      "site_index": 37,
+      "family": "FRED",
+      "fred_code": "DGS5",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "TREASURY",
+      "origin_reference": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates"
+    },
+    {
+      "currency": "USD",
+      "site_index": 38,
+      "family": "ENGINE_GITHUB",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "USD",
+      "site_index": 39,
+      "family": "FRED",
+      "fred_code": "UNRATE",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 40,
+      "family": "FRED",
+      "fred_code": "A191RL1Q225SBEA",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BEA",
+      "origin_reference": "https://www.bea.gov/data"
+    },
+    {
+      "currency": "USD",
+      "site_index": 41,
+      "family": "FRED",
+      "fred_code": "GDPC1",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BEA",
+      "origin_reference": "https://www.bea.gov/data"
+    },
+    {
+      "currency": "USD",
+      "site_index": 42,
+      "family": "FRED",
+      "fred_code": "QUSN628BIS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 43,
+      "family": "FRED",
+      "fred_code": "CIVPART",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 44,
+      "family": "FRED",
+      "fred_code": "LRAC64TTUSQ156S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "OECD",
+      "origin_reference": "https://data-explorer.oecd.org/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 45,
+      "family": "FRED",
+      "fred_code": "QUSHAM770A",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BIS",
+      "origin_reference": "https://data.bis.org/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 46,
+      "family": "FRED",
+      "fred_code": "AMTMNO",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "CENSUS",
+      "origin_reference": "https://www.census.gov/economic-indicators/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 47,
+      "family": "FRED",
+      "fred_code": "AMDMUO",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "CENSUS",
+      "origin_reference": "https://www.census.gov/economic-indicators/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 48,
+      "family": "FRED",
+      "fred_code": "GACDFSA066MSFRBPHI",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "PHILADELPHIA_FED",
+      "origin_reference": "https://www.philadelphiafed.org/surveys-and-data/regional-economic-analysis"
+    },
+    {
+      "currency": "USD",
+      "site_index": 49,
+      "family": "FRED",
+      "fred_code": "NOCDFSA066MSFRBPHI",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "PHILADELPHIA_FED",
+      "origin_reference": "https://www.philadelphiafed.org/surveys-and-data/regional-economic-analysis"
+    },
+    {
+      "currency": "USD",
+      "site_index": 50,
+      "family": "FRED",
+      "fred_code": "NOFDFSA066MSFRBPHI",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "PHILADELPHIA_FED",
+      "origin_reference": "https://www.philadelphiafed.org/surveys-and-data/regional-economic-analysis"
+    },
+    {
+      "currency": "USD",
+      "site_index": 53,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "USD",
+      "site_index": 54,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "USD",
+      "site_index": 55,
+      "family": "OTHER",
+      "fred_code": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "currency": "USD",
+      "site_index": 56,
+      "family": "FRED",
+      "fred_code": "ECIWAG",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 57,
+      "family": "FRED",
+      "fred_code": "TDSP",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 58,
+      "family": "FRED",
+      "fred_code": "MDSP",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 59,
+      "family": "FRED",
+      "fred_code": "CDSP",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 60,
+      "family": "FRED",
+      "fred_code": "DRCCLACBS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 61,
+      "family": "FRED",
+      "fred_code": "DRCLACBS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 62,
+      "family": "FRED",
+      "fred_code": "AWHAETP",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 63,
+      "family": "FRED",
+      "fred_code": "T5YIE",
+      "status": "DERIVATION_AND_RIGHTS_REVIEW",
+      "origin_candidate": "FRED_DERIVED_TREASURY",
+      "origin_reference": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates"
+    },
+    {
+      "currency": "USD",
+      "site_index": 64,
+      "family": "FRED",
+      "fred_code": "T5YIFR",
+      "status": "DERIVATION_AND_RIGHTS_REVIEW",
+      "origin_candidate": "FRED_DERIVED_TREASURY",
+      "origin_reference": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates"
+    },
+    {
+      "currency": "USD",
+      "site_index": 65,
+      "family": "FRED",
+      "fred_code": "WDTGAL",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 66,
+      "family": "FRED",
+      "fred_code": "RRPONTSYD",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "NYFED",
+      "origin_reference": "https://www.newyorkfed.org/markets/desk-operations/reverse-repo"
+    },
+    {
+      "currency": "USD",
+      "site_index": 67,
+      "family": "FRED",
+      "fred_code": "PNFIC1",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BEA",
+      "origin_reference": "https://www.bea.gov/data"
+    },
+    {
+      "currency": "USD",
+      "site_index": 68,
+      "family": "FRED",
+      "fred_code": "PRFIC1",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BEA",
+      "origin_reference": "https://www.bea.gov/data"
+    },
+    {
+      "currency": "USD",
+      "site_index": 69,
+      "family": "FRED",
+      "fred_code": "JTSJOR",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 70,
+      "family": "FRED",
+      "fred_code": "JTSLDR",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 71,
+      "family": "FRED",
+      "fred_code": "ANXAVS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "CENSUS",
+      "origin_reference": "https://www.census.gov/economic-indicators/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 72,
+      "family": "FRED",
+      "fred_code": "MSACSR",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "CENSUS",
+      "origin_reference": "https://www.census.gov/economic-indicators/"
+    },
+    {
+      "currency": "USD",
+      "site_index": 73,
+      "family": "FRED",
+      "fred_code": "HPIPONM226S",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FHFA",
+      "origin_reference": "https://www.fhfa.gov/data/hpi"
+    },
+    {
+      "currency": "USD",
+      "site_index": 74,
+      "family": "FRED",
+      "fred_code": "DRTSCIS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 75,
+      "family": "FRED",
+      "fred_code": "DRTSCLCC",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 76,
+      "family": "FRED",
+      "fred_code": "DRSDCILM",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 77,
+      "family": "FRED",
+      "fred_code": "DRSDCIS",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "FED",
+      "origin_reference": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "currency": "USD",
+      "site_index": 78,
+      "family": "FRED",
+      "fred_code": "U6RATE",
+      "status": "ORIGIN_CANDIDATE_NOT_VERIFIED",
+      "origin_candidate": "BLS",
+      "origin_reference": "https://www.bls.gov/data/"
+    }
+  ]
+}
