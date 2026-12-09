@@ -21,3 +21,14 @@ class TestCross(unittest.TestCase):
     def test_digest(self):
         d,r=self.fixture();r["sources"]["SP500"]["sha256"]="0"*64
         self.assertEqual(apply(d,r)["added"],0)
+
+    def test_vix_fallback(self):
+        from validation.visual28_cross_v1 import VIX_FALLBACK
+        d,r=self.fixture()
+        r["sources"]["SP500"]={"status":"UNAVAILABLE"}
+        old=d["cross"]["VIX"]["history"][:]
+        raw="observation_date,VIXCLS\n"+"".join(f"{day},{v}\n" for day,v in old)+f"{r['as_of']},160\n"
+        r["sources"]["VIX"]={"status":"RECEIVED","url":VIX_FALLBACK,"text":raw,"sha256":hashlib.sha256(raw.encode()).hexdigest()}
+        self.assertEqual(apply(d,r)["added"],1)
+        self.assertEqual(d["cross"]["VIX"]["history"][:-1],old)
+        self.assertEqual(d["cross"]["VIX"]["source_receipt"]["source"],VIX_FALLBACK)

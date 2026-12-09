@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 from tools.cross_asset_append import IDS,OTHER,parse_source,require
 SOURCES={**{k:"https://fred.stlouisfed.org/graph/fredgraph.csv?id="+v for k,v in IDS.items()},**OTHER}
+VIX_FALLBACK='https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS'
 MAX_BYTES=600000
 def apply(d,r):
     result={"status":"NOT_REQUESTED","added":0,"series":[]}
@@ -21,10 +22,22 @@ def apply(d,r):
         rec=r["sources"][k];old=out[k];audit={"key":k,"status":"BLOCKED","added":0,"last_date":old["date"]}
         try:
             require(rec.get("status")=="RECEIVED",rec.get("reason","source unavailable"))
-            require(rec["url"]==u,"source identity")
+            require(rec["url"]==u or (k=="VIX" and rec["url"]==VIX_FALLBACK),"source identity")
             raw=rec["text"].encode("utf-8")
             require(len(raw)<=MAX_BYTES and hashlib.sha256(raw).hexdigest()==rec["sha256"],"source digest")
-            rows=parse_source(k,u,raw,asof)
+            if k=="VIX" and rec["url"]==VIX_FALLBACK:
+                import csv,io
+                reader=csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
+                require(reader.fieldnames in (["observation_date","VIXCLS"],["DATE","VIXCLS"]),"FRED VIXCLS columns")
+                rows={}
+                for row in reader:
+                    if row["VIXCLS"] in ("","."):continue
+                    day=date.fromisoformat(row[reader.fieldnames[0]])
+                    value=float(row["VIXCLS"])
+                    require(day<=asof and day.isoformat() not in rows and math.isfinite(value) and value>0,"invalid VIXCLS observation")
+                    rows[day.isoformat()]=value
+                require(bool(rows),"empty VIXCLS")
+            else:rows=parse_source(k,u,raw,asof)
             hist=old["history"];prior=dict(hist)
             require(len(prior)==len(hist) and list(prior)==sorted(prior) and len(hist)>=30,"archive dates")
             require(old["date"]==hist[-1][0] and old["value"]==hist[-1][1],"archive summary")
@@ -38,7 +51,7 @@ def apply(d,r):
             audit.update(status="NO_CHANGE",overlap=len(overlap),source_latest=max(rows))
             if new:
                 hist=hist+new;prev,now=hist[-2:]
-                updated={**old,"history":hist,"date":now[0],"previous_date":prev[0],"value":now[1],"previous":prev[1],"change_1d_pct":round(100*(now[1]/prev[1]-1),4),"source_age_calendar_days":(asof-date.fromisoformat(now[0])).days,"source_receipt":{"sha256":rec["sha256"],"acquired_at":r["acquired_at"],"overlap":len(overlap),"source":u}}
+                updated={**old,"history":hist,"date":now[0],"previous_date":prev[0],"value":now[1],"previous":prev[1],"change_1d_pct":round(100*(now[1]/prev[1]-1),4),"source_age_calendar_days":(asof-date.fromisoformat(now[0])).days,"source_receipt":{"sha256":rec["sha256"],"acquired_at":r["acquired_at"],"overlap":len(overlap),"source":rec["url"]}}
                 require(hist[:len(old["history"])]==old["history"],"history changed")
                 out[k]=updated;audit.update(status="APPENDED",added=len(new),last_date=now[0])
         except (ValueError,TypeError,KeyError,ArithmeticError) as e:audit["reason"]=str(e)[:200]
@@ -61,6 +74,11 @@ def acquire():
             return k,{"status":"RECEIVED","url":u,"text":raw.decode("utf-8"),"sha256":hashlib.sha256(raw).hexdigest()}
         except (OSError,ValueError,UnicodeError) as e:return k,{"status":"UNAVAILABLE","url":u,"reason":str(e)[:200]}
     with ThreadPoolExecutor(max_workers=4) as ex:records=dict(ex.map(get,SOURCES.items()))
+    if records["VIX"]["status"]!="RECEIVED":
+        _,fallback=get(("VIX",VIX_FALLBACK))
+        if fallback["status"]=="RECEIVED":
+            fallback["primary_source_failure"]=records["VIX"].get("reason","")
+            records["VIX"]=fallback
     return {"schema":"FXQ_CROSS_REPLAY_V1","as_of":now.date().isoformat(),"acquired_at":now.isoformat(),"sources":records}
 def main():
     from validation.visual28_continuity_v1 import read
