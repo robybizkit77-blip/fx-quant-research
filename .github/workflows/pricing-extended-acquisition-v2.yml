@@ -8,6 +8,12 @@ on:
       - '.github/workflows/pricing-extended-acquisition-v2.yml'
       - 'validation/visual28_checkpoint_v1.py'
       - 'validation/visual28_persist_v1.py'
+      - 'validation/visual28_*browser*.py'
+      - 'validation/visual28_*smoke*.py'
+      - 'validation/visual28_*desk*.py'
+      - 'validation/visual28_g8_rates_v1.py'
+      - 'tools/visual28_*.py'
+      - '.github/workflows/visual28-pages.yml'
   schedule:
     - cron: '15 15 * * 1-5'
       timezone: 'Europe/Rome'
