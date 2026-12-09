@@ -1,0 +1,148 @@
+{
+  "date": "2026-12-09",
+  "status": "INVENTORY_ONLY_NO_PUBLICATION_CLEARANCE",
+  "source_run": 48270647231,
+  "source_job": 148187347948,
+  "preflight_run": 48275641641,
+  "preflight_job": 148204574076,
+  "canonical_checkpoint": "visual28-checkpoint-20261209-48270647231",
+  "canonical_observations": 565745,
+  "candidate_inventory_observations": 565749,
+  "macro_series": 1240,
+  "groups": [
+    {
+      "family": "ABS",
+      "series": 96,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "BOC",
+      "series": 20,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "BOE",
+      "series": 37,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "BOJ",
+      "series": 37,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "ECB",
+      "series": 17,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": "https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html"
+    },
+    {
+      "family": "ENGINE_GITHUB",
+      "series": 17,
+      "review_status": "PRIORITY_SERIES_LEVEL_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "EUROSTAT",
+      "series": 240,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": "https://ec.europa.eu/eurostat/help/copyright-notice"
+    },
+    {
+      "family": "E_STAT",
+      "series": 8,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "FRED",
+      "series": 117,
+      "review_status": "PRIORITY_SERIES_LEVEL_REVIEW",
+      "source_policy_evidence": "https://fred.stlouisfed.org/legal/terms/"
+    },
+    {
+      "family": "FSO",
+      "series": 27,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "OECD",
+      "series": 1,
+      "review_status": "PRIORITY_SERIES_LEVEL_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "ONS",
+      "series": 174,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "OTHER",
+      "series": 66,
+      "review_status": "PRIORITY_SERIES_LEVEL_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "RBA",
+      "series": 57,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "RBNZ",
+      "series": 27,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "SECO",
+      "series": 38,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "SNB",
+      "series": 34,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "STATCAN",
+      "series": 218,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "STATS_NZ",
+      "series": 5,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    },
+    {
+      "family": "US_BLS",
+      "series": 4,
+      "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
+      "source_policy_evidence": null
+    }
+  ],
+  "priority_series": 201,
+  "example": {
+    "series": "MORTGAGE30US",
+    "owner": "Freddie Mac",
+    "evidence": "https://fred.stlouisfed.org/series/MORTGAGE30US",
+    "status": "COPYRIGHT_NOTICE_REVIEW_TERMS_BEFORE_REDISTRIBUTION"
+  },
+  "limitations": [
+    "Family counts from acquisition candidate, not independent licensing verification of canonical bytes.",
+    "No group or individual series has been cleared for publication by this inventory.",
+    "Non-macro data, prior commits, branches, artifacts, releases and logs require separate review.",
+    "Public repository already exposes historical files; this receipt does not remove or certify them."
+  ],
+  "publication": false
+}
