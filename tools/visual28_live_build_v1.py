@@ -7,23 +7,18 @@ APPROVED="de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a"
 SNAP=re.compile(rb'<script id="snapshot" type="application/json">(.*?)</script>',re.S)
 BOOT=r"""
 (function(){
-  const status=document.createElement('div');
-  status.setAttribute('role','status');
-  status.style.cssText='position:fixed;right:12px;top:12px;z-index:10000;max-width:85vw;padding:9px 13px;border:1px solid #64748b;border-radius:8px;background:#111827;color:#e5e7eb;font:12px system-ui,sans-serif';
-  status.textContent='GitHub · verifica collegamento in corso';
-  document.body.appendChild(status);
-  Visual28LivePilot.refresh(D,verifiedSharedSeries).then(result=>{
-    const added=result.rows.reduce((n,x)=>n+(x.added||0),0),blocked=result.rows.filter(x=>x.status==='PRESERVED'),total=result.rows.length;
-    if(added)render();
-    status.style.borderColor=blocked.length?'#eab308':'#16a34a';
-    status.style.color=blocked.length?'#fde68a':'#86efac';
-    status.textContent='GitHub collegato · '+(total-blocked.length)+'/'+total+' serie · +'+added+' osservazioni';
-    status.title='Feed '+result.commit+' · '+blocked.length+' bloccate. Dati non collegati e giudizi archiviati. Aggiornamento in memoria, non pubblicato.';
-  }).catch(e=>{
-    status.style.borderColor='#eab308';
-    status.textContent='Collegamento non riuscito · dati archiviati preservati';
-    status.title=String(e.message||e);
-  });
+ const status=document.createElement('div');status.setAttribute('role','status');status.id='visual28-live-status';
+ status.style.cssText='position:fixed;top:8px;right:8px;z-index:2147483647;max-width:min(390px,calc(100vw - 16px));padding:10px 14px;border:1px solid #53677d;border-radius:8px;background:#111b2b;color:#e3eaf3;font:13px/1.45 system-ui,sans-serif;box-shadow:0 2px 12px #0005';
+ status.textContent='Verifica collegamento GitHub: serie macro';document.body.appendChild(status);
+ Visual28LivePilot.refresh(D,verifiedSharedSeries).then(result=>{
+   const added=result.rows.reduce((n,x)=>n+(x.added||0),0),blocked=result.rows.filter(x=>x.status==='PRESERVED'),total=result.rows.length;
+   status.style.borderColor=blocked.length?'#e4ad55':'#46bf8a';
+   status.textContent='GitHub collegato - '+(total-blocked.length)+'/'+total+' serie - '+added+' nuove osservazioni.';
+   const small=document.createElement('div');small.style.cssText='font-size:11px;color:#aab8ca;margin-top:3px';small.textContent='Copertura parziale: '+total+'/1.240. Altri dati e giudizi archiviati. '+new Date().toLocaleTimeString('it-IT');status.appendChild(small);
+   status.title='Commit '+result.commit+' | '+JSON.stringify(result.rows);
+   if(blocked.length){const detail=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Serie bloccate: '+blocked.length;detail.appendChild(sum);for(const row of blocked){const p=document.createElement('div');p.textContent=row.id+' - '+row.reason;detail.appendChild(p)}status.appendChild(detail)}
+   if(added){try{render()}catch(e){status.style.borderColor='#e4ad55';small.textContent+=' - Dati acquisiti, ridisegno non riuscito.';console.error(e)}}
+ }).catch(e=>{status.style.borderColor='#e4ad55';status.textContent='Collegamento non riuscito - '+String(e.message||e).slice(0,120)+'. Storico preservato.';});
 })();
 """
 def sha(b):return hashlib.sha256(b).hexdigest()
