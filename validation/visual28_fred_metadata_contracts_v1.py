@@ -79,4 +79,19 @@ def selftest():
     except ValueError:pass
     else:raise AssertionError("reduced overlap accepted")
     need(not reviewed(s,c,i+1,code,m,n),"wrong row admitted")
+    from datetime import date
+    from validation.visual28_fred_direct_bulk_v1 import observed_by
+    for p in PINS:
+        c,i,code,label,unit,f,title,publisher,live_unit,sa,live_f,n=p
+        if code not in {"DRTSCIS","DRTSCLCC","DRSDCILM","DRSDCIS"}:continue
+        row={"label":label,"unit":unit,"frequency":f,"source_url":"https://fred.stlouisfed.org/series/"+code,"observation_count":n}
+        md=dict(zip(("Series ID","Title","Source","Units","Seasonal Adjustment","Frequency"),(code,title,publisher,live_unit,sa,live_f)))
+        md["Last Updated"]="Nov 9, 2026 2:00 PM CST"
+        cutoff=date(2026,12,9)
+        need(observed_by(row,c,i,code,md,"2026-10-01",cutoff),"published within-quarter survey")
+        need(not observed_by(row,c,i,code,md,"2027-01-01",cutoff),"future survey admitted")
+        need(not observed_by(row,c,i,code,md,"2026-10-01",date(2026,11,8)),"post-cutoff survey admitted")
+        need(not observed_by(row,c,i+100,code,md,"2026-10-01",cutoff),"non-pinned quarterly aggregate admitted")
+        md["Last Updated"]="invalid"
+        need(not observed_by(row,c,i,code,md,"2026-10-01",cutoff),"missing update date accepted")
     print("VISUAL28_FRED_METADATA_SELFTEST=PASS",flush=True)

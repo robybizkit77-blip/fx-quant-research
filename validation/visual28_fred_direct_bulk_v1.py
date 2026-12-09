@@ -3,7 +3,7 @@ Only prior explicitly verified identity routes or pinned reviewed metadata contr
 with matching live definitions and full history can append. All other rows are diagnostic; never replace the seed or publish.
 """
 import copy,json,re,calendar,csv,io
-from datetime import date
+from datetime import date,datetime
 from decimal import Decimal
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
@@ -81,6 +81,21 @@ def ending(s,f):
         m=d.month+(2 if f=="quarterly" else 0)
         return date(d.year,m,calendar.monthrange(d.year,m)[1])
     return d
+# These four exact SLOOS series are surveys released within the named
+# quarter, not full-quarter aggregate observations. Keep the existing
+# metadata contracts, full overlap and latest-update cutoff checks.
+SLOOS_PINS={("USD",74,"DRTSCIS"),("USD",75,"DRTSCLCC"),("USD",76,"DRSDCILM"),("USD",77,"DRSDCIS")}
+def observed_by(s,c,i,code,meta,day,cutoff):
+    if (c,i,code) not in SLOOS_PINS:
+        return ending(day,s["frequency"])<=cutoff
+    from validation.visual28_fred_metadata_contracts_v1 import reviewed
+    if not reviewed(s,c,i,code,meta,s["observation_count"]):return False
+    # FRED's live update date is evidence of current availability, not
+    # a first-release timestamp or a historical point-in-time guarantee.
+    match=re.fullmatch(r"([A-Z][a-z]{2} \d{1,2}, \d{4}) \d{1,2}:\d{2} [AP]M (?:CST|CDT)",meta.get("Last Updated",""))
+    if not match:return False
+    released=datetime.strptime(match[1],"%b %d, %Y").date()
+    return date.fromisoformat(day)<=released<=cutoff
 def site_history(s):
     ds,vs=s["dates"],s["values"];f=s["frequency"]
     keys=[period(d,f) for d in ds]
@@ -112,7 +127,7 @@ def assess(s,c,i,code,result,cutoff):
     lo,hi=min(a),max(a)
     b={d:v for d,v in official.items() if lo<=d<=hi}
     common=a.keys()&b.keys();diff=sorted(d for d in common if a[d]!=b[d])
-    tail=sorted((d,v) for d,v in official.items() if d>hi and ending(d,f)<=cutoff)
+    tail=sorted((d,v) for d,v in official.items() if d>hi and observed_by(s,c,i,code,meta,d,cutoff))
     receipt={"currency":c,"site_index":i,"fred_id":code,"label":s["label"],"site_unit":s["unit"],"site_frequency":f,"official_metadata":meta,"source_url":url,"source_sha256":h,"overlap":len(common),"different":len(diff),"missing_site":len(b.keys()-a.keys()),"missing_official":len(a.keys()-b.keys()),"prospective_new":len(tail),"added":0,"last_date":s["last_date"],"latest_official":max(official),"first_release_PIT_certified":False}
     if diff:receipt["max_abs_difference"]=str(max(abs(a[d]-b[d]) for d in diff))
     if len(common)<20 or a!=b:
@@ -125,7 +140,7 @@ def assess(s,c,i,code,result,cutoff):
             receipt["metadata_contract"]="EXPLICIT_REVIEW_48079107758"
     except Exception as e:
         receipt.update(status="DIRECT_REVIEW_ONLY",reason=str(e));return receipt,[]
-    need(ending(hi,f)<=cutoff,"future local period")
+    need(observed_by(s,c,i,code,meta,hi,cutoff),"future local period")
     receipt.update(status="DIRECT_CONTRACT_MATCH_NO_TAIL" if not tail else "DIRECT_CONTRACT_PENDING_APPEND")
     return receipt,tail
 def extend(raw,candidate,cutoff):
