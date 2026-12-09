@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-09",
+  "scope": "Manual persist mode for existing private assembly; no new scheduled trigger",
+  "checkpoint_release": {
+    "tag": "visual28-checkpoint-20261208",
+    "asset_id": 854627367,
+    "metadata_digest_verified": true,
+    "repository_private": true
+  },
+  "local_tests": {
+    "actual_checkpoint": "565743 observations, idempotent continuity replay PASS",
+    "synthetic_append": "one permitted independent-row observation, 565744 observations in test only, PASS",
+    "tampered_zip": "REJECTED",
+    "tampered_receipt": "REJECTED",
+    "script_blob_matches_local": true
+  },
+  "workflow_execution": "NOT_RUN",
+  "new_source_acquisition": false,
+  "publication": false,
+  "limitations": "Persist mode requires a manual workflow dispatch. Connector does not expose dispatch. New source acquisition and private release rotation have not been tested on GitHub runners. Private Actions quota remaining unknown. Continuity only admits independent append-only rows; dependent sections, revisions and editorial judgment remain protected, not automatically recomputed."
+}

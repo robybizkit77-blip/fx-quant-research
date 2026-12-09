@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Shadow assembly only; full diagnostics only when explicitly selected'
+        description: 'Shadow: private preview; persist: acquire and retain verified private checkpoint; diagnostics: full review'
         type: choice
-        options: [shadow, diagnostics]
+        options: [shadow, persist, diagnostics]
         default: shadow
         required: true
 
@@ -616,7 +616,7 @@ jobs:
           if-no-files-found: error
   visual28_private_assembly:
     # Private release is a persistent seed, not a second site or a scheduled task.
-    if: (inputs.mode == 'shadow' && github.ref == 'refs/heads/main') || (inputs.mode == 'diagnostics' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/research/visual28-assembly-bridge-v1' || github.ref == 'refs/heads/research/visual28-inventory-v1' || github.ref == 'refs/heads/research/visual28-liquidity-batch-v1' || github.ref == 'refs/heads/research/visual28-neer-batch-v1' || github.ref == 'refs/heads/research/visual28-fred-us-v1' || github.ref == 'refs/heads/research/visual28-eurostat-ecb-v1' || github.ref == 'refs/heads/research/visual28-uk-source-family-v1' || github.ref == 'refs/heads/research/visual28-japan-family-v1' || github.ref == 'refs/heads/research/visual28-swiss-family-v1' || github.ref == 'refs/heads/research/visual28-canada-family-v1' || github.ref == 'refs/heads/research/visual28-aunz-family-v1' || github.ref == 'refs/heads/research/visual28-source-catalog-v1' || github.ref == 'refs/heads/research/visual28-fred-direct-bulk-v1' || github.ref == 'refs/heads/research/visual28-fred-metadata-contracts-v1' || github.ref == 'refs/heads/research/visual28-eurostat-direct-bulk-v1' || github.ref == 'refs/heads/research/visual28-statcan-inventory-v1' || github.ref == 'refs/heads/research/visual28-ons-inventory-v1' || github.ref == 'refs/heads/research/visual28-abs-inventory-v1' || github.ref == 'refs/heads/research/visual28-abs-vintage-review-v1' || github.ref == 'refs/heads/research/visual28-revision-policy-v1' || github.ref == 'refs/heads/research/visual28-bulk-reliability-v1' || github.ref == 'refs/heads/research/visual28-eu-uk-revision-review-v1' || github.ref == 'refs/heads/research/visual28-cb-bulk-v1' || github.ref == 'refs/heads/research/visual28-multi-family-v1' || github.ref == 'refs/heads/research/visual28-statcan-derived-v1' || github.ref == 'refs/heads/research/visual28-statcan-recovery-v1' || github.ref == 'refs/heads/research/visual28-swiss-derived-v1' || github.ref == 'refs/heads/research/visual28-remaining-source-review-v1' || github.ref == 'refs/heads/research/visual28-housing-gdp-v1' || github.ref == 'refs/heads/research/visual28-statcan-final-review-v1' || github.ref == 'refs/heads/research/visual28-fred-full-history-v1' || github.ref == 'refs/heads/research/visual28-wds-reliability-v1' || github.ref == 'refs/heads/research/visual28-cad-rates-review-v1' || github.ref == 'refs/heads/research/visual28-au-derived-review-v1' || github.ref == 'refs/heads/research/visual28-au-derived-vintages-v1' || github.ref == 'refs/heads/research/visual28-fso-source-review-v1' || github.ref == 'refs/heads/research/visual28-fso-household-v1' || github.ref == 'refs/heads/research/visual28-fso-impi-v1' || github.ref == 'refs/heads/research/visual28-fso-final-review-v1' || github.ref == 'refs/heads/research/visual28-estat-bulk-review-v1' || github.ref == 'refs/heads/research/visual28-estat-cpi-v1' || github.ref == 'refs/heads/research/visual28-nz-bulk-review-v1'))
+    if: ((inputs.mode == 'shadow' || inputs.mode == 'persist') && github.ref == 'refs/heads/main') || (inputs.mode == 'diagnostics' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/research/visual28-assembly-bridge-v1' || github.ref == 'refs/heads/research/visual28-inventory-v1' || github.ref == 'refs/heads/research/visual28-liquidity-batch-v1' || github.ref == 'refs/heads/research/visual28-neer-batch-v1' || github.ref == 'refs/heads/research/visual28-fred-us-v1' || github.ref == 'refs/heads/research/visual28-eurostat-ecb-v1' || github.ref == 'refs/heads/research/visual28-uk-source-family-v1' || github.ref == 'refs/heads/research/visual28-japan-family-v1' || github.ref == 'refs/heads/research/visual28-swiss-family-v1' || github.ref == 'refs/heads/research/visual28-canada-family-v1' || github.ref == 'refs/heads/research/visual28-aunz-family-v1' || github.ref == 'refs/heads/research/visual28-source-catalog-v1' || github.ref == 'refs/heads/research/visual28-fred-direct-bulk-v1' || github.ref == 'refs/heads/research/visual28-fred-metadata-contracts-v1' || github.ref == 'refs/heads/research/visual28-eurostat-direct-bulk-v1' || github.ref == 'refs/heads/research/visual28-statcan-inventory-v1' || github.ref == 'refs/heads/research/visual28-ons-inventory-v1' || github.ref == 'refs/heads/research/visual28-abs-inventory-v1' || github.ref == 'refs/heads/research/visual28-abs-vintage-review-v1' || github.ref == 'refs/heads/research/visual28-revision-policy-v1' || github.ref == 'refs/heads/research/visual28-bulk-reliability-v1' || github.ref == 'refs/heads/research/visual28-eu-uk-revision-review-v1' || github.ref == 'refs/heads/research/visual28-cb-bulk-v1' || github.ref == 'refs/heads/research/visual28-multi-family-v1' || github.ref == 'refs/heads/research/visual28-statcan-derived-v1' || github.ref == 'refs/heads/research/visual28-statcan-recovery-v1' || github.ref == 'refs/heads/research/visual28-swiss-derived-v1' || github.ref == 'refs/heads/research/visual28-remaining-source-review-v1' || github.ref == 'refs/heads/research/visual28-housing-gdp-v1' || github.ref == 'refs/heads/research/visual28-statcan-final-review-v1' || github.ref == 'refs/heads/research/visual28-fred-full-history-v1' || github.ref == 'refs/heads/research/visual28-wds-reliability-v1' || github.ref == 'refs/heads/research/visual28-cad-rates-review-v1' || github.ref == 'refs/heads/research/visual28-au-derived-review-v1' || github.ref == 'refs/heads/research/visual28-au-derived-vintages-v1' || github.ref == 'refs/heads/research/visual28-fso-source-review-v1' || github.ref == 'refs/heads/research/visual28-fso-household-v1' || github.ref == 'refs/heads/research/visual28-fso-impi-v1' || github.ref == 'refs/heads/research/visual28-fso-final-review-v1' || github.ref == 'refs/heads/research/visual28-estat-bulk-review-v1' || github.ref == 'refs/heads/research/visual28-estat-cpi-v1' || github.ref == 'refs/heads/research/visual28-nz-bulk-review-v1'))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -946,6 +946,59 @@ jobs:
           path: ${{ runner.temp }}/visual28-shadow/
           retention-days: 7
           if-no-files-found: error
+
+  visual28_persist_checkpoint:
+    needs: visual28_private_assembly
+    if: inputs.mode == 'persist' && github.ref == 'refs/heads/main' && github.repository == 'robybizkit77-blip/fx-quant-research'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - name: Replay the completed assembly against its authenticated predecessor
+        run: |
+          python -m validation.visual28_persist_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/visual28-rotation"
+      - name: Retain verified bytes and rotate only the private checkpoint lock
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/visual28-rotation"
+          if [ ! -f "$d/next-lock.json" ]; then
+            echo "No admitted observations; checkpoint unchanged."
+            exit 0
+          fi
+          tag=$(jq -er .release_tag "$d/next-lock.json")
+          asset=$(jq -er .asset_name "$d/next-lock.json")
+          hash=$(jq -er .zip_sha256 "$d/next-lock.json")
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" "$d/$asset" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Visual 28 private checkpoint $GITHUB_RUN_ID" --notes "Verified continuity candidate. Private research archive only; not a website publication." --latest=false
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "$d/release.json"
+          python - "$d" <<'PY'
+          import json,sys
+          from pathlib import Path
+          d=Path(sys.argv[1]);lock=json.loads((d/'next-lock.json').read_text());release=json.loads((d/'release.json').read_text())
+          assert release['tag_name']==lock['release_tag'] and release['draft'] is False
+          assets=[a for a in release['assets'] if a['name']==lock['asset_name']]
+          assert len(assets)==1 and assets[0]['state']=='uploaded'
+          assert assets[0]['size']==(d/lock['asset_name']).stat().st_size and assets[0]['digest']=='sha256:'+lock['zip_sha256']
+          PY
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          cp "$d/next-lock.json" validation/visual28_checkpoint_lock_v1.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- validation/visual28_checkpoint_lock_v1.json
+          git commit -m "Rotate verified private Visual 28 checkpoint $GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/main
+          echo "Private checkpoint rotated; no website published."
 
   review:
     if: inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
