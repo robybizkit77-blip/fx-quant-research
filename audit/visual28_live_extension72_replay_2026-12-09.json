@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-09",
+  "scope": "72-contract local browser candidate, 62 prior + 10 Japan/Canada",
+  "upstream_commit": "03c4ca5c88062720a8a921b80f8f0de22e7f8efb",
+  "baseline_sha256": "de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a",
+  "candidate_sha256": "d7e0d8a15e1bcbbf7a683b8705187f0bbab7e72d1d9645eba53625598e794520",
+  "bridge_js_sha256": "b98ff251bc9c6dadbcb2d8994d5bdaaff2380c72ebed68d1ccdab9dea105276f",
+  "contracts_by_currency": {
+    "USD": 28,
+    "EUR": 7,
+    "GBP": 8,
+    "JPY": 8,
+    "CHF": 7,
+    "AUD": 11,
+    "CAD": 3,
+    "NZD": 0
+  },
+  "new_contracts": [
+    {
+      "c": "JPY",
+      "id": "JP_IIP_history_value",
+      "overlap": 84,
+      "diagnostic_fingerprint": "c757643b788c125a"
+    },
+    {
+      "c": "JPY",
+      "id": "JP_RETAIL_history_value",
+      "overlap": 84,
+      "diagnostic_fingerprint": "3de32ee3367ecba3"
+    },
+    {
+      "c": "JPY",
+      "id": "JP_CPI_CORE_YOY_history_value",
+      "overlap": 84,
+      "diagnostic_fingerprint": "c955aad713ddf598"
+    },
+    {
+      "c": "JPY",
+      "id": "JP_EMPLOYED_history_value",
+      "overlap": 85,
+      "diagnostic_fingerprint": "97ace78fa8b509b4"
+    },
+    {
+      "c": "JPY",
+      "id": "JP_MONETARY_BASE_history_value",
+      "overlap": 85,
+      "diagnostic_fingerprint": "85c5e20f890d783f"
+    },
+    {
+      "c": "JPY",
+      "id": "JP_BOJ_CURRENT_ACCOUNT_BALANCES_history_value",
+      "overlap": 85,
+      "diagnostic_fingerprint": "af643c2bff4ba55e"
+    },
+    {
+      "c": "JPY",
+      "id": "JP_YEN_BROAD_NEER_history_value",
+      "overlap": 85,
+      "diagnostic_fingerprint": "b6c3f859f616b680"
+    },
+    {
+      "c": "CAD",
+      "id": "CA_REAL_GDP_M_history_value",
+      "overlap": 85,
+      "diagnostic_fingerprint": "12edbdb5b6cf86b8"
+    },
+    {
+      "c": "CAD",
+      "id": "CA_CPI_MEDIAN_YOY_history_value",
+      "overlap": 84,
+      "diagnostic_fingerprint": "dd8686eefafb5050"
+    },
+    {
+      "c": "CAD",
+      "id": "CA_CPI_TRIM_YOY_history_value",
+      "overlap": 84,
+      "diagnostic_fingerprint": "17d298a3eb63f784"
+    }
+  ],
+  "tests": {
+    "local_replay": "PASS 72 unique, two previously observed USA tails; no newly appended Japan/Canada observations; 1240 series; 46 shared links",
+    "negative_tests": "PASS history, identity, StatCan vector, BoJ title, duplicate replay",
+    "method": "Source fingerprints compared to real baseline, reconstructed replay fixtures; not full network/browser test"
+  },
+  "excluded": [
+    {
+      "id": "JP_M2_SA_history_value",
+      "reason": "historical fingerprint mismatch against latest upstream; preserve and review revisions"
+    },
+    {
+      "currency": "NZD",
+      "reason": "no admitted matching contracts in current reviewed catalog"
+    }
+  ],
+  "actions_started": 0,
+  "publication": false,
+  "live_browser_extended": "NOT_TESTED",
+  "source_code": "ten contract definitions persisted; full extension JS remains in local candidate",
+  "remaining": 1168
+}
