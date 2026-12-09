@@ -54,6 +54,7 @@ jobs:
           python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$d/$asset" --output "$d/index.html"
           test -s "$d/index.html"
           python -m validation.visual28_rates_desk_smoke_v1 --html "$d/index.html"
+          python -m validation.visual28_pricing_panel_smoke_v1 --html "$d/index.html"
           python -m validation.visual28_public_rights_v1 --html "$d/verified/visual28.html" --lock "$lock"
           echo "Public repository preflight passed. No dataset uploaded or checkpoint rotated."
       - name: Verify public automation switch and actual Pages response
@@ -121,7 +122,7 @@ jobs:
       - name: Audit sovereign curve candidate identities in canonical snapshot
         run: python -m validation.visual28_g8_rates_v1 --lock validation/visual28_checkpoint_lock_v1.json
   visual28_pricing_research:
-    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.head_commit.message == 'Validate G8 monetary pricing narratives without conflating OIS and futures'
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' && github.event_name == 'push' && (github.event.head_commit.message == 'Validate G8 monetary pricing narratives without conflating OIS and futures' || github.event.head_commit.message == 'Test automatic pricing desk in the main Visual 28 rates view')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

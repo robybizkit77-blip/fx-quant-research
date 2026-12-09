@@ -24,7 +24,9 @@ def create(raw_zip, lock):
     out = builder.build(raw, config, core)
     from tools.visual28_rates_desk_v1 import integrate
     out, rates_report = integrate(out, raw)
-    return out, {'status':'PRIVATE_DOWNLOADABLE_VIEW','publication':False,'checkpoint':lock['release_tag'],'observations':receipt['observations_after'],'browser_contracts':len(config),'rates_desk':rates_report,'sha256':sha(out)}
+    from tools.visual28_pricing_panel_v1 import integrate_pricing
+    out, pricing_report = integrate_pricing(out, raw)
+    return out, {'status':'PRIVATE_DOWNLOADABLE_VIEW','publication':False,'checkpoint':lock['release_tag'],'observations':receipt['observations_after'],'browser_contracts':len(config),'rates_desk':rates_report,'pricing_desk':pricing_report,'sha256':sha(out)}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
