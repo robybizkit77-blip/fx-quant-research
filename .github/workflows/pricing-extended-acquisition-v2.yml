@@ -85,6 +85,21 @@ jobs:
           print("PUBLIC_SITE_SHA256="+hashlib.sha256(raw).hexdigest())
           print("PUBLIC_SITE_CHECKPOINT_EXPECTED="+lock["release_tag"])
           PY
+  visual28_dependency_replay:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.head_commit.message == 'Replay shared dependency updates from production trial 48286485295'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Replay dependency changes in temporary memory only
+        run: python -m validation.visual28_dependency_replay_v1 --lock validation/visual28_checkpoint_lock_v1.json
   visual28_append_guard:
     if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics') }}
     runs-on: ubuntu-latest
