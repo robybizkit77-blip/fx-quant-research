@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-09",
+  "scope": "Visual 28 browser extension, 17 explicitly reviewed upstream contracts across USD EUR GBP JPY AUD",
+  "upstream_commit": "03c4ca5c88062720a8a921b80f8f0de22e7f8efb",
+  "baseline_sha256": "de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a",
+  "candidate_sha256": "d90e8a20e373a3ea671f1bc5b71327ae900e0163317e96091633d12f6d19892b",
+  "bridge_js_sha256": "56251d9786e588176d32b3a9ea83517e047f02d869fc14ab4bb0b37345d388e2",
+  "tests": {
+    "method": "Node replay on actual archived Visual 28 using source overlap windows independently matched via FNV-1a 64-bit diagnostic fingerprints and actual new tail values, reconstructed source-receipt fixtures; live browser checks exact value equality and SHA-256 payload integrity",
+    "contracts_passed": 17,
+    "overlap_observations": 1649,
+    "added": 2,
+    "inventory": 1240,
+    "shared_registry": 46,
+    "history_preserved": true,
+    "repeat_no_duplicates": true,
+    "negative_history_and_identity_tests": "PASS",
+    "snapshot_bytes_unchanged_in_candidate": true
+  },
+  "observed_new": [
+    {
+      "id": "US_T10YIE_history_T10YIE",
+      "date": "2026-12-08",
+      "value": 2.13
+    },
+    {
+      "id": "US_DFII10_history_DFII10",
+      "date": "2026-12-07",
+      "value": 2.89
+    }
+  ],
+  "live_browser_extended": "NOT_TESTED",
+  "previous_two_series_browser": "USER_CONFIRMED",
+  "actions_started": 0,
+  "publication": false,
+  "source_code": "local candidate only; receipt does not commit the JS extension",
+  "remaining": "1223 series outside this browser refresh; other data and editorial judgments not synchronized"
+}
