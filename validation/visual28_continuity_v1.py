@@ -36,6 +36,41 @@ def links(raw,data):
     return linked
 
 def count(d): return sum(len(x['dates']) for rows in d['macro'].values() for x in rows)
+# Narrow admission: only the two actual source-backed shared rate rows
+# that passed the archived 9 Dec replay. Other dependencies stay blocked.
+REVIEWED_SHARED_RATES = {
+    ("USD","US_DFII10_history_DFII10","Real yield 10Y"): ("rates","real"),
+    ("USD","US_T10YIE_history_T10YIE","Breakeven 10Y"): ("rates","breakeven"),
+}
+def source_backed(row):
+    r=row.get('staging_update_receipt') or {}
+    return r.get('status') in PASS and any(re.fullmatch(r'[a-f0-9]{64}',str(v)) for k,v in r.items() if k.startswith('source') and k.endswith('sha256'))
+def strict_tail(x,y):
+    n=len(x['dates'])
+    return (len(y['dates'])>n and y['dates'][:n]==x['dates'] and
+            y['values'][:n]==x['values'] and meta(x)==meta(y) and
+            len(y['dates'])==len(y['values']) and
+            all(a<b for a,b in zip(y['dates'],y['dates'][1:])) and
+            all(type(v) in (float,int) and math.isfinite(v) for v in y['values']) and
+            y['last_date']==y['dates'][-1] and y['last_value']==y['values'][-1])
+def reviewed_rate_update(raw,a,b,out,c,i,linked,regs):
+    x,y=a['macro'][c][i],b['macro'][c][i]
+    pin=REVIEWED_SHARED_RATES.get((c,x.get('engine_series_id'),x['label']))
+    if not pin or (c,i) not in linked or not source_backed(y) or not strict_tail(x,y):
+        return None
+    refs=[r for r in regs if r['c']==c and r['label']==x['label'] and same(x,r['macro_identity'])]
+    if len(refs)!=1 or (refs[0]['section'],refs[0]['k'])!=pin:return None
+    sec,k=pin
+    before,after=a[sec][c][k],b[sec][c][k]
+    if not strict_tail(before,after):return None
+    # The full set of shared views must still agree. Commit both or neither.
+    staged=copy.deepcopy(out)
+    staged['macro'][c][i]=copy.deepcopy(y)
+    staged[sec][c][k]=copy.deepcopy(after)
+    try:
+        if links(raw,staged)!=linked:return None
+    except (ValueError,TypeError,KeyError):return None
+    return staged
 def merge(current,incoming,receipt,expected_current,expected_incoming):
     need(sha(current)==expected_current and sha(incoming)==expected_incoming,'artifact digest mismatch')
     need(receipt.get('candidate_sha256')==expected_incoming and receipt.get('publication') is False and receipt.get('shared_registry_passed')==46,'assembly receipt mismatch')
@@ -44,8 +79,8 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
     need(sum(map(len,a['macro'].values()))==sum(map(len,b['macro'].values()))==1240,'series count')
     need(count(b)==receipt.get('observations_after'),'assembly count mismatch')
     la,lb=links(current,a),links(incoming,b);need(la==lb,'dependency registry differs')
-    out=copy.deepcopy(a); rows=[]
-    # No dependent section or editorial judgment is changed by this gate.
+    out=copy.deepcopy(a); rows=[]; regs=json.loads(REG.search(current).group(1))
+    # Only explicitly reviewed linked rate series may change atomically.
     for c,series in a['macro'].items():
         need(len(series)==len(b['macro'][c]),'country inventory')
         for i,x in enumerate(series):
@@ -57,7 +92,11 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
             elif y['dates'][:n]!=x['dates']: why='PERIODS_CHANGED'
             elif y['values'][:n]!=x['values']: why='HISTORICAL_REVISION'
             elif m==n: why='NO_NEW_PERIOD'
-            elif (c,i) in la or x.get('context_only') is not True: why='DEPENDENCY_REVIEW_REQUIRED'
+            elif (c,i) in la or x.get('context_only') is not True:
+                staged=reviewed_rate_update(current,a,b,out,c,i,la,regs)
+                if staged is None: why='DEPENDENCY_REVIEW_REQUIRED'
+                else:
+                    out=staged;added=m-n;state='APPENDED';why='REVIEWED_ATOMIC_RATE'
             else:
                 r=y.get('staging_update_receipt') or {}
                 valid=r.get('status') in PASS and any(re.fullmatch(r'[a-f0-9]{64}',str(v)) for k,v in r.items() if k.startswith('source') and k.endswith('sha256'))
@@ -72,7 +111,7 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
         result=current[:m.start(1)]+payload+current[m.end(1):]
         need(PAT.sub(b'',result)==PAT.sub(b'',current) and read(result)==out,'roundtrip')
     else: result=current
-    return result,{'status':'UNPUBLISHED_CONTINUITY_CANDIDATE','publication':False,'current_sha256':expected_current,'incoming_sha256':expected_incoming,'candidate_sha256':sha(result),'observations_before':count(a),'observations_after':count(out),'added':added,'shared_registry_passed':46,'rows':rows,'nonmacro_changes_preserved':[k for k in a if k!='macro' and a[k]!=b[k]]}
+    return result,{'status':'UNPUBLISHED_CONTINUITY_CANDIDATE','publication':False,'current_sha256':expected_current,'incoming_sha256':expected_incoming,'candidate_sha256':sha(result),'observations_before':count(a),'observations_after':count(out),'added':added,'shared_registry_passed':46,'rows':rows,'nonmacro_changes_preserved':[k for k in a if k!='macro' and out[k]!=b[k]],'nonmacro_sections_changed':[k for k in a if k!='macro' and out[k]!=a[k]]}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
