@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-09",
+  "scope": "83-contract candidate for Visual 28 browser refresh; 72 prior plus 8 Canada and 3 New Zealand",
+  "upstream_commit": "03c4ca5c88062720a8a921b80f8f0de22e7f8efb",
+  "source_registry": "tools/visual28_live_source_registry_v1.json",
+  "source_registry_commit": "1b7614fe03ec16f2502a89b166fc3eb2ef0b5f93",
+  "baseline_sha256": "de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a",
+  "candidate_sha256": "85cecd9a8b1c645514b7f8c510aacdabe7ff230e6f3b83db5641d81e07c8e6db",
+  "bridge_js_sha256": "6eb25aa606efaf74a64ebeb1b848287e81e395155d15945b3a627d45be93404e",
+  "contracts_by_currency": {
+    "USD": 28,
+    "EUR": 7,
+    "GBP": 8,
+    "JPY": 8,
+    "CHF": 7,
+    "AUD": 11,
+    "CAD": 11,
+    "NZD": 3
+  },
+  "new_overlap": {
+    "method": "independent FNV-1a fingerprints of monthly/quarterly source windows; 11 matches; Node replay with local histories and reconstructed receipts, not live-source end-to-end",
+    "count": 11
+  },
+  "tests": {
+    "local_replay": "PASS 83 unique, 2 previously observed US tails, 1240 series, 46 shared registry links",
+    "negative_tests": "PASS incorrect source metadata, future NZ quarter, wrong archive year, conflict, duplicate replay",
+    "snapshot_bytes_preserved": true
+  },
+  "metadata_fix": "PCEPILFE upstream unit Index 2017=100, site unit Index 2017=100 SA; seasonality explicitly verified by source_units_verified",
+  "excluded": [
+    {
+      "id": "CA_RETAIL_VOLUME_history_value",
+      "reason": "source_measure describes chained Fisher volume index, site unit CAD million; reconcile before connecting"
+    },
+    {
+      "id": "CA_BUSINESS_LOAN_RATE_NEW_history_value",
+      "reason": "publisher description funds advanced; rate semantics need clarification"
+    }
+  ],
+  "publication": false,
+  "actions_started": 0,
+  "live_browser_extended": "NOT_TESTED",
+  "source_code": "local JS and source package; consolidated upstream identity registry saved to GitHub; full JS not yet committed",
+  "remaining": 1157
+}
