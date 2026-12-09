@@ -96,6 +96,34 @@ def check_http(url):
         need(set(macro)==set(G8),"macro inventory")
         need(all(x["automatic"] and x["aligned"] and x["watch"]==3 for x in macro.values()),"macro model-panel alignment")
         print("G8_MACRO_PANEL_PASS "+json.dumps(macro,ensure_ascii=False,sort_keys=True))
+        page.evaluate("navigateSection('desk')")
+        atlas=page.evaluate("""() => {
+          const out={};
+          for(const c of currencies){
+            state.ccy=c;
+            const t=document.createElement('template');t.innerHTML=section('desk');
+            const hero=t.content.querySelector('.c3-detail'),m=macroPilotEvaluate(c),q=mv02Country(c,m),r=coh10Country(c,m);
+            out[c]={title:hero?.querySelector('h3')?.textContent,aligned:hero?.querySelector('h3')?.textContent===q.title&&hero?.textContent?.includes(r.regime)&&hero?.textContent?.includes(q.bank),hold:r.hold,label:hero?.querySelector('.c2-eyebrow')?.textContent};
+          }
+          return out;
+        }""")
+        need(set(atlas)==set(G8),"atlas inventory")
+        need(all(x["aligned"] and (("provvisoria" in x["label"])==x["hold"]) for x in atlas.values()),"atlas narrative and regime alignment")
+        print("G8_ATLAS_PANEL_PASS "+json.dumps(atlas,ensure_ascii=False,sort_keys=True))
+        page.evaluate("navigateSection('forex')")
+        fx=page.evaluate("""() => {
+          const book=fxCurrentCountryBook(),pairs=Object.keys(D.fx.pairs),asOf=calendarToday();
+          const rows=pairs.map(p=>{
+            const q=fxCurrentPairEvidence(p,book),x=fx11Assess(q,asOf);
+            const expected=Number.isFinite(book[q.a].score)&&Number.isFinite(book[q.b].score)?book[q.a].score-book[q.b].score:null;
+            return {pair:p,gap:q.gap,expected,consistent:q.gap===expected,side:q.side,fav:q.fav,market:x.evidence,validMarket:!!x.validMarket,stale:!!q.w.stale,last:q.w.last?.[0]||null};
+          });
+          return {rows,rank:Object.values(book).map(q=>({c:q.c,score:q.score,valid:q.valid,total:q.total})),researchReady:!!fv12Review(asOf).ok,asOf};
+        }""")
+        need(len(fx["rows"])==28 and len({x["pair"] for x in fx["rows"]})==28,"28 pair inventory")
+        need(len(fx["rank"])==8 and all(x["consistent"] for x in fx["rows"]),"shared macro score alignment")
+        need(all(x["fav"] is None for x in fx["rows"] if x["gap"] is None),"missing macro not a direction")
+        print("G8_FX_EXISTING_MODEL_AUDIT "+json.dumps(fx,ensure_ascii=False,sort_keys=True))
         browser.close()
     need(not errors,"uncaught browser errors: "+str(errors[:4]))
     print("G8_PRICING_BROWSER_PASS "+json.dumps({"countries":len(results),"global_navigation":True,"fx_navigation":True,"headings":results,"uncaught_errors":len(errors),"external_requests_blocked":len(blocked),"live_network_tested":False},ensure_ascii=False))

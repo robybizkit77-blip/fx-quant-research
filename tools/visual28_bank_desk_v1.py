@@ -30,10 +30,28 @@ function fxqMacroDeskV1(html){
  hero.append(archive);
  return t.innerHTML;
 }
+// Atlas consumes the exact same country assessment as Macro G8.
+// coh10Country retains its original captured base function: no recursive call.
+atlasRead06=function(c,m){
+ const q=mv02Country(c,m),r=coh10Country(c,m);
+ return {...r,title:q.title,macro:q.macro,bank:q.bank+' '+r.can,
+   watch:q.watch.map(w=>w.name+': '+w.why).join(' '),
+   kind:'automatic',note:'Calcolo automatico al '+day(m.asOf)+' · periodi delle osservazioni nel testo'+(r.hold?' · quadro provvisorio':' · regime descrittivo')};
+};
+function fxqAtlasDeskV1(html){
+ const t=document.createElement('template');t.innerHTML=html;
+ const hero=t.content.querySelector('.c3-detail');
+ if(!hero)throw new Error('Missing canonical Atlas desk');
+ const c=state.ccy,m=macroPilotEvaluate(c),q=coh10Country(c,m);
+ const tag=hero.querySelector('.c2-eyebrow');
+ if(tag)tag.textContent=c+' / '+(q.hold?'Lettura provvisoria':'Giudizio del desk');
+ return t.innerHTML;
+}
 const fxqPriorBankSectionV1=section;
 section=function(id){
  const html=fxqPriorBankSectionV1(id);
  if(id==='macro')return fxqMacroDeskV1(html);
+ if(id==='desk')return fxqAtlasDeskV1(html);
  if(id!=='banks')return html;
  const t=document.createElement('template');t.innerHTML=html;
  const hero=t.content.querySelector('.bv01-hero');
