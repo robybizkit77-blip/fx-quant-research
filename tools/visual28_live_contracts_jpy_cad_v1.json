@@ -1,0 +1,227 @@
+[
+  {
+    "c": "JPY",
+    "id": "JP_IIP_history_value",
+    "kind": "ESTAT",
+    "code": "ESTAT_METI_IIP_1000000000_SA_2020",
+    "f": "M",
+    "unit": "Index 2020=100",
+    "site": {
+      "label": "Produzione industriale",
+      "unit": "Index 2020=100",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "JP_IIP_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "JP_IIP_history_value"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "METI_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&statInfId=000040172363",
+    "receiptFields": {}
+  },
+  {
+    "c": "JPY",
+    "id": "JP_RETAIL_history_value",
+    "kind": "ESTAT",
+    "code": "ESTAT_METI_RETAIL_SA_2020",
+    "f": "M",
+    "unit": "Index 2020=100",
+    "site": {
+      "label": "Retail sales",
+      "unit": "Index 2020=100",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "JP_RETAIL_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "JP_RETAIL_history_value"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "METI_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&statInfId=000031387999",
+    "receiptFields": {}
+  },
+  {
+    "c": "JPY",
+    "id": "JP_CPI_CORE_YOY_history_value",
+    "kind": "ESTAT",
+    "code": "ESTAT_JP_2025_CORE_0161_YOY",
+    "f": "M",
+    "unit": "Percent YoY",
+    "site": {
+      "label": "CPI core",
+      "unit": "Percent YoY",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "JP_CPI_CORE_YOY_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "JP_CPI_CORE_YOY_history_value"
+    },
+    "hashField": "source_sha256",
+    "upstreamStatus": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=1&statInfId=000040482953",
+    "receiptFields": {}
+  },
+  {
+    "c": "JPY",
+    "id": "JP_EMPLOYED_history_value",
+    "kind": "ESTAT",
+    "code": "ESTAT_LFS_1A1_EMPLOYED_BOTH_SEXES_SA",
+    "f": "M",
+    "unit": "10k persons",
+    "site": {
+      "label": "Occupati",
+      "unit": "10k persons",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "JP_EMPLOYED_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "JP_EMPLOYED_history_value"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=0&statInfId=000031831358",
+    "receiptFields": {}
+  },
+  {
+    "c": "JPY",
+    "id": "JP_MONETARY_BASE_history_value",
+    "kind": "BOJ_PIN",
+    "code": "MABS1AN11",
+    "f": "M",
+    "unit": "100 million yen",
+    "site": {
+      "label": "Base monetaria",
+      "unit": "100 million yen",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "JP_MONETARY_BASE_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "JP_MONETARY_BASE_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOJ_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=MD01&startDate=201911&endDate=202612&code=MABS1AN11",
+    "receiptFields": {
+      "source_database": "MD01",
+      "source_title": "Monetary Base/Average Amounts Outstanding"
+    }
+  },
+  {
+    "c": "JPY",
+    "id": "JP_BOJ_CURRENT_ACCOUNT_BALANCES_history_value",
+    "kind": "BOJ_PIN",
+    "code": "MABS1AN113",
+    "f": "M",
+    "unit": "100 million yen",
+    "site": {
+      "label": "BoJ — current account balances",
+      "unit": "100 million yen",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "JP_BOJ_CURRENT_ACCOUNT_BALANCES_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOJ_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=MD01&startDate=201911&endDate=202612&code=MABS1AN113",
+    "receiptFields": {
+      "source_database": "MD01",
+      "source_title": "Monetary Base/Current Account Balances/Average Amounts Outstanding"
+    }
+  },
+  {
+    "c": "JPY",
+    "id": "JP_YEN_BROAD_NEER_history_value",
+    "kind": "BIS_PIN",
+    "code": "NBJPBIS",
+    "f": "M",
+    "unit": "Index 2020=100",
+    "site": {
+      "label": "JPY nominal effective exchange rate",
+      "unit": "Index 2020=100",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/NBJPBIS",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "JP_YEN_BROAD_NEER_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_BIS_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/NBJPBIS",
+    "receiptFields": {}
+  },
+  {
+    "c": "CAD",
+    "id": "CA_REAL_GDP_M_history_value",
+    "kind": "STATCAN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "million chained 2017 CAD SAAR",
+    "site": {
+      "label": "PIL reale mensile",
+      "unit": "million chained 2017 CAD SAAR",
+      "frequency": "monthly",
+      "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610043401",
+      "source_series_id": "CA_REAL_GDP_M_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CA_REAL_GDP_M_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "STATCAN_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610043401",
+    "receiptFields": {
+      "source_table": "36100434",
+      "source_vector": "v65201210"
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_CPI_MEDIAN_YOY_history_value",
+    "kind": "STATCAN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "percent YoY",
+    "site": {
+      "label": "CPI median",
+      "unit": "percent YoY",
+      "frequency": "monthly",
+      "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025601",
+      "source_series_id": "CA_CPI_MEDIAN_YOY_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CA_CPI_MEDIAN_YOY_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "STATCAN_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025601",
+    "receiptFields": {
+      "source_table": "18100256",
+      "source_vector": "v108785714"
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_CPI_TRIM_YOY_history_value",
+    "kind": "STATCAN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "percent YoY",
+    "site": {
+      "label": "CPI trim",
+      "unit": "percent YoY",
+      "frequency": "monthly",
+      "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025601",
+      "source_series_id": "CA_CPI_TRIM_YOY_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CA_CPI_TRIM_YOY_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "STATCAN_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025601",
+    "receiptFields": {
+      "source_table": "18100256",
+      "source_vector": "v108785715"
+    }
+  }
+]
