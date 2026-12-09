@@ -37,7 +37,7 @@ def main():
         with urllib.request.urlopen(req,timeout=30) as f:
             need(f.status==200 and urllib.parse.urlparse(f.url).hostname=='api.github.com','GitHub metadata response')
             raw=f.read(2_000_001);need(len(raw)<=2_000_000,'metadata limit');return json.loads(raw)
-    info=get('');need(info.get('private') is True and info.get('full_name')==REPO,'private repo')
+    info=get('');need(type(info.get('private')) is bool and info.get('full_name')==REPO,'repository identity')
     current=get('/git/ref/heads/main')['object']['sha'];need(current==os.environ['GITHUB_SHA'],'main moved since assembly')
     arts=get('/actions/runs/'+str(run)+'/artifacts?per_page=100')['artifacts'];hits=[x for x in arts if x.get('name')=='visual28-unpublished-shadow' and x.get('expired') is False]
     need(len(hits)==1,'unique current assembly artifact');artifact=hits[0];digest=artifact.get('digest','');need(digest.startswith('sha256:') and SHA.fullmatch(digest[7:]),'artifact digest')

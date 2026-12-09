@@ -1,16 +1,22 @@
 name: Pricing acquisition G8 - remaining six
-# Private research acquisition. Scheduled runs require explicit zero-spend budget confirmation.
+# Public repository: data-bearing jobs require redistribution clearance; read-only preflight never uploads data.
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pricing-extended-acquisition-v2.yml'
+      - 'validation/visual28_checkpoint_v1.py'
+      - 'validation/visual28_persist_v1.py'
   schedule:
     - cron: '15 15 * * 1-5'
       timezone: 'Europe/Rome'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Shadow: private preview; persist: acquire and retain verified private checkpoint; diagnostics: full review; view: verified private HTML only'
+        description: 'Preflight: read-only checkpoint test; other modes require public data rights clearance'
         type: choice
-        options: [shadow, persist, diagnostics, view]
-        default: shadow
+        options: [preflight, shadow, persist, diagnostics, view]
+        default: preflight
         required: true
 
 permissions:
@@ -19,8 +25,36 @@ concurrency:
   group: pricing-extended-acquisition-${{ github.ref_name }}
   cancel-in-progress: false
 jobs:
+  visual28_public_preflight:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.mode == 'preflight')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify protected current checkpoint and build without publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .full_name)" = "robybizkit77-blip/fx-quant-research"
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = false
+          lock=validation/visual28_checkpoint_lock_v1.json
+          tag=$(jq -er .release_tag "$lock")
+          asset=$(jq -er .asset_name "$lock")
+          d=$(mktemp -d "$RUNNER_TEMP/visual28-public-check.XXXXXX")
+          trap 'rm -rf "$d"' EXIT
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$d"
+          python -m validation.visual28_checkpoint_v1 --lock "$lock" --output "$d/verified"
+          python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$d/$asset" --output "$d/index.html"
+          test -s "$d/index.html"
+          echo "Public repository preflight passed. No dataset uploaded or checkpoint rotated."
   visual28_append_guard:
-    if: inputs.mode == 'diagnostics'
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -389,7 +423,7 @@ jobs:
 
   visual28_targeted_source_review:
     # Private release is a persistent seed, not a second site or a scheduled task.
-    if: inputs.mode == 'diagnostics' && (github.ref == 'refs/heads/research/visual28-multi-family-v1' || github.ref == 'refs/heads/research/visual28-statcan-derived-v1' || github.ref == 'refs/heads/research/visual28-statcan-recovery-v1' || github.ref == 'refs/heads/research/visual28-swiss-derived-v1' || github.ref == 'refs/heads/research/visual28-remaining-source-review-v1' || github.ref == 'refs/heads/research/visual28-housing-gdp-v1' || github.ref == 'refs/heads/research/visual28-statcan-final-review-v1' || github.ref == 'refs/heads/research/visual28-fred-full-history-v1' || github.ref == 'refs/heads/research/visual28-cad-rates-review-v1' || github.ref == 'refs/heads/research/visual28-au-derived-review-v1' || github.ref == 'refs/heads/research/visual28-au-derived-vintages-v1' || github.ref == 'refs/heads/research/visual28-fso-source-review-v1' || github.ref == 'refs/heads/research/visual28-fso-household-v1' || github.ref == 'refs/heads/research/visual28-fso-impi-v1' || github.ref == 'refs/heads/research/visual28-fso-final-review-v1' || github.ref == 'refs/heads/research/visual28-estat-bulk-review-v1' || github.ref == 'refs/heads/research/visual28-estat-cpi-v1' || github.ref == 'refs/heads/research/visual28-nz-bulk-review-v1')
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics' && (github.ref == 'refs/heads/research/visual28-multi-family-v1' || github.ref == 'refs/heads/research/visual28-statcan-derived-v1' || github.ref == 'refs/heads/research/visual28-statcan-recovery-v1' || github.ref == 'refs/heads/research/visual28-swiss-derived-v1' || github.ref == 'refs/heads/research/visual28-remaining-source-review-v1' || github.ref == 'refs/heads/research/visual28-housing-gdp-v1' || github.ref == 'refs/heads/research/visual28-statcan-final-review-v1' || github.ref == 'refs/heads/research/visual28-fred-full-history-v1' || github.ref == 'refs/heads/research/visual28-cad-rates-review-v1' || github.ref == 'refs/heads/research/visual28-au-derived-review-v1' || github.ref == 'refs/heads/research/visual28-au-derived-vintages-v1' || github.ref == 'refs/heads/research/visual28-fso-source-review-v1' || github.ref == 'refs/heads/research/visual28-fso-household-v1' || github.ref == 'refs/heads/research/visual28-fso-impi-v1' || github.ref == 'refs/heads/research/visual28-fso-final-review-v1' || github.ref == 'refs/heads/research/visual28-estat-bulk-review-v1' || github.ref == 'refs/heads/research/visual28-estat-cpi-v1' || github.ref == 'refs/heads/research/visual28-nz-bulk-review-v1')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions:
@@ -429,7 +463,7 @@ jobs:
           def flag(value):
               with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("configured="+value+"\n")
           info=json.loads(fetch(api,"application/vnd.github+json",1_000_000))
-          if info.get("private") is not True:raise ValueError("seed repository must remain private")
+          if info.get("full_name")!="robybizkit77-blip/fx-quant-research" or type(info.get("private")) is not bool:raise ValueError("seed repository identity")
           try:
               release=json.loads(fetch(api+"/releases/tags/"+os.environ["SEED_TAG"],"application/vnd.github+json",2_000_000))
           except urllib.error.HTTPError as e:
@@ -519,7 +553,7 @@ jobs:
           if-no-files-found: error
   visual28_parallel_pending_review:
     # Private release is a persistent seed, not a second site or a scheduled task.
-    if: inputs.mode == 'diagnostics' && (github.ref == 'refs/heads/research/visual28-nz-bulk-review-v1')
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics' && (github.ref == 'refs/heads/research/visual28-nz-bulk-review-v1')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -564,7 +598,7 @@ jobs:
           def flag(value):
               with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("configured="+value+"\n")
           info=json.loads(fetch(api,"application/vnd.github+json",1_000_000))
-          if info.get("private") is not True:raise ValueError("seed repository must remain private")
+          if info.get("full_name")!="robybizkit77-blip/fx-quant-research" or type(info.get("private")) is not bool:raise ValueError("seed repository identity")
           try:
               release=json.loads(fetch(api+"/releases/tags/"+os.environ["SEED_TAG"],"application/vnd.github+json",2_000_000))
           except urllib.error.HTTPError as e:
@@ -619,7 +653,7 @@ jobs:
           if-no-files-found: error
   visual28_private_assembly:
     # Private release is a persistent seed, not a second site or a scheduled task.
-    if: ((inputs.mode == 'shadow' || inputs.mode == 'persist' || (github.event_name == 'schedule' && vars.FXQ_FREE_AUTOMATION == 'true')) && github.ref == 'refs/heads/main') || (inputs.mode == 'diagnostics' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/research/visual28-assembly-bridge-v1' || github.ref == 'refs/heads/research/visual28-inventory-v1' || github.ref == 'refs/heads/research/visual28-liquidity-batch-v1' || github.ref == 'refs/heads/research/visual28-neer-batch-v1' || github.ref == 'refs/heads/research/visual28-fred-us-v1' || github.ref == 'refs/heads/research/visual28-eurostat-ecb-v1' || github.ref == 'refs/heads/research/visual28-uk-source-family-v1' || github.ref == 'refs/heads/research/visual28-japan-family-v1' || github.ref == 'refs/heads/research/visual28-swiss-family-v1' || github.ref == 'refs/heads/research/visual28-canada-family-v1' || github.ref == 'refs/heads/research/visual28-aunz-family-v1' || github.ref == 'refs/heads/research/visual28-source-catalog-v1' || github.ref == 'refs/heads/research/visual28-fred-direct-bulk-v1' || github.ref == 'refs/heads/research/visual28-fred-metadata-contracts-v1' || github.ref == 'refs/heads/research/visual28-eurostat-direct-bulk-v1' || github.ref == 'refs/heads/research/visual28-statcan-inventory-v1' || github.ref == 'refs/heads/research/visual28-ons-inventory-v1' || github.ref == 'refs/heads/research/visual28-abs-inventory-v1' || github.ref == 'refs/heads/research/visual28-abs-vintage-review-v1' || github.ref == 'refs/heads/research/visual28-revision-policy-v1' || github.ref == 'refs/heads/research/visual28-bulk-reliability-v1' || github.ref == 'refs/heads/research/visual28-eu-uk-revision-review-v1' || github.ref == 'refs/heads/research/visual28-cb-bulk-v1' || github.ref == 'refs/heads/research/visual28-multi-family-v1' || github.ref == 'refs/heads/research/visual28-statcan-derived-v1' || github.ref == 'refs/heads/research/visual28-statcan-recovery-v1' || github.ref == 'refs/heads/research/visual28-swiss-derived-v1' || github.ref == 'refs/heads/research/visual28-remaining-source-review-v1' || github.ref == 'refs/heads/research/visual28-housing-gdp-v1' || github.ref == 'refs/heads/research/visual28-statcan-final-review-v1' || github.ref == 'refs/heads/research/visual28-fred-full-history-v1' || github.ref == 'refs/heads/research/visual28-wds-reliability-v1' || github.ref == 'refs/heads/research/visual28-cad-rates-review-v1' || github.ref == 'refs/heads/research/visual28-au-derived-review-v1' || github.ref == 'refs/heads/research/visual28-au-derived-vintages-v1' || github.ref == 'refs/heads/research/visual28-fso-source-review-v1' || github.ref == 'refs/heads/research/visual28-fso-household-v1' || github.ref == 'refs/heads/research/visual28-fso-impi-v1' || github.ref == 'refs/heads/research/visual28-fso-final-review-v1' || github.ref == 'refs/heads/research/visual28-estat-bulk-review-v1' || github.ref == 'refs/heads/research/visual28-estat-cpi-v1' || github.ref == 'refs/heads/research/visual28-nz-bulk-review-v1'))
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (((inputs.mode == 'shadow' || inputs.mode == 'persist' || (github.event_name == 'schedule' && vars.FXQ_FREE_AUTOMATION == 'true')) && github.ref == 'refs/heads/main') || (inputs.mode == 'diagnostics' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/research/visual28-assembly-bridge-v1' || github.ref == 'refs/heads/research/visual28-inventory-v1' || github.ref == 'refs/heads/research/visual28-liquidity-batch-v1' || github.ref == 'refs/heads/research/visual28-neer-batch-v1' || github.ref == 'refs/heads/research/visual28-fred-us-v1' || github.ref == 'refs/heads/research/visual28-eurostat-ecb-v1' || github.ref == 'refs/heads/research/visual28-uk-source-family-v1' || github.ref == 'refs/heads/research/visual28-japan-family-v1' || github.ref == 'refs/heads/research/visual28-swiss-family-v1' || github.ref == 'refs/heads/research/visual28-canada-family-v1' || github.ref == 'refs/heads/research/visual28-aunz-family-v1' || github.ref == 'refs/heads/research/visual28-source-catalog-v1' || github.ref == 'refs/heads/research/visual28-fred-direct-bulk-v1' || github.ref == 'refs/heads/research/visual28-fred-metadata-contracts-v1' || github.ref == 'refs/heads/research/visual28-eurostat-direct-bulk-v1' || github.ref == 'refs/heads/research/visual28-statcan-inventory-v1' || github.ref == 'refs/heads/research/visual28-ons-inventory-v1' || github.ref == 'refs/heads/research/visual28-abs-inventory-v1' || github.ref == 'refs/heads/research/visual28-abs-vintage-review-v1' || github.ref == 'refs/heads/research/visual28-revision-policy-v1' || github.ref == 'refs/heads/research/visual28-bulk-reliability-v1' || github.ref == 'refs/heads/research/visual28-eu-uk-revision-review-v1' || github.ref == 'refs/heads/research/visual28-cb-bulk-v1' || github.ref == 'refs/heads/research/visual28-multi-family-v1' || github.ref == 'refs/heads/research/visual28-statcan-derived-v1' || github.ref == 'refs/heads/research/visual28-statcan-recovery-v1' || github.ref == 'refs/heads/research/visual28-swiss-derived-v1' || github.ref == 'refs/heads/research/visual28-remaining-source-review-v1' || github.ref == 'refs/heads/research/visual28-housing-gdp-v1' || github.ref == 'refs/heads/research/visual28-statcan-final-review-v1' || github.ref == 'refs/heads/research/visual28-fred-full-history-v1' || github.ref == 'refs/heads/research/visual28-wds-reliability-v1' || github.ref == 'refs/heads/research/visual28-cad-rates-review-v1' || github.ref == 'refs/heads/research/visual28-au-derived-review-v1' || github.ref == 'refs/heads/research/visual28-au-derived-vintages-v1' || github.ref == 'refs/heads/research/visual28-fso-source-review-v1' || github.ref == 'refs/heads/research/visual28-fso-household-v1' || github.ref == 'refs/heads/research/visual28-fso-impi-v1' || github.ref == 'refs/heads/research/visual28-fso-final-review-v1' || github.ref == 'refs/heads/research/visual28-estat-bulk-review-v1' || github.ref == 'refs/heads/research/visual28-estat-cpi-v1' || github.ref == 'refs/heads/research/visual28-nz-bulk-review-v1'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -662,7 +696,7 @@ jobs:
           def flag(value):
               with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("configured="+value+"\n")
           info=json.loads(fetch(api,"application/vnd.github+json",1_000_000))
-          if info.get("private") is not True:raise ValueError("seed repository must remain private")
+          if info.get("full_name")!="robybizkit77-blip/fx-quant-research" or type(info.get("private")) is not bool:raise ValueError("seed repository identity")
           try:
               release=json.loads(fetch(api+"/releases/tags/"+os.environ["SEED_TAG"],"application/vnd.github+json",2_000_000))
           except urllib.error.HTTPError as e:
@@ -952,7 +986,7 @@ jobs:
 
   visual28_persist_checkpoint:
     needs: visual28_private_assembly
-    if: (inputs.mode == 'persist' || (github.event_name == 'schedule' && vars.FXQ_FREE_AUTOMATION == 'true')) && github.ref == 'refs/heads/main' && github.repository == 'robybizkit77-blip/fx-quant-research'
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && ((inputs.mode == 'persist' || (github.event_name == 'schedule' && vars.FXQ_FREE_AUTOMATION == 'true')) && github.ref == 'refs/heads/main' && github.repository == 'robybizkit77-blip/fx-quant-research') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -980,7 +1014,7 @@ jobs:
           asset=$(jq -er .asset_name "$d/next-lock.json")
           hash=$(jq -er .zip_sha256 "$d/next-lock.json")
           python -m tools.visual28_checkpoint_view --lock "$d/next-lock.json" --zip "$d/$asset" --output "$d/FX_Quant_Research.html"
-          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .full_name)" = "robybizkit77-blip/fx-quant-research"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$tag" "$d/$asset" "$d/FX_Quant_Research.html" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Visual 28 private checkpoint $GITHUB_RUN_ID" --notes "Verified continuity candidate. Private research archive only; not a website publication." --latest=false
@@ -1011,7 +1045,7 @@ jobs:
           echo "Private checkpoint rotated; stable download updated. No website published."
 
   visual28_private_view:
-    if: inputs.mode == 'view' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'robybizkit77-blip/fx-quant-research'
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'view' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'robybizkit77-blip/fx-quant-research') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1032,7 +1066,7 @@ jobs:
           asset=$(jq -er .asset_name "$lock")
           digest=$(jq -er .zip_sha256 "$lock")
           d=$(mktemp -d "$RUNNER_TEMP/visual28-view.XXXXXX")
-          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .full_name)" = "robybizkit77-blip/fx-quant-research"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "$d/release.json"
           jq -e --arg tag "$tag" --arg asset "$asset" --arg digest "sha256:$digest" '.tag_name == $tag and .draft == false and ([.assets[] | select(.name == $asset and .state == "uploaded" and .digest == $digest)] | length == 1)' "$d/release.json" > /dev/null
@@ -1051,7 +1085,7 @@ jobs:
           echo "Verified private HTML download: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/FX_Quant_Research.html"
 
   review:
-    if: inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -1376,7 +1410,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   macro_priority_review:
-    if: inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
@@ -1445,7 +1479,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   macro_au_ca_review:
-    if: inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
@@ -1538,7 +1572,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   cot_g8_review:
-    if: inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1576,7 +1610,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   cross_asset_review:
-    if: inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1641,7 +1675,7 @@ jobs:
           if-no-files-found: error
   macro_fred_priority_review:
     needs: [cross_asset_review]
-    if: ${{ inputs.mode == 'diagnostics' && (always() && !cancelled() && (github.event_name != 'push' || github.ref == 'refs/heads/main')) }}
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics' && (always() && !cancelled() && (github.event_name != 'push' || github.ref == 'refs/heads/main'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -1687,7 +1721,7 @@ jobs:
           if-no-files-found: error
   macro_fred_international_review:
     needs: [macro_fred_priority_review]
-    if: ${{ inputs.mode == 'diagnostics' && (always() && !cancelled() && (github.event_name != 'push' || github.ref == 'refs/heads/main')) }}
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics' && (always() && !cancelled() && (github.event_name != 'push' || github.ref == 'refs/heads/main'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -1734,7 +1768,7 @@ jobs:
           if-no-files-found: error
   macro_fred_us_review:
     needs: [macro_fred_international_review]
-    if: ${{ inputs.mode == 'diagnostics' && (always() && !cancelled() && (github.event_name != 'push' || github.ref == 'refs/heads/main')) }}
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics' && (always() && !cancelled() && (github.event_name != 'push' || github.ref == 'refs/heads/main'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -1781,7 +1815,7 @@ jobs:
           if-no-files-found: error
 
   macro_national_review:
-    if: inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -1893,7 +1927,7 @@ jobs:
           if-no-files-found: error
 
   eurex_ois_review:
-    if: inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
+    if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')) }}
     # Optional review-only receipt. A failure must not block existing acquisition jobs.
     continue-on-error: true
     runs-on: ubuntu-latest

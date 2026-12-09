@@ -35,7 +35,7 @@ def acquire(run,artifact,zip_hash,token,release_tag=RELEASE_TAG,asset_name=ASSET
             raw=res.read(limit+1);need(res.status==200 and len(raw)<=limit,'artifact response size/status')
             return raw
     info=json.loads(get('',2_000_000,'application/vnd.github+json'))
-    need(info.get('full_name')==REPO and info.get('private') is True,'private repository identity')
+    need(info.get('full_name')==REPO and type(info.get('private')) is bool,'repository identity')
     # A private, explicitly uploaded immutable release asset outlives Actions retention.
     # Missing release alone permits the exact pinned Actions artifact fallback.
     try:
