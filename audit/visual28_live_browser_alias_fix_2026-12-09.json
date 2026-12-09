@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-09",
+  "scope": "Browser integration regression fix, 138 previously configured series",
+  "root_cause": "The canonical HTML intentionally aliases validated liquidity views to macro series objects at startup. The bridge incorrectly required the pre-alias view identity, causing registry identity USD liquidity before any refresh.",
+  "fix": "Permit only exact object alias to the already-validated canonical macro object for liquidity views; preserve the alias when a shared series is appended. Other identity guards and historical overlap checks unchanged.",
+  "browser_test": {
+    "environment": "Chromium headless, actual Visual 28 LIVE 138 HTML, offline injected fetch fixture (reconstructed from prior feed checks); external requests blocked, checksum stub only if browser crypto unavailable",
+    "before": "FAILED registry identity USD liquidity",
+    "after": "PASS 138/138, six appended observations, USD curve as-of 2026-12-07, 1240 macro series, no page errors",
+    "live_network": false
+  },
+  "regression": "Node suite passed all previous cases including 46 shared registry checks, append-only, curve atomicity, revision and survey guards",
+  "candidate_sha256": "488cce6d03d9bb39106579b1808c248e1bff4f435202bc08e77797922a2d9e74",
+  "source_blob": "fd405498b7304423ea7a8be10a0f7fb6d369d6fd",
+  "remaining_feed": 66,
+  "remaining_site": 1102,
+  "publication": false
+}
