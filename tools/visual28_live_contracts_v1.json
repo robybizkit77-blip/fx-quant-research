@@ -2950,5 +2950,255 @@
     "upstreamStatus": "ONS_PAYE_CURRENT_REVISED_HISTORY_NOT_PIT",
     "sourceRoute": "https://www.ons.gov.uk/generator?uri=/employmentandlabourmarket/peopleinwork/earningsandworkinghours/bulletins/earningsandemploymentfrompayasyouearnrealtimeinformationuk/november2026/cbe55fb4&format=csv",
     "upstreamFrequency": "M"
+  },
+  {
+    "c": "NZD",
+    "id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_CPI_10Y",
+    "kind": "M15_PIN",
+    "code": "RBNZ_M15_AGGREGATE_WEIGHTED_MEAN_CPI_10Y",
+    "f": "Q",
+    "unit": "",
+    "site": {
+      "label": "RBNZ survey — CPI 10Y",
+      "unit": "%",
+      "frequency": "quarterly",
+      "source_url": "https://www.rbnz.govt.nz/statistics/series/economic-indicators/business-expectations-survey",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_CPI_10Y"
+    },
+    "hashField": "source_payload_sha256",
+    "upstreamStatus": "RBNZ_M15_CURRENT_PUBLISHED_SURVEY_NOT_PIT",
+    "sourceRoute": "https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m15/hm15.xlsx",
+    "upstreamFrequency": "",
+    "quarterEndMonth": true,
+    "receiptFields": {
+      "reference_period_semantics": "survey quarter; observed availability upper bound, not certified release date",
+      "methodology_note": "Wage question wording revised starting December 2026 quarter"
+    }
+  },
+  {
+    "c": "NZD",
+    "id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_CPI_1Y",
+    "kind": "M15_PIN",
+    "code": "RBNZ_M15_AGGREGATE_WEIGHTED_MEAN_CPI_1Y",
+    "f": "Q",
+    "unit": "",
+    "site": {
+      "label": "RBNZ survey — CPI 1Y",
+      "unit": "%",
+      "frequency": "quarterly",
+      "source_url": "https://www.rbnz.govt.nz/statistics/series/economic-indicators/business-expectations-survey",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_CPI_1Y"
+    },
+    "hashField": "source_payload_sha256",
+    "upstreamStatus": "RBNZ_M15_CURRENT_PUBLISHED_SURVEY_NOT_PIT",
+    "sourceRoute": "https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m15/hm15.xlsx",
+    "upstreamFrequency": "",
+    "quarterEndMonth": true,
+    "receiptFields": {
+      "reference_period_semantics": "survey quarter; observed availability upper bound, not certified release date",
+      "methodology_note": "Wage question wording revised starting December 2026 quarter"
+    }
+  },
+  {
+    "c": "NZD",
+    "id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_CPI_2Y",
+    "kind": "M15_PIN",
+    "code": "RBNZ_M15_AGGREGATE_WEIGHTED_MEAN_CPI_2Y",
+    "f": "Q",
+    "unit": "",
+    "site": {
+      "label": "RBNZ survey — CPI 2Y",
+      "unit": "%",
+      "frequency": "quarterly",
+      "source_url": "https://www.rbnz.govt.nz/statistics/series/economic-indicators/business-expectations-survey",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_CPI_2Y"
+    },
+    "hashField": "source_payload_sha256",
+    "upstreamStatus": "RBNZ_M15_CURRENT_PUBLISHED_SURVEY_NOT_PIT",
+    "sourceRoute": "https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m15/hm15.xlsx",
+    "upstreamFrequency": "",
+    "quarterEndMonth": true,
+    "receiptFields": {
+      "reference_period_semantics": "survey quarter; observed availability upper bound, not certified release date",
+      "methodology_note": "Wage question wording revised starting December 2026 quarter"
+    }
+  },
+  {
+    "c": "NZD",
+    "id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_CPI_5Y",
+    "kind": "M15_PIN",
+    "code": "RBNZ_M15_AGGREGATE_WEIGHTED_MEAN_CPI_5Y",
+    "f": "Q",
+    "unit": "",
+    "site": {
+      "label": "RBNZ survey — CPI 5Y",
+      "unit": "%",
+      "frequency": "quarterly",
+      "source_url": "https://www.rbnz.govt.nz/statistics/series/economic-indicators/business-expectations-survey",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_CPI_5Y"
+    },
+    "hashField": "source_payload_sha256",
+    "upstreamStatus": "RBNZ_M15_CURRENT_PUBLISHED_SURVEY_NOT_PIT",
+    "sourceRoute": "https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m15/hm15.xlsx",
+    "upstreamFrequency": "",
+    "quarterEndMonth": true,
+    "receiptFields": {
+      "reference_period_semantics": "survey quarter; observed availability upper bound, not certified release date",
+      "methodology_note": "Wage question wording revised starting December 2026 quarter"
+    }
+  },
+  {
+    "c": "NZD",
+    "id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_Unemp_1Y",
+    "kind": "M15_PIN",
+    "code": "RBNZ_M15_AGGREGATE_WEIGHTED_MEAN_Unemp_1Y",
+    "f": "Q",
+    "unit": "",
+    "site": {
+      "label": "RBNZ survey — disoccupazione 1Y",
+      "unit": "%",
+      "frequency": "quarterly",
+      "source_url": "https://www.rbnz.govt.nz/statistics/series/economic-indicators/business-expectations-survey",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_Unemp_1Y"
+    },
+    "hashField": "source_payload_sha256",
+    "upstreamStatus": "RBNZ_M15_CURRENT_PUBLISHED_SURVEY_NOT_PIT",
+    "sourceRoute": "https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m15/hm15.xlsx",
+    "upstreamFrequency": "",
+    "quarterEndMonth": true,
+    "receiptFields": {
+      "reference_period_semantics": "survey quarter; observed availability upper bound, not certified release date",
+      "methodology_note": "Wage question wording revised starting December 2026 quarter"
+    }
+  },
+  {
+    "c": "NZD",
+    "id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_Unemp_2Y",
+    "kind": "M15_PIN",
+    "code": "RBNZ_M15_AGGREGATE_WEIGHTED_MEAN_Unemp_2Y",
+    "f": "Q",
+    "unit": "",
+    "site": {
+      "label": "RBNZ survey — disoccupazione 2Y",
+      "unit": "%",
+      "frequency": "quarterly",
+      "source_url": "https://www.rbnz.govt.nz/statistics/series/economic-indicators/business-expectations-survey",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_Unemp_2Y"
+    },
+    "hashField": "source_payload_sha256",
+    "upstreamStatus": "RBNZ_M15_CURRENT_PUBLISHED_SURVEY_NOT_PIT",
+    "sourceRoute": "https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m15/hm15.xlsx",
+    "upstreamFrequency": "",
+    "quarterEndMonth": true,
+    "receiptFields": {
+      "reference_period_semantics": "survey quarter; observed availability upper bound, not certified release date",
+      "methodology_note": "Wage question wording revised starting December 2026 quarter"
+    }
+  },
+  {
+    "c": "NZD",
+    "id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_Wage_1Y",
+    "kind": "M15_PIN",
+    "code": "RBNZ_M15_AGGREGATE_WEIGHTED_MEAN_Wage_1Y",
+    "f": "Q",
+    "unit": "",
+    "site": {
+      "label": "RBNZ survey — salari 1Y",
+      "unit": "%",
+      "frequency": "quarterly",
+      "source_url": "https://www.rbnz.govt.nz/statistics/series/economic-indicators/business-expectations-survey",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_Wage_1Y"
+    },
+    "hashField": "source_payload_sha256",
+    "upstreamStatus": "RBNZ_M15_CURRENT_PUBLISHED_SURVEY_NOT_PIT",
+    "sourceRoute": "https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m15/hm15.xlsx",
+    "upstreamFrequency": "",
+    "quarterEndMonth": true,
+    "receiptFields": {
+      "reference_period_semantics": "survey quarter; observed availability upper bound, not certified release date",
+      "methodology_note": "Wage question wording revised starting December 2026 quarter"
+    }
+  },
+  {
+    "c": "NZD",
+    "id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_Wage_2Y",
+    "kind": "M15_PIN",
+    "code": "RBNZ_M15_AGGREGATE_WEIGHTED_MEAN_Wage_2Y",
+    "f": "Q",
+    "unit": "",
+    "site": {
+      "label": "RBNZ survey — salari 2Y",
+      "unit": "%",
+      "frequency": "quarterly",
+      "source_url": "https://www.rbnz.govt.nz/statistics/series/economic-indicators/business-expectations-survey",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_Wage_2Y"
+    },
+    "hashField": "source_payload_sha256",
+    "upstreamStatus": "RBNZ_M15_CURRENT_PUBLISHED_SURVEY_NOT_PIT",
+    "sourceRoute": "https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m15/hm15.xlsx",
+    "upstreamFrequency": "",
+    "quarterEndMonth": true,
+    "receiptFields": {
+      "reference_period_semantics": "survey quarter; observed availability upper bound, not certified release date",
+      "methodology_note": "Wage question wording revised starting December 2026 quarter"
+    }
+  },
+  {
+    "c": "AUD",
+    "id": "AU_CPI_HEADLINE_M_YOY_context_value",
+    "kind": "ABS_CPI_CONTEXT",
+    "code": "ABS_COMPLETE_MONTHLY_CPI_HEADLINE_YOY",
+    "f": "M",
+    "unit": "percent YoY",
+    "site": {
+      "label": "CPI headline mensile",
+      "unit": "percent YoY",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "AU_CPI_HEADLINE_M_YOY_context_value"
+    },
+    "hashField": "source_html_sha256",
+    "upstreamStatus": "ABS_CURRENT_REVISED_CONTEXT_NOT_PIT",
+    "sourceRoute": "https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/consumer-price-index-australia/latest-release",
+    "upstreamFrequency": "M"
+  },
+  {
+    "c": "AUD",
+    "id": "AU_CPI_TRIMMED_MEAN_M_YOY_context_value",
+    "kind": "ABS_CPI_CONTEXT",
+    "code": "ABS_COMPLETE_MONTHLY_TRIMMED_MEAN_YOY",
+    "f": "M",
+    "unit": "percent YoY SA",
+    "site": {
+      "label": "CPI trimmed mean mensile",
+      "unit": "percent YoY SA",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "AU_CPI_TRIMMED_MEAN_M_YOY_context_value"
+    },
+    "hashField": "source_html_sha256",
+    "upstreamStatus": "ABS_CURRENT_REVISED_CONTEXT_NOT_PIT",
+    "sourceRoute": "https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/consumer-price-index-australia/latest-release",
+    "upstreamFrequency": "M"
   }
 ]

@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-09",
+  "upstream_commit": "1e3a9b5815d53068dfafcb053474fd0a35d85199",
+  "base_series": 128,
+  "extended_series": 138,
+  "real_feed_checks": 138,
+  "newly_admitted": [
+    "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_CPI_10Y",
+    "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_CPI_1Y",
+    "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_CPI_2Y",
+    "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_CPI_5Y",
+    "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_Unemp_1Y",
+    "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_Unemp_2Y",
+    "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_Wage_1Y",
+    "NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_Wage_2Y",
+    "AU_CPI_HEADLINE_M_YOY_context_value",
+    "AU_CPI_TRIMMED_MEAN_M_YOY_context_value"
+  ],
+  "local_replay": {
+    "archive_series": 1240,
+    "shared_links": 46,
+    "prior_US_tail_values_replayed": 6,
+    "new_observations_in_new_series": 0,
+    "new_overlap_counts": {
+      "M15": 7,
+      "ABS_CPI": 19
+    },
+    "M15_local_history_preserved": 10,
+    "tests": "PASS short-window strict overlaps, future date, missing period, source methodology, revision, simulated contiguous next release; previous replay fixtures reconstructed"
+  },
+  "remaining_feed": 66,
+  "remaining_site": 1102,
+  "config_canonical_sha256": "cde1a5b836926b71e93ffc5b3e20858b776e387dcaea0003cf49b6edc85bd78c",
+  "core_sha256": "480d30936261b885c59ec49e142aaafbe81804bc41cfd23ce3d5de94161b044e",
+  "candidate_sha256": "2a0840636dc5061e763aa6ccca54e94c3b0b1095ba35a7b1d5b0240a48415669",
+  "publication": false,
+  "limitations": "Live Chrome and persistent update unverified. M15 historical survey sample short; wages question changed from December 2026 quarter; not a homogeneous point-in-time backtest."
+}
