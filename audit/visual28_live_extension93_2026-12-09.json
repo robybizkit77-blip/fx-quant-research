@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-09",
+  "upstream_commit": "1e3a9b5815d53068dfafcb053474fd0a35d85199",
+  "base_series": 83,
+  "extended_series": 93,
+  "diagnostic_remaining_feed": 121,
+  "diagnostic_counts": {
+    "historical_overlap_and_receipt_hash": 52,
+    "historical_overlap_without_receipt_hash": 32,
+    "historical_difference": 25,
+    "short_or_duplicate": 10,
+    "missing_or_ambiguous_identity": 2
+  },
+  "newly_admitted": [
+    "US_PAYEMS_history_value",
+    "US_AHE_TOTAL_PRIVATE_history_value",
+    "US_ICSA_history_value",
+    "US_DGS10_history_DGS10",
+    "US_DGS2_history_DGS2",
+    "US_DGS30_history_DGS30",
+    "US_DGS5_history_DGS5",
+    "CH_NEER_NOMINAL_OVERALL_history_value",
+    "AU_FCMYGBAG10D_history_FCMYGBAG10D",
+    "AU_FCMYGBAG2D_history_FCMYGBAG2D"
+  ],
+  "local_replay": {
+    "contracts": 93,
+    "actual_tail_values_replayed": 6,
+    "shared_links": 46,
+    "macro_series": 1240,
+    "tests": "PASS, including all-or-nothing USD Treasury group, same-session scalar/curve reconciliation, rollback when one tenor conflicts",
+    "method": "Source fingerprints compared with local histories; receipt fixture reconstructed using observed upstream metadata. Not a real Chrome/network end-to-end execution."
+  },
+  "production_publication": false,
+  "remaining_feed": 111,
+  "remaining_site": 1147,
+  "limitations": "AUD 3-tenor group prepared; new AUD release not yet observed/tested. Live Chrome and publication not verified. Other FX judgments remain archived."
+}

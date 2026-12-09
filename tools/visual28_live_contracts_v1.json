@@ -1829,5 +1829,213 @@
     "sourceRoute": "https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m9/hm9.xlsx",
     "receiptFields": {},
     "quarterEndMonth": true
+  },
+  {
+    "c": "USD",
+    "id": "US_PAYEMS_history_value",
+    "kind": "FRED_PIN",
+    "code": "PAYEMS",
+    "f": "M",
+    "unit": "Thousands of persons",
+    "site": {
+      "label": "Payrolls",
+      "unit": "Thousands of persons",
+      "frequency": "monthly",
+      "source_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+      "source_series_id": "US_PAYEMS_history_value",
+      "fred_series_id": "PAYEMS",
+      "engine_series_id": "US_PAYEMS_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/PAYEMS",
+    "sourceUnit": "thousands of persons , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_AHE_TOTAL_PRIVATE_history_value",
+    "kind": "FRED_PIN",
+    "code": "CES0500000003",
+    "f": "M",
+    "unit": "U.S. dollars per hour, seasonally adjusted",
+    "site": {
+      "label": "Salari orari medi (AHE)",
+      "unit": "U.S. dollars per hour, seasonally adjusted",
+      "frequency": "monthly",
+      "source_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+      "source_series_id": "US_AHE_TOTAL_PRIVATE_history_value",
+      "fred_series_id": "CES0500000003",
+      "engine_series_id": "US_AHE_TOTAL_PRIVATE_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/CES0500000003",
+    "sourceUnit": "dollars per hour , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_ICSA_history_value",
+    "kind": "FRED_PIN",
+    "code": "ICSA",
+    "f": "W",
+    "unit": "Persons",
+    "site": {
+      "label": "Sussidi disoccupazione iniziali",
+      "unit": "Persons",
+      "frequency": "weekly",
+      "source_url": "https://fred.stlouisfed.org/series/ICSA",
+      "source_series_id": null,
+      "fred_series_id": "ICSA",
+      "engine_series_id": "US_ICSA_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/ICSA",
+    "sourceUnit": "number , seasonally adjusted",
+    "metadataHashRequired": false
+  },
+  {
+    "c": "USD",
+    "id": "US_DGS10_history_DGS10",
+    "kind": "FRED_PIN",
+    "code": "DGS10",
+    "f": "D",
+    "unit": "Percent",
+    "site": {
+      "label": "Treasury 10Y",
+      "unit": "Percent",
+      "frequency": "daily",
+      "source_url": "https://fred.stlouisfed.org/series/DGS10",
+      "source_series_id": null,
+      "fred_series_id": "DGS10",
+      "engine_series_id": "US_DGS10_history_DGS10"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/DGS10",
+    "sourceUnit": "percent , not seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_DGS2_history_DGS2",
+    "kind": "FRED_PIN",
+    "code": "DGS2",
+    "f": "D",
+    "unit": "Percent",
+    "site": {
+      "label": "Treasury 2Y",
+      "unit": "Percent",
+      "frequency": "daily",
+      "source_url": "https://fred.stlouisfed.org/series/DGS2",
+      "source_series_id": null,
+      "fred_series_id": "DGS2",
+      "engine_series_id": "US_DGS2_history_DGS2"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/DGS2",
+    "sourceUnit": "percent , not seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_DGS30_history_DGS30",
+    "kind": "FRED_PIN",
+    "code": "DGS30",
+    "f": "D",
+    "unit": "Percent",
+    "site": {
+      "label": "Treasury 30Y",
+      "unit": "Percent",
+      "frequency": "daily",
+      "source_url": "https://fred.stlouisfed.org/series/DGS30",
+      "source_series_id": null,
+      "fred_series_id": "DGS30",
+      "engine_series_id": "US_DGS30_history_DGS30"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/DGS30",
+    "sourceUnit": "percent , not seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_DGS5_history_DGS5",
+    "kind": "FRED_PIN",
+    "code": "DGS5",
+    "f": "D",
+    "unit": "Percent",
+    "site": {
+      "label": "Treasury 5Y",
+      "unit": "Percent",
+      "frequency": "daily",
+      "source_url": "https://fred.stlouisfed.org/series/DGS5",
+      "source_series_id": null,
+      "fred_series_id": "DGS5",
+      "engine_series_id": "US_DGS5_history_DGS5"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/DGS5",
+    "sourceUnit": "percent , not seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "CHF",
+    "id": "CH_NEER_NOMINAL_OVERALL_history_value",
+    "kind": "SNB",
+    "code": "EPB@SNB.devwkieffid{N,G,I}",
+    "f": "D",
+    "unit": "Index, Dec 2000=100",
+    "site": {
+      "label": "CHF nominal effective exchange rate",
+      "unit": "Index, Dec 2000=100",
+      "frequency": "daily",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "CH_NEER_NOMINAL_OVERALL_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://data.snb.ch/api/cube/devwkieffid/data/json/en?fromDate=2026-05-08&toDate=2026-12-07"
+  },
+  {
+    "c": "AUD",
+    "id": "AU_FCMYGBAG10D_history_FCMYGBAG10D",
+    "kind": "RBA",
+    "code": "FCMYGBAG10D",
+    "f": "D",
+    "unit": "",
+    "site": {
+      "label": "Fcmygbag10D",
+      "unit": "% p.a.",
+      "frequency": "daily",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/f2-data.csv",
+      "source_series_id": "FCMYGBAG10D",
+      "fred_series_id": null,
+      "engine_series_id": "AU_FCMYGBAG10D_history_FCMYGBAG10D"
+    }
+  },
+  {
+    "c": "AUD",
+    "id": "AU_FCMYGBAG2D_history_FCMYGBAG2D",
+    "kind": "RBA",
+    "code": "FCMYGBAG2D",
+    "f": "D",
+    "unit": "",
+    "site": {
+      "label": "Rendimento governativo 2Y Australia",
+      "unit": "% p.a.",
+      "frequency": "daily",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/f2-data.csv",
+      "source_series_id": "FCMYGBAG2D",
+      "fred_series_id": null,
+      "engine_series_id": "AU_FCMYGBAG2D_history_FCMYGBAG2D"
+    }
   }
 ]
