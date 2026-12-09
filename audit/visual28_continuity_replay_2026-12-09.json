@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-09",
+  "scope": "Continuity gate for future private candidate assemblies, not new acquisition or production",
+  "verified_archive_run": 48165788115,
+  "verified_archive_observations": 565743,
+  "coverage": {
+    "site": 1240,
+    "private_assembly_previously_matching": 826,
+    "browser_contracts": 138,
+    "intersection": 89,
+    "previously_matching_outside_browser": 737,
+    "previously_matching_without_engine_id": 730,
+    "union_of_prior_certifications_and_browser_contracts": 875,
+    "not_yet_in_either": 365,
+    "disclaimer": "These are overlapping historical certification and prototype contract inventories, not live automatic coverage."
+  },
+  "replay": {
+    "older_sha256": "8cbadd523c45c0415a09fa75ee1042bf0983c86f3b9ee00edf101e9643a897de",
+    "incoming_sha256": "de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a",
+    "older_observations": 565596,
+    "incoming_observations": 565743,
+    "independent_rows_appended": 34,
+    "independent_observations_appended": 64,
+    "result_observations": 565660,
+    "historical_revision_rows_preserved": 34,
+    "dependency_review_rows_preserved": 14,
+    "shared_registry": 46,
+    "repeat_no_changes": true,
+    "reverse_regression_test": "synthetic older-artifact receipt, zero additions and all 82 shorter histories preserved",
+    "wrong_hash_rejected": true
+  },
+  "limitations": "Gate checks continuity of already authenticated assembly artifacts only. Does not verify publisher acquisition or signatures itself; no publication, no persistent baseline release update, no workflow integration or activation. Real current archived snapshot of 565743 observations remains intact."
+}
