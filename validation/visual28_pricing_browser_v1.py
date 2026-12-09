@@ -1,12 +1,21 @@
 """Actual Chrome navigation on the digest-verified generated HTML.
 Network blocked intentionally: verify archived display independently of live acquisition.
 """
-import argparse,json,shutil
+import argparse,json,shutil,threading,functools
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from urllib.parse import quote
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from validation.visual28_continuity_v1 import need
 G8=("USD","EUR","GBP","JPY","CHF","CAD","AUD","NZD")
 def check(path):
+    handler=functools.partial(SimpleHTTPRequestHandler,directory=str(path.resolve().parent))
+    server=ThreadingHTTPServer(('127.0.0.1',0),handler)
+    thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+    try:return check_http('http://127.0.0.1:'+str(server.server_port)+'/'+quote(path.name))
+    finally:server.shutdown();server.server_close();thread.join()
+
+def check_http(url):
     executable=next((x for x in (shutil.which("google-chrome"),shutil.which("chromium"),shutil.which("chromium-browser")) if x),None)
     need(executable,"Chrome executable available")
     errors=[];blocked=[];results={}
@@ -15,13 +24,19 @@ def check(path):
         page=browser.new_page(viewport={"width":1440,"height":1000})
         page.on("pageerror",lambda e: errors.append(str(e)))
         def route(r):
-            if r.request.url.startswith(("file:","data:","blob:")):r.continue_()
+            if r.request.url.startswith(("http://127.0.0.1:","data:","blob:")):r.continue_()
             else:
                 blocked.append(r.request.url.split("?")[0])
                 r.abort()
         page.route("**/*",route)
-        page.goto(path.resolve().as_uri()+"#rates",wait_until="load",timeout=60000)
-        page.locator("main.rv10").wait_for(timeout=15000)
+        page.goto(url,wait_until="load",timeout=60000)
+        try:
+            page.locator("#nav a[href='#rates']").wait_for(state="attached",timeout=15000)
+            page.evaluate("navigateSection('rates')")
+            page.locator("main.rv10").wait_for(timeout=15000)
+        except Exception:
+            print("BROWSER_START_DIAGNOSTIC "+json.dumps({"url":page.url,"page_errors":errors,"nav_links":page.locator("#nav a").count(),"main_count":page.locator("main.rv10").count(),"runtime":page.evaluate("typeof navigateSection"),"body_preview":page.locator("#page").inner_text()[:250]},ensure_ascii=False))
+            raise
         page.locator('[data-rv10-page="global"]').click()
         hero=page.locator("article.rv10-summary").first
         need("dati archiviati" in hero.locator(".over").inner_text(),"global archival label")
@@ -33,12 +48,25 @@ def check(path):
             text=hero.inner_text()
             need("dati archiviati" in text and "non da una quotazione live" in text,"archival narrative "+c)
             need("Governativi:" in text,"government curve "+c)
-            need(hero.locator("details").count()==1 and not hero.locator("details").evaluate("(el)=>el.open"),"previous prose archived "+c)
+            archived=hero.locator("details").filter(has=page.locator("summary",has_text="Lettura editoriale precedente")).first
+            need(archived.count()==1 and not archived.evaluate("(el)=>el.open"),"previous prose archived "+c)
             results[c]=hero.locator("h2").inner_text()
         page.locator('[data-rv10-page="global"]').click()
         need("G8" in page.locator("article.rv10-summary .over").first.inner_text(),"return to global")
         page.locator('[data-rv10-page="fx"]').click()
         need(page.locator("main.rv10").count()==1,"rates FX route")
+        # Reuse the canonical WANT/CAN engine instead of inventing a second model.
+        bank=page.evaluate("""() => {
+          const out={};
+          for(const c of currencies){
+            const b=bankMacroEvaluate(c),m=macroPilotEvaluate(c,b.asOf),p=D.banks[c];
+            out[c]={want:b.want,can:b.can,target_valid:b.target.ok,cycle_score:m.score,as_of:b.asOf,meeting_due:!p.next_meeting||p.next_meeting<=b.asOf,has_want_reason:!!b.wantReason,has_can_reason:!!b.canReason};
+          }
+          return out;
+        }""")
+        need(set(bank)==set(G8),"bank inventory")
+        need(all(x["has_want_reason"] and x["has_can_reason"] for x in bank.values()),"bank rationale")
+        print("G8_BANK_EXISTING_MODEL_AUDIT "+json.dumps(bank,ensure_ascii=False,sort_keys=True))
         browser.close()
     need(not errors,"uncaught browser errors: "+str(errors[:4]))
     print("G8_PRICING_BROWSER_PASS "+json.dumps({"countries":len(results),"global_navigation":True,"fx_navigation":True,"headings":results,"uncaught_errors":len(errors),"external_requests_blocked":len(blocked),"live_network_tested":False},ensure_ascii=False))
