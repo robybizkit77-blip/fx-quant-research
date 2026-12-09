@@ -28,6 +28,18 @@ class TestASX(unittest.TestCase):
         for c in MAP:
             x=r["currencies"][c][0];x["text"]=x["text"].replace("<td>96</td>","<td>95</td>");x["sha256"]=hashlib.sha256(x["text"].encode()).hexdigest()
         self.assertEqual(apply(raw,r)[0],raw)
+    def test_missing_anchor_reports_source_failure(self):
+        raw,r=self.fixture()
+        for c in MAP:
+            anchor=r["currencies"][c][-2]
+            anchor.update(status="UNAVAILABLE",reason="HTTP 403")
+        out,report=apply(raw,r)
+        self.assertEqual(out,raw)
+        for c in MAP:
+            audit=report["currencies"][c]
+            self.assertEqual(audit["reason"],"no current settlement overlap")
+            self.assertEqual(audit["unavailable"][0]["reason"],"HTTP 403")
+            self.assertEqual(audit["anchor_date"],"2026-12-04")
     def test_wrong_date(self):
         with self.assertRaises(ValueError):parse("AUD",date(2026,12,8),self.report("AUD",date(2026,12,7),"96"))
     def test_expired(self):

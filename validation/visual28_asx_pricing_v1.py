@@ -76,6 +76,7 @@ def apply(raw,receipt):
                 txt=rec["text"];body=txt.encode()
                 need(rec["url"]==source_url(c,dt) and 0<len(body)<=MAX and hashlib.sha256(body).hexdigest()==rec["sha256"],"ASX receipt")
                 src[dt]=parse(c,dt,txt)
+            audit.update(anchor_date=str(last),received_dates=[str(t) for t in sorted(src)],unavailable=[{"date":rec["date"],"reason":rec.get("reason","unknown")} for rec in records if rec.get("status")!="RECEIVED"])
             need(last in src,"no current settlement overlap")
             histories=copy.deepcopy(hist[c]);common=None
             for h in H:
@@ -132,10 +133,13 @@ def acquire(raw):
                 need(f.status==200 and urllib.parse.urlsplit(f.url).scheme=="https" and urllib.parse.urlsplit(f.url).hostname==HOST,"ASX response identity")
                 raw=f.read(MAX+1)
             need(0<len(raw)<=MAX,"ASX response size")
-            txt=raw.decode("utf-8-sig")
+            # Historical ASX reports can contain legacy Western European characters.
+            # Keep decoding strict and verify the named contracts and report date.
+            try:txt=raw.decode("utf-8-sig")
+            except UnicodeDecodeError:txt=raw.decode("cp1252")
             parse(c,t,txt)
             return c,{"date":str(t),"status":"RECEIVED","url":u,"text":txt,"sha256":hashlib.sha256(txt.encode()).hexdigest()}
-        except (OSError,ValueError,UnicodeError,ArithmeticError) as e:return c,{"date":str(t),"status":"UNAVAILABLE","reason":str(e)[:200]}
+        except (OSError,ValueError,UnicodeError,ArithmeticError) as e:return c,{"date":str(t),"status":"UNAVAILABLE","reason":str(e)[:200],"url":u}
     out={c:[] for c in MAP}
     with ThreadPoolExecutor(max_workers=5) as ex:
         for c,r in ex.map(get,jobs):out[c].append(r)

@@ -20,6 +20,8 @@ def apply(d,r):
     out=copy.deepcopy(d["cross"])
     for k,u in SOURCES.items():
         rec=r["sources"][k];old=out[k];audit={"key":k,"status":"BLOCKED","added":0,"last_date":old["date"]}
+        if k=="VIX" and rec.get("primary_source_failure"):
+            audit["primary_source_failure"]=rec["primary_source_failure"]
         try:
             require(rec.get("status")=="RECEIVED",rec.get("reason","source unavailable"))
             require(rec["url"]==u or (k=="VIX" and rec["url"]==VIX_FALLBACK),"source identity")
