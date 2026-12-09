@@ -47,7 +47,7 @@ jobs:
           echo "publish=false" >> "$GITHUB_OUTPUT"
           lock=validation/visual28_checkpoint_lock_v1.json
           if [ "$EVENT_NAME" = workflow_run ]; then
-            if [ "$SOURCE_EVENT" != schedule ] && [ "$SOURCE_EVENT" != workflow_dispatch ]; then
+            if [ "$SOURCE_EVENT" != schedule ] && [ "$SOURCE_EVENT" != workflow_dispatch ] && [ "$SOURCE_EVENT" != push ]; then
               echo "Non-acquisition run: no deployment."
               exit 0
             fi

@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-09",
+  "status": "TRIAL_REQUESTED_NOT_CERTIFIED",
+  "purpose": "Run the already owner-enabled acquisition/persistence pipeline once before the ordinary schedule",
+  "trigger_commit_message": "Run one-time Visual 28 production trial 2026-12-09",
+  "existing_schedule_unchanged": true,
+  "checkpoint_rotation_only_on_verified_new_observations": true,
+  "rights_review_complete": false
+}
