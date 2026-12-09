@@ -7,6 +7,7 @@ from validation.visual28_guarded_append_v1 import need
 from urllib.parse import urlparse
 from validation.visual28_source_catalog_v1 import exact_fred_id
 PINS=[
+    ["USD",66,"RRPONTSYD","Fed · Overnight Reverse Repo","Billions of U.S. Dollars","daily","Overnight Reverse Repurchase Agreements: Treasury Securities Sold by the Federal Reserve in the Temporary Open Market Operations","Federal Reserve Bank of New York","Billions of US Dollars","Not Seasonally Adjusted","Daily",3381],
     ["USD",43,"CIVPART","Tasso di partecipazione al lavoro","Percent, SA","monthly","Labor Force Participation Rate","U.S. Bureau of Labor Statistics","Percent","Seasonally Adjusted","Monthly",946],
     ["USD",44,"LRAC64TTUSQ156S","Partecipazione al lavoro · 15–64 anni","%, SA","quarterly","Infra-Annual Labor Statistics: Labor Force Participation Rate Total: From 15 to 64 Years for United States","Organization for Economic Co-operation and Development","Percent","Seasonally Adjusted","Quarterly",87],
     ["USD",56,"ECIWAG","ECI · salari settore privato","Index Dec 2005=100, SA","quarterly","Employment Cost Index: Wages and Salaries: Private Industry Workers","U.S. Bureau of Labor Statistics","Index Dec 2005=100","Seasonally Adjusted","Quarterly",103],
@@ -64,7 +65,7 @@ def selftest():
     p=PINS[0];c,i,code,label,unit,f,title,publisher,live_unit,sa,live_f,n=p
     s={"label":label,"unit":unit,"frequency":f,"source_url":"https://fred.stlouisfed.org/series/"+code}
     m=dict(zip(("Series ID","Title","Source","Units","Seasonal Adjustment","Frequency"),(code,title,publisher,live_unit,sa,live_f)))
-    need(len(CONTRACTS)==len(PINS)==38 and reviewed(s,c,i,code,m,n),"reviewed FRED contract inventory")
+    need(len(CONTRACTS)==len(PINS)==39 and reviewed(s,c,i,code,m,n),"reviewed FRED contract inventory")
     for field in ("Title","Source","Units","Seasonal Adjustment","Frequency"):
         x=deepcopy(m);x[field]+=" changed"
         try:reviewed(s,c,i,code,x,n)

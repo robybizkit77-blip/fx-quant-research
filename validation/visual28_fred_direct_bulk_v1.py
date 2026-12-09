@@ -43,8 +43,12 @@ def fetch(code):
             val=Decimal(v.replace(",",""))
             need(val.is_finite() and k not in values,"FRED duplicate/nonfinite observation")
             values[k]=val
-    need(set(META)<=set(meta) and meta["Series ID"]==code and len(values)>=20,"FRED table identity/metadata/values")
-    if code in {"T5YIE","T5YIFR","WDTGAL"}:
+    need(set(META)<=set(meta) and meta["Series ID"]==code,"FRED table identity/metadata")
+    # RRP has sparse early observations; a truncated table can contain fewer
+    # than 20 nonmissing values. Require independent complete CSV and exact
+    # reconciliation with every observed table value, then full site overlap.
+    need(len(values)>=(1 if code=="RRPONTSYD" else 20),"FRED table observations")
+    if code in {"T5YIE","T5YIFR","WDTGAL","RRPONTSYD"}:
         csvurl="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+code+"&cosd=1900-01-01"
         raw_csv,csv_hash=get(csvurl)
         reader=csv.reader(io.StringIO(raw_csv.decode("utf-8-sig")))
@@ -57,7 +61,7 @@ def fetch(code):
             if v in ("",".","NA","N/A"):continue
             q=Decimal(v);need(q.is_finite() and d not in complete,"FRED CSV observation")
             complete[d]=q
-        need(len(complete)>len(values) and all(complete.get(d)==v for d,v in values.items()),"FRED CSV/table reconciliation")
+        need((len(complete)>=len(values) and len(complete)>=3381 if code=="RRPONTSYD" else len(complete)>len(values)) and all(complete.get(d)==v for d,v in values.items()),"FRED CSV/table reconciliation")
         meta["Metadata Table SHA256"]=h
         meta["Metadata Table URL"]=url
         return meta,complete,csv_hash,csvurl
