@@ -80,6 +80,22 @@ def check_http(url):
             if bank[c]["meeting_due"] is True:
                 need("verificare" in hero.locator(".bv01-decision").inner_text().casefold(),"meeting freshness guard "+c)
         print("G8_BANK_PANEL_PASS "+json.dumps({"countries":8,"existing_model":True,"ranking_recomputed":False,"live_network_tested":False}))
+        # Exercise the actual macro renderer for every currency; no additional scoring model.
+        page.evaluate("navigateSection('macro')")
+        macro=page.evaluate("""() => {
+          const out={};
+          for(const c of currencies){
+            state.ccy=c;
+            const t=document.createElement('template');t.innerHTML=section('macro');
+            const hero=t.content.querySelector('#macro-editorial');
+            const m=macroPilotEvaluate(c),b=bankMacroEvaluate(c,m.asOf),q=coh10Country(c,m,b);
+            out[c]={title:hero?.querySelector('.mv02-title')?.textContent,automatic:hero?.querySelector('.mv03-date')?.textContent?.includes('Calcolo automatico'),regime:q.regime,aligned:hero?.querySelector('.mv02-copy')?.textContent?.includes(q.regime),watch:hero?.querySelectorAll('.mv02-watch article')?.length,hold:q.hold};
+          }
+          return out;
+        }""")
+        need(set(macro)==set(G8),"macro inventory")
+        need(all(x["automatic"] and x["aligned"] and x["watch"]==3 for x in macro.values()),"macro model-panel alignment")
+        print("G8_MACRO_PANEL_PASS "+json.dumps(macro,ensure_ascii=False,sort_keys=True))
         browser.close()
     need(not errors,"uncaught browser errors: "+str(errors[:4]))
     print("G8_PRICING_BROWSER_PASS "+json.dumps({"countries":len(results),"global_navigation":True,"fx_navigation":True,"headings":results,"uncaught_errors":len(errors),"external_requests_blocked":len(blocked),"live_network_tested":False},ensure_ascii=False))
