@@ -15,7 +15,7 @@ def integrate(out,raw):
     # Strictly archived, generated on each build. Do not mix with live
     # browser-only additions; existing charts can display later observations.
     payload=json.dumps(reports,ensure_ascii=True,separators=(",",":"),allow_nan=False).encode()
-    replacement=b"""const fxqArchivedCurveDeskV1="""+payload+b""";
+    replacement=b"""const fxqArchivedCurveDeskV1="""+payload+""";
 function rdGov(c){
  const q=fxqArchivedCurveDeskV1[c];
  if(!q||q.status!=='OK')return deskCall('Curva non validata','Identita, unita o date comuni insufficienti. Il grafico resta consultabile.','Nessun giudizio corrente senza dati comparabili.');
@@ -24,9 +24,9 @@ function rdGov(c){
  const shape=Math.abs(q.spread_change_bp)<.5?'Pendenza quasi invariata':q.spread_change_bp>0?'La curva si irripidisce':'La curva si appiattisce';
  const movement='Dal '+day(q.from)+' al '+day(q.to)+' (cinque intervalli comuni), il 2Y '+rdDir(q.delta_a_bp).toLowerCase()+' di '+deltaText(q.delta_a_bp)+' e il 10Y '+rdDir(q.delta_b_bp).toLowerCase()+' di '+deltaText(q.delta_b_bp)+'.';
  const lens=Math.abs(q.delta_a_bp)>Math.abs(q.delta_b_bp)?' Il movimento piu ampio riguarda il breve: controllare il repricing monetario.':' Il lungo si muove almeno quanto il breve: verificare crescita, inflazione e premio a termine.';
- const note=' Lettura dell archivio, non quotazione live. Il movimento non identifica da solo il driver.';
+ const note=' Lettura dell’archivio, non quotazione live. Il movimento non identifica da solo il driver.';
  return deskCall((fresh?'':'Storico - ')+shape,movement+lens+note,'Confrontare il 2Y con le altre economie e verificare OIS, reale e breakeven su date omogenee. Nessun segnale operativo automatico.')+panel('Breve e lungo termine · cinque intervalli comuni',table(['2Y','10Y','Pendenza 10Y - 2Y'],[[deltaText(q.delta_a_bp),deltaText(q.delta_b_bp),deltaText(q.spread_change_bp)]]));
-}"""
+}""".encode("utf-8")
     matches=list(ANCHOR.finditer(out))
     need(len(matches)==1,"exact Visual 28 rates panel anchor")
     m=matches[0]

@@ -53,6 +53,7 @@ jobs:
           python -m validation.visual28_checkpoint_v1 --lock "$lock" --output "$d/verified"
           python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$d/$asset" --output "$d/index.html"
           test -s "$d/index.html"
+          python -m validation.visual28_rates_desk_smoke_v1 --html "$d/index.html"
           python -m validation.visual28_public_rights_v1 --html "$d/verified/visual28.html" --lock "$lock"
           echo "Public repository preflight passed. No dataset uploaded or checkpoint rotated."
       - name: Verify public automation switch and actual Pages response

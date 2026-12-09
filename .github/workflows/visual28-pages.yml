@@ -40,6 +40,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           SOURCE_RUN: ${{ github.event.workflow_run.id }}
           SOURCE_EVENT: ${{ github.event.workflow_run.event }}
+          SOURCE_HEAD: ${{ github.event.workflow_run.head_sha }}
           RIGHTS_APPROVED: ${{ vars.FXQ_PUBLIC_DATA_APPROVED }}
           OWNER_ENABLED: ${{ vars.FXQ_ENABLE_PUBLIC_UPDATES }}
         run: |
@@ -52,8 +53,12 @@ jobs:
               exit 0
             fi
             if [ "$(jq -er .run "$lock")" != "$SOURCE_RUN" ]; then
-              echo "No new checkpoint from this run: no deployment."
-              exit 0
+              # One-time frontend release: only the exact successful current
+              # main commit, not a general preflight-triggered deployment.
+              if [ "$SOURCE_EVENT" != push ] || [ "$SOURCE_HEAD" != "$(git rev-parse HEAD)" ] || [ "$(git log -1 --format=%B)" != "Validate and publish Visual 28 G8 archived rates desk" ]; then
+                echo "No new checkpoint or approved frontend release: no deployment."
+                exit 0
+              fi
             fi
             if [ "$RIGHTS_APPROVED" != true ] && [ "$OWNER_ENABLED" != true ]; then
               echo "Neither rights clearance nor explicit owner operational opt-in is set: no automatic deployment."
@@ -79,6 +84,7 @@ jobs:
           mkdir "$RUNNER_TEMP/visual28-pages"
           python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$d/$asset" --output "$RUNNER_TEMP/visual28-pages/index.html"
           test -s "$RUNNER_TEMP/visual28-pages/index.html"
+          python -m validation.visual28_rates_desk_smoke_v1 --html "$RUNNER_TEMP/visual28-pages/index.html"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$(git rev-parse HEAD)"
       - name: Upload only the site entry file
         if: steps.gate.outputs.publish == 'true'
