@@ -41,6 +41,7 @@ jobs:
           SOURCE_RUN: ${{ github.event.workflow_run.id }}
           SOURCE_EVENT: ${{ github.event.workflow_run.event }}
           RIGHTS_APPROVED: ${{ vars.FXQ_PUBLIC_DATA_APPROVED }}
+          OWNER_ENABLED: ${{ vars.FXQ_ENABLE_PUBLIC_UPDATES }}
         run: |
           set -euo pipefail
           echo "publish=false" >> "$GITHUB_OUTPUT"
@@ -54,8 +55,8 @@ jobs:
               echo "No new checkpoint from this run: no deployment."
               exit 0
             fi
-            if [ "$RIGHTS_APPROVED" != true ]; then
-              echo "Public data approval not set: no automatic deployment."
+            if [ "$RIGHTS_APPROVED" != true ] && [ "$OWNER_ENABLED" != true ]; then
+              echo "Neither rights clearance nor explicit owner operational opt-in is set: no automatic deployment."
               exit 0
             fi
           fi
