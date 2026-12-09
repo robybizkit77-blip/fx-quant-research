@@ -26,6 +26,8 @@ def create(raw_zip, lock):
     out, rates_report = integrate(out, raw)
     from tools.visual28_pricing_panel_v1 import integrate_pricing
     out, pricing_report = integrate_pricing(out, raw)
+    from tools.visual28_bank_desk_v1 import integrate_banks
+    out = integrate_banks(out,raw)
     return out, {'status':'PRIVATE_DOWNLOADABLE_VIEW','publication':False,'checkpoint':lock['release_tag'],'observations':receipt['observations_after'],'browser_contracts':len(config),'rates_desk':rates_report,'pricing_desk':pricing_report,'sha256':sha(out)}
 
 def main():
