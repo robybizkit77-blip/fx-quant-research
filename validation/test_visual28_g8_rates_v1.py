@@ -1,5 +1,5 @@
 import unittest
-from validation.visual28_g8_rates_v1 import candidates,curve,select_pins
+from validation.visual28_g8_rates_v1 import candidates,curve,select_pins,UNIT,narrative
 class G8RatesTests(unittest.TestCase):
     def test_nominal_candidates_exclude_real_mortgage_spread(self):
         rows=[{"label":x,"unit":"%"} for x in ["Rendimento 10Y","Rendimento reale 10Y","Mutuo 2Y","Spread Treasury 2Y 10Y","Bund 2Y"]]
@@ -20,3 +20,8 @@ class G8RatesTests(unittest.TestCase):
         self.assertIn("2Y",selected)
         self.assertEqual(evidence["2Y"]["unit_evidence"],"STATCAN_VECTOR_PERCENT_CONTRACT")
         self.assertEqual(select_pins("CAD",[dict(row,source_series_id="wrong")])[0],{})
+
+    def test_percent_per_annum(self):
+        self.assertIn("% p.a.",UNIT)
+    def test_no_invented_causality(self):
+        self.assertEqual(narrative("GBP",{"status":"MISSING"}),"Dati comuni insufficienti.")

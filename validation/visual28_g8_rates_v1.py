@@ -6,8 +6,9 @@ from pathlib import Path
 from validation.visual28_checkpoint_v1 import load_lock,acquire,checkpoint
 from validation.visual28_continuity_v1 import read,REG,links,same,need
 from validation.visual28_us_rates_narrative_v1 import aligned,series,IDS
+from urllib.parse import urlparse
 G8=("USD","EUR","GBP","JPY","CHF","CAD","AUD","NZD")
-UNIT={"percent","%","percentuale","% per annum","percent per annum","% annuo"}
+UNIT={"percent","%","percentuale","% per annum","percent per annum","% annuo","% p.a.","percent per annum"}
 TENOR=re.compile(r"(?<![0-9])(2|5|10|30)\s*(?:y|anni|year[s]?)(?![a-z0-9])",re.I)
 GOV=re.compile(r"rendimento|treasury|government|gilt|sovran|bund|jgb|bond yield",re.I)
 EXCLUDE=re.compile(r"real|reale|breakeven|inflaz|mortgage|mutuo|swap|ois|spread|differenziale|corporate|credit|credito|forward|term premium|premio",re.I)
@@ -30,6 +31,8 @@ def curve(a,b):
 # Exact archived identities; CAD empty legacy unit is documented in its
 # official StatCan vector contract, never inferred from numerical magnitudes.
 PINS={
+ "AUD":{"2Y":("AU_FCMYGBAG2D_history_FCMYGBAG2D","FCMYGBAG2D"),"10Y":("AU_FCMYGBAG10D_history_FCMYGBAG10D","FCMYGBAG10D")},
+ "CHF":{"2Y":("CH_CONFED_SPOT_2Y_history_value_pct","rendeiduebd:CHF:2J"),"10Y":("CH_CONFED_SPOT_10Y_history_value_pct","rendeiduebd:CHF:10J")},
  "JPY":{"2Y":("JPY_RATES_2016_2026_2Y","2Y"),"5Y":("JPY_RATES_2016_2026_5Y","5Y"),"10Y":("JPY_RATES_2016_2026_10Y","10Y"),"30Y":("JPY_RATES_2016_2026_30Y","30Y")},
  "NZD":{"2Y":(None,"INM.DG102.NZZCF"),"10Y":(None,"INM.DG110.NZZCF"),"5Y":("NZD_RATES_2016_2026_RBNZ_B2_5Y","INM.DG105.NZZCF")},
  "CAD":{"2Y":("CAD_RATES_2016_2026_2Y","v39051"),"5Y":("CAD_RATES_2016_2026_5Y","v39053"),"10Y":("CAD_RATES_2016_2026_10Y","v39055")}
@@ -46,6 +49,35 @@ def select_pins(c,rows):
             reason="STATCAN_VECTOR_PERCENT_CONTRACT"
         chosen[k]=series(row);evidence[k]={"label":row["label"],"engine_id":eid,"source_id":sid,"unit_evidence":reason,"last_date":max(chosen[k])}
     return chosen,evidence
+
+def registry_curve(c,data,registry):
+    """Use only the exact existing shared graph identities, not arbitrary labels.
+    EUR is a spot curve, not a single-country benchmark. GBP legacy empty
+    units remain blocked until an independent source contract is found.
+    """
+    labels={"EUR":{"2Y":"Zc 2Y","10Y":"Zc 10Y"},"GBP":{"2Y":"Rendimento 2Y","10Y":"Rendimento 10Y"}}
+    found={};evidence={}
+    for tenor,label in labels.get(c,{}).items():
+        rr=[r for r in registry if r["c"]==c and r["section"]=="rates" and r["k"]=="history"+tenor[:-1] and r["label"]==label]
+        if len(rr)!=1:continue
+        r=rr[0];hits=[x for x in data["macro"][c] if x["label"]==label and same(x,r["macro_identity"])]
+        if len(hits)!=1:continue
+        x=hits[0];u=str(x.get("unit","")).strip().lower()
+        source=x.get("source_url") or "";host=urlparse(source).hostname or ""
+        evidence[tenor]={"label":label,"unit":x.get("unit"),"source_host":host,"source_id":x.get("source_series_id"),"engine_id":x.get("engine_series_id"),"last_date":x.get("last_date")}
+        if u not in UNIT or x.get("frequency")!="daily":continue
+        if c=="EUR" and not (host=="ecb.europa.eu" or host.endswith(".ecb.europa.eu")):continue
+        if c=="GBP" and not (host=="bankofengland.co.uk" or host.endswith(".bankofengland.co.uk")):continue
+        found[tenor]=series(x)
+    return found,evidence
+
+def narrative(c,r):
+    if r["status"]!="OK":return "Dati comuni insufficienti."
+    shape={"steepening":"si è irripidita","flattening":"si è appiattita","unchanged":"è rimasta invariata"}[r["shape"]]
+    return (f"{c}: curva 2Y–10Y {shape} di {abs(r['spread_change_bp']):.2f} pb "
+            f"dal {r['from']} al {r['to']}. Il 2Y varia di {r['delta_a_bp']:+.2f} pb, "
+            f"il 10Y di {r['delta_b_bp']:+.2f} pb. "
+            "Dato storico; servono OIS e altre evidenze per attribuire il movimento alla politica monetaria.")
 
 def audit(data,registry=()):
     out={}
@@ -68,6 +100,13 @@ def audit(data,registry=()):
             for a,b in (("2Y","10Y"),("5Y","30Y")):
                 if a in selected and b in selected:report["curves"][a+b]=curve(selected[a],selected[b])
             report["status"]="ARCHIVED_IDENTITY_REPLAY" if report["curves"] else "IDENTITY_REVIEW_REQUIRED"
+        elif c in {"EUR","GBP"}:
+            selected,evidence=registry_curve(c,data,registry)
+            report["identity_evidence"]=evidence
+            if {"2Y","10Y"}<=selected.keys():
+                report["curves"]["2Y10Y"]=curve(selected["2Y"],selected["10Y"])
+                report["status"]="ARCHIVED_SHARED_IDENTITY_REPLAY"
+        report["narrative"]=narrative(c,report["curves"]["2Y10Y"]) if "2Y10Y" in report["curves"] else "Curva non validata: nessun giudizio automatico."
         report["shared_rate_views"]=[]
         for r in registry:
             if r["c"]!=c or r["section"]!="rates":continue
