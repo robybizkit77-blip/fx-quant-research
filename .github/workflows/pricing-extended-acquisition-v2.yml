@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Shadow: private preview; persist: acquire and retain verified private checkpoint; diagnostics: full review'
+        description: 'Shadow: private preview; persist: acquire and retain verified private checkpoint; diagnostics: full review; view: verified private HTML only'
         type: choice
-        options: [shadow, persist, diagnostics]
+        options: [shadow, persist, diagnostics, view]
         default: shadow
         required: true
 
@@ -1006,7 +1006,49 @@ jobs:
           git add -- validation/visual28_checkpoint_lock_v1.json
           git commit -m "Rotate verified private Visual 28 checkpoint $GITHUB_RUN_ID"
           git push origin HEAD:refs/heads/main
-          echo "Private checkpoint rotated; no website published."
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --latest
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$tag"
+          echo "Private checkpoint rotated; stable download updated. No website published."
+
+  visual28_private_view:
+    if: inputs.mode == 'view' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'robybizkit77-blip/fx-quant-research'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build and verify the private HTML from the current locked checkpoint
+        run: |
+          set -euo pipefail
+          lock=validation/visual28_checkpoint_lock_v1.json
+          tag=$(jq -er .release_tag "$lock")
+          asset=$(jq -er .asset_name "$lock")
+          digest=$(jq -er .zip_sha256 "$lock")
+          d=$(mktemp -d "$RUNNER_TEMP/visual28-view.XXXXXX")
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "$d/release.json"
+          jq -e --arg tag "$tag" --arg asset "$asset" --arg digest "sha256:$digest" '.tag_name == $tag and .draft == false and ([.assets[] | select(.name == $asset and .state == "uploaded" and .digest == $digest)] | length == 1)' "$d/release.json" > /dev/null
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$d"
+          python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$d/$asset" --output "$d/FX_Quant_Research.html"
+          view_digest="sha256:$(sha256sum "$d/FX_Quant_Research.html" | cut -d " " -f 1)"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          if [ "$(jq '[.assets[] | select(.name == "FX_Quant_Research.html")] | length' "$d/release.json")" = 0 ]; then
+            gh release upload "$tag" "$d/FX_Quant_Research.html" --repo "$GITHUB_REPOSITORY"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "$d/release.json"
+          jq -e --arg digest "$view_digest" '[.assets[] | select(.name == "FX_Quant_Research.html" and .state == "uploaded" and .digest == $digest)] | length == 1' "$d/release.json" > /dev/null
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --latest
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$tag"
+          echo "Verified private HTML download: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/FX_Quant_Research.html"
 
   review:
     if: inputs.mode == 'diagnostics' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
