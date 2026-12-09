@@ -93,8 +93,12 @@ def observed_by(s,c,i,code,meta,day,cutoff):
     # FRED's live update date is evidence of current availability, not
     # a first-release timestamp or a historical point-in-time guarantee.
     match=re.fullmatch(r"([A-Z][a-z]{2} \d{1,2}, \d{4}) \d{1,2}:\d{2} [AP]M (?:CST|CDT)",meta.get("Last Updated",""))
-    if not match:return False
-    released=datetime.strptime(match[1],"%b %d, %Y").date()
+    if match:
+        released=datetime.strptime(match[1],"%b %d, %Y").date()
+    else:
+        match=re.fullmatch(r"(\d{4}-\d{2}-\d{2}) \d{1,2}:\d{2} [AP]M (?:CST|CDT)",meta.get("Last Updated",""))
+        if not match:return False
+        released=date.fromisoformat(match[1])
     return date.fromisoformat(day)<=released<=cutoff
 def site_history(s):
     ds,vs=s["dates"],s["values"];f=s["frequency"]
@@ -140,7 +144,9 @@ def assess(s,c,i,code,result,cutoff):
             receipt["metadata_contract"]="EXPLICIT_REVIEW_48079107758"
     except Exception as e:
         receipt.update(status="DIRECT_REVIEW_ONLY",reason=str(e));return receipt,[]
-    need(observed_by(s,c,i,code,meta,hi,cutoff),"future local period")
+    if not observed_by(s,c,i,code,meta,hi,cutoff):
+        receipt.update(status="BLOCKED_SOURCE_REVIEW",reason="future local period or unrecognized survey release date",release_metadata=meta.get("Last Updated"),cutoff=str(cutoff),last_period=hi)
+        return receipt,[]
     receipt.update(status="DIRECT_CONTRACT_MATCH_NO_TAIL" if not tail else "DIRECT_CONTRACT_PENDING_APPEND")
     return receipt,tail
 def extend(raw,candidate,cutoff):

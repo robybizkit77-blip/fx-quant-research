@@ -92,6 +92,9 @@ def selftest():
         need(not observed_by(row,c,i,code,md,"2027-01-01",cutoff),"future survey admitted")
         need(not observed_by(row,c,i,code,md,"2026-10-01",date(2026,11,8)),"post-cutoff survey admitted")
         need(not observed_by(row,c,i+100,code,md,"2026-10-01",cutoff),"non-pinned quarterly aggregate admitted")
+        md["Last Updated"]="2026-11-02 1:02 PM CST"
+        need(observed_by(row,c,i,code,md,"2026-10-01",cutoff),"ISO date format of FRED data tables")
+        need(not observed_by(row,c,i,code,md,"2027-01-01",cutoff),"future survey with ISO date admitted")
         md["Last Updated"]="invalid"
         need(not observed_by(row,c,i,code,md,"2026-10-01",cutoff),"missing update date accepted")
     print("VISUAL28_FRED_METADATA_SELFTEST=PASS",flush=True)
