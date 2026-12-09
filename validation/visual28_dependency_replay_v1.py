@@ -74,6 +74,8 @@ def main():
         incoming=member("acquisition_evidence/visual28.html",MAX_HTML)
         receipt=json.loads(member("acquisition_evidence/receipt.json",MAX_RECEIPT))
     result=replay(old,incoming,receipt,lock)
+    from validation.visual28_us_rates_narrative_v1 import compare_replay
+    print('US_RATES_NARRATIVE_REPLAY '+json.dumps(compare_replay(old,incoming,result),ensure_ascii=False,sort_keys=True))
     print("DEPENDENCY_REPLAY_RESULT "+json.dumps(result,ensure_ascii=False,sort_keys=True))
     with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:f.write("### Shared indicator replay — no publication\n\n"+json.dumps(result,ensure_ascii=False)+"\n")
 if __name__=="__main__":main()
