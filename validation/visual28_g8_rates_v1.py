@@ -65,6 +65,28 @@ def registry_curve(c,data,registry):
         x=hits[0];u=str(x.get("unit","")).strip().lower()
         source=x.get("source_url") or "";host=urlparse(source).hostname or ""
         evidence[tenor]={"label":label,"unit":x.get("unit"),"source_host":host,"source_id":x.get("source_series_id"),"engine_id":x.get("engine_series_id"),"last_date":x.get("last_date")}
+        if c=="GBP" and u=="":
+            review=x.get("gbp_nominal_spot_review_v30") or {}
+            expected="GBP_RATES_2016_2026_"+tenor
+            receipts=review.get("source_receipts",[])
+            hist=series(x)
+            recent=review.get("new_observations",[])
+            # These exact source receipts were already reviewed in Visual 28.
+            # Accept historical description only; never authorize acquisition.
+            if (x.get("engine_series_id")==expected and x.get("frequency")=="daily"
+                and review.get("source")=="Bank of England UK nominal spot curve"
+                and review.get("worksheet")=="4. spot curve" and review.get("tenor")==tenor
+                and review.get("status")=="REVIEW_CANDIDATE_ONLY"
+                and review.get("automatic_sync_approved") is False
+                and review.get("overlap")==297 and review.get("rounded_or_exact")==296
+                and len(receipts)==2 and len(recent)==5
+                and [q.get("sha256") for q in receipts]==["2b39ef220f22c4e13c826098d96b8a0120fde93e1bc9ecd1781315fcac06f95c","cbe8fe71b6f6c91298c4519144454dbd6aa05c826e4eb698fdb9e5fe754ddb16"]
+                and receipts[-1].get("coverage_end")==max(hist)=="2026-12-03"
+                and all(hist.get(q["date"])==q["value"] for q in recent)
+                and all(q["date"]<sorted(hist)[-6] for q in review.get("explicit_revision_review",[]))):
+                found[tenor]=hist
+                evidence[tenor]["unit_evidence"]="ARCHIVED_BOE_NOMINAL_SPOT_REVIEW_PERCENT"
+            continue
         if u not in UNIT or x.get("frequency")!="daily":continue
         if c=="EUR" and not (host=="ecb.europa.eu" or host.endswith(".ecb.europa.eu")):continue
         if c=="GBP" and not (host=="bankofengland.co.uk" or host.endswith(".bankofengland.co.uk")):continue
