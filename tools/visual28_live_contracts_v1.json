@@ -2591,5 +2591,343 @@
       "units": "Index",
       "series id": "FXRTWI"
     }
+  },
+  {
+    "c": "USD",
+    "id": "US_CFNAI_LEAD_INDICATOR_history_CFNAI",
+    "kind": "CFNAI_PIN",
+    "code": "CFNAI",
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "CFNAI — indicatore anticipatore",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "US_CFNAI_LEAD_INDICATOR_history_CFNAI",
+      "fred_series_id": null,
+      "engine_series_id": "US_CFNAI_LEAD_INDICATOR_history_CFNAI"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/CFNAI",
+    "upstreamFrequency": "",
+    "receiptFields": {
+      "source_units_verified": "index , not seasonally adjusted",
+      "source_frequency": "M",
+      "legacy_duplicate_column_repair": false
+    }
+  },
+  {
+    "c": "GBP",
+    "id": "UK_BOE_DMP_LEAD_INDICATORS_history_HighVeryHighUncertainty",
+    "kind": "DMP_PIN",
+    "code": "BOE_DMP_MONTHLY:HighVeryHighUncertainty",
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "DMP — alta incertezza",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+      "source_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_HighVeryHighUncertainty",
+      "fred_series_id": null,
+      "engine_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_HighVeryHighUncertainty"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "BOE_DMP_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+    "upstreamFrequency": ""
+  },
+  {
+    "c": "GBP",
+    "id": "UK_BOE_DMP_LEAD_INDICATORS_history_EmploymentExpected",
+    "kind": "DMP_PIN",
+    "code": "BOE_DMP_MONTHLY:EmploymentExpected",
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "DMP — occupazione attesa",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+      "source_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_EmploymentExpected",
+      "fred_series_id": null,
+      "engine_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_EmploymentExpected"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "BOE_DMP_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+    "upstreamFrequency": ""
+  },
+  {
+    "c": "GBP",
+    "id": "UK_BOE_DMP_LEAD_INDICATORS_history_EmploymentRealised",
+    "kind": "DMP_PIN",
+    "code": "BOE_DMP_MONTHLY:EmploymentRealised",
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "DMP — occupazione realizzata",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+      "source_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_EmploymentRealised",
+      "fred_series_id": null,
+      "engine_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_EmploymentRealised"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "BOE_DMP_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+    "upstreamFrequency": ""
+  },
+  {
+    "c": "GBP",
+    "id": "UK_BOE_DMP_LEAD_INDICATORS_history_PriceExpected",
+    "kind": "DMP_PIN",
+    "code": "BOE_DMP_MONTHLY:PriceExpected",
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "DMP — prezzi attesi",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+      "source_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_PriceExpected",
+      "fred_series_id": null,
+      "engine_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_PriceExpected"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "BOE_DMP_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+    "upstreamFrequency": ""
+  },
+  {
+    "c": "GBP",
+    "id": "UK_BOE_DMP_LEAD_INDICATORS_history_PriceRealised",
+    "kind": "DMP_PIN",
+    "code": "BOE_DMP_MONTHLY:PriceRealised",
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "DMP — prezzi realizzati",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+      "source_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_PriceRealised",
+      "fred_series_id": null,
+      "engine_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_PriceRealised"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "BOE_DMP_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+    "upstreamFrequency": ""
+  },
+  {
+    "c": "GBP",
+    "id": "UK_BOE_DMP_LEAD_INDICATORS_history_SalesExpected",
+    "kind": "DMP_PIN",
+    "code": "BOE_DMP_MONTHLY:SalesExpected",
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "DMP — vendite attese",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+      "source_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_SalesExpected",
+      "fred_series_id": null,
+      "engine_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_SalesExpected"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "BOE_DMP_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+    "upstreamFrequency": ""
+  },
+  {
+    "c": "GBP",
+    "id": "UK_BOE_DMP_LEAD_INDICATORS_history_SalesRealised",
+    "kind": "DMP_PIN",
+    "code": "BOE_DMP_MONTHLY:SalesRealised",
+    "f": "M",
+    "unit": "",
+    "site": {
+      "label": "DMP — vendite realizzate",
+      "unit": "",
+      "frequency": "monthly",
+      "source_url": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+      "source_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_SalesRealised",
+      "fred_series_id": null,
+      "engine_series_id": "UK_BOE_DMP_LEAD_INDICATORS_history_SalesRealised"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "BOE_DMP_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofengland.co.uk/-/media/boe/files/decision-maker-panel-survey/2026/monthly-dmp-data-november-2026.xlsx",
+    "upstreamFrequency": ""
+  },
+  {
+    "c": "JPY",
+    "id": "JP_TANKAN_LENDING_ATTITUDE_history_value",
+    "kind": "TANKAN_PIN",
+    "code": "TK99F0000612GCQ00000",
+    "f": "Q",
+    "unit": "% points",
+    "site": {
+      "label": "Tankan — lending attitude",
+      "unit": "% points",
+      "frequency": "quarterly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "JP_TANKAN_LENDING_ATTITUDE_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOJ_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=CO&startDate=201601&endDate=202604&code=TK99F0000612GCQ00000",
+    "upstreamFrequency": "Q",
+    "receiptFields": {
+      "source_title": "D.I./Lending Attitude/All Enterprises/All industries/Actual result"
+    }
+  },
+  {
+    "c": "JPY",
+    "id": "JP_BOJ_TANKAN_LEAD_INDICATORS_history_Large_Manufacturing_Actual",
+    "kind": "TANKAN_PIN",
+    "code": "TK99F1000601GCQ01000",
+    "f": "Q",
+    "unit": "",
+    "site": {
+      "label": "Tankan grandi manifatturi — attuale",
+      "unit": "",
+      "frequency": "quarterly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "JP_BOJ_TANKAN_LEAD_INDICATORS_history_Large_Manufacturing_Actual"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOJ_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=CO&startDate=201601&endDate=202604&code=TK99F1000601GCQ01000",
+    "upstreamFrequency": "",
+    "receiptFields": {
+      "source_title": "D.I./Business Conditions/Large Enterprises/Manufacturing/Actual result"
+    }
+  },
+  {
+    "c": "JPY",
+    "id": "JP_BOJ_TANKAN_LEAD_INDICATORS_history_Large_Nonmanufacturing_Actual",
+    "kind": "TANKAN_PIN",
+    "code": "TK99F2000601GCQ01000",
+    "f": "Q",
+    "unit": "",
+    "site": {
+      "label": "Tankan grandi non-manifatturi — attuale",
+      "unit": "",
+      "frequency": "quarterly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "JP_BOJ_TANKAN_LEAD_INDICATORS_history_Large_Nonmanufacturing_Actual"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOJ_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=CO&startDate=201601&endDate=202604&code=TK99F2000601GCQ01000",
+    "upstreamFrequency": "",
+    "receiptFields": {
+      "source_title": "D.I./Business Conditions/Large Enterprises/Nonmanufacturing/Actual result"
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_BOC_BOS_LEAD_INDICATORS_history_BOS_Price_Indicator",
+    "kind": "BOS_PIN",
+    "code": "BOS_PRICE_INDICATOR",
+    "f": "Q",
+    "unit": "",
+    "site": {
+      "label": "BoC BOS — prezzi",
+      "unit": "",
+      "frequency": "quarterly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "CA_BOC_BOS_LEAD_INDICATORS_history_BOS_Price_Indicator"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofcanada.ca/valet/observations/BOS_PRICE_INDICATOR/json?start_date=2016-01-01",
+    "upstreamFrequency": "",
+    "sourceMetadata": {
+      "label": "Price indicator",
+      "description": "The BOS price indicator is an equal-weight average of standardized survey questions. The price indicator summarizes questions on input prices, selling prices, wages and inflation.",
+      "dimension": {
+        "key": "d",
+        "name": "Date"
+      },
+      "dateFormat": "quarterly",
+      "metadata": {}
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_BOC_BOS_LEAD_INDICATORS_history_BOS_Indicator",
+    "kind": "BOS_PIN",
+    "code": "PC1",
+    "f": "Q",
+    "unit": "",
+    "site": {
+      "label": "BoC BOS Indicator",
+      "unit": "",
+      "frequency": "quarterly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "CA_BOC_BOS_LEAD_INDICATORS_history_BOS_Indicator"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofcanada.ca/valet/observations/PC1/json?start_date=2016-01-01",
+    "upstreamFrequency": "",
+    "sourceMetadata": {
+      "label": "BOS Indicator",
+      "description": "The BOS indicator is re-estimated every quarter with the release of the Business Outlook Survey. As such, even though responses to BOS questions are never revised, the entire time series of the indicator is revised after every release.",
+      "dimension": {
+        "key": "d",
+        "name": "Date"
+      },
+      "dateFormat": "quarterly",
+      "metadata": {}
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_BOC_BOS_LEAD_INDICATORS_history_BOS_Activity_Indicator",
+    "kind": "BOS_PIN",
+    "code": "BOS_ACTIVITY_INDICATOR",
+    "f": "Q",
+    "unit": "",
+    "site": {
+      "label": "BoC BOS — attività",
+      "unit": "",
+      "frequency": "quarterly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "CA_BOC_BOS_LEAD_INDICATORS_history_BOS_Activity_Indicator",
+      "fred_series_id": null,
+      "engine_series_id": "CA_BOC_BOS_LEAD_INDICATORS_history_BOS_Activity_Indicator"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofcanada.ca/valet/observations/BOS_ACTIVITY_INDICATOR/json?start_date=2017-01-01",
+    "upstreamFrequency": "",
+    "sourceMetadata": {
+      "label": "Activity indicator",
+      "description": "The BOS activity indicator is an equal-weight average of standardized survey questions. The activity indicator summarizes questions on sales, investment and hiring.",
+      "dimension": {
+        "key": "d",
+        "name": "Date"
+      },
+      "dateFormat": "quarterly",
+      "metadata": {}
+    }
   }
 ]

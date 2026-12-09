@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-09",
+  "upstream_commit": "1e3a9b5815d53068dfafcb053474fd0a35d85199",
+  "base_series": 113,
+  "extended_series": 127,
+  "real_feed_receipt_history_checks": 127,
+  "newly_admitted": [
+    "US_CFNAI_LEAD_INDICATOR_history_CFNAI",
+    "UK_BOE_DMP_LEAD_INDICATORS_history_HighVeryHighUncertainty",
+    "UK_BOE_DMP_LEAD_INDICATORS_history_EmploymentExpected",
+    "UK_BOE_DMP_LEAD_INDICATORS_history_EmploymentRealised",
+    "UK_BOE_DMP_LEAD_INDICATORS_history_PriceExpected",
+    "UK_BOE_DMP_LEAD_INDICATORS_history_PriceRealised",
+    "UK_BOE_DMP_LEAD_INDICATORS_history_SalesExpected",
+    "UK_BOE_DMP_LEAD_INDICATORS_history_SalesRealised",
+    "JP_TANKAN_LENDING_ATTITUDE_history_value",
+    "JP_BOJ_TANKAN_LEAD_INDICATORS_history_Large_Manufacturing_Actual",
+    "JP_BOJ_TANKAN_LEAD_INDICATORS_history_Large_Nonmanufacturing_Actual",
+    "CA_BOC_BOS_LEAD_INDICATORS_history_BOS_Price_Indicator",
+    "CA_BOC_BOS_LEAD_INDICATORS_history_BOS_Indicator",
+    "CA_BOC_BOS_LEAD_INDICATORS_history_BOS_Activity_Indicator"
+  ],
+  "local_replay": {
+    "contracts": 127,
+    "actual_feed_window_fingerprints_compared": true,
+    "reconstructed_receipt_fixture": true,
+    "prior_US_tail_values_replayed": 6,
+    "new_tail_values": 0,
+    "inventory": 1240,
+    "shared_links": 46,
+    "negative_tests": "PASS DMP archive, Tankan title/quarter, BOS metadata, historical conflict, prior shared-link tests",
+    "simulated_release_tests": "PASS DMP and Tankan; no simulation delivered as market data"
+  },
+  "remaining_feed": 77,
+  "remaining_site": 1113,
+  "config_canonical_sha256": "a3313456c23a1152a46031514a6624136eea5dc6dc29447991d0945f30b24f19",
+  "core_sha256": "7a123df8aa54e9775f2663226cabee0c0b50ca60851677664e2774c3dfb09bd4",
+  "publication": false,
+  "limitations": "Strict append-only; survey revisions block refresh, including routine BOS re-estimations. Live Chrome and persistent update not tested."
+}
