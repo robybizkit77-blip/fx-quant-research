@@ -1,6 +1,6 @@
 {
   "date": "2026-12-09",
-  "status": "INVENTORY_ONLY_NO_PUBLICATION_CLEARANCE",
+  "status": "SOURCE_POLICY_REVIEWED_NOT_SERIES_CLEARED",
   "source_run": 48270647231,
   "source_job": 148187347948,
   "preflight_run": 48275641641,
@@ -14,121 +14,179 @@
       "family": "ABS",
       "series": 96,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.abs.gov.au/privacy-and-legals",
+      "policy_class": "GENERAL_OPEN_CC_BY_4_WITH_EXCEPTIONS",
+      "review_note": "Attribution and licence notice; check excluded materials.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "BOC",
       "series": 20,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.bankofcanada.ca/terms/",
+      "policy_class": "GENERAL_REUSE_WITH_EXCEPTIONS",
+      "review_note": "Attribution, accuracy and section 2 exclusions.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "BOE",
       "series": 37,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.bankofengland.co.uk/legal/",
+      "policy_class": "DATABASE_OPEN_GOVERNMENT_LICENCE",
+      "review_note": "Check third-party content and series-specific terms.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "BOJ",
       "series": 37,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.stat-search.boj.or.jp/info/notice_en.html",
+      "policy_class": "NONCOMMERCIAL_REPRODUCTION_CONDITIONAL",
+      "review_note": "Explicit credit; prior permission for notified exceptions and copied graphics.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "ECB",
       "series": 17,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": "https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html"
+      "source_policy_evidence": "https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html",
+      "policy_class": "GENERAL_REUSE_WITH_EXCEPTIONS",
+      "review_note": "Attribution; third-party data require originator permission.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "ENGINE_GITHUB",
       "series": 17,
       "review_status": "PRIORITY_SERIES_LEVEL_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": null,
+      "policy_class": "ORIGINATOR_UNKNOWN_OR_AGGREGATOR",
+      "review_note": "Resolve original provider and applicable rights for each series."
     },
     {
       "family": "EUROSTAT",
       "series": 240,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": "https://ec.europa.eu/eurostat/help/copyright-notice"
+      "source_policy_evidence": "https://ec.europa.eu/eurostat/help/copyright-notice",
+      "policy_class": "GENERAL_REUSE_WITH_EXCEPTIONS",
+      "review_note": "Credit Eurostat; check third-party and dataset exceptions.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "E_STAT",
       "series": 8,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.e-stat.go.jp/en/terms-of-use",
+      "policy_class": "GOVERNMENT_REUSE_TERMS",
+      "review_note": "Attribution and third-party exceptions; check API conditions separately.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "FRED",
       "series": 117,
       "review_status": "PRIORITY_SERIES_LEVEL_REVIEW",
-      "source_policy_evidence": "https://fred.stlouisfed.org/legal/terms/"
+      "source_policy_evidence": "https://fred.stlouisfed.org/legal/terms/",
+      "policy_class": "RESTRICTED_API_ARCHIVAL_AND_THIRD_PARTY_REVIEW",
+      "review_note": "Prefer original producer and independently verify permissions and equivalence before replacing any series.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "FSO",
       "series": 27,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.bfs.admin.ch/en/terms-of-use",
+      "policy_class": "DATASET_SPECIFIC_OPEN_TERMS",
+      "review_note": "Verify dataset-specific rights and attribution rather than assuming site-wide permission.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "OECD",
       "series": 1,
       "review_status": "PRIORITY_SERIES_LEVEL_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.oecd.org/en/about/oecd-open-by-default-policy.html",
+      "policy_class": "VINTAGE_AND_DATASET_SPECIFIC_REVIEW",
+      "review_note": "Check data terms, third-party rights and publication date.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "ONS",
       "series": 174,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.ons.gov.uk/help/terms-conditions",
+      "policy_class": "GENERAL_OPEN_GOVERNMENT_LICENCE",
+      "review_note": "Attribution and third-party exceptions.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "OTHER",
       "series": 66,
       "review_status": "PRIORITY_SERIES_LEVEL_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": null,
+      "policy_class": "ORIGINATOR_UNKNOWN_OR_AGGREGATOR",
+      "review_note": "Resolve original provider and applicable rights for each series."
     },
     {
       "family": "RBA",
       "series": 57,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.rba.gov.au/copyright/index.html",
+      "policy_class": "GENERAL_REUSE_WITH_NAMED_EXCLUSIONS",
+      "review_note": "Verify ASX, ICE, S&P and other excluded data specifically.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "RBNZ",
       "series": 27,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.rbnz.govt.nz/en/about-our-site/terms-of-use",
+      "policy_class": "GENERAL_REPRODUCTION_WITH_EXCEPTIONS",
+      "review_note": "Acknowledge source and owner; accuracy and third-party permission.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "SECO",
       "series": 38,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://opendata.swiss/en/terms-of-use/",
+      "policy_class": "DATASET_SPECIFIC_TERMS_PENDING",
+      "review_note": "Identify exact SECO dataset licence; umbrella policy not clearance.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "SNB",
       "series": 34,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.snb.ch/en/srv/disclaimer_copyright",
+      "policy_class": "SOURCE_AND_COPYRIGHT_CONDITIONAL",
+      "review_note": "Check SNB notice and third-party origin.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "STATCAN",
       "series": 218,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.statcan.gc.ca/en/terms-conditions/open-licence",
+      "policy_class": "GENERAL_OPEN_LICENCE",
+      "review_note": "Attribution and licence scope; exclude third-party or separately licensed data.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "STATS_NZ",
       "series": 5,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.stats.govt.nz/about-us/copyright/",
+      "policy_class": "GENERAL_OPEN_CC_BY_4_WITH_EXCEPTIONS",
+      "review_note": "Attribution, changes and exceptions.",
+      "policy_checked_as_of": "2026-12-09"
     },
     {
       "family": "US_BLS",
       "series": 4,
       "review_status": "SOURCE_POLICY_AND_EXCEPTIONS_REVIEW",
-      "source_policy_evidence": null
+      "source_policy_evidence": "https://www.bls.gov/opub/copyright-information.htm",
+      "policy_class": "GENERAL_PUBLIC_DOMAIN",
+      "review_note": "Credit BLS; exclude third-party copyrighted material.",
+      "policy_checked_as_of": "2026-12-09"
     }
   ],
   "priority_series": 201,
@@ -142,7 +200,14 @@
     "Family counts from acquisition candidate, not independent licensing verification of canonical bytes.",
     "No group or individual series has been cleared for publication by this inventory.",
     "Non-macro data, prior commits, branches, artifacts, releases and logs require separate review.",
-    "Public repository already exposes historical files; this receipt does not remove or certify them."
+    "Public repository already exposes historical files; this receipt does not remove or certify them.",
+    "Policy-level review does not certify individual series, historical acquisition rights or non-macro datasets."
   ],
-  "publication": false
+  "publication": false,
+  "policy_summary": {
+    "source_families_with_policy": 18,
+    "source_families_needing_origin_resolution": 2,
+    "series_covered_by_policy_references": 1157,
+    "series_cleared_for_publication": 0
+  }
 }
