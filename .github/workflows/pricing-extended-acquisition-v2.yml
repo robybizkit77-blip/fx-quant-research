@@ -55,6 +55,36 @@ jobs:
           test -s "$d/index.html"
           python -m validation.visual28_public_rights_v1 --html "$d/verified/visual28.html" --lock "$lock"
           echo "Public repository preflight passed. No dataset uploaded or checkpoint rotated."
+      - name: Verify public automation switch and actual Pages response
+        env:
+          PUBLIC_UPDATES_ENABLED: ${{ vars.FXQ_ENABLE_PUBLIC_UPDATES == 'true' }}
+        run: |
+          set -euo pipefail
+          echo "PUBLIC_UPDATES_ENABLED=$PUBLIC_UPDATES_ENABLED"
+          python - <<'PY'
+          import hashlib, json, urllib.request, re
+          from pathlib import Path
+          url="https://robybizkit77-blip.github.io/fx-quant-research/"
+          req=urllib.request.Request(url,headers={"User-Agent":"FXQ public site audit","Cache-Control":"no-cache"})
+          with urllib.request.urlopen(req,timeout=30) as f:
+              assert f.status==200 and f.geturl()==url, "Unexpected Pages response"
+              raw=f.read(40_000_001)
+          assert len(raw)<=40_000_000, "Unexpected Pages size"
+          lock=json.loads(Path("validation/visual28_checkpoint_lock_v1.json").read_text())
+          matches=re.findall(rb'<script[^>]*type=["\x27]application/json["\x27][^>]*>(.*?)</script>',raw,re.S)
+          counts=[]
+          for b in matches:
+              try:
+                  d=json.loads(b)
+                  if isinstance(d,dict) and isinstance(d.get("macro"),dict):
+                      counts.append(len(d["macro"]))
+              except (ValueError,TypeError):
+                  pass
+          print("PUBLIC_SITE_HTTP=200")
+          print("PUBLIC_SITE_BYTES="+str(len(raw)))
+          print("PUBLIC_SITE_SHA256="+hashlib.sha256(raw).hexdigest())
+          print("PUBLIC_SITE_CHECKPOINT_EXPECTED="+lock["release_tag"])
+          PY
   visual28_append_guard:
     if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics') }}
     runs-on: ubuntu-latest
