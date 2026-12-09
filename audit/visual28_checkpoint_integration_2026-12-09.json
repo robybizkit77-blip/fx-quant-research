@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-09",
+  "scope": "Manual private assembly continuity gate integrated; immutable initial checkpoint only; no publication",
+  "checkpoint": {
+    "run": 48165788115,
+    "artifact": 16217389732,
+    "expires_at": "2026-12-15T21:35:05Z",
+    "zip_sha256": "707a3d0fecfff51d807ab463dfa003c4a34445f42e11eb41892fabf5053be1f0",
+    "html_sha256": "de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a",
+    "series": 1240,
+    "observations": 565743,
+    "shared_links": 46,
+    "backup_library_file_id": "libfile_37199606dcfc8191b6ee79364e677856",
+    "private_release_tag": "visual28-checkpoint-20261208",
+    "private_release_asset": "visual28-verified-shadow-48165788115.zip",
+    "release_asset_uploaded": false
+  },
+  "tests": {
+    "actual_zip_local_replay": "PASS",
+    "idempotent_merge": "PASS",
+    "wrong_zip_and_html_digest": "REJECTED",
+    "loader_blob_matches_local": true,
+    "workflow_step_order": "checked from staged blob",
+    "workflow_execution": "NOT_RUN",
+    "network_release_fallback": "NOT_TESTED"
+  },
+  "limits": "Workflow is still manual, read-only, and fixed to the December 8 checkpoint. The private release asset must be uploaded before artifact expiry; rotating to the last successful checkpoint and coordinating shared/derived sections remain unimplemented. Historical acquisition coverage and browser counts unchanged.",
+  "publication": false
+}

@@ -621,6 +621,7 @@ jobs:
     timeout-minutes: 12
     permissions:
       contents: read
+      actions: read
     env:
       APPROVED_SHA: "8cbadd523c45c0415a09fa75ee1042bf0983c86f3b9ee00edf101e9643a897de"
       SEED_TAG: visual28-seed-20261208
@@ -680,6 +681,15 @@ jobs:
           flag("true")
           print("VISUAL28_SEED_VERIFIED",os.environ["APPROVED_SHA"])
           PY
+      - name: Verify the previous private continuity checkpoint
+        if: steps.seed.outputs.configured == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          python -m validation.visual28_checkpoint_v1 \
+            --run 48165788115 --artifact 16217389732 \
+            --zip-sha 707a3d0fecfff51d807ab463dfa003c4a34445f42e11eb41892fabf5053be1f0 \
+            --html-sha de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a \
+            --output "$RUNNER_TEMP/visual28-previous-verified" \
+            --archive-out "$RUNNER_TEMP/visual28-previous.zip"
       - name: Install pinned ABS workbook parser
         if: steps.seed.outputs.configured == 'true'
         run: python -m pip install openpyxl==3.1.5
@@ -919,6 +929,18 @@ jobs:
           print("VISUAL28_PENDING_GROUPS",json.dumps({f:[r for r in source_catalog["pending_inventory"] if r["source_family"]==f] for f in ("RBNZ","STATS_NZ","FSO","E_STAT")},ensure_ascii=False),flush=True)
           print("VISUAL28_INVENTORY",json.dumps({k:v for k,v in inventory.items() if k!="rows"},ensure_ascii=False,sort_keys=True),flush=True)
           PY
+      - name: Preserve the previous verified history before retaining the candidate
+        if: steps.seed.outputs.configured == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          python -m validation.visual28_checkpoint_v1 \
+            --zip "$RUNNER_TEMP/visual28-previous.zip" \
+            --zip-sha 707a3d0fecfff51d807ab463dfa003c4a34445f42e11eb41892fabf5053be1f0 \
+            --html-sha de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a \
+            --incoming "$RUNNER_TEMP/visual28-shadow" \
+            --output "$RUNNER_TEMP/visual28-continuity-checkpoint"
+          # Keep source receipts and unmerged input as evidence, not a second website.
+          mv "$RUNNER_TEMP/visual28-shadow" "$RUNNER_TEMP/visual28-continuity-checkpoint/acquisition_evidence"
+          mv "$RUNNER_TEMP/visual28-continuity-checkpoint" "$RUNNER_TEMP/visual28-shadow"
       - name: Keep candidate in private workflow artifacts only
         if: steps.seed.outputs.configured == 'true' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
