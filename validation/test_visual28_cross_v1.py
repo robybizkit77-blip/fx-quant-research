@@ -33,6 +33,19 @@ class TestCross(unittest.TestCase):
         self.assertEqual(d["cross"]["VIX"]["history"][:-1],old)
         self.assertEqual(d["cross"]["VIX"]["source_receipt"]["source"],VIX_FALLBACK)
 
+    def test_current_cboe_endpoint(self):
+        from validation.visual28_cross_v1 import VIX_PRIMARY
+        from tools.cross_asset_append import OTHER
+        for url in (VIX_PRIMARY,OTHER["VIX"]):
+            d,r=self.fixture()
+            r["sources"]["SP500"]={"status":"UNAVAILABLE"}
+            old=d["cross"]["VIX"]["history"][:]
+            from datetime import date
+            raw="DATE,OPEN,HIGH,LOW,CLOSE\n"+"".join(f"{date.fromisoformat(day):%m/%d/%Y},0,0,0,{v}\n" for day,v in old)+f"{date.fromisoformat(r['as_of']):%m/%d/%Y},0,0,0,160\n"
+            r["sources"]["VIX"]={"status":"RECEIVED","url":url,"text":raw,"sha256":hashlib.sha256(raw.encode()).hexdigest()}
+            self.assertEqual(apply(d,r)["added"],1)
+            self.assertEqual(d["cross"]["VIX"]["history"][:-1],old)
+            self.assertEqual(d["cross"]["VIX"]["source_receipt"]["source"],url)
     def test_revision_diagnostics(self):
         d,r=self.fixture();q=r["sources"]["SP500"];q["text"]=q["text"].replace(",100.0\n",",101.0\n");q["sha256"]=hashlib.sha256(q["text"].encode()).hexdigest()
         report=apply(d,r)

@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 IDS={'SP500':'SP500','NASDAQCOM':'NASDAQCOM','IG_OAS':'BAMLC0A0CM','HY_OAS':'BAMLH0A0HYM2','DJIA':'DJIA'}
 OTHER={'VIX':'https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv','SX5E':'https://www.stoxx.com/document/Indices/Current/HistoricalData/h_3msx5e.txt'}
+VIX_PRIMARY='https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv'
 def sha(x):return hashlib.sha256(x).hexdigest()
 def require(ok,reason):
     if not ok:raise ValueError(reason)
@@ -16,7 +17,7 @@ def parse_source(key,url,raw,asof,metadata=None):
         require(dt.date.fromisoformat(date)<=asof,'future period')
         n=float(value);require(math.isfinite(n) and n>0,'nonpositive/nonfinite value');rows[date]=n
     if key=='VIX':
-        require(url==OTHER[key],'source identity')
+        require(url in (OTHER[key],VIX_PRIMARY),'source identity')
         reader=csv.DictReader(io.StringIO(text));require(reader.fieldnames==['DATE','OPEN','HIGH','LOW','CLOSE'],'Cboe columns')
         for r in reader:add(dt.datetime.strptime(r['DATE'],'%m/%d/%Y').date().isoformat(),r['CLOSE'])
     elif key=='SX5E':

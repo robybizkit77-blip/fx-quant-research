@@ -7,8 +7,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date,datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
-from tools.cross_asset_append import IDS,OTHER,parse_source,require
-SOURCES={**{k:"https://fred.stlouisfed.org/graph/fredgraph.csv?id="+v for k,v in IDS.items()},**OTHER}
+from tools.cross_asset_append import IDS,OTHER,VIX_PRIMARY,parse_source,require
+SOURCES={**{k:"https://fred.stlouisfed.org/graph/fredgraph.csv?id="+v for k,v in IDS.items()},**OTHER,"VIX":VIX_PRIMARY}
 VIX_FALLBACK='https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS'
 MAX_BYTES=600000
 def apply(d,r):
@@ -24,7 +24,7 @@ def apply(d,r):
             audit["primary_source_failure"]=rec["primary_source_failure"]
         try:
             require(rec.get("status")=="RECEIVED",rec.get("reason","source unavailable"))
-            require(rec["url"]==u or (k=="VIX" and rec["url"]==VIX_FALLBACK),"source identity")
+            require(rec["url"]==u or (k=="VIX" and rec["url"] in (VIX_FALLBACK,OTHER["VIX"])),"source identity")
             raw=rec["text"].encode("utf-8")
             require(len(raw)<=MAX_BYTES and hashlib.sha256(raw).hexdigest()==rec["sha256"],"source digest")
             if k=="VIX" and rec["url"]==VIX_FALLBACK:
@@ -39,7 +39,7 @@ def apply(d,r):
                     require(day<=asof and day.isoformat() not in rows and math.isfinite(value) and value>0,"invalid VIXCLS observation")
                     rows[day.isoformat()]=value
                 require(bool(rows),"empty VIXCLS")
-            else:rows=parse_source(k,u,raw,asof)
+            else:rows=parse_source(k,rec['url'],raw,asof)
             hist=old["history"];prior=dict(hist)
             require(len(prior)==len(hist) and list(prior)==sorted(prior) and len(hist)>=30,"archive dates")
             require(old["date"]==hist[-1][0] and old["value"]==hist[-1][1],"archive summary")
