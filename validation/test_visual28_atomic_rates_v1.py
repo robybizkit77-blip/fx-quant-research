@@ -13,5 +13,15 @@ class TestAtomic(unittest.TestCase):
         self.assertFalse(source_backed({}))
         self.assertTrue(source_backed({'staging_update_receipt':{'status':'DIRECT_APPEND_TESTED','source_sha256':'a'*64}}))
     def test_scope(self):
-        self.assertEqual(len(REVIEWED_SHARED_RATES),2)
-        self.assertEqual(set(REVIEWED_SHARED_RATES.values()),{('rates','real'),('rates','breakeven')})
+        from validation.visual28_continuity_v1 import REVIEWED_STANDALONE_RATES,CAD_VECTOR
+        self.assertEqual(len(REVIEWED_SHARED_RATES),6)
+        self.assertEqual(len(REVIEWED_STANDALONE_RATES),4)
+        self.assertEqual(len(CAD_VECTOR),5)
+        self.assertIn(('liq','liquidity'),REVIEWED_SHARED_RATES.values())
+    def test_canadian_contract(self):
+        from validation.visual28_continuity_v1 import reviewed_source
+        a={'frequency':'daily','engine_series_id':'CAD_RATES_2016_2026_Long','source_series_id':'v39056'}
+        y={'staging_update_receipt':{'status':'DIRECT_APPEND_TESTED','different':0,'source_unit':'Percent','source_sha256':'a'*64}}
+        self.assertTrue(reviewed_source('CAD',a,y))
+        a['source_series_id']='v39055'
+        self.assertFalse(reviewed_source('CAD',a,y))

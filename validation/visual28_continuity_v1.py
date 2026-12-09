@@ -41,7 +41,26 @@ def count(d): return sum(len(x['dates']) for rows in d['macro'].values() for x i
 REVIEWED_SHARED_RATES = {
     ("USD","US_DFII10_history_DFII10","Real yield 10Y"): ("rates","real"),
     ("USD","US_T10YIE_history_T10YIE","Breakeven 10Y"): ("rates","breakeven"),
+    ("CAD","CAD_RATES_2016_2026_2Y","Rendimento 2Y"): ("rates","history2"),
+    ("CAD","CAD_RATES_2016_2026_10Y","Rendimento 10Y"): ("rates","history10"),
+    ("CAD","CAD_RATES_2016_2026_RealLong","Rendimento Real long yield"): ("rates","real_long"),
+    ("EUR","EA_EXCESS_LIQUIDITY_history_value","Liquidità in eccesso"): ("liq","liquidity"),
 }
+# Exact source identities with no registered separate graph.
+REVIEWED_STANDALONE_RATES = {
+    ("USD","US_DGS5_history_DGS5","Treasury 5Y"),
+    ("USD","US_DGS30_history_DGS30","Treasury 30Y"),
+    ("CAD","CAD_RATES_2016_2026_5Y","Rendimento 5Y"),
+    ("CAD","CAD_RATES_2016_2026_Long","Rendimento Long bond"),
+}
+CAD_VECTOR = {"CAD_RATES_2016_2026_2Y":"v39051","CAD_RATES_2016_2026_10Y":"v39055",
+    "CAD_RATES_2016_2026_5Y":"v39053","CAD_RATES_2016_2026_Long":"v39056","CAD_RATES_2016_2026_RealLong":"v39057"}
+def reviewed_source(c,x,y):
+    if not source_backed(y) or x.get("frequency")!="daily":return False
+    r=y.get("staging_update_receipt") or {}
+    if c=="CAD":
+        return x.get("source_series_id")==CAD_VECTOR.get(x.get("engine_series_id")) and r.get("status")=="DIRECT_APPEND_TESTED" and r.get("different")==0 and r.get("source_unit")=="Percent"
+    return True
 def source_backed(row):
     r=row.get('staging_update_receipt') or {}
     return r.get('status') in PASS and any(re.fullmatch(r'[a-f0-9]{64}',str(v)) for k,v in r.items() if k.startswith('source') and k.endswith('sha256'))
@@ -56,8 +75,21 @@ def strict_tail(x,y):
 def reviewed_rate_update(raw,a,b,out,c,i,linked,regs):
     x,y=a['macro'][c][i],b['macro'][c][i]
     pin=REVIEWED_SHARED_RATES.get((c,x.get('engine_series_id'),x['label']))
-    if not pin or (c,i) not in linked or not source_backed(y) or not strict_tail(x,y):
-        return None
+    ident=(c,x.get('engine_series_id'),x['label'])
+    if not reviewed_source(c,x,y) or not strict_tail(x,y):return None
+    if ident in REVIEWED_STANDALONE_RATES:
+        if (c,i) in linked:return None
+        def duplicated(obj):
+            if isinstance(obj,dict):
+                if obj.get('engine_series_id')==ident[1] and 'dates' in obj:return True
+                if x.get('source_series_id') and obj.get('source_series_id')==x['source_series_id'] and 'dates' in obj:return True
+                return any(duplicated(v) for v in obj.values())
+            if isinstance(obj,list):return any(duplicated(v) for v in obj)
+            return False
+        if any(duplicated(v) for k,v in a.items() if k!='macro'):return None
+        staged=copy.deepcopy(out);staged['macro'][c][i]=copy.deepcopy(y)
+        return staged if links(raw,staged)==linked else None
+    if not pin or (c,i) not in linked:return None
     refs=[r for r in regs if r['c']==c and r['label']==x['label'] and same(x,r['macro_identity'])]
     if len(refs)!=1 or (refs[0]['section'],refs[0]['k'])!=pin:return None
     sec,k=pin
