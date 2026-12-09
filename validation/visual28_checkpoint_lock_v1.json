@@ -1,0 +1,10 @@
+{
+  "schema": "FXQ_PRIVATE_CHECKPOINT_V1",
+  "repository": "robybizkit77-blip/fx-quant-research",
+  "run": 48165788115,
+  "artifact": 16217389732,
+  "zip_sha256": "707a3d0fecfff51d807ab463dfa003c4a34445f42e11eb41892fabf5053be1f0",
+  "html_sha256": "de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a",
+  "release_tag": "visual28-checkpoint-20261208",
+  "asset_name": "visual28-verified-shadow-48165788115.zip"
+}

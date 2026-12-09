@@ -23,7 +23,8 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
             out.remove_header('Authorization')
         return out
 
-def acquire(run,artifact,zip_hash,token):
+def acquire(run,artifact,zip_hash,token,release_tag=RELEASE_TAG,asset_name=ASSET_NAME):
+    need(re.fullmatch(r'visual28-checkpoint-\d{8}(?:-\d+)?',release_tag) and asset_name=='visual28-verified-shadow-'+str(run)+'.zip','release pin')
     need(type(run)==int and run>0 and type(artifact)==int and artifact>0 and SHA.fullmatch(zip_hash),'invalid artifact pin')
     need(bool(token),'missing GitHub token')
     base='https://api.github.com/repos/'+REPO
@@ -38,13 +39,13 @@ def acquire(run,artifact,zip_hash,token):
     # A private, explicitly uploaded immutable release asset outlives Actions retention.
     # Missing release alone permits the exact pinned Actions artifact fallback.
     try:
-        release=json.loads(get('/releases/tags/'+RELEASE_TAG,2_000_000,'application/vnd.github+json'))
+        release=json.loads(get('/releases/tags/'+release_tag,2_000_000,'application/vnd.github+json'))
     except urllib.error.HTTPError as e:
         if e.code!=404:raise
         release=None
     if release is not None:
-        need(release.get('tag_name')==RELEASE_TAG and release.get('draft') is False,'checkpoint release identity')
-        hits=[a for a in release.get('assets',[]) if a.get('name')==ASSET_NAME]
+        need(release.get('tag_name')==release_tag and release.get('draft') is False,'checkpoint release identity')
+        hits=[a for a in release.get('assets',[]) if a.get('name')==asset_name]
         need(len(hits)==1,'checkpoint release asset required')
         a=hits[0];aid=a.get('id');size=a.get('size')
         need(type(aid)==int and aid>0 and type(size)==int and 0<size<=MAX_ZIP and a.get('state')=='uploaded','checkpoint release asset metadata')
@@ -72,17 +73,32 @@ def checkpoint(raw,zip_hash,html_hash):
     d=read(html);need(sum(map(len,d['macro'].values()))==1240 and count(d)==r['observations_after'] and len(links(html,d))>0,'checkpoint inventory')
     return html,r
 
+def load_lock(path):
+    p=json.loads(path.read_text())
+    need(set(p)=={'schema','repository','run','artifact','zip_sha256','html_sha256','release_tag','asset_name'},'checkpoint lock fields')
+    need(p['schema']=='FXQ_PRIVATE_CHECKPOINT_V1' and p['repository']==REPO,'checkpoint lock identity')
+    need(type(p['run'])==int and p['run']>0 and type(p['artifact'])==int and p['artifact']>0,'checkpoint run/artifact pin')
+    need(SHA.fullmatch(p['zip_sha256']) and SHA.fullmatch(p['html_sha256']),'checkpoint digest pin')
+    need(re.fullmatch(r'visual28-checkpoint-\d{8}(?:-\d+)?',p['release_tag']) and p['asset_name']=='visual28-verified-shadow-'+str(p['run'])+'.zip','checkpoint release pin')
+    return p
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run',type=int);p.add_argument('--artifact',type=int);p.add_argument('--zip',type=Path)
-    p.add_argument('--zip-sha',required=True);p.add_argument('--html-sha',required=True)
+    p.add_argument('--lock',type=Path);p.add_argument('--zip-sha');p.add_argument('--html-sha')
     p.add_argument('--output',type=Path,required=True);p.add_argument('--incoming',type=Path);p.add_argument('--archive-out',type=Path)
     a=p.parse_args();need(not a.output.exists(),'new checkpoint directory required')
     need(not any((x/'.git').exists() for x in a.output.resolve().parents),'output outside Git worktree')
+    release_tag,asset_name=RELEASE_TAG,ASSET_NAME
+    if a.lock:
+        need(all(v is None for v in (a.run,a.artifact,a.zip_sha,a.html_sha)),'lock or explicit pins, not both')
+        lock=load_lock(a.lock);a.zip_sha=lock['zip_sha256'];a.html_sha=lock['html_sha256'];release_tag=lock['release_tag'];asset_name=lock['asset_name']
+        if not a.zip:a.run=lock['run'];a.artifact=lock['artifact']
+    need(isinstance(a.zip_sha,str) and isinstance(a.html_sha,str) and SHA.fullmatch(a.zip_sha) and SHA.fullmatch(a.html_sha),'checkpoint digests required')
     if a.zip:
         need(a.run is None and a.artifact is None,'local or pinned remote, not both');raw=a.zip.read_bytes()
     else:
-        raw=acquire(a.run,a.artifact,a.zip_sha,os.environ.get('GH_TOKEN',''))
+        raw=acquire(a.run,a.artifact,a.zip_sha,os.environ.get('GH_TOKEN',''),release_tag,asset_name)
     html,r=checkpoint(raw,a.zip_sha,a.html_sha)
     if a.incoming:
         b=(a.incoming/'visual28.html').read_bytes();receipt=json.loads((a.incoming/'receipt.json').read_text())

@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-09",
+  "scope": "Centralize immutable checkpoint pins and support explicitly reviewed rotations; no workflow run",
+  "checkpoint": {
+    "schema": "FXQ_PRIVATE_CHECKPOINT_V1",
+    "repository": "robybizkit77-blip/fx-quant-research",
+    "run": 48165788115,
+    "artifact": 16217389732,
+    "zip_sha256": "707a3d0fecfff51d807ab463dfa003c4a34445f42e11eb41892fabf5053be1f0",
+    "html_sha256": "de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a",
+    "release_tag": "visual28-checkpoint-20261208",
+    "asset_name": "visual28-verified-shadow-48165788115.zip"
+  },
+  "local_replay": {
+    "archive": "actual verified ZIP",
+    "observations": 565743,
+    "series": 1240,
+    "shared_registry": 46,
+    "release_transport": "mock GitHub responses, actual ZIP; PASS",
+    "artifact_fallback": "mock GitHub responses, actual ZIP; PASS",
+    "tampered_release": "REJECTED"
+  },
+  "existing_source_coverage": {
+    "certified_previous": 826,
+    "browser_contracts": 138,
+    "intersection": 89,
+    "certified_outside_browser": 737,
+    "by_family": {
+      "STATCAN": 206,
+      "ONS": 157,
+      "EUROSTAT": 129,
+      "ABS": 75,
+      "FRED": 50,
+      "SECO": 34,
+      "RBA": 30,
+      "FSO": 22,
+      "SNB": 19,
+      "BOJ": 7,
+      "E_STAT": 4,
+      "BOC": 4
+    },
+    "method": "Actual source_catalog.json in archive intersected with 138 browser source IDs"
+  },
+  "limitations": "Private release not created: connector has no create-release/upload-asset operation. User may upload the exact ZIP via GitHub release UI without Actions. Rotation lock requires a reviewed update after new checkpoint; no automatic rotation, new acquisition, or production publication."
+}

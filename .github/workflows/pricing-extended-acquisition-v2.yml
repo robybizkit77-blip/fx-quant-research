@@ -685,9 +685,7 @@ jobs:
         if: steps.seed.outputs.configured == 'true' && github.ref == 'refs/heads/main'
         run: |
           python -m validation.visual28_checkpoint_v1 \
-            --run 48165788115 --artifact 16217389732 \
-            --zip-sha 707a3d0fecfff51d807ab463dfa003c4a34445f42e11eb41892fabf5053be1f0 \
-            --html-sha de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a \
+            --lock validation/visual28_checkpoint_lock_v1.json \
             --output "$RUNNER_TEMP/visual28-previous-verified" \
             --archive-out "$RUNNER_TEMP/visual28-previous.zip"
       - name: Install pinned ABS workbook parser
@@ -934,8 +932,7 @@ jobs:
         run: |
           python -m validation.visual28_checkpoint_v1 \
             --zip "$RUNNER_TEMP/visual28-previous.zip" \
-            --zip-sha 707a3d0fecfff51d807ab463dfa003c4a34445f42e11eb41892fabf5053be1f0 \
-            --html-sha de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a \
+            --lock validation/visual28_checkpoint_lock_v1.json \
             --incoming "$RUNNER_TEMP/visual28-shadow" \
             --output "$RUNNER_TEMP/visual28-continuity-checkpoint"
           # Keep source receipts and unmerged input as evidence, not a second website.
