@@ -39,20 +39,20 @@ def check_http(url):
             raise
         page.locator('[data-rv10-page="global"]').click()
         hero=page.locator("article.rv10-summary").first
-        need("dati archiviati" in hero.locator(".over").inner_text(),"global archival label")
+        need("dati archiviati" in (hero.locator(".over").text_content() or "").casefold(),"global archival label: "+str(hero.locator(".over").text_content()))
         need("confronto settimanale omogeneo" in hero.inner_text(),"global narrative")
         for c in G8:
             page.locator('[data-rv10-country="'+c+'"]').first.click()
             hero=page.locator("article.rv10-summary").first
-            need(c in hero.locator(".over").inner_text(),"country routing "+c)
-            text=hero.inner_text()
+            need(c in (hero.locator(".over").text_content() or ""),"country routing "+c)
+            text=hero.inner_text().casefold()
             need("dati archiviati" in text and "non da una quotazione live" in text,"archival narrative "+c)
-            need("Governativi:" in text,"government curve "+c)
+            need("governativi:" in text,"government curve "+c)
             archived=hero.locator("details").filter(has=page.locator("summary",has_text="Lettura editoriale precedente")).first
             need(archived.count()==1 and not archived.evaluate("(el)=>el.open"),"previous prose archived "+c)
             results[c]=hero.locator("h2").inner_text()
         page.locator('[data-rv10-page="global"]').click()
-        need("G8" in page.locator("article.rv10-summary .over").first.inner_text(),"return to global")
+        need("G8" in (page.locator("article.rv10-summary .over").first.text_content() or ""),"return to global")
         page.locator('[data-rv10-page="fx"]').click()
         need(page.locator("main.rv10").count()==1,"rates FX route")
         # Reuse the canonical WANT/CAN engine instead of inventing a second model.
@@ -60,7 +60,7 @@ def check_http(url):
           const out={};
           for(const c of currencies){
             const b=bankMacroEvaluate(c),m=macroPilotEvaluate(c,b.asOf),p=D.banks[c];
-            out[c]={want:b.want,can:b.can,target_valid:b.target.ok,cycle_score:m.score,as_of:b.asOf,meeting_due:!p.next_meeting||p.next_meeting<=b.asOf,has_want_reason:!!b.wantReason,has_can_reason:!!b.canReason};
+            out[c]={want:b.want,can:b.can,target_valid:b.target.ok,cycle_score:m.score,as_of:b.asOf,meeting_due:!p.next_meeting||(/^\d{4}-\d{2}-\d{2}$/.test(p.next_meeting)?p.next_meeting<=b.asOf:null),has_want_reason:!!b.wantReason,has_can_reason:!!b.canReason};
           }
           return out;
         }""")
