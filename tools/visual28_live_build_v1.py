@@ -15,8 +15,10 @@ BOOT=r"""
    status.style.borderColor=blocked.length?'#e4ad55':'#46bf8a';
    status.textContent='GitHub collegato - '+(total-blocked.length)+'/'+total+' serie - '+added+' nuove osservazioni.';
    const small=document.createElement('div');small.style.cssText='font-size:11px;color:#aab8ca;margin-top:3px';small.textContent='Copertura parziale: '+total+'/1.240. Altri dati e giudizi archiviati. '+new Date().toLocaleTimeString('it-IT');status.appendChild(small);
-   status.title='Commit '+result.commit+' | '+JSON.stringify(result.rows);
-   if(blocked.length){const detail=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Serie bloccate: '+blocked.length;detail.appendChild(sum);for(const row of blocked){const p=document.createElement('div');p.textContent=row.id+' - '+row.reason;detail.appendChild(p)}status.appendChild(detail)}
+   status.title='Commit '+result.commit;
+   const revisions=result.rows.filter(x=>x.revision);
+   if(revisions.length){const b=document.createElement('button');b.textContent='Esporta revisioni da verificare ('+revisions.length+')';b.onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({commit:result.commit,publication:false,revisions},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='FX_Quant_revisioni_'+result.commit.slice(0,8)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};status.appendChild(b);}
+   if(blocked.length){const detail=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Serie bloccate: '+blocked.length;detail.appendChild(sum);for(const row of blocked){const p=document.createElement('div');p.textContent=row.id+' - '+row.reason+(row.revision?' ('+row.revision.changed_count+' valori rivisti; storico intatto)':'');detail.appendChild(p)}status.appendChild(detail)}
    if(added){try{render()}catch(e){status.style.borderColor='#e4ad55';small.textContent+=' - Dati acquisiti, ridisegno non riuscito.';console.error(e)}}
  }).catch(e=>{status.style.borderColor='#e4ad55';status.textContent='Collegamento non riuscito - '+String(e.message||e).slice(0,120)+'. Storico preservato.';});
 })();

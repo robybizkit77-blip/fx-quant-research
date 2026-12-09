@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-09",
+  "upstream_commit": "1e3a9b5815d53068dfafcb053474fd0a35d85199",
+  "base_series": 127,
+  "extended_series": 128,
+  "real_feed_checks": 128,
+  "newly_admitted": "UK_PAYE_PAYROLLED_EMPLOYEES_SA_history_value",
+  "paye_exact_observations": 83,
+  "paye_flash_excluded": true,
+  "revision_export": "review-only evidence of changed periods, old/new values, proposed tails and verified receipt; no writes to history",
+  "local_replay": "PASS 128 contracts against archive and fixture; 6 prior US tails, 1240 series, 46 links; revision evidence and flash exclusion tested; previous source fixtures reconstructed",
+  "remaining_feed": 76,
+  "remaining_site": 1112,
+  "config_canonical_sha256": "9f00caf8601a33da926835255e2000c79dfbc745c83ef8604619d011d9b87d6a",
+  "core_sha256": "50fb720d2a2b3b60f748e7838faa3f914a05948fecc8ebfccd160858cb6cc6db",
+  "publication": false,
+  "limitations": "Live Chrome and persistent update unverified; revisions still require review; no automatic acceptance."
+}

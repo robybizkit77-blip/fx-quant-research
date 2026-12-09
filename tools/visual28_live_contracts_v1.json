@@ -2929,5 +2929,26 @@
       "dateFormat": "quarterly",
       "metadata": {}
     }
+  },
+  {
+    "c": "GBP",
+    "id": "UK_PAYE_PAYROLLED_EMPLOYEES_SA_history_value",
+    "kind": "PAYE_PIN",
+    "code": "ONS_PAYE_RTI_UK_SA_FIGURE1",
+    "f": "M",
+    "unit": "persons",
+    "site": {
+      "label": "PAYE payroll employees",
+      "unit": "persons",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "UK_PAYE_PAYROLLED_EMPLOYEES_SA_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "UK_PAYE_PAYROLLED_EMPLOYEES_SA_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "ONS_PAYE_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.ons.gov.uk/generator?uri=/employmentandlabourmarket/peopleinwork/earningsandworkinghours/bulletins/earningsandemploymentfrompayasyouearnrealtimeinformationuk/november2026/cbe55fb4&format=csv",
+    "upstreamFrequency": "M"
   }
 ]
