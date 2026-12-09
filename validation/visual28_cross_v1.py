@@ -44,7 +44,12 @@ def apply(d,r):
             overlap=set(prior)&set(rows);missing=set(prior)-overlap
             require(len(overlap)>=30 and old["date"] in overlap,"overlap incomplete")
             require(not missing or (k=="SX5E" and all(t<min(rows) for t in missing)),"history missing from source")
-            require(all(abs(prior[t]-rows[t])<=1e-8 for t in overlap),"historical revision")
+            # Keep the existing strict guard. Quantify any conflicts before deciding
+            # whether the provider has a rounded value or an actual revision.
+            conflicts=[{"date":t,"archive":prior[t],"source":rows[t],"difference":round(rows[t]-prior[t],10)} for t in sorted(overlap) if abs(prior[t]-rows[t])>1e-8]
+            if conflicts:
+                audit.update(conflict_count=len(conflicts),conflict_examples=conflicts[:20],max_absolute_difference=max(abs(x["difference"]) for x in conflicts),source_url=rec["url"])
+            require(not conflicts,"historical revision")
             require(0<=(asof-date.fromisoformat(max(rows))).days<=old["max_source_age_days"],"source stale")
             new=[[t,rows[t]] for t in sorted(rows) if t>old["date"]]
             require(all(0<(date.fromisoformat(y[0])-date.fromisoformat(x[0])).days<=5 for x,y in zip([hist[-1]]+new,new)),"gap requires review")

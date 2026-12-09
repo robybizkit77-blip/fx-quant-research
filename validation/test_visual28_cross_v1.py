@@ -32,3 +32,11 @@ class TestCross(unittest.TestCase):
         self.assertEqual(apply(d,r)["added"],1)
         self.assertEqual(d["cross"]["VIX"]["history"][:-1],old)
         self.assertEqual(d["cross"]["VIX"]["source_receipt"]["source"],VIX_FALLBACK)
+
+    def test_revision_diagnostics(self):
+        d,r=self.fixture();q=r["sources"]["SP500"];q["text"]=q["text"].replace(",100.0\n",",101.0\n");q["sha256"]=hashlib.sha256(q["text"].encode()).hexdigest()
+        report=apply(d,r)
+        row=next(x for x in report["series"] if x["key"]=="SP500")
+        self.assertEqual(row["conflict_count"],1)
+        self.assertEqual(row["max_absolute_difference"],1.0)
+        self.assertEqual(row["added"],0)

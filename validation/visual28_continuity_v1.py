@@ -107,7 +107,9 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
     need(sha(current)==expected_current and sha(incoming)==expected_incoming,'artifact digest mismatch')
     need(receipt.get('candidate_sha256')==expected_incoming and receipt.get('publication') is False and receipt.get('shared_registry_passed')==46,'assembly receipt mismatch')
     from validation.visual28_cot_v1 import strip_archive,apply as apply_cot
-    need(strip_archive(PAT.sub(b'',current))==strip_archive(PAT.sub(b'',incoming)),'frontend differs outside COT archive')
+    from validation.visual28_asx_pricing_v1 import strip_history,apply as apply_asx
+    def frontend(raw):return strip_history(strip_archive(PAT.sub(b'',raw)))
+    need(frontend(current)==frontend(incoming),'frontend differs outside reviewed data archives')
     a,b=read(current),read(incoming);need(set(a)==set(b) and set(a['macro'])==set(b['macro']),'inventory identity')
     need(sum(map(len,a['macro'].values()))==sum(map(len,b['macro'].values()))==1240,'series count')
     need(count(b)==receipt.get('observations_after'),'assembly count mismatch')
@@ -153,10 +155,11 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
         need(PAT.sub(b'',result)==PAT.sub(b'',current) and read(result)==out,'roundtrip')
     else: result=current
     result,cot_report=apply_cot(result,receipt.get('cot_fixings_v1'))
+    result,asx_report=apply_asx(result,receipt.get('asx_pricing_v1'))
     out=read(result)
-    need(strip_archive(PAT.sub(b'',result))==strip_archive(PAT.sub(b'',current)),'frontend changed outside data')
+    need(frontend(result)==frontend(current),'frontend changed outside data')
     need(count(out)==count(a)+added and links(result,out)==la,'post-COT continuity')
-    return result,{'status':'UNPUBLISHED_CONTINUITY_CANDIDATE','publication':False,'current_sha256':expected_current,'incoming_sha256':expected_incoming,'candidate_sha256':sha(result),'observations_before':count(a),'observations_after':count(out),'added':added,'fx_fixings':fx_report,'dxy_fixings':dxy_report,'cross_fixings':cross_report,'cot_fixings':cot_report,'shared_registry_passed':46,'rows':rows,'nonmacro_changes_preserved':[k for k in a if k!='macro' and out[k]!=b[k]],'nonmacro_sections_changed':[k for k in a if k!='macro' and out[k]!=a[k]]}
+    return result,{'status':'UNPUBLISHED_CONTINUITY_CANDIDATE','publication':False,'current_sha256':expected_current,'incoming_sha256':expected_incoming,'candidate_sha256':sha(result),'observations_before':count(a),'observations_after':count(out),'added':added,'fx_fixings':fx_report,'dxy_fixings':dxy_report,'cross_fixings':cross_report,'cot_fixings':cot_report,'asx_pricing':asx_report,'shared_registry_passed':46,'rows':rows,'nonmacro_changes_preserved':[k for k in a if k!='macro' and out[k]!=b[k]],'nonmacro_sections_changed':[k for k in a if k!='macro' and out[k]!=a[k]]}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
