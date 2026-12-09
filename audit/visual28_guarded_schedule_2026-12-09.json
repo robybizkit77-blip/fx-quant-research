@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-09",
+  "scope": "Guarded schedule for existing successful private persist workflow; no new workflows, publication, billing change or dispatch",
+  "successful_run": 48270647231,
+  "confirmed_observations": 565745,
+  "new_observations": 2,
+  "verified_checkpoint": "visual28-checkpoint-20261209-48270647231",
+  "schedule": {
+    "cron": "15 15 * * 1-5",
+    "timezone": "Europe/Rome",
+    "mode": "persist",
+    "guard": "vars.FXQ_FREE_AUTOMATION == 'true'",
+    "default_when_unset": "all scheduled jobs skipped"
+  },
+  "estimated_runner_minutes_per_run": "about 7-8 based on first successful run, not billing measurement",
+  "estimated_monthly_minutes": "approximately 150-175 for 21-22 weekdays; actual consumption varies",
+  "quota_verified": false,
+  "required_before_enable": "Account owner confirms applicable GitHub Actions zero-spend budget with stop usage enabled, then sets repository Actions variable FXQ_FREE_AUTOMATION=true. This variable is an operator attestation, not automatic verification of GitHub billing.",
+  "limitations": "Scheduled trigger not yet exercised; only manual persist was verified. Private checkpoint updates do not publish or recompute the full website."
+}
