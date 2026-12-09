@@ -1,0 +1,63 @@
+name: FX Quant Research - Publish Visual 28
+# Explicit owner-run deployment of the existing locked checkpoint only.
+# An owner acknowledgement does not certify third-party redistribution rights.
+on:
+  workflow_dispatch:
+    inputs:
+      acknowledge:
+        description: 'Owner authorizes public display of the existing snapshot; source rights review is incomplete.'
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: visual28-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' && inputs.acknowledge == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the verified canonical Visual 28 without new acquisition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .full_name)" = "robybizkit77-blip/fx-quant-research"
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = false
+          lock=validation/visual28_checkpoint_lock_v1.json
+          tag=$(jq -er .release_tag "$lock")
+          asset=$(jq -er .asset_name "$lock")
+          d=$(mktemp -d "$RUNNER_TEMP/visual28-pages-input.XXXXXX")
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$d"
+          mkdir "$RUNNER_TEMP/visual28-pages"
+          python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$d/$asset" --output "$RUNNER_TEMP/visual28-pages/index.html"
+          test -s "$RUNNER_TEMP/visual28-pages/index.html"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Upload only the site entry file
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/visual28-pages
+  deploy:
+    needs: build
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' && inputs.acknowledge == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
