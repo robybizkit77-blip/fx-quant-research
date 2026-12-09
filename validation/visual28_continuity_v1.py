@@ -125,7 +125,12 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
             if meta(x)!=meta(y): why='METADATA_CHANGED'
             elif m<n: why='SHORTER_HISTORY'
             elif y['dates'][:n]!=x['dates']: why='PERIODS_CHANGED'
-            elif y['values'][:n]!=x['values']: why='HISTORICAL_REVISION'
+            elif y['values'][:n]!=x['values']:
+                from validation.visual28_abs_reviewed_production_v1 import promote
+                reviewed=promote(c,i,x,y,receipt,la)
+                if reviewed is None:why='HISTORICAL_REVISION'
+                else:
+                    out['macro'][c][i]=reviewed;added=m-n;state='APPENDED';why='REVIEWED_ABS_VINTAGE'
             elif m==n: why='NO_NEW_PERIOD'
             elif (c,i) in la or x.get('context_only') is not True:
                 staged=reviewed_rate_update(current,a,b,out,c,i,la,regs)
