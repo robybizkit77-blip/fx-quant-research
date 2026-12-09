@@ -1,0 +1,2022 @@
+{
+  "schema": "VISUAL28_BROWSER_SOURCE_REGISTRY_V1",
+  "status": "REVIEWED_CANDIDATE_NOT_PRODUCTION",
+  "approved_seed_sha256": "de7f2ce1e59a710e298b71af8308c012900b89e3cfea0cf0a559d2a64d0e307a",
+  "upstream_commit": "03c4ca5c88062720a8a921b80f8f0de22e7f8efb",
+  "rows": [
+    {
+      "currency": "USD",
+      "id": "US_MORTGAGE30US_history_MORTGAGE30US",
+      "unit": "Percent",
+      "frequency": "W",
+      "first_date": "2025-02-27",
+      "last_date": "2026-12-03",
+      "observations": 93,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "MORTGAGE30US",
+        "source_url": "https://fred.stlouisfed.org/series/MORTGAGE30US",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=MORTGAGE30US&cosd=2025-02-27",
+        "source_csv_sha256": "c8cb6dabd05494b52b9aefcc87cc1173b355ec346cdd5bd82874e97de71a9507",
+        "source_metadata_sha256": "adc1ec1dd2820c75e21bc7358adc3759870ce0609c2315432d43dea39803cde1",
+        "source_units_verified": "percent , not seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-12-07T16:17:40.567266+00:00",
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_DTWEXBGS_history_value",
+      "unit": "Index Jan 2006=100",
+      "frequency": "D",
+      "first_date": "2026-05-22",
+      "last_date": "2026-12-04",
+      "observations": 134,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "DTWEXBGS",
+        "source_url": "https://fred.stlouisfed.org/series/DTWEXBGS",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXBGS&cosd=2026-05-22",
+        "source_csv_sha256": "ac499189ac3366a04aefb9c2a50bf29c23139e572401de4076a1ee328fc927c9",
+        "source_metadata_sha256": "d9e3a230ad48375e1f5a7065787025ce0ffc928ccf1de99d078f4ff64153e66c",
+        "source_units_verified": "index jan 2006=100 , not seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-12-07T21:29:18.809123+00:00",
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_T10YIE_history_T10YIE",
+      "unit": "Percent",
+      "frequency": "D",
+      "first_date": "2026-05-27",
+      "last_date": "2026-12-08",
+      "observations": 134,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "T10YIE",
+        "source_url": "https://fred.stlouisfed.org/series/T10YIE",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=T10YIE&cosd=2026-05-27",
+        "source_csv_sha256": "c23076133d177be96228fac7b839444f1693776dc8bcdae03e2581c3a4e64eba",
+        "source_metadata_sha256": "19246cdf62787811b50a2d2950b878f61cac67e8a6b845bab3dbe7348ede103b",
+        "source_units_verified": "percent , not seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-12-09T05:55:08.212435+00:00",
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_DFII10_history_DFII10",
+      "unit": "Percent",
+      "frequency": "D",
+      "first_date": "2026-05-26",
+      "last_date": "2026-12-07",
+      "observations": 134,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "DFII10",
+        "source_url": "https://fred.stlouisfed.org/series/DFII10",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFII10&cosd=2026-05-26",
+        "source_csv_sha256": "d563c573adff71f7b30bc1af105821dba4e98e6f62bee2a8be137d1ccc4afb1a",
+        "source_metadata_sha256": "3d12d7ea523381ddf3b899ea84dc7e5bb7f6e33e91cc501c3adb2c18f9cad1a5",
+        "source_units_verified": "percent , not seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-12-09T05:55:08.212435+00:00",
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_THREEFYTP10_history_THREEFYTP10",
+      "unit": "Percent",
+      "frequency": "D",
+      "first_date": "2026-05-22",
+      "last_date": "2026-11-27",
+      "observations": 129,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "THREEFYTP10",
+        "source_url": "https://fred.stlouisfed.org/series/THREEFYTP10",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=THREEFYTP10&cosd=2026-05-22",
+        "source_csv_sha256": "7774596e1209f4cbcf2bb524290daacf8808faef720f9fc162bc9d261fb3bb2f",
+        "source_metadata_sha256": "a71a444b9ed019e37c279b23a32f0a4461b3dbe2f7514b8966c05c8d8fed320a",
+        "source_units_verified": "percent , not seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-12-07T21:50:31.994938+00:00",
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "EUR",
+      "id": "EA_HICP_CORE_YOY_history_value",
+      "unit": "Percent YoY",
+      "frequency": "M",
+      "first_date": "2019-11",
+      "last_date": "2026-11",
+      "observations": 85,
+      "provenance": {
+        "status": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=EN&freq=M&unit=RCH_A&coicop18=TOT_X_NRG_FOOD&geo=EA&sinceTimePeriod=2019-10",
+        "definition": {
+          "dataset": "prc_hicp_minr",
+          "filters": {
+            "freq": "M",
+            "unit": "RCH_A",
+            "coicop18": "TOT_X_NRG_FOOD",
+            "geo": "EA"
+          },
+          "geography": "EA changing composition"
+        },
+        "source_json_sha256": "d8b10355af6e8d3fff7e63d3f02724b4255f38fa9e158be7b691a34449af35b6",
+        "runner_first_seen_utc": "2026-12-07T16:17:52.047746+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "EUR",
+      "id": "EA_HICP_HEADLINE_YOY_history_value",
+      "unit": "% YoY",
+      "frequency": "M",
+      "first_date": "2019-11",
+      "last_date": "2026-11",
+      "observations": 85,
+      "provenance": {
+        "status": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=EN&freq=M&unit=RCH_A&coicop18=TOTAL&geo=EA&sinceTimePeriod=2019-10",
+        "definition": {
+          "dataset": "prc_hicp_minr",
+          "filters": {
+            "freq": "M",
+            "unit": "RCH_A",
+            "coicop18": "TOTAL",
+            "geo": "EA"
+          },
+          "geography": "EA changing composition"
+        },
+        "source_json_sha256": "fa90bbbc9c74a0e3beb8144ca5b7159227976921a036846f913c07d4d85e63d0",
+        "runner_first_seen_utc": "2026-12-07T16:17:52.047746+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "EUR",
+      "id": "EA_HICP_SERVICES_YOY_history_value",
+      "unit": "Percent YoY",
+      "frequency": "M",
+      "first_date": "2019-11",
+      "last_date": "2026-11",
+      "observations": 85,
+      "provenance": {
+        "status": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=EN&freq=M&unit=RCH_A&coicop18=SERV&geo=EA&sinceTimePeriod=2019-10",
+        "definition": {
+          "dataset": "prc_hicp_minr",
+          "filters": {
+            "freq": "M",
+            "unit": "RCH_A",
+            "coicop18": "SERV",
+            "geo": "EA"
+          },
+          "geography": "EA changing composition"
+        },
+        "source_json_sha256": "970f89f3fa8b9d3b8a02237d295652616bd812e718fcb64e7acea3967af84110",
+        "runner_first_seen_utc": "2026-12-07T16:17:52.047746+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "EUR",
+      "id": "EA_EUROSYSTEM_TOTAL_ASSETS_history_value",
+      "unit": "EUR millions",
+      "frequency": "W",
+      "first_date": "2025-W09",
+      "last_date": "2026-W49",
+      "observations": 93,
+      "provenance": {
+        "status": "ECB_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://data-api.ecb.europa.eu/service/data/ILM/W.U2.C.T000000.Z5.Z01?format=csvdata&startPeriod=2025-W09",
+        "source_series_id": "ILM.W.U2.C.T000000.Z5.Z01",
+        "source_csv_sha256": "9426a33ce1f7e07cdfddba490339984c223749f6fcefe9d1330485a631b67d82",
+        "historical_overlap_exact": 92,
+        "historical_overlap_audit": {
+          "count": 92,
+          "exact": 92,
+          "median_scaled_error": 0,
+          "max_scaled_error": 0
+        },
+        "no_synthetic_dates": true,
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-08T18:58:56.559855+00:00"
+      }
+    },
+    {
+      "currency": "EUR",
+      "id": "EA_EXCESS_LIQUIDITY_history_value",
+      "unit": "EUR millions",
+      "frequency": "D",
+      "first_date": "2026-07-02T00:00:00Z",
+      "last_date": "2026-12-07T00:00:00Z",
+      "observations": 159,
+      "provenance": {
+        "status": "ECB_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://data-api.ecb.europa.eu/service/data/ILM/D.U2.C.EXLIQ.U2.EUR?format=csvdata&startPeriod=2026-07-02",
+        "source_series_id": "ILM.D.U2.C.EXLIQ.U2.EUR",
+        "source_csv_sha256": "fda8fcc7cb5bfa226a2cc06c5c4046620a357737ed71871b3f485cee43573a6b",
+        "historical_overlap_exact": 158,
+        "historical_overlap_audit": {
+          "count": 158,
+          "exact": 158,
+          "median_scaled_error": 0,
+          "max_scaled_error": 0
+        },
+        "no_synthetic_dates": true,
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-08T12:09:19.027288+00:00"
+      }
+    },
+    {
+      "currency": "GBP",
+      "id": "UK_SECURED_LENDING_YOY_history_value",
+      "unit": "Percent",
+      "frequency": "M",
+      "first_date": "31 Oct 2019",
+      "last_date": "31 Oct 2026",
+      "observations": 85,
+      "provenance": {
+        "status": "BOE_IADB_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "LPMVTYI",
+        "source_url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=31%2FOct%2F2019&Dateto=now&SeriesCodes=LPMVTYI&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
+        "source_csv_sha256": "f6ae61642a3328838487c7c87c5451bf8f25adaff4332bf5f6309d29fa04958b",
+        "historical_overlap": {
+          "count": 84,
+          "exact": 84,
+          "median_error": 0,
+          "max_error": 0,
+          "error_units": "percentage points"
+        },
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-07T16:18:22.260047+00:00"
+      }
+    },
+    {
+      "currency": "GBP",
+      "id": "UK_MORTGAGE_RATE_2Y_75LTV_history_value",
+      "unit": "Percent",
+      "frequency": "M",
+      "first_date": "30 Nov 2019",
+      "last_date": "30 Nov 2026",
+      "observations": 85,
+      "provenance": {
+        "status": "BOE_IADB_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "IUMBV34",
+        "source_url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=30%2FNov%2F2019&Dateto=now&SeriesCodes=IUMBV34&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
+        "source_csv_sha256": "8882739e83e6c8a98b79b578815f418c0c23e78da9b07142f82f517aabb506c3",
+        "historical_overlap": {
+          "count": 84,
+          "exact": 84,
+          "median_error": 0,
+          "max_error": 0,
+          "error_units": "percentage points"
+        },
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-07T16:18:22.260047+00:00"
+      }
+    },
+    {
+      "currency": "GBP",
+      "id": "UK_BOE_APF_LOAN_history_value",
+      "unit": "GBP millions",
+      "frequency": "W",
+      "first_date": "2025-02-26",
+      "last_date": "2026-12-02",
+      "observations": 93,
+      "provenance": {
+        "status": "BOE_IADB_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "RPWZ4TM",
+        "source_url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=26%2FFeb%2F2025&Dateto=now&SeriesCodes=RPWZ4TM&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
+        "source_csv_sha256": "7cef0af4ee4e1e741639adc0ad97266d35b3b05db4bba6ad875ad1d1d309cdf0",
+        "historical_overlap": {
+          "count": 91,
+          "exact": 91,
+          "median_error": 0,
+          "max_error": 0,
+          "error_units": "relative"
+        },
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-07T16:18:22.260047+00:00"
+      }
+    },
+    {
+      "currency": "GBP",
+      "id": "UK_BOE_RESERVE_BALANCES_history_value",
+      "unit": "GBP millions",
+      "frequency": "W",
+      "first_date": "2025-02-26",
+      "last_date": "2026-12-02",
+      "observations": 93,
+      "provenance": {
+        "status": "BOE_IADB_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "RPWB56A",
+        "source_url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=26%2FFeb%2F2025&Dateto=now&SeriesCodes=RPWB56A&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
+        "source_csv_sha256": "5fd8ec7207613dad61dc58993800be97619989f92aeb71e02709e8da3ae86233",
+        "historical_overlap": {
+          "count": 91,
+          "exact": 91,
+          "median_error": 0,
+          "max_error": 0,
+          "error_units": "relative"
+        },
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-07T16:18:22.260047+00:00"
+      }
+    },
+    {
+      "currency": "JPY",
+      "id": "JP_NEW_LOANS_RATE_history_value",
+      "unit": "Percent per annum",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-10",
+      "observations": 85,
+      "provenance": {
+        "status": "BOJ_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "DLLR2CIDBNL1",
+        "source_database": "IR04",
+        "source_url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=IR04&startDate=201910&endDate=202612&code=DLLR2CIDBNL1",
+        "source_metadata": {
+          "SERIES_CODE": "DLLR2CIDBNL1",
+          "UNIT": "Percent per annum",
+          "FREQUENCY": "MONTHLY",
+          "NAME_OF_TIME_SERIES": "New Loans and Discounts/Total/Domestically Licensed Banks"
+        },
+        "source_json_sha256": "302fd63b09dbf1b83d4031191534d3cd0fe1c74ec0ded6c6d21690e7f72b2c88",
+        "historical_overlap": 84,
+        "exact_overlap": 84,
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-12-07T16:18:30.858600+00:00"
+      }
+    },
+    {
+      "currency": "AUD",
+      "id": "AU_FCMYGBAG5D_history_FCMYGBAG5D",
+      "unit": "",
+      "frequency": "",
+      "first_date": "2026-05-25",
+      "last_date": "2026-12-02",
+      "observations": 136,
+      "provenance": {
+        "csv_url": "https://www.rba.gov.au/statistics/tables/csv/f2-data.csv",
+        "xlsx_url": "https://www.rba.gov.au/statistics/tables/xls/f02d.xlsx",
+        "csv_sha256": "0b920a35eb9edb11da85193e3d128971e18067e641d42f663ab8acb4a82b9da4",
+        "xlsx_sha256": "ea4e48e6b9c0b35e932716168a87f962a06c205fd818ef7fc46ce82516bb5e22",
+        "series_id": "FCMYGBAG5D",
+        "publication_date": "2026-12-04",
+        "observation_date": "2026-12-02",
+        "no_interpolation": true,
+        "first_release_PIT_certified": false,
+        "current_market_quote": false
+      }
+    },
+    {
+      "currency": "AUD",
+      "id": "AU_FCMYGBAGID_history_FCMYGBAGID",
+      "unit": "",
+      "frequency": "",
+      "first_date": "2026-05-25",
+      "last_date": "2026-12-02",
+      "observations": 136,
+      "provenance": {
+        "csv_url": "https://www.rba.gov.au/statistics/tables/csv/f2-data.csv",
+        "xlsx_url": "https://www.rba.gov.au/statistics/tables/xls/f02d.xlsx",
+        "csv_sha256": "0b920a35eb9edb11da85193e3d128971e18067e641d42f663ab8acb4a82b9da4",
+        "xlsx_sha256": "ea4e48e6b9c0b35e932716168a87f962a06c205fd818ef7fc46ce82516bb5e22",
+        "series_id": "FCMYGBAGID",
+        "publication_date": "2026-12-04",
+        "observation_date": "2026-12-02",
+        "no_interpolation": true,
+        "first_release_PIT_certified": false,
+        "current_market_quote": false
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_PCEC96_history_value",
+      "unit": "Billions of Chained 2017 Dollars SAAR",
+      "frequency": "M",
+      "first_date": "2019-10-01",
+      "last_date": "2026-10-01",
+      "observations": 85,
+      "provenance": {
+        "status": "BEA_REVISED_HISTORY_VIA_FRED_CURRENT_NOT_PIT",
+        "source_series_id": "PCEC96",
+        "issuer": "US_BEA",
+        "data_mirror": "FRED_ST_LOUIS_FED",
+        "issuer_release_url": "https://www.bea.gov/news/2026/personal-income-and-outlays-october-2026",
+        "issuer_release_reference_month": "2026-10",
+        "source_csv_sha256": "3aaba79dd7cd00c0ce4c33c84956eb9f3fa64a3c4473ce6ec8d075b6ec2b4a84",
+        "source_html_sha256": "0ee89334eb29d29528cca95fdcdd513c581872b896d2df37c18d9592eb301419",
+        "runner_first_seen_utc": "2026-11-25T14:36:31.242775+00:00",
+        "research_verified_utc": "2026-11-25T14:36:34.519007+00:00",
+        "unit_source_url": "https://fred.stlouisfed.org/series/PCEC96",
+        "unit_verified_from_publisher_metadata": true,
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "source_history_old_commit_retained_in_git": true
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_INDPRO_history_value",
+      "unit": "Index 2022=100",
+      "frequency": "M",
+      "first_date": "2019-11-01",
+      "last_date": "2026-10-01",
+      "observations": 84,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "INDPRO",
+        "source_url": "https://fred.stlouisfed.org/series/INDPRO",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=INDPRO&cosd=2019-11-01",
+        "source_csv_sha256": "51980cb09414aeb7ac855e97b909dcc5f1958a8711d661152e24df826d9e77c5",
+        "source_metadata_sha256": "9cc86f12964b212a00298d77d765952892d8b0dd54ab93f3149240ec6d794554",
+        "source_units_verified": "index 2022=100 , seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T08:45:34.515093+00:00"
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_DSPIC96_history_DSPIC96",
+      "unit": "Billions of Chained 2017 Dollars SAAR",
+      "frequency": "M",
+      "first_date": "2019-10-01",
+      "last_date": "2026-10-01",
+      "observations": 85,
+      "provenance": {
+        "status": "BEA_REVISED_HISTORY_VIA_FRED_CURRENT_NOT_PIT",
+        "source_series_id": "DSPIC96",
+        "issuer": "US_BEA",
+        "data_mirror": "FRED_ST_LOUIS_FED",
+        "issuer_release_url": "https://www.bea.gov/news/2026/personal-income-and-outlays-october-2026",
+        "issuer_release_reference_month": "2026-10",
+        "source_csv_sha256": "03a41ba16e3d9389ec9b9ef91a915f338c3a9f1d366414a3d83e10f409c335f8",
+        "source_html_sha256": "0ee89334eb29d29528cca95fdcdd513c581872b896d2df37c18d9592eb301419",
+        "runner_first_seen_utc": "2026-11-25T14:36:31.242775+00:00",
+        "research_verified_utc": "2026-11-25T14:36:34.519007+00:00",
+        "unit_source_url": "https://fred.stlouisfed.org/series/DSPIC96",
+        "unit_verified_from_publisher_metadata": true,
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "source_history_old_commit_retained_in_git": true
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_PI_history_PI",
+      "unit": "Billions of Dollars",
+      "frequency": "M",
+      "first_date": "2019-10-01",
+      "last_date": "2026-10-01",
+      "observations": 85,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "PI",
+        "source_url": "https://fred.stlouisfed.org/series/PI",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=PI&cosd=2019-10-01",
+        "source_csv_sha256": "dda540c9b019904c387fcd76cbf8abec997957ef2c143d9115f98f0dd952ea27",
+        "source_metadata_sha256": "b3e240979755b080126fbfc01f8555d157e6cf21550f787838be584e0c22ec1b",
+        "source_units_verified": "billions of dollars , seasonally adjusted annual rate",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T08:45:34.515093+00:00"
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_RRSFS_history_value",
+      "unit": "Millions of 1982-84 CPI Adjusted Dollars",
+      "frequency": "M",
+      "first_date": "2019-10-01",
+      "last_date": "2026-10-01",
+      "observations": 84,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "RRSFS",
+        "source_url": "https://fred.stlouisfed.org/series/RRSFS",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=RRSFS&cosd=2019-10-01",
+        "source_csv_sha256": "135657d277ea7555a625356ec77b6bf1ab0d79b23665f83ed0321b2c94a061e8",
+        "source_metadata_sha256": "9a2e73edbf9cad7c78cda2ef99db333140187f0d9b77f94f9a0123cfd93456fc",
+        "source_units_verified": "millions of 1982-84 cpi adjusted dollars , seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T10:00:13.150485+00:00",
+        "official_missing_periods": [
+          "2025-10"
+        ],
+        "missing_period_source_url": "https://www.bls.gov/cpi/additional-resources/2025-federal-government-shutdown-impact-cpi-faq.htm",
+        "gap_not_imputed": true,
+        "cross_gap_monthly_change_not_valid": true
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_PSAVERT_history_PSAVERT",
+      "unit": "Percent",
+      "frequency": "M",
+      "first_date": "2019-10-01",
+      "last_date": "2026-10-01",
+      "observations": 85,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "PSAVERT",
+        "source_url": "https://fred.stlouisfed.org/series/PSAVERT",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=PSAVERT&cosd=2019-10-01",
+        "source_csv_sha256": "f9438cc129db5e9ad5f96cce9c79894cdc3db04a74db6dc446ca2aeec619f303",
+        "source_metadata_sha256": "b5df10ccad039e0bbc28229a20024d891d6fc6f65b33c395cb87e05ddbe101c1",
+        "source_units_verified": "percent , seasonally adjusted annual rate",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T08:45:34.515093+00:00"
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_CPILFESL_history_value",
+      "unit": "Index 1982-1984=100",
+      "frequency": "M",
+      "first_date": "2019-10-01",
+      "last_date": "2026-10-01",
+      "observations": 84,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "CPILFESL",
+        "source_url": "https://fred.stlouisfed.org/series/CPILFESL",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPILFESL&cosd=2019-10-01",
+        "source_csv_sha256": "05500f40739e3174124f11fcbae06099c587fb956e1bafde7607551cf0b80397",
+        "source_metadata_sha256": "77504b2c2096d798226bb47d6aeef314a2702a9de3bf9925b5d258bfec4c43ec",
+        "source_units_verified": "index 1982-1984=100 , seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T09:01:20.395364+00:00",
+        "official_missing_periods": [
+          "2025-10"
+        ],
+        "missing_period_source_url": "https://www.bls.gov/cpi/additional-resources/2025-federal-government-shutdown-impact-cpi-faq.htm",
+        "gap_not_imputed": true,
+        "cross_gap_monthly_change_not_valid": true
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_CPIAUCSL_history_value",
+      "unit": "Index 1982-1984=100",
+      "frequency": "M",
+      "first_date": "2019-10-01",
+      "last_date": "2026-10-01",
+      "observations": 84,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "CPIAUCSL",
+        "source_url": "https://fred.stlouisfed.org/series/CPIAUCSL",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCSL&cosd=2019-10-01",
+        "source_csv_sha256": "981750f5c14c171b37f46d4bbe4aa6beb58e02dd275d7a78e3994d3d6fe2704e",
+        "source_metadata_sha256": "4e9224355cab683f3ded5f9319a307b82015059664115c5bf2204865e7c916b6",
+        "source_units_verified": "index 1982-1984=100 , seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T20:17:08.755494+00:00",
+        "official_missing_periods": [
+          "2025-10"
+        ],
+        "missing_period_source_url": "https://www.bls.gov/cpi/additional-resources/2025-federal-government-shutdown-impact-cpi-faq.htm",
+        "gap_not_imputed": true,
+        "cross_gap_monthly_change_not_valid": true
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_PCEPILFE_history_value",
+      "unit": "Index 2017=100",
+      "frequency": "M",
+      "first_date": "2019-10-01",
+      "last_date": "2026-10-01",
+      "observations": 85,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "PCEPILFE",
+        "source_url": "https://fred.stlouisfed.org/series/PCEPILFE",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=PCEPILFE&cosd=2019-10-01",
+        "source_csv_sha256": "c8f13167497b0383a177a49e24c7524d93af7a932860fd90913dee0a26d9c176",
+        "source_metadata_sha256": "4e635142a41045d6bc285363c3e6269f67bd02cf80965dde0b4c46ec5c3c60e6",
+        "source_units_verified": "index 2017=100 , seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T08:45:34.515093+00:00"
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_PCEPI_history_value",
+      "unit": "Index 2017=100 SA",
+      "frequency": "M",
+      "first_date": "2019-10-01",
+      "last_date": "2026-10-01",
+      "observations": 85,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "PCEPI",
+        "source_url": "https://fred.stlouisfed.org/series/PCEPI",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=PCEPI&cosd=2019-10-01",
+        "source_csv_sha256": "ba671667e25a6e7830e7f5edbf5b5b4e80139006f00f366562bb841b56bbe5e2",
+        "source_metadata_sha256": "40d81e150611c8ed9b280db137c8097bb49a0b87b4db30b08c3fbda9a6ca14fd",
+        "source_units_verified": "index 2017=100 , seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T08:45:34.515093+00:00"
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_JTSHIR_history_JTSHIR",
+      "unit": "Rate, seasonally adjusted",
+      "frequency": "M",
+      "first_date": "2019-10-01",
+      "last_date": "2026-10-01",
+      "observations": 85,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "JTSHIR",
+        "source_url": "https://fred.stlouisfed.org/series/JTSHIR",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=JTSHIR&cosd=2019-10-01",
+        "source_csv_sha256": "af550701ee646f5cd70a121716df4375b310ac57eeb05f699723264f20243db9",
+        "source_metadata_sha256": "94abdc1e7201c7e4492f29e11133f75c4ce27bfad2cdb4b3981792951da2b786",
+        "source_units_verified": "rate , seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-07T16:17:24.649149+00:00"
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_JTSJOL_history_value",
+      "unit": "Thousands of job openings, seasonally adjusted",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-10",
+      "observations": 85,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "JTSJOL",
+        "source_url": "https://fred.stlouisfed.org/series/JTSJOL",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=JTSJOL&cosd=2019-10-01",
+        "source_csv_sha256": "fec883b7b49a14dc91ba1ac83840b91ea8f221ba2ce6265f37456e0a8e2e72c6",
+        "source_metadata_sha256": "5fde244f1feca7dd0ee538e966dd43d66f61db35eca1d3f6f5f03962a89a8de7",
+        "source_units_verified": "level in thousands , seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-07T16:17:24.649149+00:00"
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_JTSQUR_history_JTSQUR",
+      "unit": "Rate, seasonally adjusted",
+      "frequency": "M",
+      "first_date": "2019-10-01",
+      "last_date": "2026-10-01",
+      "observations": 85,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "JTSQUR",
+        "source_url": "https://fred.stlouisfed.org/series/JTSQUR",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=JTSQUR&cosd=2019-10-01",
+        "source_csv_sha256": "259f0a3dd607a2bf4f52e3ba0faa1de4e9e850424e4cc637fdb69706c38e2bf6",
+        "source_metadata_sha256": "c41ace5c10d3879a760c867aa20a60ca6c3f332f2aac20d9b0e9cf7d8a128278",
+        "source_units_verified": "rate , seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-07T16:17:24.649149+00:00"
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_CCSA_history_CCSA",
+      "unit": "Number",
+      "frequency": "W",
+      "first_date": "2025-02-15",
+      "last_date": "2026-11-21",
+      "observations": 93,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "CCSA",
+        "source_url": "https://fred.stlouisfed.org/series/CCSA",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CCSA&cosd=2025-02-15",
+        "source_csv_sha256": "3a8824d9af7c306d002dc18290a251fdaee990fd55700c3e9d9428f2f365d304",
+        "source_metadata_sha256": "6552a16b846daf0f5e1471d739bab8eebe78aadd5bdb2ba9e73cb20ece550ba7",
+        "source_units_verified": "number , seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-12-07T16:17:40.567266+00:00",
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_HOUST_history_HOUST",
+      "unit": "Thousands of Units",
+      "frequency": "M",
+      "first_date": "2019-11-01",
+      "last_date": "2026-10-01",
+      "observations": 84,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "HOUST",
+        "source_url": "https://fred.stlouisfed.org/series/HOUST",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=HOUST&cosd=2019-11-01",
+        "source_csv_sha256": "1a3441e918dca631c45b82d43b8d814796979d9153daab1fdadea4bf7c3fc102",
+        "source_metadata_sha256": "45e957987c0ba478aa7580ff46ff5e110966c290c21ed2d39e2d1cc211dfc1f1",
+        "source_units_verified": "thousands of units , seasonally adjusted annual rate",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T08:45:34.515093+00:00"
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_PERMIT_history_PERMIT",
+      "unit": "Thousands of Units",
+      "frequency": "M",
+      "first_date": "2019-11-01",
+      "last_date": "2026-10-01",
+      "observations": 84,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "PERMIT",
+        "source_url": "https://fred.stlouisfed.org/series/PERMIT",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=PERMIT&cosd=2019-11-01",
+        "source_csv_sha256": "40b5f054434b2f1fdc12d35f40db45696bc169d95d2724e0c73d0a9ba0bf8fd7",
+        "source_metadata_sha256": "0fea5e06bd9415fe199bb001e1cfa7fa80a9ec3ee6cdd6662f14c525345ed546",
+        "source_units_verified": "thousands of units , seasonally adjusted annual rate",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T08:45:34.515093+00:00"
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_HSN1F_history_HSN1F",
+      "unit": "Thousands, seasonally adjusted annual rate",
+      "frequency": "M",
+      "first_date": "2019-10-01",
+      "last_date": "2026-10-01",
+      "observations": 85,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "HSN1F",
+        "source_url": "https://fred.stlouisfed.org/series/HSN1F",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=HSN1F&cosd=2019-10-01",
+        "source_csv_sha256": "6374f99d2ac1cdd9718c82afbae9fe5da65e38d9500afd05f52d6834581b8c76",
+        "source_metadata_sha256": "95a03f4ecba76103ce11ef327eefd08bb0722d8605e22c296644166cc59982c1",
+        "source_units_verified": "thousands , seasonally adjusted annual rate",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T08:45:34.515093+00:00"
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_TOTBKCR_history_value",
+      "unit": "Billions of U.S. Dollars",
+      "frequency": "W",
+      "first_date": "2025-02-19",
+      "last_date": "2026-11-25",
+      "observations": 93,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "TOTBKCR",
+        "source_url": "https://fred.stlouisfed.org/series/TOTBKCR",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=TOTBKCR&cosd=2025-02-19",
+        "source_csv_sha256": "7b28fe966f0efe64f1be5e80b33813c167e64275ab7da255d882ad4f9db03b58",
+        "source_metadata_sha256": "ee7210bb591e4c1aacd06a5dc453f2b83843373c1bcda4bc10f73855826269f7",
+        "source_units_verified": "billions of u.s. dollars , seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-12-07T16:17:40.567266+00:00",
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_SLOOS_CI_LARGE_MIDDLE_history_value",
+      "unit": "Percent, not seasonally adjusted",
+      "frequency": "Q",
+      "first_date": "2016-01-01",
+      "last_date": "2026-10-01",
+      "observations": 44,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "DRTSCILM",
+        "source_url": "https://fred.stlouisfed.org/series/DRTSCILM",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DRTSCILM&cosd=2016-01-01",
+        "source_csv_sha256": "701755f484ce987a8fdd2061df7aab20ace71c47111b9508980faa21328966c9",
+        "source_units_verified": "percent , not seasonally adjusted",
+        "source_frequency": "Q",
+        "legacy_duplicate_column_repair": true,
+        "historical_overlap": {
+          "count": 39,
+          "exact": 39,
+          "median_error": 0,
+          "max_error": 0
+        },
+        "legacy_segment_comparisons": [
+          {
+            "column": 0,
+            "count": 39,
+            "first": "2017-01-01",
+            "last": "2026-07-01",
+            "median": 0,
+            "max": 0,
+            "exact": 39
+          },
+          {
+            "column": 1,
+            "count": 43,
+            "first": "2016-01-01",
+            "last": "2026-07-01",
+            "median": 16.1,
+            "max": 102.4,
+            "exact": 1
+          }
+        ],
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T13:22:17.086810+00:00"
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_WALCL_history_value",
+      "unit": "Millions of U.S. Dollars",
+      "frequency": "W",
+      "first_date": "2025-02-26",
+      "last_date": "2026-12-02",
+      "observations": 93,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "WALCL",
+        "source_url": "https://fred.stlouisfed.org/series/WALCL",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=WALCL&cosd=2025-02-26",
+        "source_csv_sha256": "9a73bafb815b46be410aadade9a7320c5e41f9a8b58adb2b4cace4825415c0d1",
+        "source_metadata_sha256": "eb770a43bf9ab3a729922a6759eb590adf65542a446bceed298dfefde06a22d7",
+        "source_units_verified": "millions of u.s. dollars , not seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-12-07T16:17:40.567266+00:00",
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_M2SL_history_value",
+      "unit": "Billions of U.S. dollars, seasonally adjusted",
+      "frequency": "M",
+      "first_date": "2019-11",
+      "last_date": "2026-10",
+      "observations": 84,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "M2SL",
+        "source_url": "https://fred.stlouisfed.org/series/M2SL",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=M2SL&cosd=2019-11-01",
+        "source_csv_sha256": "a2286562c1b728961d9e6f2aa89b359640ecc75e06d9c2796ba46d7ce00a9311",
+        "source_metadata_sha256": "730f4189c19cf9466f866e2ff74223a2a0db02f42aef1ffb2448dd1b458cedba",
+        "source_units_verified": "billions of dollars , seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T08:45:34.515093+00:00"
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_WRESBAL_history_value",
+      "unit": "Millions of U.S. Dollars",
+      "frequency": "W",
+      "first_date": "2025-02-26",
+      "last_date": "2026-12-02",
+      "observations": 93,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "WRESBAL",
+        "source_url": "https://fred.stlouisfed.org/series/WRESBAL",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=WRESBAL&cosd=2025-02-26",
+        "source_csv_sha256": "c73c2ad0987fe0826c3cc70eddf14262cb29487ab1691e2ac9b77c32c79fb4a2",
+        "source_metadata_sha256": "28698f6c3af3b9d9d590fb4b48db46f53b628cf307fa74377764e3a2b178ca5d",
+        "source_units_verified": "millions of u.s. dollars , not seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-12-07T16:17:40.567266+00:00",
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "USD",
+      "id": "US_NFCI_history_value",
+      "unit": "Index",
+      "frequency": "W",
+      "first_date": "2025-02-21",
+      "last_date": "2026-11-27",
+      "observations": 93,
+      "provenance": {
+        "status": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "NFCI",
+        "source_url": "https://fred.stlouisfed.org/series/NFCI",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NFCI&cosd=2025-02-21",
+        "source_csv_sha256": "a00f3b966027db872beb6e21d7822ddd6204ddd9174d0cd071386222b67c6572",
+        "source_metadata_sha256": "de94873e3c3f850f48a31a558f59144f038c95bbc3327aabe2906201daddaf40",
+        "source_units_verified": "index , not seasonally adjusted",
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-12-07T16:17:40.567266+00:00",
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "EUR",
+      "id": "EA_IP_history_value",
+      "unit": "Index 2021=100",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-09",
+      "observations": 84,
+      "provenance": {
+        "status": "EUROSTAT_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "dataset": "sts_inpr_m",
+        "filters": {
+          "freq": "M",
+          "unit": "I21",
+          "geo": "EA21",
+          "s_adj": "SCA",
+          "indic_bt": "PRD",
+          "nace_r2": "B-D"
+        },
+        "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/sts_inpr_m?lang=EN&freq=M&unit=I21&geo=EA21&s_adj=SCA&indic_bt=PRD&nace_r2=B-D&sinceTimePeriod=2019-10",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "geography": "EA21 fixed composition",
+        "source_json_sha256": "e9fd7c64126aa005eb3d1faa35ded3ba43b1eed9a97f06c60dbdbd452d2c77a3",
+        "runner_first_seen_utc": "2026-11-26T08:25:13.017706+00:00"
+      }
+    },
+    {
+      "currency": "EUR",
+      "id": "EA_UNEMP_history_value",
+      "unit": "%",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-10",
+      "observations": 85,
+      "provenance": {
+        "status": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?lang=EN&freq=M&s_adj=SA&age=TOTAL&unit=PC_ACT&sex=T&geo=EA21&sinceTimePeriod=2019-10",
+        "definition": {
+          "dataset": "une_rt_m",
+          "filters": {
+            "freq": "M",
+            "s_adj": "SA",
+            "age": "TOTAL",
+            "unit": "PC_ACT",
+            "sex": "T",
+            "geo": "EA21"
+          },
+          "geography": "EA21 fixed composition"
+        },
+        "source_json_sha256": "2ed2cf650bd77dd4618a6ac49938fe869de3d7a3391e14efcfe0b8b8fec5fa13",
+        "runner_first_seen_utc": "2026-12-07T16:17:52.047746+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "GBP",
+      "id": "UK_RETAIL_VOL_history_value",
+      "unit": "Index",
+      "frequency": "M",
+      "first_date": "2019-11",
+      "last_date": "2026-10",
+      "observations": 84,
+      "provenance": {
+        "status": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://api.beta.ons.gov.uk/v1/data?uri=%2Fbusinessindustryandtrade%2Fretailindustry%2Ftimeseries%2Fj5ek%2Fdrsi",
+        "definition": {
+          "cdid": "J5EK",
+          "dataset": "DRSI",
+          "official_uri": "/businessindustryandtrade/retailindustry/timeseries/j5ek/drsi",
+          "title": "RSI:Volume Seasonally Adjusted:All Retailers inc fuel:All Business Index",
+          "publisher_unit": "Index, base year = 100"
+        },
+        "source_json_sha256": "bda211429fdd33b4aab38a50d5ea54e264b1d4ea3cf1674ffa4fac0042fbc8dd",
+        "runner_first_seen_utc": "2026-11-26T08:54:47.504919+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "GBP",
+      "id": "UK_CPI_CORE_YOY_history_value",
+      "unit": "Percent",
+      "frequency": "M",
+      "first_date": "2019-11",
+      "last_date": "2026-10",
+      "observations": 84,
+      "provenance": {
+        "status": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://api.beta.ons.gov.uk/v1/data?uri=%2Feconomy%2Finflationandpriceindices%2Ftimeseries%2Fdko8%2Fmm23",
+        "definition": {
+          "cdid": "DKO8",
+          "dataset": "MM23",
+          "official_uri": "/economy/inflationandpriceindices/timeseries/dko8/mm23",
+          "title": "CPI 12mth: Excluding Energy, food, alcoholic beverages & tobacco 2015=100",
+          "publisher_unit": "%"
+        },
+        "source_json_sha256": "2ec6db73251bd2b579283cb03de43d4a540732609e15f33bdcebc839f0550326",
+        "runner_first_seen_utc": "2026-11-26T08:54:47.504919+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "GBP",
+      "id": "UK_UNEMP_RATE_history_value",
+      "unit": "%",
+      "frequency": "M",
+      "first_date": "2019-09",
+      "last_date": "2026-09",
+      "observations": 85,
+      "provenance": {
+        "status": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://api.beta.ons.gov.uk/v1/data?uri=%2Femploymentandlabourmarket%2Fpeoplenotinwork%2Funemployment%2Ftimeseries%2Fmgsx%2Flms",
+        "definition": {
+          "cdid": "MGSX",
+          "dataset": "LMS",
+          "official_uri": "/employmentandlabourmarket/peoplenotinwork/unemployment/timeseries/mgsx/lms",
+          "title": "Unemployment rate (aged 16 and over, seasonally adjusted): %",
+          "publisher_unit": "%",
+          "legacy_period_shift_months": 1,
+          "period_semantics": "ROLLING_3_MONTH_END"
+        },
+        "source_json_sha256": "17dc5bae919c94f0cf44232766a9baecfef00db5ab9f58d1b4c52b62e14053ee",
+        "runner_first_seen_utc": "2026-11-29T23:08:44.518052+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "GBP",
+      "id": "UK_EMPLOYMENT_RATE_history_value",
+      "unit": "Percent",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-09",
+      "observations": 84,
+      "provenance": {
+        "status": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://api.beta.ons.gov.uk/v1/data?uri=%2Femploymentandlabourmarket%2Fpeopleinwork%2Femploymentandemployeetypes%2Ftimeseries%2Flf24%2Flms",
+        "definition": {
+          "cdid": "LF24",
+          "dataset": "LMS",
+          "official_uri": "/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/timeseries/lf24/lms",
+          "title": "Employment rate (aged 16 to 64, seasonally adjusted): %",
+          "publisher_unit": "%",
+          "legacy_period_shift_months": 1,
+          "period_semantics": "ROLLING_3_MONTH_END"
+        },
+        "source_json_sha256": "18cda3fd6ab721fe657822e2b849f5a06fa24a0de6152597c77953f0e56c8f13",
+        "runner_first_seen_utc": "2026-12-07T20:29:10.928238+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true
+      }
+    },
+    {
+      "currency": "CHF",
+      "id": "CH_MORTGAGE_CREDIT_DOMESTIC_history_value",
+      "unit": "CHF millions",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-09",
+      "observations": 84,
+      "provenance": {
+        "status": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "BSTA@SNB.MONA_B.BIL.AKT.HYP{B,I,T,T,A40}",
+        "source_url": "https://data.snb.ch/api/warehouse/cube/BSTA.SNB.MONA_B.BIL.AKT.HYP/data/json/en?dimSel=KONSOLIDIERUNGSSTUFE%28B%29%2CINLANDAUSLAND%28I%29%2CWAEHRUNG%28T%29%2CFAELLIGKEIT%28T%29%2CBANKENGRUPPE%28A40%29&fromDate=2019-10&toDate=2026-11",
+        "source_metadata": {
+          "key": "BSTA@SNB.MONA_B.BIL.AKT.HYP{B,I,T,T,A40}",
+          "frequency": "P1M",
+          "scale": "3",
+          "unit": "CHF"
+        },
+        "source_to_CHF_millions_factor": 0.001,
+        "source_json_sha256": "0c81fd4f209dea565721dcdf712143682a897c4d4ee722faa88507a8de520c69",
+        "historical_overlap": 82,
+        "exact_overlap": 82,
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-11-26T18:59:57.920404+00:00"
+      }
+    },
+    {
+      "currency": "CHF",
+      "id": "CH_MORTGAGE_RATE_FIXED_3_5Y_history_value",
+      "unit": "Percent per annum",
+      "frequency": "M",
+      "first_date": "2019-09",
+      "last_date": "2026-08",
+      "observations": 84,
+      "provenance": {
+        "status": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "EPB@SNB.zikredlauf{FH,L35J,MP0}",
+        "source_url": "https://data.snb.ch/api/cube/zikredlauf/data/json/en?dimSel=D0%28FH%29%2CD1%28L35J%29%2CD2%28MP0%29&fromDate=2019-09&toDate=2026-11",
+        "source_metadata": {
+          "key": "EPB@SNB.zikredlauf{FH,L35J,MP0}",
+          "frequency": "P1M",
+          "scale": ""
+        },
+        "source_json_sha256": "b7e198fee52df54db875d89a5965e94ee11208b24a8c772c90d278bd4538ac75",
+        "historical_overlap": 82,
+        "exact_overlap": 82,
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-11-26T16:54:02.591501+00:00"
+      }
+    },
+    {
+      "currency": "CHF",
+      "id": "CH_BANK_CREDIT_CUSTOMERS_history_value",
+      "unit": "CHF millions",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-09",
+      "observations": 84,
+      "provenance": {
+        "status": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "BSTA@SNB.MONA_B.BIL.AKT.FKU{B,T,T,T,T,T,A40}",
+        "source_url": "https://data.snb.ch/api/warehouse/cube/BSTA.SNB.MONA_B.BIL.AKT.FKU/data/json/en?dimSel=KONSOLIDIERUNGSSTUFE%28B%29%2CINLANDAUSLAND%28T%29%2CWAEHRUNG%28T%29%2CFAELLIGKEIT%28T%29%2CDECKUNG%28T%29%2CSEKTORDECKUNG%28T%29%2CBANKENGRUPPE%28A40%29&fromDate=2019-10&toDate=2026-11",
+        "source_metadata": {
+          "key": "BSTA@SNB.MONA_B.BIL.AKT.FKU{B,T,T,T,T,T,A40}",
+          "frequency": "P1M",
+          "scale": "3",
+          "unit": "CHF"
+        },
+        "source_to_CHF_millions_factor": 0.001,
+        "source_json_sha256": "bcd86c4ea1c77eabd049335991a89b6dcd3874d29b94397d84203c3369233fbf",
+        "historical_overlap": 82,
+        "exact_overlap": 82,
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-11-26T18:59:57.920404+00:00"
+      }
+    },
+    {
+      "currency": "CHF",
+      "id": "CH_M2_history_value",
+      "unit": "CHF millions",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-10",
+      "observations": 85,
+      "provenance": {
+        "status": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://data.snb.ch/api/cube/snbmonagg/data/json/en?dimSel=D0%28B%29%2CD1%28GM2%29&fromDate=2019-10&toDate=2026-11",
+        "source_series_id": "EPB@SNB.snbmonagg{B,GM2}",
+        "source_metadata": {
+          "key": "EPB@SNB.snbmonagg{B,GM2}",
+          "frequency": "P1M",
+          "scale": "",
+          "unit": "In CHF millions / In percent"
+        },
+        "source_json_sha256": "b4e55af92a84f0aa986d8d91c5e3cd26a800909ff373b732bc62d80f0f0a742e",
+        "historical_overlap_exact": 74,
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T10:40:46.460010+00:00"
+      }
+    },
+    {
+      "currency": "CHF",
+      "id": "CH_M3_history_value",
+      "unit": "CHF millions",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-10",
+      "observations": 85,
+      "provenance": {
+        "status": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://data.snb.ch/api/cube/snbmonagg/data/json/en?dimSel=D0%28B%29%2CD1%28GM3%29&fromDate=2019-10&toDate=2026-11",
+        "source_series_id": "EPB@SNB.snbmonagg{B,GM3}",
+        "source_metadata": {
+          "key": "EPB@SNB.snbmonagg{B,GM3}",
+          "frequency": "P1M",
+          "scale": "",
+          "unit": "In CHF millions / In percent"
+        },
+        "source_json_sha256": "7da27c3e36798ae76fd60772c67c076396a8b907353c175261d97ceb0903bfa5",
+        "historical_overlap_exact": 74,
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T10:40:46.460010+00:00"
+      }
+    },
+    {
+      "currency": "CHF",
+      "id": "CH_SNB_SIGHT_DEPOSITS_DOMESTIC_BANKS_history_value",
+      "unit": "CHF millions",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-10",
+      "observations": 85,
+      "provenance": {
+        "status": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "EPB@SNB.snbbipo{GB}",
+        "source_url": "https://data.snb.ch/api/cube/snbbipo/data/json/en?dimSel=D0%28GB%29&fromDate=2019-10&toDate=2026-12",
+        "source_metadata": {
+          "key": "EPB@SNB.snbbipo{GB}",
+          "frequency": "P1M",
+          "scale": "",
+          "unit": "In CHF millions"
+        },
+        "source_json_sha256": "83466994e888ba982eaf7090565c101022405d89386d146587bde9454484e837",
+        "historical_overlap": 84,
+        "exact_overlap": 84,
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-12-07T16:18:40.096737+00:00"
+      }
+    },
+    {
+      "currency": "CHF",
+      "id": "CH_SNB_TOTAL_ASSETS_history_value",
+      "unit": "CHF millions",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-10",
+      "observations": 85,
+      "provenance": {
+        "status": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "EPB@SNB.snbbipo{T0}",
+        "source_url": "https://data.snb.ch/api/cube/snbbipo/data/json/en?dimSel=D0%28T0%29&fromDate=2019-10&toDate=2026-12",
+        "source_metadata": {
+          "key": "EPB@SNB.snbbipo{T0}",
+          "frequency": "P1M",
+          "scale": "",
+          "unit": "In CHF millions"
+        },
+        "source_json_sha256": "5c551c447a2f96d39f3b1f79a00f9fe4c2799e0bdacad5870a1575483919027d",
+        "historical_overlap": 84,
+        "exact_overlap": 84,
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-12-07T16:18:40.096737+00:00"
+      }
+    },
+    {
+      "currency": "AUD",
+      "id": "AU_CREDIT_INVESTOR_HOUSING_SA_history_value",
+      "unit": "AUD billions",
+      "frequency": "M",
+      "first_date": "31/10/2019",
+      "last_date": "31/10/2026",
+      "observations": 85,
+      "provenance": {
+        "status": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.rba.gov.au/statistics/tables/csv/d2-data.csv",
+        "source_series_id": "DLCACIHS",
+        "source_unit": "$ billion",
+        "source_csv_sha256": "f158286e6e49b683fba76b08a9337d5705d17258de6acf6d8eb56d6e890713b6",
+        "runner_first_seen_utc": "2026-12-07T16:20:29.549286+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "stock_level_not_break_adjusted_growth": true,
+        "historical_overlap_count": 12,
+        "historical_overlap_exact": 0,
+        "historical_overlap_median_relative_error": 0.00029791256253397275,
+        "historical_overlap_max_relative_error": 0.0004876264781177341,
+        "source_title": "credit investor housing seasonally adjusted"
+      }
+    },
+    {
+      "currency": "AUD",
+      "id": "AU_CREDIT_OWNER_OCC_HOUSING_SA_history_value",
+      "unit": "AUD billions",
+      "frequency": "M",
+      "first_date": "31/10/2019",
+      "last_date": "31/10/2026",
+      "observations": 85,
+      "provenance": {
+        "status": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.rba.gov.au/statistics/tables/csv/d2-data.csv",
+        "source_series_id": "DLCACOHS",
+        "source_unit": "$ billion",
+        "source_csv_sha256": "f158286e6e49b683fba76b08a9337d5705d17258de6acf6d8eb56d6e890713b6",
+        "runner_first_seen_utc": "2026-12-07T16:20:29.549286+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "stock_level_not_break_adjusted_growth": true,
+        "historical_overlap_count": 12,
+        "historical_overlap_exact": 0,
+        "historical_overlap_median_relative_error": 0.0001735866890191719,
+        "historical_overlap_max_relative_error": 0.0002929458636044059,
+        "source_title": "credit owner occupier housing seasonally adjusted"
+      }
+    },
+    {
+      "currency": "AUD",
+      "id": "AU_MORTGAGE_RATE_OWNER_OCC_OUTSTANDING_history_value",
+      "unit": "Percent per annum",
+      "frequency": "M",
+      "first_date": "31/10/2019",
+      "last_date": "31/10/2026",
+      "observations": 85,
+      "provenance": {
+        "status": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.rba.gov.au/statistics/tables/csv/f6-data.csv",
+        "source_series_id": "FLRHOOTA",
+        "source_unit": "Per cent per annum",
+        "source_csv_sha256": "1b697e9a8fc303a46416db4c21a997dc1d07cc4bd63c3c9157ca4007435da019",
+        "runner_first_seen_utc": "2026-12-07T16:20:29.549286+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "stock_level_not_break_adjusted_growth": false,
+        "historical_overlap_count": 84,
+        "historical_overlap_exact": 84,
+        "historical_overlap_median_relative_error": 0,
+        "historical_overlap_max_relative_error": 0,
+        "source_title": "lending rates housing credit outstanding owner occupied all loans all institutions"
+      }
+    },
+    {
+      "currency": "AUD",
+      "id": "AU_CREDIT_BUSINESS_CURRENT_SA_history_value",
+      "unit": "AUD billions",
+      "frequency": "M",
+      "first_date": "31/10/2019",
+      "last_date": "31/10/2026",
+      "observations": 85,
+      "provenance": {
+        "status": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.rba.gov.au/statistics/tables/csv/d2-data.csv",
+        "source_series_id": "DLCACSFBS",
+        "source_unit": "$ billion",
+        "source_csv_sha256": "f158286e6e49b683fba76b08a9337d5705d17258de6acf6d8eb56d6e890713b6",
+        "runner_first_seen_utc": "2026-12-07T16:20:29.549286+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "stock_level_not_break_adjusted_growth": true,
+        "historical_overlap_count": 84,
+        "historical_overlap_exact": 46,
+        "historical_overlap_median_relative_error": 0,
+        "historical_overlap_max_relative_error": 0.0006492663290481755,
+        "source_title": "credit business including select financial businesses seasonally adjusted"
+      }
+    },
+    {
+      "currency": "AUD",
+      "id": "AU_CREDIT_OTHER_PERSONAL_SA_history_value",
+      "unit": "AUD billions",
+      "frequency": "M",
+      "first_date": "31/10/2019",
+      "last_date": "31/10/2026",
+      "observations": 85,
+      "provenance": {
+        "status": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.rba.gov.au/statistics/tables/csv/d2-data.csv",
+        "source_series_id": "DLCACOPS",
+        "source_unit": "$ billion",
+        "source_csv_sha256": "f158286e6e49b683fba76b08a9337d5705d17258de6acf6d8eb56d6e890713b6",
+        "runner_first_seen_utc": "2026-12-07T16:20:29.549286+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "stock_level_not_break_adjusted_growth": true,
+        "historical_overlap_count": 12,
+        "historical_overlap_exact": 11,
+        "historical_overlap_median_relative_error": 0,
+        "historical_overlap_max_relative_error": 0.0006269592476488672,
+        "source_title": "credit other personal seasonally adjusted"
+      }
+    },
+    {
+      "currency": "AUD",
+      "id": "AU_BUSINESS_LENDING_RATE_MEDIUM_OUTSTANDING_history_value",
+      "unit": "Percent per annum",
+      "frequency": "M",
+      "first_date": "31/10/2019",
+      "last_date": "31/10/2026",
+      "observations": 85,
+      "provenance": {
+        "status": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.rba.gov.au/statistics/tables/csv/f7-data.csv",
+        "source_series_id": "FLRBFOMBT",
+        "source_unit": "Per cent per annum",
+        "source_csv_sha256": "98836d36d60fa3451a078c010b9eb9b2ce83845a3a374907308a468d6d721b87",
+        "runner_first_seen_utc": "2026-12-07T16:20:29.549286+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "stock_level_not_break_adjusted_growth": false,
+        "historical_overlap_count": 84,
+        "historical_overlap_exact": 84,
+        "historical_overlap_median_relative_error": 0,
+        "historical_overlap_max_relative_error": 0,
+        "source_title": "lending rates business finance outstanding medium business total"
+      }
+    },
+    {
+      "currency": "AUD",
+      "id": "AU_BROAD_MONEY_SA_history_value",
+      "unit": "AUD billions",
+      "frequency": "M",
+      "first_date": "31/10/2019",
+      "last_date": "31/10/2026",
+      "observations": 85,
+      "provenance": {
+        "status": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.rba.gov.au/statistics/tables/csv/d3-data.csv",
+        "source_series_id": "DMABMS",
+        "source_unit": "$ billion",
+        "source_csv_sha256": "d87de096be414ea3146fabd5056fe7979de085e5fba4c3bbf90095be6092b697",
+        "runner_first_seen_utc": "2026-12-07T16:20:29.549286+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "stock_level_not_break_adjusted_growth": true,
+        "historical_overlap_count": 12,
+        "historical_overlap_exact": 5,
+        "historical_overlap_median_relative_error": 0.000028692787403767357,
+        "historical_overlap_max_relative_error": 0.00014232039166571788,
+        "source_title": "broad money seasonally adjusted"
+      }
+    },
+    {
+      "currency": "AUD",
+      "id": "AU_EXCHANGE_SETTLEMENT_BALANCES_history_value",
+      "unit": "AUD millions",
+      "frequency": "W",
+      "first_date": "2025-02-26",
+      "last_date": "2026-12-02",
+      "observations": 93,
+      "provenance": {
+        "status": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.rba.gov.au/statistics/tables/csv/a1-data.csv",
+        "source_series_id": "ARBALESBW",
+        "source_unit": "$ million",
+        "source_csv_sha256": "b87f6dc12af6590819617fbc6de59c1c6dd70a12e48b41ba597eb05452e34fd5",
+        "runner_first_seen_utc": "2026-12-07T16:20:29.549286+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "stock_level_not_break_adjusted_growth": true,
+        "historical_overlap_count": 12,
+        "historical_overlap_exact": 12,
+        "historical_overlap_median_relative_error": 0,
+        "historical_overlap_max_relative_error": 0,
+        "source_title": "exchange settlement balances"
+      }
+    },
+    {
+      "currency": "AUD",
+      "id": "AU_RBA_TOTAL_ASSETS_history_value",
+      "unit": "AUD millions",
+      "frequency": "W",
+      "first_date": "2025-02-26",
+      "last_date": "2026-12-02",
+      "observations": 93,
+      "provenance": {
+        "status": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.rba.gov.au/statistics/tables/csv/a1-data.csv",
+        "source_series_id": "ARBAATAW",
+        "source_unit": "$ million",
+        "source_csv_sha256": "b87f6dc12af6590819617fbc6de59c1c6dd70a12e48b41ba597eb05452e34fd5",
+        "runner_first_seen_utc": "2026-12-07T16:20:29.549286+00:00",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "stock_level_not_break_adjusted_growth": true,
+        "historical_overlap_count": 12,
+        "historical_overlap_exact": 12,
+        "historical_overlap_median_relative_error": 0,
+        "historical_overlap_max_relative_error": 0,
+        "source_title": "total assets"
+      }
+    },
+    {
+      "currency": "JPY",
+      "id": "JP_IIP_history_value",
+      "unit": "Index 2020=100",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-09",
+      "observations": 84,
+      "provenance": {
+        "status": "METI_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "ESTAT_METI_IIP_1000000000_SA_2020",
+        "source_url": "https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&statInfId=000040172363",
+        "source_workbook_sha256": "5c04e402354ffb527b4c66d34a79859f270d327a1e7fc100c31a18c5cfc280b4",
+        "historical_overlap": 82,
+        "exact_overlap": 82,
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T18:50:31.765676+00:00"
+      }
+    },
+    {
+      "currency": "JPY",
+      "id": "JP_RETAIL_history_value",
+      "unit": "Index 2020=100",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-09",
+      "observations": 84,
+      "provenance": {
+        "status": "METI_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "ESTAT_METI_RETAIL_SA_2020",
+        "source_url": "https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&statInfId=000031387999",
+        "source_workbook_sha256": "6d30a2bf019890029bccba95f7ed454819749aee7390e075a917052f6ad876c3",
+        "historical_overlap": 82,
+        "exact_overlap": 82,
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T18:50:31.765676+00:00"
+      }
+    },
+    {
+      "currency": "JPY",
+      "id": "JP_CPI_CORE_YOY_history_value",
+      "unit": "Percent YoY",
+      "frequency": "M",
+      "first_date": "2019-11",
+      "last_date": "2026-10",
+      "observations": 84,
+      "provenance": {
+        "status": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "ESTAT_JP_2025_CORE_0161_YOY",
+        "source_url": "https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=1&statInfId=000040482953",
+        "source_sha256": "bff8cb2c35514f2f1ec7302a82636692436a7a1ed6ed7cbdcb94d65ddf11e040",
+        "historical_overlap": 82,
+        "exact_overlap": 82,
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-11-26T17:20:12.943285+00:00"
+      }
+    },
+    {
+      "currency": "JPY",
+      "id": "JP_EMPLOYED_history_value",
+      "unit": "10k persons",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-10",
+      "observations": 85,
+      "provenance": {
+        "status": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "ESTAT_LFS_1A1_EMPLOYED_BOTH_SEXES_SA",
+        "source_url": "https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=0&statInfId=000031831358",
+        "source_workbook_sha256": "ff164fdd9aa953d710ae9cda4b84246201bf55a985f37a24281867437ef2b669",
+        "historical_overlap": 84,
+        "exact_overlap": 84,
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-07T16:18:27.681877+00:00"
+      }
+    },
+    {
+      "currency": "JPY",
+      "id": "JP_MONETARY_BASE_history_value",
+      "unit": "100 million yen",
+      "frequency": "M",
+      "first_date": "2019-11",
+      "last_date": "2026-11",
+      "observations": 85,
+      "provenance": {
+        "status": "BOJ_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=MD01&startDate=201911&endDate=202612&code=MABS1AN11",
+        "source_database": "MD01",
+        "source_series_id": "MABS1AN11",
+        "source_title": "Monetary Base/Average Amounts Outstanding",
+        "source_json_sha256": "e78737eeb7f89d370daf56b538d413c266a620428760a67a2545d9f95e901b8c",
+        "historical_overlap_exact": 84,
+        "historical_overlap_audit": {
+          "overlap_count": 84,
+          "exact": 84,
+          "median_relative_error": 0,
+          "max_relative_error": 0
+        },
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-07T16:19:34.633121+00:00"
+      }
+    },
+    {
+      "currency": "JPY",
+      "id": "JP_BOJ_CURRENT_ACCOUNT_BALANCES_history_value",
+      "unit": "100 million yen",
+      "frequency": "M",
+      "first_date": "2019-11",
+      "last_date": "2026-11",
+      "observations": 85,
+      "provenance": {
+        "status": "BOJ_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=MD01&startDate=201911&endDate=202612&code=MABS1AN113",
+        "source_database": "MD01",
+        "source_series_id": "MABS1AN113",
+        "source_title": "Monetary Base/Current Account Balances/Average Amounts Outstanding",
+        "source_json_sha256": "7c9d1516b29175f290f56f7c676c62ac11db5f2dd93715fa7fd144f8280ac357",
+        "historical_overlap_exact": 84,
+        "historical_overlap_audit": {
+          "overlap_count": 84,
+          "exact": 84,
+          "median_relative_error": 0,
+          "max_relative_error": 0
+        },
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-07T16:19:34.633121+00:00"
+      }
+    },
+    {
+      "currency": "JPY",
+      "id": "JP_YEN_BROAD_NEER_history_value",
+      "unit": "Index 2020=100",
+      "frequency": "M",
+      "first_date": "2019-10",
+      "last_date": "2026-10",
+      "observations": 85,
+      "provenance": {
+        "status": "FRED_BIS_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "NBJPBIS",
+        "source_url": "https://fred.stlouisfed.org/series/NBJPBIS",
+        "source_csv_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NBJPBIS&cosd=2019-10-01",
+        "source_csv_sha256": "071c7603a15dc83924e2c1290384354f358d749a03b7fe2a22ac22203bb8955f",
+        "historical_overlap": 82,
+        "max_absolute_revision": 0,
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-11-26T13:51:39.772181+00:00"
+      }
+    },
+    {
+      "currency": "CAD",
+      "id": "CA_REAL_GDP_M_history_value",
+      "unit": "million chained 2017 CAD SAAR",
+      "frequency": "M",
+      "first_date": "2019-09",
+      "last_date": "2026-09",
+      "observations": 85,
+      "provenance": {
+        "status": "STATCAN_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610043401",
+        "source_table": "36100434",
+        "source_vector": "v65201210",
+        "source_csv_sha256": "60c919fc76da423dde931c0cec5a33bd48350e773bd8d45c22dadc0966d0e1c3",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-07T16:19:38.835451+00:00"
+      }
+    },
+    {
+      "currency": "CAD",
+      "id": "CA_CPI_MEDIAN_YOY_history_value",
+      "unit": "percent YoY",
+      "frequency": "M",
+      "first_date": "2019-11",
+      "last_date": "2026-10",
+      "observations": 84,
+      "provenance": {
+        "status": "STATCAN_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025601",
+        "source_table": "18100256",
+        "source_vector": "v108785714",
+        "source_csv_sha256": "d20e343f7365cafaeaff38d5d106ffacffefa298ebdefdfb1207af622f8410cc",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T09:17:05.734749+00:00"
+      }
+    },
+    {
+      "currency": "CAD",
+      "id": "CA_CPI_TRIM_YOY_history_value",
+      "unit": "percent YoY",
+      "frequency": "M",
+      "first_date": "2019-11",
+      "last_date": "2026-10",
+      "observations": 84,
+      "provenance": {
+        "status": "STATCAN_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025601",
+        "source_table": "18100256",
+        "source_vector": "v108785715",
+        "source_csv_sha256": "d20e343f7365cafaeaff38d5d106ffacffefa298ebdefdfb1207af622f8410cc",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T09:17:05.734749+00:00"
+      }
+    },
+    {
+      "currency": "CAD",
+      "id": "CA_EMPLOYMENT_history_value",
+      "unit": "thousand persons SA",
+      "frequency": "M",
+      "first_date": "2019-11",
+      "last_date": "2026-11",
+      "observations": 85,
+      "provenance": {
+        "status": "STATCAN_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1410028701",
+        "source_table": "14100287",
+        "source_vector": "v2062811",
+        "source_csv_sha256": "3285b177750a7d801ba20a8b4cbe3bb7e3deeda3ec9138c2e96c4d5f0e24c631",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-12-07T16:19:38.835451+00:00"
+      }
+    },
+    {
+      "currency": "CAD",
+      "id": "CA_MORTGAGE_OUTSTANDING_UNINSURED_history_value",
+      "unit": "CAD millions",
+      "frequency": "M",
+      "first_date": "2019-09-01",
+      "last_date": "2026-09-01",
+      "observations": 85,
+      "provenance": {
+        "status": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.bankofcanada.ca/valet/observations/V122667742/json?start_date=2019-09-01",
+        "source_series_id": "V122667742",
+        "source_metadata": {
+          "label": "Residential mortgages, uninsured, Total",
+          "description": "Mortgages - Outstanding balances",
+          "dimension": {
+            "key": "d",
+            "name": "Date"
+          },
+          "dateFormat": "monthly",
+          "metadata": {}
+        },
+        "source_json_sha256": "8712f9dc6bfb707d4b5e528864ded3eaf56d2cfbd3b70b6b81325a2d31b4de25",
+        "historical_overlap_exact": 82,
+        "period_semantics": "CALENDAR_MONTH_STORED_FIRST_DAY",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T14:12:58.595564+00:00"
+      }
+    },
+    {
+      "currency": "CAD",
+      "id": "CA_SLOS_MORTGAGE_LENDING_history_value",
+      "unit": "Balance of opinion",
+      "frequency": "Q",
+      "first_date": "2017-01-01",
+      "last_date": "2026-07-01",
+      "observations": 39,
+      "provenance": {
+        "status": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.bankofcanada.ca/valet/observations/SLOS_ML_LEND/json?start_date=2017-01-01",
+        "source_series_id": "SLOS_ML_LEND",
+        "source_metadata": {
+          "label": "Mortgage lending conditions",
+          "description": "Mortgage lending: overall lending conditions (average of price and non-price lending conditions for insured mortgages, uninsured mortgages and HELOCs combined)",
+          "dimension": {
+            "key": "d",
+            "name": "Date"
+          },
+          "dateFormat": "quarterly",
+          "metadata": {}
+        },
+        "source_json_sha256": "7a301654b8552915a96e91b30b6d1e4d490e534353738c71993d0fb604524430",
+        "historical_overlap": 38,
+        "median_absolute_revision": 0,
+        "max_absolute_revision": 0,
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-11-26T13:45:02.743987+00:00"
+      }
+    },
+    {
+      "currency": "CAD",
+      "id": "CA_BUSINESS_LOANS_OUTSTANDING_history_value",
+      "unit": "CAD millions",
+      "frequency": "M",
+      "first_date": "2019-09-01",
+      "last_date": "2026-09-01",
+      "observations": 85,
+      "provenance": {
+        "status": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.bankofcanada.ca/valet/observations/V122667770/json?start_date=2019-09-01",
+        "source_series_id": "V122667770",
+        "source_metadata": {
+          "label": "Business loans, Total",
+          "description": "Credit extended to corporate sector - Outstanding balances",
+          "dimension": {
+            "key": "d",
+            "name": "Date"
+          },
+          "dateFormat": "monthly",
+          "metadata": {}
+        },
+        "source_json_sha256": "81a191d2c3b2d329917e901d13a6a2a97b33cd217291c54d807f42864c86728a",
+        "historical_overlap_exact": 74,
+        "period_semantics": "CALENDAR_MONTH_STORED_FIRST_DAY",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T14:12:58.595564+00:00"
+      }
+    },
+    {
+      "currency": "CAD",
+      "id": "CA_SLOS_BUSINESS_LENDING_history_value",
+      "unit": "Balance of opinion",
+      "frequency": "Q",
+      "first_date": "2016-01-01",
+      "last_date": "2026-07-01",
+      "observations": 43,
+      "provenance": {
+        "status": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.bankofcanada.ca/valet/observations/SLOS_BUS_LEND/json?start_date=2016-01-01",
+        "source_series_id": "SLOS_BUS_LEND",
+        "source_metadata": {
+          "label": "Overall business lending conditions",
+          "description": "Business lending: overall lending conditions (average of price and non-price lending conditions for small business, commercial and corporate combined)",
+          "dimension": {
+            "key": "d",
+            "name": "Date"
+          },
+          "dateFormat": "quarterly",
+          "metadata": {}
+        },
+        "source_json_sha256": "ba6b155d2a87f878e5cfd07049eb523c975a8827b35ddb9a47b59d74837bc43c",
+        "historical_overlap": 42,
+        "median_absolute_revision": 0,
+        "max_absolute_revision": 0,
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-11-26T13:45:02.743987+00:00"
+      }
+    },
+    {
+      "currency": "CAD",
+      "id": "CA_BOC_TOTAL_ASSETS_history_value",
+      "unit": "CAD millions",
+      "frequency": "M",
+      "first_date": "2019-11-01",
+      "last_date": "2026-10-01",
+      "observations": 84,
+      "provenance": {
+        "status": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.bankofcanada.ca/valet/observations/V36651/json?start_date=2019-11-01",
+        "source_series_id": "V36651",
+        "source_metadata": {
+          "label": "Total assets",
+          "description": "Assets",
+          "dimension": {
+            "key": "d",
+            "name": "Date"
+          },
+          "dateFormat": "monthly",
+          "metadata": {}
+        },
+        "source_json_sha256": "1dc94b8d0720329b948039b04bc433cd92b57d4a3afa3be6189a99b3e9e5ef4a",
+        "historical_overlap_exact": 82,
+        "period_semantics": "CALENDAR_MONTH_STORED_FIRST_DAY",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T10:05:46.564014+00:00"
+      }
+    },
+    {
+      "currency": "CAD",
+      "id": "CA_M2PP_SA_history_value",
+      "unit": "CAD millions",
+      "frequency": "M",
+      "first_date": "2019-10-01",
+      "last_date": "2026-09-01",
+      "observations": 84,
+      "provenance": {
+        "status": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.bankofcanada.ca/valet/observations/V41552801/json?start_date=2019-10-01",
+        "source_series_id": "V41552801",
+        "source_metadata": {
+          "label": "M2++ (gross) (Seasonally adjusted)",
+          "description": "M2++ (gross)",
+          "dimension": {
+            "key": "d",
+            "name": "Date"
+          },
+          "dateFormat": "monthly",
+          "metadata": {}
+        },
+        "source_json_sha256": "4e2708dcd0cf95bf58a132254b0722ab65252bdf56014a64662d4a0540593db2",
+        "historical_overlap_exact": 65,
+        "period_semantics": "CALENDAR_MONTH_STORED_FIRST_DAY",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T10:05:46.564014+00:00"
+      }
+    },
+    {
+      "currency": "CAD",
+      "id": "CA_SETTLEMENT_BALANCES_history_value",
+      "unit": "CAD millions",
+      "frequency": "M",
+      "first_date": "2019-11-01",
+      "last_date": "2026-10-01",
+      "observations": 84,
+      "provenance": {
+        "status": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_url": "https://www.bankofcanada.ca/valet/observations/V41886561/json?start_date=2019-11-01",
+        "source_series_id": "V41886561",
+        "source_metadata": {
+          "label": "Members of Payments Canada",
+          "description": "Liabilities and equity - Canadian dollar deposits",
+          "dimension": {
+            "key": "d",
+            "name": "Date"
+          },
+          "dateFormat": "monthly",
+          "metadata": {}
+        },
+        "source_json_sha256": "2ea3a9672528aae63cee228d11e8d9bdee471f2348fb294603d2ce0eba6a51ff",
+        "historical_overlap_exact": 82,
+        "period_semantics": "CALENDAR_MONTH_STORED_FIRST_DAY",
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T10:05:46.564014+00:00"
+      }
+    },
+    {
+      "currency": "NZD",
+      "id": "NZ_RETAIL_VOLUME_Q_history_value",
+      "unit": "NZD million, deflated Sep 2010 quarter prices, SA",
+      "frequency": "Q",
+      "first_date": "2016-03",
+      "last_date": "2026-09",
+      "observations": 43,
+      "provenance": {
+        "status": "STATSNZ_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "RTTQ.SF91KS",
+        "source_metadata": {
+          "UNITS": "Dollars",
+          "Magnitude": "6",
+          "Subject": "Retail Trade (ANZSIC06) - RTT",
+          "Group": "Sales and stocks by industry, in current and constant prices (SAFC)",
+          "Series_title_1": "All industries total",
+          "Series_title_2": "Sales (operating income)",
+          "Series_title_3": "Deflated, at September 2010 quarter prices",
+          "Series_title_4": "Seasonally adjusted"
+        },
+        "source_url": "https://www.stats.govt.nz/assets/Uploads/Retail-trade-survey/Retail-trade-survey-September-2026-quarter/Download-data/retail-trade-survey-september-2026-quarter.zip",
+        "source_zip_sha256": "a0b9c46ee8d50a348bd26ca04795fa7843bfe35c8aeedf92e696419120fb7306",
+        "historical_overlap": 41,
+        "median_relative_revision": 0.00007354266025864953,
+        "max_relative_revision": 0.0007410447136817789,
+        "source_series_first_release_PIT_certified": false,
+        "runner_first_seen_utc": "2026-11-26T14:38:14.388476+00:00"
+      }
+    },
+    {
+      "currency": "NZD",
+      "id": "NZ_CORE_INFLATION_SFM_Q_history_value",
+      "unit": "percent y/y",
+      "frequency": "Q",
+      "first_date": "2016-03",
+      "last_date": "2026-09",
+      "observations": 43,
+      "provenance": {
+        "status": "RBNZ_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "CPI.Q.ZC43.iay",
+        "source_url": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m1/hm1.xlsx",
+        "source_workbook_sha256": "25be6701ef10dae42207529757847c035a5cdc4e9d11ebcbe321db32a31b7ea2",
+        "release_date": "2026-11-18",
+        "historical_overlap": 42,
+        "median_absolute_revision": 0.10000000000000009,
+        "max_absolute_revision": 0.30000000000000027,
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T19:07:55.145897+00:00"
+      }
+    },
+    {
+      "currency": "NZD",
+      "id": "NZ_EMPLOYED_history_value",
+      "unit": "thousand persons, seasonally adjusted",
+      "frequency": "Q",
+      "first_date": "2016-03",
+      "last_date": "2026-09",
+      "observations": 43,
+      "provenance": {
+        "status": "RBNZ_CURRENT_REVISED_HISTORY_NOT_PIT",
+        "source_series_id": "HLFS.Q.L01G001.ns",
+        "source_url": "https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m9/hm9.xlsx",
+        "source_workbook_sha256": "7313cc034a227f188e749001921c6c83cee17bbe4ba1f83286dd59ffb9f1628a",
+        "release_date": "2026-11-04",
+        "historical_overlap": 42,
+        "median_absolute_revision": 0,
+        "max_absolute_revision": 9,
+        "source_series_first_release_PIT_certified": false,
+        "historical_levels_may_be_revised_again": true,
+        "runner_first_seen_utc": "2026-11-26T19:07:55.145897+00:00"
+      }
+    }
+  ]
+}
