@@ -1,5 +1,6 @@
 name: Pricing acquisition G8 - remaining six
 # Public repository: data-bearing jobs require redistribution clearance; read-only preflight never uploads data.
+# Successful checkpoint rotation is followed by the Pages workflow_run listener; no deployment on unchanged data.
 on:
   push:
     branches: [main]
