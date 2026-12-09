@@ -95,6 +95,9 @@ def main():
         r={"status":"RECEIVED","previous_date":last,"as_of":asof,"url":source,"sha256":hashlib.sha256(raw).hexdigest(),"csv":rawtext}
     except (OSError,ValueError,UnicodeError) as e:r["reason"]=str(e)[:200]
     print("ECB_FX_ACQUISITION "+json.dumps(apply_receipt(d,r),ensure_ascii=False))
-    assembly=json.loads(a.receipt.read_text());assembly["fx_fixings_v1"]=r
+    from validation.visual28_dxy_v1 import acquire,apply
+    proxy=acquire(d)
+    print("ECB_DXY_ACQUISITION "+json.dumps(apply(d,proxy),ensure_ascii=False))
+    assembly=json.loads(a.receipt.read_text());assembly["fx_fixings_v1"]=r;assembly["dxy_fixings_v1"]=proxy
     a.receipt.write_text(json.dumps(assembly,ensure_ascii=False,indent=2))
 if __name__=="__main__":main()
