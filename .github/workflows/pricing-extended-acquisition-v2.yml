@@ -120,6 +120,23 @@ jobs:
         run: python -m unittest validation.test_visual28_g8_rates_v1 -v
       - name: Audit sovereign curve candidate identities in canonical snapshot
         run: python -m validation.visual28_g8_rates_v1 --lock validation/visual28_checkpoint_lock_v1.json
+  visual28_pricing_research:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.head_commit.message == 'Validate G8 monetary pricing narratives without conflating OIS and futures'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test pricing instrument and date guards
+        run: python -m unittest validation.test_visual28_pricing_desk_v1 -v
+      - name: Calculate G8 monetary pricing narratives on the verified archive
+        run: python -m validation.visual28_pricing_desk_v1 --lock validation/visual28_checkpoint_lock_v1.json
   visual28_append_guard:
     if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'diagnostics') }}
     runs-on: ubuntu-latest
