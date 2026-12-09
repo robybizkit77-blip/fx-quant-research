@@ -1,0 +1,1833 @@
+[
+  {
+    "c": "USD",
+    "id": "US_MORTGAGE30US_history_MORTGAGE30US",
+    "kind": "FRED",
+    "code": "MORTGAGE30US",
+    "f": "W",
+    "unit": "Percent",
+    "site": {
+      "label": "Mutuo 30Y",
+      "unit": "Percent",
+      "frequency": "weekly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "US_MORTGAGE30US_history_MORTGAGE30US"
+    }
+  },
+  {
+    "c": "USD",
+    "id": "US_DTWEXBGS_history_value",
+    "kind": "FRED",
+    "code": "DTWEXBGS",
+    "f": "D",
+    "unit": "Index Jan 2006=100",
+    "site": {
+      "label": "Dollaro trade-weighted",
+      "unit": "Index Jan 2006=100",
+      "frequency": "daily",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "US_DTWEXBGS_history_value"
+    }
+  },
+  {
+    "c": "USD",
+    "id": "US_T10YIE_history_T10YIE",
+    "kind": "FRED",
+    "code": "T10YIE",
+    "f": "D",
+    "unit": "Percent",
+    "site": {
+      "label": "Breakeven 10Y",
+      "unit": "Percent",
+      "frequency": "daily",
+      "source_url": "https://fred.stlouisfed.org/series/T10YIE",
+      "source_series_id": null,
+      "fred_series_id": "T10YIE",
+      "engine_series_id": "US_T10YIE_history_T10YIE"
+    }
+  },
+  {
+    "c": "USD",
+    "id": "US_DFII10_history_DFII10",
+    "kind": "FRED",
+    "code": "DFII10",
+    "f": "D",
+    "unit": "Percent",
+    "site": {
+      "label": "Real yield 10Y",
+      "unit": "Percent",
+      "frequency": "daily",
+      "source_url": "https://fred.stlouisfed.org/series/DFII10",
+      "source_series_id": null,
+      "fred_series_id": "DFII10",
+      "engine_series_id": "US_DFII10_history_DFII10"
+    }
+  },
+  {
+    "c": "USD",
+    "id": "US_THREEFYTP10_history_THREEFYTP10",
+    "kind": "FRED",
+    "code": "THREEFYTP10",
+    "f": "D",
+    "unit": "Percent",
+    "site": {
+      "label": "Term premium 10Y",
+      "unit": "",
+      "frequency": "daily",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "US_THREEFYTP10_history_THREEFYTP10"
+    }
+  },
+  {
+    "c": "EUR",
+    "id": "EA_HICP_CORE_YOY_history_value",
+    "kind": "EUROSTAT",
+    "code": "TOT_X_NRG_FOOD",
+    "f": "M",
+    "unit": "Percent YoY",
+    "site": {
+      "label": "HICP core",
+      "unit": "Percent YoY",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "EA_HICP_CORE_YOY_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "EA_HICP_CORE_YOY_history_value"
+    }
+  },
+  {
+    "c": "EUR",
+    "id": "EA_HICP_HEADLINE_YOY_history_value",
+    "kind": "EUROSTAT",
+    "code": "TOTAL",
+    "f": "M",
+    "unit": "% YoY",
+    "site": {
+      "label": "HICP headline",
+      "unit": "% YoY",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/data/CP0000EZCCM086NEST",
+      "source_series_id": "CP0000EZCCM086NEST",
+      "fred_series_id": null,
+      "engine_series_id": "EA_HICP_HEADLINE_YOY_history_value"
+    }
+  },
+  {
+    "c": "EUR",
+    "id": "EA_HICP_SERVICES_YOY_history_value",
+    "kind": "EUROSTAT",
+    "code": "SERV",
+    "f": "M",
+    "unit": "Percent YoY",
+    "site": {
+      "label": "HICP servizi",
+      "unit": "Percent YoY",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "EA_HICP_SERVICES_YOY_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "EA_HICP_SERVICES_YOY_history_value"
+    }
+  },
+  {
+    "c": "EUR",
+    "id": "EA_EUROSYSTEM_TOTAL_ASSETS_history_value",
+    "kind": "ECB",
+    "code": "ILM.W.U2.C.T000000.Z5.Z01",
+    "f": "W",
+    "unit": "EUR millions",
+    "site": {
+      "label": "Eurosistema — totale attivi",
+      "unit": "EUR millions",
+      "frequency": "weekly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "EA_EUROSYSTEM_TOTAL_ASSETS_history_value"
+    }
+  },
+  {
+    "c": "EUR",
+    "id": "EA_EXCESS_LIQUIDITY_history_value",
+    "kind": "ECB",
+    "code": "ILM.D.U2.C.EXLIQ.U2.EUR",
+    "f": "D",
+    "unit": "EUR millions",
+    "site": {
+      "label": "Liquidità in eccesso",
+      "unit": "EUR millions",
+      "frequency": "daily",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "EA_EXCESS_LIQUIDITY_history_value"
+    }
+  },
+  {
+    "c": "GBP",
+    "id": "UK_SECURED_LENDING_YOY_history_value",
+    "kind": "BOE",
+    "code": "LPMVTYI",
+    "f": "M",
+    "unit": "Percent",
+    "site": {
+      "label": "Credito garantito / secured lending YoY",
+      "unit": "Percent",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "UK_SECURED_LENDING_YOY_history_value"
+    }
+  },
+  {
+    "c": "GBP",
+    "id": "UK_MORTGAGE_RATE_2Y_75LTV_history_value",
+    "kind": "BOE",
+    "code": "IUMBV34",
+    "f": "M",
+    "unit": "Percent",
+    "site": {
+      "label": "Tasso mutuo 2Y 75% LTV",
+      "unit": "Percent",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "UK_MORTGAGE_RATE_2Y_75LTV_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "UK_MORTGAGE_RATE_2Y_75LTV_history_value"
+    }
+  },
+  {
+    "c": "GBP",
+    "id": "UK_BOE_APF_LOAN_history_value",
+    "kind": "BOE",
+    "code": "RPWZ4TM",
+    "f": "W",
+    "unit": "GBP millions",
+    "site": {
+      "label": "BoE — APF loan",
+      "unit": "GBP millions",
+      "frequency": "weekly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "UK_BOE_APF_LOAN_history_value"
+    }
+  },
+  {
+    "c": "GBP",
+    "id": "UK_BOE_RESERVE_BALANCES_history_value",
+    "kind": "BOE",
+    "code": "RPWB56A",
+    "f": "W",
+    "unit": "GBP millions",
+    "site": {
+      "label": "BoE — reserve balances",
+      "unit": "GBP millions",
+      "frequency": "weekly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "UK_BOE_RESERVE_BALANCES_history_value"
+    }
+  },
+  {
+    "c": "JPY",
+    "id": "JP_NEW_LOANS_RATE_history_value",
+    "kind": "BOJ",
+    "code": "DLLR2CIDBNL1",
+    "f": "M",
+    "unit": "Percent per annum",
+    "site": {
+      "label": "Tasso nuovi prestiti",
+      "unit": "Percent per annum",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "JP_NEW_LOANS_RATE_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "JP_NEW_LOANS_RATE_history_value"
+    }
+  },
+  {
+    "c": "AUD",
+    "id": "AU_FCMYGBAG5D_history_FCMYGBAG5D",
+    "kind": "RBA",
+    "code": "FCMYGBAG5D",
+    "f": "D",
+    "unit": "",
+    "site": {
+      "label": "Fcmygbag5D",
+      "unit": "% p.a.",
+      "frequency": "daily",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/f2-data.csv",
+      "source_series_id": "FCMYGBAG5D",
+      "fred_series_id": null,
+      "engine_series_id": "AU_FCMYGBAG5D_history_FCMYGBAG5D"
+    }
+  },
+  {
+    "c": "AUD",
+    "id": "AU_FCMYGBAGID_history_FCMYGBAGID",
+    "kind": "RBA",
+    "code": "FCMYGBAGID",
+    "f": "D",
+    "unit": "",
+    "site": {
+      "label": "Fcmygbagid",
+      "unit": "% p.a.",
+      "frequency": "daily",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/f2-data.csv",
+      "source_series_id": "FCMYGBAGID",
+      "fred_series_id": null,
+      "engine_series_id": "AU_FCMYGBAGID_history_FCMYGBAGID"
+    }
+  },
+  {
+    "c": "USD",
+    "id": "US_PCEC96_history_value",
+    "kind": "BEA",
+    "code": "PCEC96",
+    "f": "M",
+    "unit": "Billions of Chained 2017 Dollars SAAR",
+    "site": {
+      "label": "Consumi reali",
+      "unit": "Billions of Chained 2017 Dollars SAAR",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/PCEC96",
+      "source_series_id": "US_PCEC96_history_value",
+      "fred_series_id": "PCEC96",
+      "engine_series_id": "US_PCEC96_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "BEA_REVISED_HISTORY_VIA_FRED_CURRENT_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/PCEC96",
+    "sourceUnit": "BEA",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_INDPRO_history_value",
+    "kind": "FRED_PIN",
+    "code": "INDPRO",
+    "f": "M",
+    "unit": "Index 2022=100",
+    "site": {
+      "label": "Produzione industriale",
+      "unit": "Index 2022=100",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "US_INDPRO_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "US_INDPRO_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/INDPRO",
+    "sourceUnit": "index 2022=100 , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_DSPIC96_history_DSPIC96",
+    "kind": "BEA",
+    "code": "DSPIC96",
+    "f": "M",
+    "unit": "Billions of Chained 2017 Dollars SAAR",
+    "site": {
+      "label": "Reddito disponibile reale",
+      "unit": "Billions of Chained 2017 Dollars SAAR",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/DSPIC96",
+      "source_series_id": null,
+      "fred_series_id": "DSPIC96",
+      "engine_series_id": "US_DSPIC96_history_DSPIC96"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "BEA_REVISED_HISTORY_VIA_FRED_CURRENT_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/DSPIC96",
+    "sourceUnit": "BEA",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_PI_history_PI",
+    "kind": "FRED_PIN",
+    "code": "PI",
+    "f": "M",
+    "unit": "Billions of Dollars",
+    "site": {
+      "label": "Reddito personale",
+      "unit": "Billions of Dollars",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "US_PI_history_PI",
+      "fred_series_id": null,
+      "engine_series_id": "US_PI_history_PI"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/PI",
+    "sourceUnit": "billions of dollars , seasonally adjusted annual rate",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_RRSFS_history_value",
+    "kind": "FRED_PIN",
+    "code": "RRSFS",
+    "f": "M",
+    "unit": "Millions of 1982-84 CPI Adjusted Dollars",
+    "site": {
+      "label": "Retail sales reali",
+      "unit": "Millions of 1982-84 CPI Adjusted Dollars",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/RRSFS",
+      "source_series_id": "US_RRSFS_history_value",
+      "fred_series_id": "RRSFS",
+      "engine_series_id": "US_RRSFS_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/RRSFS",
+    "sourceUnit": "millions of 1982-84 cpi adjusted dollars , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_PSAVERT_history_PSAVERT",
+    "kind": "FRED_PIN",
+    "code": "PSAVERT",
+    "f": "M",
+    "unit": "Percent",
+    "site": {
+      "label": "Tasso di risparmio",
+      "unit": "Percent",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/PSAVERT",
+      "source_series_id": "US_PSAVERT_history_PSAVERT",
+      "fred_series_id": "PSAVERT",
+      "engine_series_id": "US_PSAVERT_history_PSAVERT"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/PSAVERT",
+    "sourceUnit": "percent , seasonally adjusted annual rate",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_CPILFESL_history_value",
+    "kind": "FRED_PIN",
+    "code": "CPILFESL",
+    "f": "M",
+    "unit": "Index 1982-1984=100",
+    "site": {
+      "label": "CPI core",
+      "unit": "Index 1982-1984=100",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/CPILFESL",
+      "source_series_id": "CPILFESL",
+      "fred_series_id": "CPILFESL",
+      "engine_series_id": "US_CPILFESL_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/CPILFESL",
+    "sourceUnit": "index 1982-1984=100 , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_CPIAUCSL_history_value",
+    "kind": "FRED_PIN",
+    "code": "CPIAUCSL",
+    "f": "M",
+    "unit": "Index 1982-1984=100",
+    "site": {
+      "label": "CPI headline",
+      "unit": "Index 1982-1984=100",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/CPIAUCSL",
+      "source_series_id": "CPIAUCSL",
+      "fred_series_id": "CPIAUCSL",
+      "engine_series_id": "US_CPIAUCSL_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/CPIAUCSL",
+    "sourceUnit": "index 1982-1984=100 , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_PCEPILFE_history_value",
+    "kind": "FRED_PIN",
+    "code": "PCEPILFE",
+    "f": "M",
+    "unit": "Index 2017=100",
+    "site": {
+      "label": "Core PCE",
+      "unit": "Index 2017=100 SA",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/PCEPILFE",
+      "source_series_id": "US_PCEPILFE_history_value",
+      "fred_series_id": "PCEPILFE",
+      "engine_series_id": "US_PCEPILFE_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/PCEPILFE",
+    "sourceUnit": "index 2017=100 , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_PCEPI_history_value",
+    "kind": "FRED_PIN",
+    "code": "PCEPI",
+    "f": "M",
+    "unit": "Index 2017=100 SA",
+    "site": {
+      "label": "PCE headline",
+      "unit": "Index 2017=100 SA",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/PCEPI",
+      "source_series_id": "US_PCEPI_history_value",
+      "fred_series_id": "PCEPI",
+      "engine_series_id": "US_PCEPI_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/PCEPI",
+    "sourceUnit": "index 2017=100 , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_JTSHIR_history_JTSHIR",
+    "kind": "FRED_PIN",
+    "code": "JTSHIR",
+    "f": "M",
+    "unit": "Rate, seasonally adjusted",
+    "site": {
+      "label": "JOLTS — hires",
+      "unit": "Rate, seasonally adjusted",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/JTSHIR",
+      "source_series_id": null,
+      "fred_series_id": "JTSHIR",
+      "engine_series_id": "US_JTSHIR_history_JTSHIR"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/JTSHIR",
+    "sourceUnit": "rate , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_JTSJOL_history_value",
+    "kind": "FRED_PIN",
+    "code": "JTSJOL",
+    "f": "M",
+    "unit": "Thousands of job openings, seasonally adjusted",
+    "site": {
+      "label": "JOLTS — job openings",
+      "unit": "Thousands of job openings, seasonally adjusted",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/JTSJOL",
+      "source_series_id": null,
+      "fred_series_id": "JTSJOL",
+      "engine_series_id": "US_JTSJOL_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/JTSJOL",
+    "sourceUnit": "level in thousands , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_JTSQUR_history_JTSQUR",
+    "kind": "FRED_PIN",
+    "code": "JTSQUR",
+    "f": "M",
+    "unit": "Rate, seasonally adjusted",
+    "site": {
+      "label": "JOLTS — quits",
+      "unit": "Rate, seasonally adjusted",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/JTSQUR",
+      "source_series_id": null,
+      "fred_series_id": "JTSQUR",
+      "engine_series_id": "US_JTSQUR_history_JTSQUR"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/JTSQUR",
+    "sourceUnit": "rate , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_CCSA_history_CCSA",
+    "kind": "FRED_PIN",
+    "code": "CCSA",
+    "f": "W",
+    "unit": "Number",
+    "site": {
+      "label": "Sussidi disoccupazione continuativi",
+      "unit": "Number",
+      "frequency": "weekly",
+      "source_url": "https://fred.stlouisfed.org/series/CCSA",
+      "source_series_id": null,
+      "fred_series_id": "CCSA",
+      "engine_series_id": "US_CCSA_history_CCSA"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/CCSA",
+    "sourceUnit": "number , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_HOUST_history_HOUST",
+    "kind": "FRED_PIN",
+    "code": "HOUST",
+    "f": "M",
+    "unit": "Thousands of Units",
+    "site": {
+      "label": "Housing starts",
+      "unit": "Thousands of Units",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/HOUST",
+      "source_series_id": "US_HOUST_history_HOUST",
+      "fred_series_id": "HOUST",
+      "engine_series_id": "US_HOUST_history_HOUST"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/HOUST",
+    "sourceUnit": "thousands of units , seasonally adjusted annual rate",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_PERMIT_history_PERMIT",
+    "kind": "FRED_PIN",
+    "code": "PERMIT",
+    "f": "M",
+    "unit": "Thousands of Units",
+    "site": {
+      "label": "Permessi edilizi",
+      "unit": "Thousands of Units",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/PERMIT",
+      "source_series_id": "US_PERMIT_history_PERMIT",
+      "fred_series_id": "PERMIT",
+      "engine_series_id": "US_PERMIT_history_PERMIT"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/PERMIT",
+    "sourceUnit": "thousands of units , seasonally adjusted annual rate",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_HSN1F_history_HSN1F",
+    "kind": "FRED_PIN",
+    "code": "HSN1F",
+    "f": "M",
+    "unit": "Thousands, seasonally adjusted annual rate",
+    "site": {
+      "label": "Vendite nuove case",
+      "unit": "Thousands, seasonally adjusted annual rate",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/HSN1F",
+      "source_series_id": null,
+      "fred_series_id": "HSN1F",
+      "engine_series_id": "US_HSN1F_history_HSN1F"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/HSN1F",
+    "sourceUnit": "thousands , seasonally adjusted annual rate",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_TOTBKCR_history_value",
+    "kind": "FRED_PIN",
+    "code": "TOTBKCR",
+    "f": "W",
+    "unit": "Billions of U.S. Dollars",
+    "site": {
+      "label": "Credito bancario totale",
+      "unit": "Billions of U.S. Dollars",
+      "frequency": "weekly",
+      "source_url": "https://fred.stlouisfed.org/series/TOTBKCR",
+      "source_series_id": "TOTBKCR",
+      "fred_series_id": null,
+      "engine_series_id": "US_TOTBKCR_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/TOTBKCR",
+    "sourceUnit": "billions of u.s. dollars , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_SLOOS_CI_LARGE_MIDDLE_history_value",
+    "kind": "FRED_PIN",
+    "code": "DRTSCILM",
+    "f": "Q",
+    "unit": "Percent, not seasonally adjusted",
+    "site": {
+      "label": "SLOOS — standard credito imprese",
+      "unit": "Percent, not seasonally adjusted",
+      "frequency": "quarterly",
+      "source_url": "https://fred.stlouisfed.org/series/DRTSCILM",
+      "source_series_id": null,
+      "fred_series_id": "DRTSCILM",
+      "engine_series_id": "US_SLOOS_CI_LARGE_MIDDLE_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/DRTSCILM",
+    "sourceUnit": "percent , not seasonally adjusted",
+    "metadataHashRequired": false
+  },
+  {
+    "c": "USD",
+    "id": "US_WALCL_history_value",
+    "kind": "FRED_PIN",
+    "code": "WALCL",
+    "f": "W",
+    "unit": "Millions of U.S. Dollars",
+    "site": {
+      "label": "Fed — totale attivi",
+      "unit": "Millions of U.S. Dollars",
+      "frequency": "weekly",
+      "source_url": "https://fred.stlouisfed.org/series/WALCL",
+      "source_series_id": null,
+      "fred_series_id": "WALCL",
+      "engine_series_id": "US_WALCL_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/WALCL",
+    "sourceUnit": "millions of u.s. dollars , not seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_M2SL_history_value",
+    "kind": "FRED_PIN",
+    "code": "M2SL",
+    "f": "M",
+    "unit": "Billions of U.S. dollars, seasonally adjusted",
+    "site": {
+      "label": "M2",
+      "unit": "Billions of U.S. dollars, seasonally adjusted",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "US_M2SL_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/M2SL",
+    "sourceUnit": "billions of dollars , seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_WRESBAL_history_value",
+    "kind": "FRED_PIN",
+    "code": "WRESBAL",
+    "f": "W",
+    "unit": "Millions of U.S. Dollars",
+    "site": {
+      "label": "Riserve bancarie",
+      "unit": "Millions of U.S. Dollars",
+      "frequency": "weekly",
+      "source_url": "https://fred.stlouisfed.org/series/WRESBAL",
+      "source_series_id": null,
+      "fred_series_id": "WRESBAL",
+      "engine_series_id": "US_WRESBAL_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/WRESBAL",
+    "sourceUnit": "millions of u.s. dollars , not seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "USD",
+    "id": "US_NFCI_history_value",
+    "kind": "FRED_PIN",
+    "code": "NFCI",
+    "f": "W",
+    "unit": "Index",
+    "site": {
+      "label": "Chicago NFCI",
+      "unit": "Index",
+      "frequency": "weekly",
+      "source_url": "https://fred.stlouisfed.org/series/NFCI",
+      "source_series_id": "NFCI",
+      "fred_series_id": null,
+      "engine_series_id": "US_NFCI_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_PUBLISHED_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/NFCI",
+    "sourceUnit": "index , not seasonally adjusted",
+    "metadataHashRequired": true
+  },
+  {
+    "c": "EUR",
+    "id": "EA_IP_history_value",
+    "kind": "EUROSTAT_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "Index 2021=100",
+    "site": {
+      "label": "Produzione industriale",
+      "unit": "Index 2021=100",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "EA_IP_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "EUROSTAT_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/sts_inpr_m?lang=EN&freq=M&unit=I21&geo=EA21&s_adj=SCA&indic_bt=PRD&nace_r2=B-D&sinceTimePeriod=2019-10"
+  },
+  {
+    "c": "EUR",
+    "id": "EA_UNEMP_history_value",
+    "kind": "EUROSTAT_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "%",
+    "site": {
+      "label": "Disoccupazione",
+      "unit": "%",
+      "frequency": "monthly",
+      "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?lang=EN&freq=M&s_adj=SA&age=TOTAL&unit=PC_ACT&sex=T&geo=EA21&sinceTimePeriod=2019-10",
+      "source_series_id": "une_rt_m EA21 SA TOTAL T PC_ACT",
+      "fred_series_id": null,
+      "engine_series_id": "EA_UNEMP_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?lang=EN&freq=M&s_adj=SA&age=TOTAL&unit=PC_ACT&sex=T&geo=EA21&sinceTimePeriod=2019-10",
+    "definition": {
+      "dataset": "une_rt_m",
+      "filters": {
+        "freq": "M",
+        "s_adj": "SA",
+        "age": "TOTAL",
+        "unit": "PC_ACT",
+        "sex": "T",
+        "geo": "EA21"
+      },
+      "geography": "EA21 fixed composition"
+    }
+  },
+  {
+    "c": "GBP",
+    "id": "UK_RETAIL_VOL_history_value",
+    "kind": "ONS",
+    "code": null,
+    "f": "M",
+    "unit": "Index",
+    "site": {
+      "label": "Retail volume",
+      "unit": "Index",
+      "frequency": "monthly",
+      "source_url": "https://www.ons.gov.uk/businessindustryandtrade/retailindustry/datasets/retailsales/current",
+      "source_series_id": "UK_RETAIL_VOL_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "UK_RETAIL_VOL_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://api.beta.ons.gov.uk/v1/data?uri=%2Fbusinessindustryandtrade%2Fretailindustry%2Ftimeseries%2Fj5ek%2Fdrsi",
+    "definition": {
+      "cdid": "J5EK",
+      "dataset": "DRSI",
+      "official_uri": "/businessindustryandtrade/retailindustry/timeseries/j5ek/drsi",
+      "title": "RSI:Volume Seasonally Adjusted:All Retailers inc fuel:All Business Index",
+      "publisher_unit": "Index, base year = 100"
+    }
+  },
+  {
+    "c": "GBP",
+    "id": "UK_CPI_CORE_YOY_history_value",
+    "kind": "ONS",
+    "code": null,
+    "f": "M",
+    "unit": "Percent",
+    "site": {
+      "label": "CPI core",
+      "unit": "Percent",
+      "frequency": "monthly",
+      "source_url": "https://www.ons.gov.uk/economy/inflationandpriceindices/datasets/consumerpriceindices/current",
+      "source_series_id": "UK_CPI_CORE_YOY_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "UK_CPI_CORE_YOY_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://api.beta.ons.gov.uk/v1/data?uri=%2Feconomy%2Finflationandpriceindices%2Ftimeseries%2Fdko8%2Fmm23",
+    "definition": {
+      "cdid": "DKO8",
+      "dataset": "MM23",
+      "official_uri": "/economy/inflationandpriceindices/timeseries/dko8/mm23",
+      "title": "CPI 12mth: Excluding Energy, food, alcoholic beverages & tobacco 2015=100",
+      "publisher_unit": "%"
+    }
+  },
+  {
+    "c": "GBP",
+    "id": "UK_UNEMP_RATE_history_value",
+    "kind": "ONS",
+    "code": null,
+    "f": "M",
+    "unit": "%",
+    "site": {
+      "label": "Disoccupazione",
+      "unit": "%",
+      "frequency": "monthly",
+      "source_url": "https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/datasets/labourmarketstatistics/current",
+      "source_series_id": "MGSX",
+      "fred_series_id": null,
+      "engine_series_id": "UK_UNEMP_RATE_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://api.beta.ons.gov.uk/v1/data?uri=%2Femploymentandlabourmarket%2Fpeoplenotinwork%2Funemployment%2Ftimeseries%2Fmgsx%2Flms",
+    "definition": {
+      "cdid": "MGSX",
+      "dataset": "LMS",
+      "official_uri": "/employmentandlabourmarket/peoplenotinwork/unemployment/timeseries/mgsx/lms",
+      "title": "Unemployment rate (aged 16 and over, seasonally adjusted): %",
+      "publisher_unit": "%",
+      "legacy_period_shift_months": 1,
+      "period_semantics": "ROLLING_3_MONTH_END"
+    }
+  },
+  {
+    "c": "GBP",
+    "id": "UK_EMPLOYMENT_RATE_history_value",
+    "kind": "ONS",
+    "code": null,
+    "f": "M",
+    "unit": "Percent",
+    "site": {
+      "label": "Tasso di occupazione",
+      "unit": "Percent",
+      "frequency": "monthly",
+      "source_url": "https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/datasets/labourmarketstatistics/current",
+      "source_series_id": "LF24",
+      "fred_series_id": null,
+      "engine_series_id": "UK_EMPLOYMENT_RATE_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://api.beta.ons.gov.uk/v1/data?uri=%2Femploymentandlabourmarket%2Fpeopleinwork%2Femploymentandemployeetypes%2Ftimeseries%2Flf24%2Flms",
+    "definition": {
+      "cdid": "LF24",
+      "dataset": "LMS",
+      "official_uri": "/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/timeseries/lf24/lms",
+      "title": "Employment rate (aged 16 to 64, seasonally adjusted): %",
+      "publisher_unit": "%",
+      "legacy_period_shift_months": 1,
+      "period_semantics": "ROLLING_3_MONTH_END"
+    }
+  },
+  {
+    "c": "CHF",
+    "id": "CH_MORTGAGE_CREDIT_DOMESTIC_history_value",
+    "kind": "SNB",
+    "code": "BSTA@SNB.MONA_B.BIL.AKT.HYP{B,I,T,T,A40}",
+    "f": "M",
+    "unit": "CHF millions",
+    "site": {
+      "label": "Credito ipotecario domestico",
+      "unit": "CHF millions",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "CH_MORTGAGE_CREDIT_DOMESTIC_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://data.snb.ch/api/warehouse/cube/BSTA.SNB.MONA_B.BIL.AKT.HYP/data/json/en?dimSel=KONSOLIDIERUNGSSTUFE%28B%29%2CINLANDAUSLAND%28I%29%2CWAEHRUNG%28T%29%2CFAELLIGKEIT%28T%29%2CBANKENGRUPPE%28A40%29&fromDate=2019-10&toDate=2026-11"
+  },
+  {
+    "c": "CHF",
+    "id": "CH_MORTGAGE_RATE_FIXED_3_5Y_history_value",
+    "kind": "SNB",
+    "code": "EPB@SNB.zikredlauf{FH,L35J,MP0}",
+    "f": "M",
+    "unit": "Percent per annum",
+    "site": {
+      "label": "Tasso mutuo fisso 3–5Y",
+      "unit": "Percent per annum",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "CH_MORTGAGE_RATE_FIXED_3_5Y_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CH_MORTGAGE_RATE_FIXED_3_5Y_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://data.snb.ch/api/cube/zikredlauf/data/json/en?dimSel=D0%28FH%29%2CD1%28L35J%29%2CD2%28MP0%29&fromDate=2019-09&toDate=2026-11"
+  },
+  {
+    "c": "CHF",
+    "id": "CH_BANK_CREDIT_CUSTOMERS_history_value",
+    "kind": "SNB",
+    "code": "BSTA@SNB.MONA_B.BIL.AKT.FKU{B,T,T,T,T,T,A40}",
+    "f": "M",
+    "unit": "CHF millions",
+    "site": {
+      "label": "Credito bancario",
+      "unit": "CHF millions",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "CH_BANK_CREDIT_CUSTOMERS_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CH_BANK_CREDIT_CUSTOMERS_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://data.snb.ch/api/warehouse/cube/BSTA.SNB.MONA_B.BIL.AKT.FKU/data/json/en?dimSel=KONSOLIDIERUNGSSTUFE%28B%29%2CINLANDAUSLAND%28T%29%2CWAEHRUNG%28T%29%2CFAELLIGKEIT%28T%29%2CDECKUNG%28T%29%2CSEKTORDECKUNG%28T%29%2CBANKENGRUPPE%28A40%29&fromDate=2019-10&toDate=2026-11"
+  },
+  {
+    "c": "CHF",
+    "id": "CH_M2_history_value",
+    "kind": "SNB",
+    "code": "EPB@SNB.snbmonagg{B,GM2}",
+    "f": "M",
+    "unit": "CHF millions",
+    "site": {
+      "label": "M2",
+      "unit": "CHF millions",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "CH_M2_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://data.snb.ch/api/cube/snbmonagg/data/json/en?dimSel=D0%28B%29%2CD1%28GM2%29&fromDate=2019-10&toDate=2026-11"
+  },
+  {
+    "c": "CHF",
+    "id": "CH_M3_history_value",
+    "kind": "SNB",
+    "code": "EPB@SNB.snbmonagg{B,GM3}",
+    "f": "M",
+    "unit": "CHF millions",
+    "site": {
+      "label": "M3",
+      "unit": "CHF millions",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "CH_M3_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CH_M3_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://data.snb.ch/api/cube/snbmonagg/data/json/en?dimSel=D0%28B%29%2CD1%28GM3%29&fromDate=2019-10&toDate=2026-11"
+  },
+  {
+    "c": "CHF",
+    "id": "CH_SNB_SIGHT_DEPOSITS_DOMESTIC_BANKS_history_value",
+    "kind": "SNB",
+    "code": "EPB@SNB.snbbipo{GB}",
+    "f": "M",
+    "unit": "CHF millions",
+    "site": {
+      "label": "SNB — sight deposits",
+      "unit": "CHF millions",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "CH_SNB_SIGHT_DEPOSITS_DOMESTIC_BANKS_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://data.snb.ch/api/cube/snbbipo/data/json/en?dimSel=D0%28GB%29&fromDate=2019-10&toDate=2026-12"
+  },
+  {
+    "c": "CHF",
+    "id": "CH_SNB_TOTAL_ASSETS_history_value",
+    "kind": "SNB",
+    "code": "EPB@SNB.snbbipo{T0}",
+    "f": "M",
+    "unit": "CHF millions",
+    "site": {
+      "label": "SNB — totale attivi",
+      "unit": "CHF millions",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "CH_SNB_TOTAL_ASSETS_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "SNB_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://data.snb.ch/api/cube/snbbipo/data/json/en?dimSel=D0%28T0%29&fromDate=2019-10&toDate=2026-12"
+  },
+  {
+    "c": "AUD",
+    "id": "AU_CREDIT_INVESTOR_HOUSING_SA_history_value",
+    "kind": "RBA_DIRECT",
+    "code": "DLCACIHS",
+    "f": "M",
+    "unit": "AUD billions",
+    "site": {
+      "label": "Credito housing investitori",
+      "unit": "AUD billions",
+      "frequency": "monthly",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/d2-data.csv",
+      "source_series_id": "DLCACIHS",
+      "fred_series_id": null,
+      "engine_series_id": "AU_CREDIT_INVESTOR_HOUSING_SA_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.rba.gov.au/statistics/tables/csv/d2-data.csv"
+  },
+  {
+    "c": "AUD",
+    "id": "AU_CREDIT_OWNER_OCC_HOUSING_SA_history_value",
+    "kind": "RBA_DIRECT",
+    "code": "DLCACOHS",
+    "f": "M",
+    "unit": "AUD billions",
+    "site": {
+      "label": "Credito housing owner-occupier",
+      "unit": "AUD billions",
+      "frequency": "monthly",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/d2-data.csv",
+      "source_series_id": "DLCACOHS",
+      "fred_series_id": null,
+      "engine_series_id": "AU_CREDIT_OWNER_OCC_HOUSING_SA_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.rba.gov.au/statistics/tables/csv/d2-data.csv"
+  },
+  {
+    "c": "AUD",
+    "id": "AU_MORTGAGE_RATE_OWNER_OCC_OUTSTANDING_history_value",
+    "kind": "RBA_DIRECT",
+    "code": "FLRHOOTA",
+    "f": "M",
+    "unit": "Percent per annum",
+    "site": {
+      "label": "Tasso mutui owner-occupier",
+      "unit": "Percent per annum",
+      "frequency": "monthly",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/f6-data.csv",
+      "source_series_id": "FLRHOOTA",
+      "fred_series_id": null,
+      "engine_series_id": "AU_MORTGAGE_RATE_OWNER_OCC_OUTSTANDING_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.rba.gov.au/statistics/tables/csv/f6-data.csv"
+  },
+  {
+    "c": "AUD",
+    "id": "AU_CREDIT_BUSINESS_CURRENT_SA_history_value",
+    "kind": "RBA_DIRECT",
+    "code": "DLCACSFBS",
+    "f": "M",
+    "unit": "AUD billions",
+    "site": {
+      "label": "Credito imprese",
+      "unit": "AUD billions",
+      "frequency": "monthly",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/d2-data.csv",
+      "source_series_id": "DLCACSFBS",
+      "fred_series_id": null,
+      "engine_series_id": "AU_CREDIT_BUSINESS_CURRENT_SA_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.rba.gov.au/statistics/tables/csv/d2-data.csv"
+  },
+  {
+    "c": "AUD",
+    "id": "AU_CREDIT_OTHER_PERSONAL_SA_history_value",
+    "kind": "RBA_DIRECT",
+    "code": "DLCACOPS",
+    "f": "M",
+    "unit": "AUD billions",
+    "site": {
+      "label": "Credito personale",
+      "unit": "AUD billions",
+      "frequency": "monthly",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/d2-data.csv",
+      "source_series_id": "DLCACOPS",
+      "fred_series_id": null,
+      "engine_series_id": "AU_CREDIT_OTHER_PERSONAL_SA_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.rba.gov.au/statistics/tables/csv/d2-data.csv"
+  },
+  {
+    "c": "AUD",
+    "id": "AU_BUSINESS_LENDING_RATE_MEDIUM_OUTSTANDING_history_value",
+    "kind": "RBA_DIRECT",
+    "code": "FLRBFOMBT",
+    "f": "M",
+    "unit": "Percent per annum",
+    "site": {
+      "label": "Tasso prestiti imprese",
+      "unit": "Percent per annum",
+      "frequency": "monthly",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/f7-data.csv",
+      "source_series_id": "FLRBFOMBT",
+      "fred_series_id": null,
+      "engine_series_id": "AU_BUSINESS_LENDING_RATE_MEDIUM_OUTSTANDING_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.rba.gov.au/statistics/tables/csv/f7-data.csv"
+  },
+  {
+    "c": "AUD",
+    "id": "AU_BROAD_MONEY_SA_history_value",
+    "kind": "RBA_DIRECT",
+    "code": "DMABMS",
+    "f": "M",
+    "unit": "AUD billions",
+    "site": {
+      "label": "Broad money",
+      "unit": "AUD billions",
+      "frequency": "monthly",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/d3-data.csv",
+      "source_series_id": "DMABMS",
+      "fred_series_id": null,
+      "engine_series_id": "AU_BROAD_MONEY_SA_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.rba.gov.au/statistics/tables/csv/d3-data.csv"
+  },
+  {
+    "c": "AUD",
+    "id": "AU_EXCHANGE_SETTLEMENT_BALANCES_history_value",
+    "kind": "RBA_DIRECT",
+    "code": "ARBALESBW",
+    "f": "W",
+    "unit": "AUD millions",
+    "site": {
+      "label": "Exchange Settlement balances",
+      "unit": "AUD millions",
+      "frequency": "weekly",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/a1-data.csv",
+      "source_series_id": "ARBALESBW",
+      "fred_series_id": null,
+      "engine_series_id": "AU_EXCHANGE_SETTLEMENT_BALANCES_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.rba.gov.au/statistics/tables/csv/a1-data.csv"
+  },
+  {
+    "c": "AUD",
+    "id": "AU_RBA_TOTAL_ASSETS_history_value",
+    "kind": "RBA_DIRECT",
+    "code": "ARBAATAW",
+    "f": "W",
+    "unit": "AUD millions",
+    "site": {
+      "label": "RBA — totale attivi",
+      "unit": "AUD millions",
+      "frequency": "weekly",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/a1-data.csv",
+      "source_series_id": "ARBAATAW",
+      "fred_series_id": null,
+      "engine_series_id": "AU_RBA_TOTAL_ASSETS_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "RBA_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.rba.gov.au/statistics/tables/csv/a1-data.csv"
+  },
+  {
+    "c": "JPY",
+    "id": "JP_IIP_history_value",
+    "kind": "ESTAT",
+    "code": "ESTAT_METI_IIP_1000000000_SA_2020",
+    "f": "M",
+    "unit": "Index 2020=100",
+    "site": {
+      "label": "Produzione industriale",
+      "unit": "Index 2020=100",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "JP_IIP_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "JP_IIP_history_value"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "METI_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&statInfId=000040172363",
+    "receiptFields": {}
+  },
+  {
+    "c": "JPY",
+    "id": "JP_RETAIL_history_value",
+    "kind": "ESTAT",
+    "code": "ESTAT_METI_RETAIL_SA_2020",
+    "f": "M",
+    "unit": "Index 2020=100",
+    "site": {
+      "label": "Retail sales",
+      "unit": "Index 2020=100",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "JP_RETAIL_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "JP_RETAIL_history_value"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "METI_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&statInfId=000031387999",
+    "receiptFields": {}
+  },
+  {
+    "c": "JPY",
+    "id": "JP_CPI_CORE_YOY_history_value",
+    "kind": "ESTAT",
+    "code": "ESTAT_JP_2025_CORE_0161_YOY",
+    "f": "M",
+    "unit": "Percent YoY",
+    "site": {
+      "label": "CPI core",
+      "unit": "Percent YoY",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "JP_CPI_CORE_YOY_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "JP_CPI_CORE_YOY_history_value"
+    },
+    "hashField": "source_sha256",
+    "upstreamStatus": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=1&statInfId=000040482953",
+    "receiptFields": {}
+  },
+  {
+    "c": "JPY",
+    "id": "JP_EMPLOYED_history_value",
+    "kind": "ESTAT",
+    "code": "ESTAT_LFS_1A1_EMPLOYED_BOTH_SEXES_SA",
+    "f": "M",
+    "unit": "10k persons",
+    "site": {
+      "label": "Occupati",
+      "unit": "10k persons",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "JP_EMPLOYED_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "JP_EMPLOYED_history_value"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "OFFICIAL_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=0&statInfId=000031831358",
+    "receiptFields": {}
+  },
+  {
+    "c": "JPY",
+    "id": "JP_MONETARY_BASE_history_value",
+    "kind": "BOJ_PIN",
+    "code": "MABS1AN11",
+    "f": "M",
+    "unit": "100 million yen",
+    "site": {
+      "label": "Base monetaria",
+      "unit": "100 million yen",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "JP_MONETARY_BASE_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "JP_MONETARY_BASE_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOJ_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=MD01&startDate=201911&endDate=202612&code=MABS1AN11",
+    "receiptFields": {
+      "source_database": "MD01",
+      "source_title": "Monetary Base/Average Amounts Outstanding"
+    }
+  },
+  {
+    "c": "JPY",
+    "id": "JP_BOJ_CURRENT_ACCOUNT_BALANCES_history_value",
+    "kind": "BOJ_PIN",
+    "code": "MABS1AN113",
+    "f": "M",
+    "unit": "100 million yen",
+    "site": {
+      "label": "BoJ — current account balances",
+      "unit": "100 million yen",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "JP_BOJ_CURRENT_ACCOUNT_BALANCES_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOJ_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=MD01&startDate=201911&endDate=202612&code=MABS1AN113",
+    "receiptFields": {
+      "source_database": "MD01",
+      "source_title": "Monetary Base/Current Account Balances/Average Amounts Outstanding"
+    }
+  },
+  {
+    "c": "JPY",
+    "id": "JP_YEN_BROAD_NEER_history_value",
+    "kind": "BIS_PIN",
+    "code": "NBJPBIS",
+    "f": "M",
+    "unit": "Index 2020=100",
+    "site": {
+      "label": "JPY nominal effective exchange rate",
+      "unit": "Index 2020=100",
+      "frequency": "monthly",
+      "source_url": "https://fred.stlouisfed.org/series/NBJPBIS",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "JP_YEN_BROAD_NEER_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "FRED_BIS_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://fred.stlouisfed.org/series/NBJPBIS",
+    "receiptFields": {}
+  },
+  {
+    "c": "CAD",
+    "id": "CA_REAL_GDP_M_history_value",
+    "kind": "STATCAN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "million chained 2017 CAD SAAR",
+    "site": {
+      "label": "PIL reale mensile",
+      "unit": "million chained 2017 CAD SAAR",
+      "frequency": "monthly",
+      "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610043401",
+      "source_series_id": "CA_REAL_GDP_M_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CA_REAL_GDP_M_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "STATCAN_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610043401",
+    "receiptFields": {
+      "source_table": "36100434",
+      "source_vector": "v65201210"
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_CPI_MEDIAN_YOY_history_value",
+    "kind": "STATCAN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "percent YoY",
+    "site": {
+      "label": "CPI median",
+      "unit": "percent YoY",
+      "frequency": "monthly",
+      "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025601",
+      "source_series_id": "CA_CPI_MEDIAN_YOY_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CA_CPI_MEDIAN_YOY_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "STATCAN_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025601",
+    "receiptFields": {
+      "source_table": "18100256",
+      "source_vector": "v108785714"
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_CPI_TRIM_YOY_history_value",
+    "kind": "STATCAN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "percent YoY",
+    "site": {
+      "label": "CPI trim",
+      "unit": "percent YoY",
+      "frequency": "monthly",
+      "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025601",
+      "source_series_id": "CA_CPI_TRIM_YOY_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CA_CPI_TRIM_YOY_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "STATCAN_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025601",
+    "receiptFields": {
+      "source_table": "18100256",
+      "source_vector": "v108785715"
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_EMPLOYMENT_history_value",
+    "kind": "STATCAN_PIN",
+    "code": null,
+    "f": "M",
+    "unit": "thousand persons SA",
+    "site": {
+      "label": "Occupazione",
+      "unit": "thousand persons SA",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "CA_EMPLOYMENT_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CA_EMPLOYMENT_history_value"
+    },
+    "hashField": "source_csv_sha256",
+    "upstreamStatus": "STATCAN_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1410028701",
+    "receiptFields": {
+      "source_table": "14100287",
+      "source_vector": "v2062811"
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_MORTGAGE_OUTSTANDING_UNINSURED_history_value",
+    "kind": "BOC_PIN",
+    "code": "V122667742",
+    "f": "M",
+    "unit": "CAD millions",
+    "site": {
+      "label": "Mutui uninsured outstanding",
+      "unit": "CAD millions",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "CA_MORTGAGE_OUTSTANDING_UNINSURED_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CA_MORTGAGE_OUTSTANDING_UNINSURED_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofcanada.ca/valet/observations/V122667742/json?start_date=2019-09-01",
+    "receiptFields": {
+      "period_semantics": "CALENDAR_MONTH_STORED_FIRST_DAY"
+    },
+    "sourceMetadata": {
+      "label": "Residential mortgages, uninsured, Total",
+      "description": "Mortgages - Outstanding balances",
+      "dimension": {
+        "key": "d",
+        "name": "Date"
+      },
+      "dateFormat": "monthly",
+      "metadata": {}
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_SLOS_MORTGAGE_LENDING_history_value",
+    "kind": "BOC_PIN",
+    "code": "SLOS_ML_LEND",
+    "f": "Q",
+    "unit": "Balance of opinion",
+    "site": {
+      "label": "SLOS — condizioni mutui",
+      "unit": "Balance of opinion",
+      "frequency": "quarterly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "CA_SLOS_MORTGAGE_LENDING_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "CA_SLOS_MORTGAGE_LENDING_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofcanada.ca/valet/observations/SLOS_ML_LEND/json?start_date=2017-01-01",
+    "receiptFields": {},
+    "sourceMetadata": {
+      "label": "Mortgage lending conditions",
+      "description": "Mortgage lending: overall lending conditions (average of price and non-price lending conditions for insured mortgages, uninsured mortgages and HELOCs combined)",
+      "dimension": {
+        "key": "d",
+        "name": "Date"
+      },
+      "dateFormat": "quarterly",
+      "metadata": {}
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_BUSINESS_LOANS_OUTSTANDING_history_value",
+    "kind": "BOC_PIN",
+    "code": "V122667770",
+    "f": "M",
+    "unit": "CAD millions",
+    "site": {
+      "label": "Prestiti alle imprese",
+      "unit": "CAD millions",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "CA_BUSINESS_LOANS_OUTSTANDING_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofcanada.ca/valet/observations/V122667770/json?start_date=2019-09-01",
+    "receiptFields": {
+      "period_semantics": "CALENDAR_MONTH_STORED_FIRST_DAY"
+    },
+    "sourceMetadata": {
+      "label": "Business loans, Total",
+      "description": "Credit extended to corporate sector - Outstanding balances",
+      "dimension": {
+        "key": "d",
+        "name": "Date"
+      },
+      "dateFormat": "monthly",
+      "metadata": {}
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_SLOS_BUSINESS_LENDING_history_value",
+    "kind": "BOC_PIN",
+    "code": "SLOS_BUS_LEND",
+    "f": "Q",
+    "unit": "Balance of opinion",
+    "site": {
+      "label": "SLOS — condizioni credito imprese",
+      "unit": "Balance of opinion",
+      "frequency": "quarterly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "CA_SLOS_BUSINESS_LENDING_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofcanada.ca/valet/observations/SLOS_BUS_LEND/json?start_date=2016-01-01",
+    "receiptFields": {},
+    "sourceMetadata": {
+      "label": "Overall business lending conditions",
+      "description": "Business lending: overall lending conditions (average of price and non-price lending conditions for small business, commercial and corporate combined)",
+      "dimension": {
+        "key": "d",
+        "name": "Date"
+      },
+      "dateFormat": "quarterly",
+      "metadata": {}
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_BOC_TOTAL_ASSETS_history_value",
+    "kind": "BOC_PIN",
+    "code": "V36651",
+    "f": "M",
+    "unit": "CAD millions",
+    "site": {
+      "label": "BoC — totale attivi",
+      "unit": "CAD millions",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "CA_BOC_TOTAL_ASSETS_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofcanada.ca/valet/observations/V36651/json?start_date=2019-11-01",
+    "receiptFields": {
+      "period_semantics": "CALENDAR_MONTH_STORED_FIRST_DAY"
+    },
+    "sourceMetadata": {
+      "label": "Total assets",
+      "description": "Assets",
+      "dimension": {
+        "key": "d",
+        "name": "Date"
+      },
+      "dateFormat": "monthly",
+      "metadata": {}
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_M2PP_SA_history_value",
+    "kind": "BOC_PIN",
+    "code": "V41552801",
+    "f": "M",
+    "unit": "CAD millions",
+    "site": {
+      "label": "M2++",
+      "unit": "CAD millions",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "CA_M2PP_SA_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofcanada.ca/valet/observations/V41552801/json?start_date=2019-10-01",
+    "receiptFields": {
+      "period_semantics": "CALENDAR_MONTH_STORED_FIRST_DAY"
+    },
+    "sourceMetadata": {
+      "label": "M2++ (gross) (Seasonally adjusted)",
+      "description": "M2++ (gross)",
+      "dimension": {
+        "key": "d",
+        "name": "Date"
+      },
+      "dateFormat": "monthly",
+      "metadata": {}
+    }
+  },
+  {
+    "c": "CAD",
+    "id": "CA_SETTLEMENT_BALANCES_history_value",
+    "kind": "BOC_PIN",
+    "code": "V41886561",
+    "f": "M",
+    "unit": "CAD millions",
+    "site": {
+      "label": "Settlement balances",
+      "unit": "CAD millions",
+      "frequency": "monthly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "CA_SETTLEMENT_BALANCES_history_value"
+    },
+    "hashField": "source_json_sha256",
+    "upstreamStatus": "BOC_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.bankofcanada.ca/valet/observations/V41886561/json?start_date=2019-11-01",
+    "receiptFields": {
+      "period_semantics": "CALENDAR_MONTH_STORED_FIRST_DAY"
+    },
+    "sourceMetadata": {
+      "label": "Members of Payments Canada",
+      "description": "Liabilities and equity - Canadian dollar deposits",
+      "dimension": {
+        "key": "d",
+        "name": "Date"
+      },
+      "dateFormat": "monthly",
+      "metadata": {}
+    }
+  },
+  {
+    "c": "NZD",
+    "id": "NZ_RETAIL_VOLUME_Q_history_value",
+    "kind": "STATSNZ_PIN",
+    "code": "RTTQ.SF91KS",
+    "f": "Q",
+    "unit": "NZD million, deflated Sep 2010 quarter prices, SA",
+    "site": {
+      "label": "Retail volume",
+      "unit": "NZD million, deflated Sep 2010 quarter prices, SA",
+      "frequency": "quarterly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "NZ_RETAIL_VOLUME_Q_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "NZ_RETAIL_VOLUME_Q_history_value"
+    },
+    "hashField": "source_zip_sha256",
+    "upstreamStatus": "STATSNZ_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.stats.govt.nz/assets/Uploads/Retail-trade-survey/Retail-trade-survey-September-2026-quarter/Download-data/retail-trade-survey-september-2026-quarter.zip",
+    "receiptFields": {},
+    "sourceMetadata": {
+      "UNITS": "Dollars",
+      "Magnitude": "6",
+      "Subject": "Retail Trade (ANZSIC06) - RTT",
+      "Group": "Sales and stocks by industry, in current and constant prices (SAFC)",
+      "Series_title_1": "All industries total",
+      "Series_title_2": "Sales (operating income)",
+      "Series_title_3": "Deflated, at September 2010 quarter prices",
+      "Series_title_4": "Seasonally adjusted"
+    },
+    "quarterEndMonth": true
+  },
+  {
+    "c": "NZD",
+    "id": "NZ_CORE_INFLATION_SFM_Q_history_value",
+    "kind": "RBNZ_PIN",
+    "code": "CPI.Q.ZC43.iay",
+    "f": "Q",
+    "unit": "percent y/y",
+    "site": {
+      "label": "Core inflation SFM",
+      "unit": "percent y/y",
+      "frequency": "quarterly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": null,
+      "fred_series_id": null,
+      "engine_series_id": "NZ_CORE_INFLATION_SFM_Q_history_value"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "RBNZ_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m1/hm1.xlsx",
+    "receiptFields": {},
+    "quarterEndMonth": true
+  },
+  {
+    "c": "NZD",
+    "id": "NZ_EMPLOYED_history_value",
+    "kind": "RBNZ_PIN",
+    "code": "HLFS.Q.L01G001.ns",
+    "f": "Q",
+    "unit": "thousand persons, seasonally adjusted",
+    "site": {
+      "label": "Occupati",
+      "unit": "thousand persons, seasonally adjusted",
+      "frequency": "quarterly",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_series_id": "NZ_EMPLOYED_history_value",
+      "fred_series_id": null,
+      "engine_series_id": "NZ_EMPLOYED_history_value"
+    },
+    "hashField": "source_workbook_sha256",
+    "upstreamStatus": "RBNZ_CURRENT_REVISED_HISTORY_NOT_PIT",
+    "sourceRoute": "https://rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/m/m9/hm9.xlsx",
+    "receiptFields": {},
+    "quarterEndMonth": true
+  }
+]
