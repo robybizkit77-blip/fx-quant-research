@@ -55,7 +55,7 @@ jobs:
             if [ "$(jq -er .run "$lock")" != "$SOURCE_RUN" ]; then
               # One-time frontend release: only the exact successful current
               # main commit, not a general preflight-triggered deployment.
-              if [ "$SOURCE_EVENT" != push ] || [ "$SOURCE_HEAD" != "$(git rev-parse HEAD)" ] || [ "$(git log -1 --format=%B)" != "Validate and publish Visual 28 G8 archived rates desk" ]; then
+              if [ "$SOURCE_EVENT" != push ] || [ "$SOURCE_HEAD" != "$(git rev-parse HEAD)" ] || { [ "$(git log -1 --format=%B)" != "Validate and publish Visual 28 G8 archived rates desk" ] && [ "$(git log -1 --format=%B)" != "Browser validate and publish Visual 28 G8 pricing desk" ]; }; then
                 echo "No new checkpoint or approved frontend release: no deployment."
                 exit 0
               fi
@@ -85,6 +85,7 @@ jobs:
           python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$d/$asset" --output "$RUNNER_TEMP/visual28-pages/index.html"
           test -s "$RUNNER_TEMP/visual28-pages/index.html"
           python -m validation.visual28_rates_desk_smoke_v1 --html "$RUNNER_TEMP/visual28-pages/index.html"
+          python -m validation.visual28_pricing_panel_smoke_v1 --html "$RUNNER_TEMP/visual28-pages/index.html"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$(git rev-parse HEAD)"
       - name: Upload only the site entry file
         if: steps.gate.outputs.publish == 'true'
