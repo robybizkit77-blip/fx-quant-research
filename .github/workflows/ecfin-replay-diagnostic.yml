@@ -1,0 +1,58 @@
+name: Diagnose ECFIN production replay mismatch
+on:
+  push:
+    branches: [research/visual28-ecfin-replay-diagnostic-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5
+      - name: Fetch exact two authenticated archives
+        run: |
+          gh release download 'visual28-checkpoint-20261210-48626038537' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48626038537.zip' --dir "$RUNNER_TEMP"
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/16451069244/zip" > "$RUNNER_TEMP/failed.zip"
+          echo "4029ff7aaa0a5ad2226615c9fb67f648603c087aaa478fc64a267e3a6b3f091c  $RUNNER_TEMP/visual28-verified-shadow-48626038537.zip" | sha256sum --check
+          echo "ceb25c001e72e369acfc8430a3edb746aa30db3e2de1b67712929561364db1ec  $RUNNER_TEMP/failed.zip" | sha256sum --check
+      - name: Compare exact report and HTML twice independently
+        run: |
+          cat > "$RUNNER_TEMP/replay.py" <<'PY'
+          import json,os,zipfile,hashlib
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import merge,read,sha
+          t=Path(os.environ["RUNNER_TEMP"])
+          with zipfile.ZipFile(t/"visual28-verified-shadow-48626038537.zip") as z: old=z.read("visual28.html")
+          with zipfile.ZipFile(t/"failed.zip") as z:
+              target=z.read("visual28.html");result=json.loads(z.read("receipt.json"));incoming=z.read("acquisition_evidence/visual28.html");receipt=json.loads(z.read("acquisition_evidence/receipt.json"))
+          expected,report=merge(old,incoming,receipt,sha(old),sha(incoming))
+          print("REPLAY_COMPARE",json.dumps({"target":sha(target),"expected":sha(expected),"bytes_equal":target==expected,"report_equal":result==report,"keys_differ":[k for k in result if result[k]!=report.get(k)]}),flush=True)
+          for k in result:
+              if result[k]==report.get(k):continue
+              if k=="rows":
+                  for i,(a,b) in enumerate(zip(result[k],report[k])):
+                      if a!=b:print("ROW_DIFF",i,str(a)[:500],str(b)[:500])
+                  print("ROW_COUNTS",len(result[k]),len(report[k]))
+              elif k in ("ecfin_batch","rbnz_batch","statsnz_lci","statsnz_large","statsnz_cpi","statsnz_retail","eurostat_reviewed_vintage"):
+                  print("REPORT_DIFF",k,str(result[k])[:1500],str(report.get(k))[:1500])
+              else:print("REPORT_DIFF",k,str(result[k])[:500],str(report.get(k))[:500])
+          a,b=read(target),read(expected)
+          print("DATA_COMPARE",a==b,flush=True)
+          if a!=b:
+              for c in a["macro"]:
+                  for i,(x,y) in enumerate(zip(a["macro"][c],b["macro"][c])):
+                      if x!=y:print("DATA_DIFF",c,i,[k for k in x if x[k]!=y.get(k)],flush=True)
+              print("NONMACRO_DIFF",[k for k in a if k!="macro" and a[k]!=b[k]],flush=True)
+          elif target!=expected:
+              i=next((i for i,(x,y) in enumerate(zip(target,expected)) if x!=y),min(len(target),len(expected)))
+              print("BYTE_DIFF",i,target[max(0,i-120):i+120],expected[max(0,i-120):i+120],flush=True)
+          PY
+          PYTHONPATH="$GITHUB_WORKSPACE" PYTHONHASHSEED=1 python "$RUNNER_TEMP/replay.py"
+          PYTHONPATH="$GITHUB_WORKSPACE" PYTHONHASHSEED=2 python "$RUNNER_TEMP/replay.py"
