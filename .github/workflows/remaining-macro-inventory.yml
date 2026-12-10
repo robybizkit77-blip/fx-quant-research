@@ -1,0 +1,47 @@
+name: Remaining macro inventory and FSO final review
+on:
+  push:
+    branches: [research/visual28-remaining-inventory-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5
+      - name: Authenticate published checkpoint
+        run: |
+          gh release download 'visual28-checkpoint-20261210-48626038537' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48626038537.zip' --dir "$RUNNER_TEMP"
+          echo "4029ff7aaa0a5ad2226615c9fb67f648603c087aaa478fc64a267e3a6b3f091c  $RUNNER_TEMP/visual28-verified-shadow-48626038537.zip" | sha256sum --check
+      - name: Build cumulative inventory and verify two remaining Swiss FSO histories
+        run: |
+          python - <<'PY'
+          import json,os,zipfile,hashlib
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_remaining_ledger_v1 import audit
+          from validation.visual28_fso_final_review_v1 import compare_all,asset_schema,ASSETS
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48626038537.zip") as z:raw=z.read("visual28.html");receipt=json.loads(z.read("receipt.json"))
+          assert hashlib.sha256(raw).hexdigest()=="b11718b7ff9db3c446159ea6411e51b2722620afb3ea4b8df2a2fb5d2a4b41f7"
+          data,summary,pending=audit(raw,receipt)
+          print("MACRO_LEDGER_SUMMARY",json.dumps(summary,ensure_ascii=False),flush=True)
+          print("MACRO_LEDGER_PENDING",json.dumps(pending,ensure_ascii=False),flush=True)
+          Path("remaining-ledger.json").write_text(json.dumps({"summary":summary,"pending":pending},ensure_ascii=False,indent=2))
+          print("FSO_LAST_TWO",json.dumps(compare_all(data,date.today(),{i:ASSETS[i] for i in (1,21)}),ensure_ascii=False),flush=True)
+          for i in (1,21):
+              row=data["macro"]["CHF"][i]
+              print("FSO_CANONICAL",json.dumps({"site_index":i,"metadata":{k:v for k,v in row.items() if k not in ("dates","values","external_sync_route","current_vintage_provenance")},"recent":list(zip(row["dates"],row["values"]))[-5:]},ensure_ascii=False),flush=True)
+              r=asset_schema(i)
+              print("FSO_ASSET",json.dumps({k:v for k,v in r.items() if k!="sheets"},ensure_ascii=False),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remaining-macro-ledger
+          path: remaining-ledger.json
+          retention-days: 7
