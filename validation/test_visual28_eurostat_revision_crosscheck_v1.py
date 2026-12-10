@@ -1,6 +1,6 @@
 import unittest
 from datetime import date
-from validation.visual28_eurostat_revision_crosscheck_v1 import extract,compare
+from validation.visual28_eurostat_revision_crosscheck_v1 import extract,compare,review
 class TestEurostatSecondFormat(unittest.TestCase):
     def fixture(self):
         ds=[f"2024-{i:02d}" for i in range(1,13)]+[f"2025-{i:02d}" for i in range(1,13)]
@@ -18,3 +18,10 @@ class TestEurostatSecondFormat(unittest.TestCase):
     def test_wrong_dimension(self):
         j,e=self.fixture();e["dimension_key"]="M,US"
         with self.assertRaises(ValueError):compare(e,j,date(2026,1,1))
+
+    def test_unsupported_scope_isolated_without_admission(self):
+        e={"review_class":"PARTIAL_REVISION_ORIGINAL_ARCHIVE_REQUIRED","dataset":"new_unreviewed_dataset","currency":"EUR","site_index":123,"dimension_key":"M,EA21","current_source_sha256":"a"*64}
+        r=review([e],date(2026,1,1))
+        self.assertEqual(r["statuses"],{"BLOCKED_UNREVIEWED_SCOPE":1})
+        self.assertEqual(r["new_admissions"],0)
+        self.assertFalse(r["publication"])

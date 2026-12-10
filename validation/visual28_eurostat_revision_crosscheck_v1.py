@@ -52,10 +52,12 @@ def compare(e,j,cutoff):
     diff=[d for d in common if expected[d]!=actual[d]]
     return {"status":"CURRENT_FORMATS_MATCH" if actual==expected else "CURRENT_FORMATS_DIFFER","overlap":len(common),"different":len(diff),"missing_json":len(set(expected)-set(actual)),"extra_json":len(set(actual)-set(expected)),"new_values":len(tail),"first_release_PIT_certified":False,"original_archive_bytes_verified":False}
 def review(evidence,cutoff):
-    groups=defaultdict(list)
+    groups=defaultdict(list);blocked=[]
     for e in evidence:
         if e["review_class"]!="PARTIAL_REVISION_ORIGINAL_ARCHIVE_REQUIRED":continue
-        need(e["dataset"] in DATASETS and e["currency"]=="EUR" and digest(e["current_source_sha256"]),"review scope")
+        if not (e["dataset"] in DATASETS and e["currency"]=="EUR" and digest(e["current_source_sha256"])):
+            blocked.append({"currency":e["currency"],"site_index":e["site_index"],"dataset":e["dataset"],"dimension_key":e["dimension_key"],"tsv_sha256":e["current_source_sha256"],"status":"BLOCKED_UNREVIEWED_SCOPE","reason":"No approved second-format review contract; retain current history","first_release_PIT_certified":False,"original_archive_bytes_verified":False})
+            continue
         groups[e["dataset"]].append(e)
     def one(item):
         dataset,rows=item
@@ -79,5 +81,6 @@ def review(evidence,cutoff):
         return out
     with ThreadPoolExecutor(max_workers=3) as pool:
         rows=[r for group in pool.map(one,sorted(groups.items())) for r in group]
-    need(len(rows)==sum(map(len,groups.values())),"review row conservation")
+    rows.extend(blocked)
+    need(len(rows)==sum(map(len,groups.values()))+len(blocked),"review row conservation")
     return {"publication":False,"new_admissions":0,"original_archive_bytes_verified":False,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows}
