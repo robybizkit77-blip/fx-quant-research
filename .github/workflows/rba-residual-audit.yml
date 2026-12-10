@@ -17,4 +17,21 @@ jobs:
       - run: |
           gh release download 'visual28-checkpoint-20261210-48652837629' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48652837629.zip' --dir "$RUNNER_TEMP"
           echo "1c7232d1abb9f6925ba95465a14cc12658d671b98cf922c01934029cbf8d05ae  $RUNNER_TEMP/visual28-verified-shadow-48652837629.zip" | sha256sum --check
-      - run: python -m validation.visual28_rba_residual_audit_v1
+      - run: |
+          python - <<'PY'
+          import copy,json,os,zipfile
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,count
+          from validation.visual28_rba_residual_v1 import acquire,promote
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48652837629.zip") as z:raw=z.read("visual28.html")
+          assert sha(raw)=="418f6eee6648eb0bd775876e341aa3874ca493d243d0ae3afca469e3f21aa7a5"
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
+          receipt={"rba_residual_v1":acquire(date.today())}
+          rows,report=promote(b,a,receipt,linked)
+          print("RBA_RESIDUAL_CANDIDATE",json.dumps(report,ensure_ascii=False),flush=True)
+          assert report["verified"]==8 and report["added"]==2 and count(b)==count(a)+2 and links(raw,b)==linked
+          c=copy.deepcopy(b);again,rep=promote(c,b,{"rba_residual_v1":acquire(date.today())},linked)
+          print("RBA_RESIDUAL_RECURRING",json.dumps(rep,ensure_ascii=False),flush=True)
+          assert rep["verified"]==8 and not again and c==b
+          PY
