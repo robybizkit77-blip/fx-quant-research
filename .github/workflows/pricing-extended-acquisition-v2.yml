@@ -44,7 +44,7 @@ jobs:
           assert verify_shared_registry(raw,original)==46
           from validation.visual28_nz_bulk_review_v1 import release_asset
           import csv,io,re,zipfile
-          from decimal import Decimal
+          from decimal import Decimal, ROUND_HALF_UP
           from validation.visual28_eurostat_direct_bulk_v1 import history
           from concurrent.futures import ThreadPoolExecutor
           def extract(case):
@@ -61,6 +61,7 @@ jobs:
                       }[key]
                       values={code:{} for code in spec};meta={};schemas=[]
                       for code,member in choices.items():
+                          if code not in spec:continue
                           matches=[f for f in members if f.filename==member]
                           if len(matches)!=1 or not 0<matches[0].file_size<=450_000_000:raise ValueError('exact bounded member missing')
                           with z.open(matches[0]) as stream:
@@ -85,11 +86,19 @@ jobs:
                                   values[code][d]=Decimal(v)
                       results=[]
                       for code,(i,f) in spec.items():
-                          a=history(original['macro']['NZD'][i],f);b=values[code];common=set(a)&set(b)
+                          a=history(original['macro']['NZD'][i],f);b=values[code]
+                          if code=='LCIQ.SD53Z9':
+                              levels=b
+                              b={}
+                              for d,v in levels.items():
+                                  lag=str(int(d[:4])-1)+d[4:]
+                                  if lag in levels and levels[lag]>0:
+                                      b[d]=((v/levels[lag]-1)*100).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP)
+                          common=set(a)&set(b)
                           results.append({'code':code,'site_index':i,'meta':meta.get(code),'observations':len(b),'overlap':len(common),'exact':sum(a[d]==b[d] for d in common),'missing':len(set(a)-common),'different':sum(a[d]!=b[d] for d in common),'examples':[[d,str(a[d]),str(b[d])] for d in sorted(common) if a[d]!=b[d]][:10],'latest':max(b) if b else None,'last_value':str(b[max(b)]) if b else None})
                       return {'key':key,'status':'EXACT_ID_REVIEW','source_url':url,'source_sha256':h,'schemas':schemas,'results':results}
               except Exception as e:return {'key':key,'status':'BLOCKED','reason':str(e)[:250]}
-          cases={'building':{'BLDM.SFTZ1100A1S':(17,'M')},'labour':{'HLFQ.S1A3S':(9,'Q'),'LCIQ.SD53Z9':(39,'Q')}}
+          cases={'labour':{'LCIQ.SD53Z9':(39,'Q')}}
           with ThreadPoolExecutor(max_workers=2) as pool:
               for item in pool.map(extract,cases.items()):print('NZ_EXACT_ARCHIVE_REVIEW',json.dumps(item,ensure_ascii=False),flush=True)
           PY
