@@ -105,7 +105,7 @@ def one(i,old,values,p,linked):
     a=history(old,f)
     need(len(a)>=s["minimum"] and {d:v for d,v in values.items() if min(a)<=d<=max(a)}==a,"historical revision or incomplete overlap")
     tail=sorted((d,v) for d,v in values.items() if d>max(a))
-    need(all(d==step(max(a),j+1) for j,(d,v) in enumerate(tail)),"missing intervening period")
+    need(all(d==step(max(a),f,j+1) for j,(d,v) in enumerate(tail)),"missing intervening period")
     rep={"site_index":i,"code":s["code"],"status":"APPEND_VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","overlap":len(a),"added":len(tail),"first_release_PIT_certified":False}
     if not tail:return None,rep
     out=copy.deepcopy(old)
