@@ -33,6 +33,8 @@ def apply(raw,candidate,overlays,cutoff):
             declared={v["period"]:(Decimal(v["old"]),Decimal(v["current"])) for v in x["revisions"]}
             need(delta==declared and len(declared)==len(x["revisions"]),"revision delta reconciliation")
             r.update(status="REVISION_VINTAGE_TESTED",added=len(dates)-n,revised=len(delta),observed_as_of=x["observed_as_of"],first_release_PIT_certified=False,original_source_sha256=x["original_source_sha256"],current_source_sha256=x["current_source_sha256"],current_source_url=x["current_source_url"],seed_sha256=sha(raw),last_date=dates[-1])
+            from validation.visual28_abs_reviewed_production_v1 import history_sha
+            r.update(original_history_sha256=history_sha(s),revised_history_sha256=history_sha(out))
             out["staging_update_receipt"]=copy.deepcopy(r)
             data["macro"][c][i]=out
         except Exception as e:r.update(status="BLOCKED_REVISION_POLICY",reason=str(e)[:250])
