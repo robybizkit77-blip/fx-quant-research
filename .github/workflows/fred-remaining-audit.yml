@@ -1,0 +1,25 @@
+name: Audit remaining FRED cohort against official table and CSV
+on:
+  push:
+    branches: [research/visual28-fred-remaining-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          gh release download 'visual28-checkpoint-20261210-48626038537' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48626038537.zip' --dir "$RUNNER_TEMP"
+          echo "4029ff7aaa0a5ad2226615c9fb67f648603c087aaa478fc64a267e3a6b3f091c  $RUNNER_TEMP/visual28-verified-shadow-48626038537.zip" | sha256sum --check
+      - run: python -m validation.visual28_fred_remaining_audit_v1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fred-remaining-audit
+          path: fred-remaining-audit.json
+          retention-days: 7
