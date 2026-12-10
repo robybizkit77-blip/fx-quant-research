@@ -13,6 +13,11 @@ on:
         type: boolean
         default: false
         required: true
+      expected_run:
+        description: 'Optional verified checkpoint run for automated publication'
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -43,6 +48,7 @@ jobs:
           SOURCE_HEAD: ${{ github.event.workflow_run.head_sha }}
           RIGHTS_APPROVED: ${{ vars.FXQ_PUBLIC_DATA_APPROVED }}
           OWNER_ENABLED: ${{ vars.FXQ_ENABLE_PUBLIC_UPDATES }}
+          EXPECTED_RUN: ${{ inputs.expected_run }}
         run: |
           set -euo pipefail
           echo "publish=false" >> "$GITHUB_OUTPUT"
@@ -64,6 +70,60 @@ jobs:
               echo "Neither rights clearance nor explicit owner operational opt-in is set: no automatic deployment."
               exit 0
             fi
+          fi
+          if [ "$EVENT_NAME" = workflow_dispatch ] && [ -n "$EXPECTED_RUN" ]; then
+            test "$OWNER_ENABLED" = true || test "$RIGHTS_APPROVED" = true
+            if [ "$(jq -er .run "$lock")" != "$EXPECTED_RUN" ]; then
+              echo "Publication request superseded by a newer checkpoint."
+              exit 0
+            fi
+            case "$EXPECTED_RUN" in *[!0-9]*) exit 1 ;; esac
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$EXPECTED_RUN/jobs" --paginate --jq '.jobs[] | select(.name=="visual28_persist_checkpoint" and .conclusion=="success") | .id' | grep -Eq '^[0-9]+ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$head"
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+      - name: Install pinned browser test driver
+        if: steps.gate.outputs.publish == 'true'
+        run: python -m pip install --disable-pip-version-check playwright==1.51.0
+      - name: Build the verified canonical Visual 28 without new acquisition
+        if: steps.gate.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .full_name)" = "robybizkit77-blip/fx-quant-research"
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = false
+          lock=validation/visual28_checkpoint_lock_v1.json
+          tag=$(jq -er .release_tag "$lock")
+          asset=$(jq -er .asset_name "$lock")
+          d=$(mktemp -d "$RUNNER_TEMP/visual28-pages-input.XXXXXX")
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$d"
+          mkdir "$RUNNER_TEMP/visual28-pages"
+          python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$d/$asset" --output "$RUNNER_TEMP/visual28-pages/index.html"
+          test -s "$RUNNER_TEMP/visual28-pages/index.html"
+          python -m validation.visual28_rates_desk_smoke_v1 --html "$RUNNER_TEMP/visual28-pages/index.html"
+          python -m validation.visual28_pricing_panel_smoke_v1 --html "$RUNNER_TEMP/visual28-pages/index.html"
+          python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/visual28-pages/index.html"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$(git rev-parse HEAD)"
+      - name: Upload only the site entry file
+        if: steps.gate.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/visual28-pages
+  deploy:
+    needs: build
+    if: ${{ needs.build.outputs.publish == 'true' && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
           fi
           head=$(git rev-parse HEAD)
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$head"

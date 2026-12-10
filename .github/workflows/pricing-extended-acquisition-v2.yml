@@ -1250,6 +1250,28 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$tag"
           echo "Private checkpoint rotated; stable download updated. No website published."
 
+  visual28_request_pages:
+    needs: visual28_persist_checkpoint
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' && vars.FXQ_ENABLE_PUBLIC_UPDATES == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'persist'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Request Pages explicitly after successful checkpoint persistence
+        run: |
+          set -euo pipefail
+          lock=$(gh api "repos/$GITHUB_REPOSITORY/contents/validation/visual28_checkpoint_lock_v1.json?ref=main" --jq .content | base64 -d)
+          if [ "$(jq -er .run <<<"$lock")" != "$GITHUB_RUN_ID" ]; then
+            echo "No newly rotated checkpoint from this run."
+            exit 0
+          fi
+          gh workflow run visual28-pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f acknowledge=true -f expected_run="$GITHUB_RUN_ID"
+          echo "PAGES_DISPATCH_ACCEPTED run=$GITHUB_RUN_ID"
+
   visual28_private_view:
     if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'view' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'robybizkit77-blip/fx-quant-research') }}
     runs-on: ubuntu-latest
