@@ -1,0 +1,20 @@
+name: Audit residual central bank source routes and existing live contracts
+on:
+  push:
+    branches: [research/visual28-central-bank-residual-audit-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          gh release download 'visual28-checkpoint-20261210-48644647381' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48644647381.zip' --dir "$RUNNER_TEMP"
+          echo "0dcc02ad4017c052831a908e64a5223b9f3845e88d0415b587ec23bb962eb565  $RUNNER_TEMP/visual28-verified-shadow-48644647381.zip" | sha256sum --check
+      - run: python -m validation.visual28_cb_residual_audit_v1
