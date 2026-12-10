@@ -21,25 +21,32 @@ def urls(raw):
     a=Anchors();a.feed(raw.decode("utf-8",errors="replace"));return [u for u in a.urls if urlparse(u).scheme=="https" and urlparse(u).hostname=="www.bankofengland.co.uk"]
 def discover(kind,cutoff):
     family="credit-conditions-survey" if kind=="ccs" else "decision-maker-panel"
-    hub=ROOT+"/"+family
-    raw,hh=get(hub)
+    # Probe the dated publication pages in newest-first order, not a guessed landing page.
+    # A missing future edition is normal. Any non-404 acquisition error blocks the batch.
+    from urllib.error import HTTPError
     candidates=[]
-    for u in urls(raw):
-        path=urlparse(u).path.rstrip("/")
-        if kind=="ccs":
-            m=re.fullmatch(r"/credit-conditions-survey/(\d{4})/(\d{4})-q([1-4])",path)
-            if m and m[1]==m[2]:t=date(int(m[1]),int(m[3])*3,1)
-            else:continue
-        else:
-            m=re.fullmatch(r"/decision-maker-panel/(\d{4})/([a-z]+)-(\d{4})",path)
-            if not m or m[1]!=m[3]:continue
-            try:t=datetime.strptime(m[2]+"-"+m[3],"%B-%Y").date()
-            except ValueError:continue
-        if t<=cutoff:candidates.append((t,ROOT+path))
-    # Never silently fall back to a dated workbook when the discovery hub fails.
-    need(candidates,"publisher release discovery unavailable")
-    t,page=max(candidates)
-    raw,ph=get(page)
+    if kind=="ccs":
+        y,q=cutoff.year,(cutoff.month-1)//3+1
+        for offset in range(5):
+            n=y*4+q-1-offset;yy,qq=divmod(n,4);qq+=1
+            t=date(yy,qq*3,1)
+            if t>cutoff:continue
+            candidates.append((t,ROOT+f"/{family}/{yy}/{yy}-q{qq}"))
+    else:
+        for offset in range(5):
+            n=cutoff.year*12+cutoff.month-1-offset;yy,mm=divmod(n,12);mm+=1
+            t=date(yy,mm,1)
+            candidates.append((t,ROOT+f"/{family}/{yy}/{calendar.month_name[mm].lower()}-{yy}"))
+    found=None;checked=[]
+    for t,page in candidates:
+        try:raw,ph=get(page)
+        except HTTPError as e:
+            if e.code!=404:raise
+            checked.append(page);continue
+        found=(t,page,raw,ph);break
+    need(found is not None,"no recent official publication page")
+    t,page,raw,ph=found
+    hh=sha(json.dumps(checked+[page],separators=(",",":")).encode())
     if kind=="ccs":
         expected=f"ccs-{t.year}-q{t.month//3}-annex.xlsx"
     else:expected=f"monthly-dmp-data-{calendar.month_name[t.month].lower()}-{t.year}.xlsx"
