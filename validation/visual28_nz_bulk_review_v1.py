@@ -73,7 +73,16 @@ def release_asset(key):
     links={urljoin(page,x) for x in re.findall(r'"DocumentLink"\s*:\s*"([^"]+)"',body) if x.rsplit("/",1)[-1]==name}
     need(len(links)==1,"Stats NZ exact official release attachment")
     url=next(iter(links));need(official(url) and urlparse(url).path.startswith("/assets/Uploads/"),"Stats NZ download host/path")
-    rb,h=get(url);need(digest(h) and digest(ph),"Stats NZ receipt hashes")
+    # Keep the global source limit unchanged; larger official Stats NZ release files
+    # are read only in this diagnostic, with explicit compressed/expanded limits.
+    import hashlib,urllib.request
+    req=urllib.request.Request(url,headers={"User-Agent":"FX Quant Research validation/1.0","Accept":"*/*"})
+    with urllib.request.urlopen(req,timeout=45) as response:
+        need(response.status==200 and urlparse(response.url).hostname==urlparse(url).hostname,"Stats NZ attachment response")
+        rb=response.read(64_000_001)
+    need(len(rb)<=64_000_000,"Stats NZ compressed attachment limit")
+    h=hashlib.sha256(rb).hexdigest()
+    need(digest(h) and digest(ph),"Stats NZ receipt hashes")
     return rb,h,url,ph
 def archive_review(data,cutoff):
     import csv,io,zipfile
@@ -92,7 +101,7 @@ def archive_review(data,cutoff):
                 r.update(kind="CSV",sample=rows)
             else:
                 z=zipfile.ZipFile(io.BytesIO(raw));files=z.infolist()
-                need(sum(x.file_size for x in files)<300_000_000,"Stats NZ expanded archive limit")
+                need(sum(x.file_size for x in files)<650_000_000,"Stats NZ expanded archive limit")
                 out=[]
                 for f in files:
                     if not f.filename.lower().endswith(".csv"):continue
@@ -105,9 +114,12 @@ def archive_review(data,cutoff):
                             if not row:continue
                             for field in row[:4]:
                                 if field in ids:
-                                    found[field].append(row[:15]);counts[field]+=1
+                                    counts[field]+=1
+                                    sample_rows=found[field]
+                                    sample_rows.append(row[:15])
+                                    if len(sample_rows)>5:del sample_rows[2]
                             if key=="retail" and len(row)>0 and "total retail" in " ".join(row).lower() and len(sample)<12:sample.append(row[:15])
-                        out.append({"file":f.filename,"header":header[:30],"sample":sample,"row_count":total,"exact_id_counts":dict(counts),"exact_id_samples":{k:v[:2]+v[-3:] for k,v in found.items()}})
+                        out.append({"file":f.filename,"header":header[:30],"sample":sample,"row_count":total,"exact_id_counts":dict(counts),"exact_id_samples":{k:v for k,v in found.items()}})
                 r.update(kind="ZIP",files=out)
             return r
         except Exception as e:return {"key":key,"kind":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250]}
@@ -115,7 +127,7 @@ def archive_review(data,cutoff):
 
 def targeted_stats(data,cutoff):
     import csv,io,html,zipfile,urllib.request,hashlib
-    from decimal import Decimal
+    from decimal import Decimal, ROUND_HALF_UP
     from validation.visual28_eurostat_direct_bulk_v1 import history,ending
     def compact(i,values,code,meta,url,h,f):
         s=data["macro"]["NZD"][i];a=history(s,f);b={d:v for d,v in values.items() if min(a)<=d<=max(a)};common=set(a)&set(b)
@@ -149,11 +161,24 @@ def targeted_stats(data,cutoff):
                 meta={k:v for k,v in rr[0].items() if k not in ("Period","Data_value","STATUS","Suppressed")}
                 title=" ".join(str(v) for k,v in meta.items() if k.startswith("Series_title")).lower()
                 if key=="retail":
-                    if not ("total" in title and ("retail" in title or "industries" in title) and "constant" in title and "seasonally adjusted" in title):continue
-                    hits.append({"code":code,"meta":meta,"review":compact(1,values(rr,"Q"),code,meta,url,h,"Q")})
+                    if not ("total" in title and "constant" in title and "seasonally adjusted" in title and "sales" in title):continue
+                    if not code.startswith("RTTQ."):continue
+                    try:result=compact(1,values(rr,"Q"),code,meta,url,h,"Q")
+                    except Exception as e:result={"status":"HISTORY_REVIEW","reason":str(e)[:250]}
+                    hits.append({"code":code,"meta":meta,"review":result})
                 else:
-                    if not ("tradeable" in title or "tradable" in title):continue
-                    hits.append({"code":code,"meta":meta,"count":len(rr),"last":[[x["Period"],x["Data_value"]] for x in rr[-3:]]})
+                    spec={"CPIQ.SE9NS6000":(49,"tradable all groups"),"CPIQ.SE9NS6500":(50,"non-tradable all groups")}.get(code)
+                    if spec is None:continue
+                    i,expected=spec
+                    need(meta["Series_title_1"].lower()==expected and meta["UNITS"]=="Index","Stats NZ CPI aggregate identity")
+                    levels=values(rr,"Q");rates={}
+                    for d,v in levels.items():
+                        lag=str(int(d[:4])-1)+d[4:]
+                        if lag in levels and levels[lag]>0:
+                            rates[d]=((v/levels[lag]-1)*100).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP)
+                    result=compact(i,rates,code,meta,url,h,"Q")
+                    result["method"]="YoY from published index; diagnostic only, rounding discrepancies require official annual-rate table"
+                    hits.append({"code":code,"meta":meta,"review":result})
             reports.append({"key":key,"status":"CANDIDATES_REVIEW","hits":hits[:30]})
         except Exception as e:reports.append({"key":key,"status":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250]})
     return reports
