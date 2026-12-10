@@ -285,7 +285,12 @@ def workbook_review(data,cutoff):
                                     exact=sum(a[d]==pairs[d]*scale for d in common)
                                     if exact>=max(20,len(common)*0.75):
                                         hits.append({"site_index":i,"date_col":col,"value_col":j+1,"scale":str(scale),"overlap":len(common),"exact":exact,"missing":len(set(a)-common),"headers":[[rn,[cell for cell in cells if cell[0] in (col,j+1)]] for rn,cells in heads]})
-                    out.append({"sheet":ws.title,"rows":ws.max_row,"columns":ws.max_column,"headers":heads[:18],"matches":hits[:30]})
+                    # Inspect representative raw dates for tables with split year/month columns.
+                    wanted={"building":{"Table 2"},"labour":{"Table 1","Table 7"},"wages":{"Table 1","Table 4.3","Table 5.3"}}[key]
+                    if ws.title.strip() in wanted:
+                        # Preserve both header and sample rows, including cell positions.
+                        heads=[[rn,[[j+1,str(v)[:180]] for j,v in enumerate(row) if v is not None]] for rn,row in enumerate(ws.iter_rows(min_row=1,max_row=min(ws.max_row,25),max_col=min(ws.max_column,25),values_only=True),1)]
+                    out.append({"sheet":ws.title,"rows":ws.max_row,"columns":ws.max_column,"headers":heads[:25],"matches":hits[:30]})
             finally:wb.close()
             return {"key":key,"status":"WORKBOOK_REVIEW","url":url,"sha256":h,"sheets":out}
         except Exception as e:return {"key":key,"status":"BLOCKED","reason":str(e)[:250]}

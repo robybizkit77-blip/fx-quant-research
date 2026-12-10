@@ -49,6 +49,6 @@ jobs:
           for item in r.get('workbook_review',[]):
               sheets=item.get('sheets',[])
               summary={k:v for k,v in item.items() if k!='sheets'}
-              summary['sheets']=[{'sheet':x['sheet'],'rows':x['rows'],'columns':x['columns'],'matches':x['matches'],'headers':x['headers'][:8] if not x['matches'] else []} for x in sheets]
+              summary['sheets']=[{'sheet':x['sheet'],'rows':x['rows'],'columns':x['columns'],'matches':x['matches'],'headers':x['headers'][:25] if x['sheet'].strip() in ('Table 1','Table 2','Table 7','Table 4.3','Table 5.3') else []} for x in sheets]
               print('NZ_WORKBOOK_REVIEW',json.dumps(summary,ensure_ascii=False))
           PY
