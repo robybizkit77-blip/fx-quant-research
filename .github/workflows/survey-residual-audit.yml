@@ -1,0 +1,20 @@
+name: Audit fourteen residual central bank inflation expectations series
+on:
+  push:
+    branches: [research/visual28-survey-residual-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          gh release download 'visual28-checkpoint-20261210-48652837629' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48652837629.zip' --dir "$RUNNER_TEMP"
+          echo "1c7232d1abb9f6925ba95465a14cc12658d671b98cf922c01934029cbf8d05ae  $RUNNER_TEMP/visual28-verified-shadow-48652837629.zip" | sha256sum --check
+      - run: python -m validation.visual28_survey_residual_audit_v1
