@@ -56,6 +56,21 @@ def review(data,cutoff):
         if a["kind"]!="BLOCKED_SOURCE_ACCESS":
             with ThreadPoolExecutor(max_workers=2) as pool:assets.extend(pool.map(safe,sorted(rbnz)[1:]))
     with ThreadPoolExecutor(max_workers=2) as pool:assets.extend(pool.map(safe,sorted(urls)))
+    # Smaller release workbooks are preferable to lifting the archive expansion limit.
+    for key in ("building","labour"):
+        slug,_=RELEASES[key]
+        try:
+            page="https://www.stats.govt.nz/information-releases/"+slug+"/"
+            raw,_=get(page)
+            import html
+            body=html.unescape(raw.decode("utf-8-sig")).replace("\\/","/")
+            links=sorted({urljoin(page,x) for x in re.findall(r'"DocumentLink"\s*:\s*"([^"]+)"',body) if x.lower().endswith(".xlsx")})
+            for url in links[:3]:
+                if official(url):
+                    # Only inspect workbook schema; no value is admitted.
+                    item=safe(url)
+                    assets.append({"url":url,"kind":item.get("kind"),"reason":item.get("reason"),"sheets":[{"sheet":x["sheet"],"rows":x["rows"],"columns":x["columns"]} for x in item.get("sheets",[])]})
+        except Exception as e:assets.append({"url":page,"kind":"BLOCKED_SOURCE_ACCESS","reason":str(e)[:250]})
     return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"assets":assets,"statsnz_archives":archive_review(data,cutoff),"statsnz_targeted":targeted_stats(data,cutoff)}
 
 RELEASES={
@@ -101,7 +116,11 @@ def archive_review(data,cutoff):
                 r.update(kind="CSV",sample=rows)
             else:
                 z=zipfile.ZipFile(io.BytesIO(raw));files=z.infolist()
-                need(sum(x.file_size for x in files)<650_000_000,"Stats NZ expanded archive limit")
+                # Inventory first: never inflate an oversized archive just to identify its members.
+                manifest=[{"name":f.filename,"expanded":f.file_size,"compressed":f.compress_size} for f in files]
+                if sum(x.file_size for x in files)>=650_000_000:
+                    r.update(kind="ZIP_INVENTORY_ONLY",reason="Expanded limit retained; use release workbook or exact smaller CSV",manifest=manifest[:50])
+                    return r
                 out=[]
                 for f in files:
                     if not f.filename.lower().endswith(".csv"):continue
@@ -161,10 +180,17 @@ def targeted_stats(data,cutoff):
                 meta={k:v for k,v in rr[0].items() if k not in ("Period","Data_value","STATUS","Suppressed")}
                 title=" ".join(str(v) for k,v in meta.items() if k.startswith("Series_title")).lower()
                 if key=="retail":
-                    if not ("total" in title and "constant" in title and "seasonally adjusted" in title and "sales" in title):continue
-                    if not code.startswith("RTTQ."):continue
+                    # Inspect actual provider metadata, not an assumed code prefix or title wording.
+                    quarter_rows=[x for x in rr if re.fullmatch(r"\d{4}\.(03|06|09|12)",x["Period"])]
+                    if not quarter_rows or "total" not in title:continue
+                    if not ("sales" in title or "sales" in str(meta.get("Group","")).lower()):continue
+                    if not ("constant" in title or "volume" in title):continue
+                    if not ("seasonally adjusted" in title or "seasonal" in title):continue
                     try:result=compact(1,values(rr,"Q"),code,meta,url,h,"Q")
                     except Exception as e:result={"status":"HISTORY_REVIEW","reason":str(e)[:250]}
+                    result["provider_titles"]=[str(v) for k,v in meta.items() if k.startswith("Series_title")]
+                    result["provider_unit"]=meta.get("UNITS")
+                    result["provider_magnitude"]=meta.get("Magnitude")
                     hits.append({"code":code,"meta":meta,"review":result})
                 else:
                     spec={"CPIQ.SE9NS6000":(49,"tradable all groups"),"CPIQ.SE9NS6500":(50,"non-tradable all groups")}.get(code)
@@ -179,6 +205,12 @@ def targeted_stats(data,cutoff):
                     result=compact(i,rates,code,meta,url,h,"Q")
                     result["method"]="YoY from published index; diagnostic only, rounding discrepancies require official annual-rate table"
                     hits.append({"code":code,"meta":meta,"review":result})
+            if key=="retail" and not hits:
+                for code,rr in groups.items():
+                    meta=rr[0]
+                    title=" ".join(str(v) for k,v in meta.items() if k.startswith("Series_title")).lower()
+                    if "total" not in title:continue
+                    hits.append({"code":code,"review":{"status":"METADATA_ONLY","provider_titles":[str(v) for k,v in meta.items() if k.startswith("Series_title")],"group":meta.get("Group"),"unit":meta.get("UNITS"),"magnitude":meta.get("Magnitude"),"last_period":rr[-1]["Period"]}})
             reports.append({"key":key,"status":"CANDIDATES_REVIEW","hits":hits[:30]})
         except Exception as e:reports.append({"key":key,"status":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250]})
     return reports
