@@ -20,6 +20,9 @@ def verify_rotation(previous_zip, new_zip, lock, new_hash):
         result_receipt=json.loads(member('receipt.json',MAX_RECEIPT))
     new_html,result=checkpoint(new_zip,new_hash,result_receipt['candidate_sha256'])
     expected,report=merge(previous,incoming,receipt,lock['html_sha256'],receipt['candidate_sha256'])
+    if new_html!=expected or result!=report:
+        # Keep the byte-for-byte guard. Report only bounded metadata, never raw history.
+        print("CONTINUITY_REPLAY_DIAGNOSTIC",json.dumps({"expected_html":sha(expected),"actual_html":sha(new_html),"different_report_keys":sorted(k for k in set(result)|set(report) if result.get(k)!=report.get(k)),"ecfin_actual":{k:v for k,v in (result.get("ecfin_batch") or {}).items() if k!="rows"},"ecfin_replayed":{k:v for k,v in (report.get("ecfin_batch") or {}).items() if k!="rows"}},sort_keys=True),flush=True)
     need(new_html==expected and result==report,'continuity replay differs')
     need(report['observations_after']>=report['observations_before'],'observation regression')
     return report
