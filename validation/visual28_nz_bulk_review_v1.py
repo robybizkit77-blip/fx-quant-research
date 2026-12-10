@@ -295,3 +295,73 @@ def workbook_review(data,cutoff):
             return {"key":key,"status":"WORKBOOK_REVIEW","url":url,"sha256":h,"sheets":out}
         except Exception as e:return {"key":key,"status":"BLOCKED","reason":str(e)[:250]}
     with ThreadPoolExecutor(max_workers=3) as pool:return list(pool.map(one,cases.items()))
+
+def split_date_review(data,cutoff):
+    """Use printed series codes and split year/month rows; no numeric-only admission."""
+    import html,calendar
+    from decimal import Decimal
+    from openpyxl import load_workbook
+    from validation.visual28_eurostat_direct_bulk_v1 import history
+    cases={
+        "building":("building-consents-issued-october-2026.xlsx",17,"BLDM.SFTZ","1100A1S","M"),
+        "employment":("household-labour-force-survey-september-2026-quarter.xlsx",9,"HLFQ",None,"Q"),
+        "wages":("labour-cost-index-salary-and-wage-rates-september-2026-quarter.xlsx",39,"LCIQ","SD53Z9","Q"),
+    }
+    months={m.lower():i for i in range(1,13) for m in (calendar.month_abbr[i],calendar.month_name[i])}
+    def run(case):
+        key,(name,i,prefix,suffix,f)=case
+        row=data["macro"]["NZD"][i];a=history(row,f)
+        info={k:row.get(k) for k in ("label","source_series_id","engine_series_id","unit","frequency","last_date","observation_count","context_only")}
+        try:
+            slug,_=RELEASES["building" if key=="building" else "labour"]
+            page="https://www.stats.govt.nz/information-releases/"+slug+"/"
+            raw,_=get(page);body=html.unescape(raw.decode("utf-8-sig")).replace("\\/","/")
+            urls={urljoin(page,x) for x in re.findall(r'"DocumentLink"\s*:\s*"([^"]+)"',body) if x.rsplit("/",1)[-1]==name}
+            need(len(urls)==1,"exact workbook");url=next(iter(urls));need(official(url),"official workbook")
+            raw,h=get(url);wb=load_workbook(BytesIO(raw),read_only=True,data_only=True)
+            hits=[]
+            try:
+                for ws in wb.worksheets:
+                    if ws.max_row is None or ws.max_column is None:ws.calculate_dimension(force=True)
+                    if ws.max_row>20000 or ws.max_column>250:continue
+                    rows=list(ws.iter_rows(values_only=True))
+                    markers=[]
+                    for rn,rr in enumerate(rows):
+                        if any(prefix in str(x) and "series ref" in str(x).lower() for x in rr if x is not None):markers.append(rn)
+                    for n,rn in enumerate(markers):
+                        rr=rows[rn];stop=markers[n+1] if n+1<len(markers) else len(rows)
+                        for col,v in enumerate(rr):
+                            code=str(v or "").strip()
+                            if not re.fullmatch(r"[A-Z0-9]{4,12}",code):continue
+                            if suffix and code!=suffix:continue
+                            year=None;values={};dupes=set()
+                            for q in rows[rn+1:stop]:
+                                if not q:continue
+                                yr=str(q[0] or "").strip()
+                                if re.fullmatch(r"(19|20)\d{2}",yr):year=int(yr)
+                                if year is None:continue
+                                m=next((months[str(z).strip().lower()] for z in q[1:3] if str(z).strip().lower() in months),None)
+                                if not m or col>=len(q) or type(q[col]) not in (int,float):continue
+                                if f=="Q" and m not in (3,6,9,12):continue
+                                d=f"{year:04d}-{m:02d}" if f=="M" else f"{year:04d}-Q{m//3}"
+                                val=Decimal(str(q[col]))
+                                if not val.is_finite():continue
+                                if d in values and values[d]!=val:dupes.add(d)
+                                values[d]=val
+                            for d in dupes:values.pop(d,None)
+                            common=set(a)&set(values)
+                            if not common:continue
+                            for scale in (Decimal(1),Decimal(1000),Decimal("0.001")):
+                                exact=sum(a[d]==values[d]*scale for d in common)
+                                if exact>=max(3,len(common)*0.7) or suffix and scale==1:
+                                    hits.append({"sheet":ws.title,"code":prefix+("." if not prefix.endswith(".") else "")+code,"row":rn+1,"column":col+1,"scale":str(scale),"overlap":len(common),"exact":exact,"missing":len(set(a)-common),"different":len(common)-exact,"latest":max(values),"last_value":str(values[max(values)]),"status":"EXACT_MATCH" if len(common)==len(a)==exact else "PARTIAL_OR_REVISED","examples":[[d,str(a[d]),str(values[d]*scale)] for d in sorted(common) if a[d]!=values[d]*scale][:5]})
+                    # Record horizontal code cells too, even if not a time series.
+                    if suffix:
+                        for rn,rr in enumerate(rows):
+                            for j,v in enumerate(rr):
+                                if str(v or "").strip()==suffix:
+                                    hits.append({"sheet":ws.title,"code":prefix+"."+suffix,"row":rn+1,"column":j+1,"status":"EXACT_CODE_LOCATION","cells":[str(x)[:120] for x in rr[:25]]})
+            finally:wb.close()
+            return {"key":key,"site":info,"url":url,"sha256":h,"matches":sorted(hits,key=lambda x:(x.get("exact",0),x.get("overlap",0)),reverse=True)[:30]}
+        except Exception as e:return {"key":key,"site":info,"reason":str(e)[:250]}
+    with ThreadPoolExecutor(max_workers=3) as pool:return list(pool.map(run,cases.items()))
