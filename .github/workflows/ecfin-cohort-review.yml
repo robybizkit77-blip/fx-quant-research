@@ -37,7 +37,7 @@ jobs:
               route=r.get("external_sync_route") or {}
               rows.append({"i":i,"label":r["label"],"id":r.get("source_series_id"),"unit":r.get("unit"),"freq":r.get("frequency"),"n":len(r["dates"]),"first":list(zip(r["dates"],r["values"]))[:2],"last":list(zip(r["dates"],r["values"]))[-4:],"url":r.get("source_url"),"provenance":{k:v for k,v in p.items() if isinstance(v,(str,int,float,bool))} if isinstance(p,dict) else p,"route":{k:v for k,v in route.items() if isinstance(v,(str,int,float,bool))} if isinstance(route,dict) else route})
           print("ECFIN_CANONICAL",json.dumps(rows,ensure_ascii=False),flush=True)
-          import urllib.request,io,csv
+          import urllib.request,io
           from openpyxl import load_workbook
           from decimal import Decimal
           from collections import Counter
@@ -46,79 +46,74 @@ jobs:
           b,h=get(u);p=AssetPage();p.feed(b.decode("utf-8-sig"))
           urls={urllib.parse.urljoin(u,x) for x,label in p.links if re.fullmatch(r"https://ec\.europa\.eu/economy_finance/db_indicators/surveys/documents/series/nace2_ecfin_\d{4}/all_surveys_total_sa_nace2\.zip",urllib.parse.urljoin(u,x))}
           assert len(urls)==1
-          url=urls.pop();req=urllib.request.Request(url,headers={"User-Agent":"FX Quant Research validation/1.0"})
-          with urllib.request.urlopen(req,timeout=60) as f:
-              assert f.status==200 and urllib.parse.urlsplit(f.url).hostname=="ec.europa.eu"
-              blob=f.read(100_000_001)
-          assert 0<len(blob)<=100_000_000
+          url=urls.pop()
           wanted={r["id"]:r["i"] for r in rows if r["i"]>=176}
           wanted.update({"INDU.EA.TOT.2.BS.M":41,"INDU.EA.TOT.3.BS.M":42,"INDU.EA.TOT.5.BS.M":43,"BUIL.EA.TOT.3.BS.M":44})
-          found={}
-          def date_key(v):
-              if isinstance(v,(date,datetime)):return v.strftime("%Y-%m")
-              st=str(v).strip()
-              m=re.fullmatch(r"(\d{4})[-M.]?([01]\d)(?:-\d{2})?",st)
-              if m and 1<=int(m[2])<=12:return m[1]+"-"+m[2]
-              m=re.fullmatch(r"(\d{4})[- ]?Q([1-4])",st,re.I)
-              if m:return m[1]+"-"+str(int(m[2])*3).zfill(2)
-              return None
-          def compare(tab,name):
-              # Inspect exact IDs in either a row or a column, never fuzzy matching.
-              table=list(tab)
-              print("ECFIN_TABLE_SCHEMA",json.dumps({"name":name,"rows":len(table),"preview":[[str(v)[:100] for v in x[:14]] for x in table[:7]]},ensure_ascii=False),flush=True)
-              for ri,row in enumerate(table):
-                  for j,v in enumerate(row):
-                      if not isinstance(v,str) or v.strip() not in wanted:continue
-                      key=v.strip();i=wanted[key]
-                      options=[]
-                      for hr in range(min(ri,10)):
-                          hd=table[hr];dd={k:date_key(x) for k,x in enumerate(hd) if date_key(x)}
-                          if len(dd)>=12:
-                              vals={}
-                              for k,d in dd.items():
-                                  if k>=len(row):continue
-                                  try:q=Decimal(str(row[k]))
-                                  except Exception:continue
-                                  if q.is_finite():vals[d]=q
-                              if vals:options.append(vals)
-                      # Column layout: first column or other nearby date column.
-                      if ri<12:
-                          for dc in range(min(j,8)):
-                              vals={}
-                              for rr in table[ri+1:]:
-                                  if len(rr)<=max(dc,j):continue
-                                  d=date_key(rr[dc])
-                                  if not d:continue
-                                  try:q=Decimal(str(rr[j]))
-                                  except Exception:continue
-                                  if q.is_finite():vals[d]=q
-                              if vals:options.append(vals)
-                      if not options:continue
-                      canon=data["macro"]["EUR"][i];a={str(d)[:7]:Decimal(str(v)) for d,v in zip(canon["dates"],canon["values"])}
-                      vals=max(options,key=lambda b:len(set(a)&set(b)))
-                      if i in found and found[i][0]!=vals:raise ValueError("ambiguous exact series "+key)
-                      found[i]=(vals,key,name)
-          with zipfile.ZipFile(io.BytesIO(blob)) as z:
-              members=z.infolist()
-              assert sum(x.file_size for x in members)<=350_000_000
-              print("ECFIN_ARCHIVE",json.dumps({"url":url,"sha256":hashlib.sha256(blob).hexdigest(),"size":len(blob),"members":[[x.filename,x.file_size] for x in members]},ensure_ascii=False),flush=True)
-              for m in members:
-                  if m.filename.lower().endswith((".xlsx",".xlsm")):
-                      wb=load_workbook(io.BytesIO(z.read(m)),read_only=True,data_only=True)
+          def fetch(url):
+              req=urllib.request.Request(url,headers={"User-Agent":"FX Quant Research validation/1.0"})
+              with urllib.request.urlopen(req,timeout=60) as f:
+                  assert f.status==200 and urllib.parse.urlsplit(f.url).hostname=="ec.europa.eu"
+                  blob=f.read(100_000_001)
+              assert 0<len(blob)<=100_000_000
+              return blob
+          def parse(blob):
+              found={};notes=[]
+              with zipfile.ZipFile(io.BytesIO(blob)) as z:
+                  assert sum(x.file_size for x in z.infolist())<=350_000_000
+                  for member in z.namelist():
+                      if not member.endswith(".xlsx") or member.startswith("main_"):continue
+                      wb=load_workbook(io.BytesIO(z.read(member)),read_only=True,data_only=True)
                       for ws in wb.worksheets:
                           ws.reset_dimensions()
-                          compare(ws.iter_rows(values_only=True),m.filename+":"+ws.title)
+                          if ws.title=="INFO":
+                              notes.extend([str(x[0])+": "+str(x[1]) for x in list(ws.values)[:6] if len(x)>1 and x[0]])
+                              continue
+                          if not ws.title.endswith((" MONTHLY"," QUARTERLY")):continue
+                          it=iter(ws.values);header=next(it);cols={j:wanted[k] for j,k in enumerate(header) if isinstance(k,str) and k in wanted}
+                          assert len(cols)==len(set(cols.values()))
+                          for i in cols.values():
+                              assert i not in found
+                              found[i]={}
+                          for row in it:
+                              v=row[0]
+                              if ws.title.endswith(" MONTHLY"):
+                                  if not isinstance(v,(date,datetime)):continue
+                                  d=v.strftime("%Y-%m")
+                              else:
+                                  m=re.fullmatch(r"(\d{4})-Q([1-4])",str(v))
+                                  if not m:continue
+                                  d=m[1]+"-"+str(int(m[2])*3).zfill(2)
+                              for j,i in cols.items():
+                                  if j>=len(row) or row[j] in (None,"NA",""):continue
+                                  q=Decimal(str(row[j]));assert q.is_finite() and d not in found[i]
+                                  found[i][d]=q
                       wb.close()
-                  elif m.filename.lower().endswith((".csv",".txt",".tsv")):
-                      b=z.read(m);t=b.decode("utf-8-sig",errors="replace");dialect=csv.Sniffer().sniff(t[:20000],delimiters=";,\t")
-                      compare(csv.reader(io.StringIO(t),dialect),m.filename)
-          reports=[]
-          for i in list(range(41,45))+list(range(176,211)):
-              if i not in found:
-                  reports.append({"i":i,"status":"IDENTITY_NOT_FOUND"});continue
-              b,key,name=found[i];row=data["macro"]["EUR"][i]
-              a={str(d)[:7]:Decimal(str(v)) for d,v in zip(row["dates"],row["values"])}
-              common=set(a)&set(b);diff=[d for d in sorted(common) if a[d]!=b[d]]
-              reports.append({"i":i,"key":key,"member":name,"overlap":len(common),"different":len(diff),"missing":len(set(a)-common),"first":min(b),"last":max(b),"revision_examples":[[d,str(a[d]),str(b[d])] for d in diff[-5:]],"tail":[[d,str(b[d])] for d in sorted(b) if d>max(a)],"status":"EXACT_MATCH" if len(common)==len(a) and not diff else "HISTORY_REVIEW"})
-          print("ECFIN_REPLAY",json.dumps(reports,ensure_ascii=False),flush=True)
+              assert len(found)==39
+              return found,list(dict.fromkeys(notes))
+          blob=fetch(url);now,notes=parse(blob);h=hashlib.sha256(blob).hexdigest()
+          print("ECFIN_SOURCE_NOTES",json.dumps(notes,ensure_ascii=False),flush=True)
+          print("ECFIN_CURRENT_HASH",h,flush=True)
+          prev=url.replace(re.search(r"nace2_ecfin_\d{4}",url)[0],"nace2_ecfin_2609")
+          prior={};priorhash=None
+          try:
+              oldblob=fetch(prev);priorhash=hashlib.sha256(oldblob).hexdigest();prior,_=parse(oldblob)
+              print("ECFIN_PRIOR_ARCHIVE",json.dumps({"url":prev,"sha256":priorhash,"matches_canonical_archive":priorhash=="c97ada973ef0b0a35fa85a336afe6155d0ee1a89daa91149e68bad56f0d89642"}),flush=True)
+          except Exception as ex:print("ECFIN_PRIOR_UNAVAILABLE",str(ex)[:250],flush=True)
+          reports=[];evidence=[]
+          for i in sorted(now):
+              row=data["macro"]["EUR"][i];a={str(d)[:7]:Decimal(str(v)) for d,v in zip(row["dates"],row["values"])}
+              b=now[i];old=prior.get(i,{})
+              assert set(a)<=set(b)
+              diff=[d for d in sorted(a) if a[d]!=b[d]]
+              tail=[d for d in sorted(b) if d>max(a)]
+              rep={"i":i,"overlap":len(a),"different":len(diff),"prior_overlap":len(set(a)&set(old)),"prior_different":sum(a[d]!=old[d] for d in a if d in old),"new":len(tail),"max_abs_revision":str(max((abs(a[d]-b[d]) for d in diff),default=Decimal(0)))}
+              reports.append(rep)
+              evidence.append({"i":i,"id":row["source_series_id"],"label":row["label"],"unit":row["unit"],"frequency":row["frequency"],"old_dates":row["dates"],"old_values":row["values"],"revisions":[[d,str(a[d]),str(b[d])] for d in diff],"tail":[[d,str(b[d])] for d in tail]})
+          print("ECFIN_VINTAGE_REVIEW",json.dumps({"rows":reports,"observations":sum(x["overlap"] for x in reports),"revisions":sum(x["different"] for x in reports),"new":sum(x["new"] for x in reports)},ensure_ascii=False),flush=True)
+          Path("ecfin-vintage-review.json").write_text(json.dumps({"current_url":url,"current_sha256":h,"prior_url":prev,"prior_sha256":priorhash,"rows":evidence},ensure_ascii=False,indent=2))
           PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ecfin-vintage-review
+          path: ecfin-vintage-review.json
+          retention-days: 7
