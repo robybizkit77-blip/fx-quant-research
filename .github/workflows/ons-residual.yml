@@ -17,22 +17,4 @@ jobs:
       - run: |
           gh release download 'visual28-checkpoint-20261210-48644647381' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48644647381.zip' --dir "$RUNNER_TEMP"
           echo "0dcc02ad4017c052831a908e64a5223b9f3845e88d0415b587ec23bb962eb565  $RUNNER_TEMP/visual28-verified-shadow-48644647381.zip" | sha256sum --check
-      - name: Replay ONS residual source contracts
-        run: |
-          python - <<'PY'
-          import copy,json,os,zipfile
-          from pathlib import Path
-          from datetime import date
-          from validation.visual28_continuity_v1 import read,links,sha,count
-          from validation.visual28_ons_residual_v1 import acquire,promote
-          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48644647381.zip") as z:raw=z.read("visual28.html")
-          assert sha(raw)=="e000b41b4e3cbd88a490d5fc2c084031d38db2a1a254137b915f182c8a84978a"
-          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
-          receipt={"ons_residual_v1":acquire(date.today())}
-          rows,report=promote(b,a,receipt,linked)
-          print("ONS_RESIDUAL_CANDIDATE",json.dumps(report,ensure_ascii=False),flush=True)
-          assert report["verified"]>=3 and count(b)==count(a)+report["added"] and links(raw,b)==linked
-          c=copy.deepcopy(b);again,rep=promote(c,b,receipt,linked)
-          print("ONS_RESIDUAL_RECURRING",json.dumps(rep,ensure_ascii=False),flush=True)
-          assert rep["verified"]==report["verified"] and not again and c==b
-          PY
+      - run: python -m validation.visual28_ons_residual_deep_audit_v1
