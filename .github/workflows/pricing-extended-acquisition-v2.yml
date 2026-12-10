@@ -65,9 +65,6 @@ jobs:
           body=html.unescape(fetch(index,2_000_000).decode('utf-8-sig')).replace('\\/','/')
           urls=sorted(set(re.findall(r'https://(?:www\.)?rbnz\.govt\.nz/-/media/project/sites/rbnz/files/statistics/series/[^"\'<>\s]+\.xlsx',body,re.I)))
           from collections import Counter
-          for i in (25,39):
-              row=original['macro']['NZD'][i]
-              print('NZ_RECONCILIATION_METADATA',json.dumps({'site_index':i,'metadata':{k:v for k,v in row.items() if k not in ('dates','values','observations')},'history':list(zip(row['dates'],row['values']))},ensure_ascii=False),flush=True)
           url=next(u for u in urls if u.lower().endswith('/hb3.xlsx'))
           time.sleep(2)
           blob=fetch(url,20_000_000);wb=load_workbook(io.BytesIO(blob),read_only=True,data_only=True)
@@ -83,7 +80,7 @@ jobs:
           for j,b in values.items():
               common=set(a)&set(b)
               diffs=[d for d in common if a[d]!=b[d]]
-              results.append({'code':ids[j],'metadata':cols[j],'overlap':len(common),'exact':len(common)-len(diffs),'different':len(diffs),'delta_distribution':dict(Counter(str(a[d]-b[d]) for d in diffs)),'difference_periods':sorted(diffs) if ids[j]=='INR.MBI06.D3' else [],'new':[[d,str(b[d])] for d in sorted(b) if d>max(a)]})
+              results.append({'code':ids[j],'metadata':cols[j],'overlap':len(common),'exact':len(common)-len(diffs),'different':len(diffs),'delta_distribution':dict(Counter(str(a[d]-b[d]) for d in diffs)),'difference_periods':sorted(diffs) if ids[j]=='INR.MBI06.D3' else [],'exact_revision_pairs':[[d,str(a[d]),str(b[d])] for d in sorted(diffs)] if ids[j]=='INR.MBI06.D3' else [],'new':[[d,str(b[d])] for d in sorted(b) if d>max(a)]})
           print('NZ_OVERDRAFT_ALTERNATIVES',json.dumps({'url':url,'sha256':hashlib.sha256(blob).hexdigest(),'columns':sorted(results,key=lambda x:-x['exact'])[:30]},ensure_ascii=False),flush=True)
           for sheet in wb.worksheets:
               if sheet.title=='Data':continue
@@ -97,6 +94,11 @@ jobs:
           import csv,zipfile
           page='https://www.stats.govt.nz/information-releases/labour-market-statistics-september-2026-quarter/'
           h,_=get(page);body=html.unescape(h.decode('utf-8-sig')).replace('\\/','/')
+          # Stats NZ embeds published chart tables independently of the rounded index.
+          for term in ('LCI and CPI','annual percentage change','highcharts','Datawrapper','chart-data','4.3','SD53Z9'):
+              hits=list(re.finditer(re.escape(term),body,re.I))
+              print('LCI_PAGE_CHART',json.dumps({'term':term,'hits':len(hits),'contexts':[body[max(0,m.start()-350):m.start()+800] for m in hits[:6]]},ensure_ascii=False),flush=True)
+          print('LCI_PAGE_LINKS',json.dumps({'urls':sorted(set(re.findall(r'(?:https?://|/)[^"<> \t\r\n]{1,300}(?:\.csv|\.xlsx)(?:\?[^"<> \t\r\n]*)?',body,re.I)))[:100]},ensure_ascii=False),flush=True)
           links=sorted({urllib.parse.urljoin(page,x) for x in re.findall(r'"DocumentLink"\s*:\s*"([^"]+)"',body) if x.lower().endswith(".xlsx")})
           candidates=[u for u in links if 'labour-cost-index-salary-and-wage-rates' in u.lower()]
           assert len(candidates)==1
@@ -110,9 +112,9 @@ jobs:
           row=original['macro']['NZD'][39];stored={str(d)[:7]:Decimal(str(v)) for d,v in zip(row['dates'],row['values'])}
           print('NZ_LCI_WORKBOOK',json.dumps({'url':u,'sha256':hashlib.sha256(workbook).hexdigest(),'sheets':wb.sheetnames},ensure_ascii=False),flush=True)
           for ws in wb.worksheets:
-              ws.reset_dimensions();it=ws.iter_rows(min_row=1,max_row=35,max_col=30,values_only=True)
-              sample=[[str(x)[:160] if x is not None else '' for x in rr] for rr in it]
-              print('NZ_LCI_WORKBOOK_HEADERS',json.dumps({'sheet':ws.title,'rows':sample},ensure_ascii=False),flush=True)
+              if not ws.title.strip().startswith('Table 1'):continue
+              ws.reset_dimensions();rows=list(ws.iter_rows(min_row=1,max_row=20,max_col=50,values_only=True))
+              print('LCI_TABLE1_HEADER',json.dumps({'sheet':ws.title,'rows':[[str(x)[:120] if x is not None else '' for x in rr] for rr in rows]},ensure_ascii=False),flush=True)
           wb.close()
           raw_lci,h,url,ph=release_asset('labour')
           with zipfile.ZipFile(io.BytesIO(raw_lci)) as z:
