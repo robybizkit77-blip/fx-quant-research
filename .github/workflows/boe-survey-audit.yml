@@ -1,0 +1,21 @@
+name: Inspect official Bank of England CCS and DMP workbook contracts
+on:
+  push:
+    branches: [research/visual28-boe-survey-audit-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5
+      - run: |
+          gh release download 'visual28-checkpoint-20261210-48644647381' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48644647381.zip' --dir "$RUNNER_TEMP"
+          echo "0dcc02ad4017c052831a908e64a5223b9f3845e88d0415b587ec23bb962eb565  $RUNNER_TEMP/visual28-verified-shadow-48644647381.zip" | sha256sum --check
+      - run: python -m validation.visual28_boe_survey_audit_v1
