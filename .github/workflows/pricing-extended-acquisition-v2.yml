@@ -55,31 +55,39 @@ jobs:
                       members=z.infolist()
                       manifest=[{'name':f.filename,'expanded':f.file_size,'compressed':f.compress_size} for f in members]
                       print('NZ_ARCHIVE_MANIFEST',json.dumps({'key':key,'sha256':h,'members':manifest[:30]}),flush=True)
-                      files=[f for f in members if f.filename.lower().endswith('.csv')]
-                      if len(files)!=1 or not 0<files[0].file_size<=2_000_000_000:
-                          return {'key':key,'status':'ARCHIVE_LIMIT_OR_SCHEMA','manifest':manifest[:30]}
-                      values={code:{} for code in spec};meta={}
-                      with z.open(files[0]) as stream:
-                          reader=csv.DictReader(io.TextIOWrapper(stream,encoding='utf-8-sig'))
-                          for x in reader:
-                              code=x.get('Series_reference')
-                              if code not in spec:continue
-                              if code not in meta:meta[code]={k:v for k,v in x.items() if k not in ('Period','Data_value','STATUS','Suppressed')}
-                              d=x['Period'];v=x['Data_value']
-                              if v in ('','NA','..',None):continue
-                              if not re.fullmatch(r'\d{4}\.\d{2}',d):continue
-                              f=spec[code][1]
-                              if f=='Q':
-                                  if d[-2:] not in ('03','06','09','12'):continue
-                                  d=d[:4]+'-Q'+str(int(d[-2:])//3)
-                              else:d=d.replace('.','-')
-                              if d in values[code]:raise ValueError('duplicate provider observation')
-                              values[code][d]=Decimal(v)
+                      choices={
+                          'building':{'BLDM.SFTZ1100A1S':'Building consents by region (Monthly).csv'},
+                          'labour':{'HLFQ.S1A3S':'labour-market-statistics-september-2026/hlfs-sep26qtr-csv.csv','LCIQ.SD53Z9':'labour-market-statistics-september-2026/lci-sep26qtr-csv.csv'}
+                      }[key]
+                      values={code:{} for code in spec};meta={};schemas=[]
+                      for code,member in choices.items():
+                          matches=[f for f in members if f.filename==member]
+                          if len(matches)!=1 or not 0<matches[0].file_size<=450_000_000:raise ValueError('exact bounded member missing')
+                          with z.open(matches[0]) as stream:
+                              reader=csv.reader(io.TextIOWrapper(stream,encoding='utf-8-sig'))
+                              header=next(reader);schemas.append({'member':member,'header':header[:25]})
+                              if not {'Series_reference','Period','Data_value'}<=set(header):
+                                  schemas[-1]['sample']=[next(reader,[])[:15] for _ in range(2)]
+                                  continue
+                              ci,di,vi=[header.index(k) for k in ('Series_reference','Period','Data_value')]
+                              for row in reader:
+                                  if len(row)<=max(ci,di,vi) or row[ci]!=code:continue
+                                  if code not in meta:meta[code]={k:v for k,v in zip(header,row) if k not in ('Period','Data_value','STATUS','Suppressed')}
+                                  d=row[di];v=row[vi]
+                                  if v in ('','NA','..'):continue
+                                  if not re.fullmatch(r'\d{4}\.\d{2}',d):continue
+                                  f=spec[code][1]
+                                  if f=='Q':
+                                      if d[-2:] not in ('03','06','09','12'):continue
+                                      d=d[:4]+'-Q'+str(int(d[-2:])//3)
+                                  else:d=d.replace('.','-')
+                                  if d in values[code]:raise ValueError('duplicate provider observation')
+                                  values[code][d]=Decimal(v)
                       results=[]
                       for code,(i,f) in spec.items():
                           a=history(original['macro']['NZD'][i],f);b=values[code];common=set(a)&set(b)
                           results.append({'code':code,'site_index':i,'meta':meta.get(code),'observations':len(b),'overlap':len(common),'exact':sum(a[d]==b[d] for d in common),'missing':len(set(a)-common),'different':sum(a[d]!=b[d] for d in common),'examples':[[d,str(a[d]),str(b[d])] for d in sorted(common) if a[d]!=b[d]][:10],'latest':max(b) if b else None,'last_value':str(b[max(b)]) if b else None})
-                      return {'key':key,'status':'EXACT_ID_REVIEW','source_url':url,'source_sha256':h,'results':results}
+                      return {'key':key,'status':'EXACT_ID_REVIEW','source_url':url,'source_sha256':h,'schemas':schemas,'results':results}
               except Exception as e:return {'key':key,'status':'BLOCKED','reason':str(e)[:250]}
           cases={'building':{'BLDM.SFTZ1100A1S':(17,'M')},'labour':{'HLFQ.S1A3S':(9,'Q'),'LCIQ.SD53Z9':(39,'Q')}}
           with ThreadPoolExecutor(max_workers=2) as pool:
