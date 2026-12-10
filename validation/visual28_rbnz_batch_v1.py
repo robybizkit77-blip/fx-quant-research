@@ -33,6 +33,9 @@ for i,stat,horizon,label,suffix in [(4,"CPI inflation","10 years","CPI 10Y","CPI
     S[i]=("hm15.xlsx","NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_"+suffix,"RBNZ survey — "+label,"%","quarterly",10,None,stat,horizon,"weighted_mean")
 S[3]=("hm1.xlsx","CPI.Q.ZC43.iay","Core inflation SFM","percent y/y","quarterly",43,None,"Sectoral factor model","(y/y%)","%")
 S[19]=("hc30.xlsx","LVRNC.MAB4.AAA","Nuovi mutui residenziali · impegni","NZD millions · non destagionalizzati","monthly",94,None,"Total new commitments","A. Total new commitments","NZDm")
+S[25]=("hb3.xlsx","INR.MBI06.D3","Tasso nuovi scoperti PMI","Percent per annum","monthly",90,None,"Business lending","A1. SME new overdraft rate","%pa")
+# Exact reviewed prior and revised values, not a blanket tolerance. Preserve original vintage.
+B3_REVIEWED={d:(Decimal(a),Decimal(b)) for d,a,b in [["2020-11","8.34","8.25"],["2020-12","8.37","8.27"],["2021-01","8.27","8.18"],["2021-02","8.31","8.21"],["2021-03","8.3","8.2"],["2021-04","8.28","8.19"],["2021-05","8.34","8.25"],["2021-06","8.37","8.27"],["2021-07","8.45","8.34"],["2021-08","8.41","8.31"],["2021-09","8.41","8.31"],["2021-10","8.55","8.45"],["2021-11","8.61","8.52"],["2021-12","8.68","8.6"],["2022-01","8.73","8.65"],["2022-02","8.76","8.67"],["2022-03","9.0","8.9"],["2022-04","9.17","9.07"],["2022-05","9.44","9.34"],["2022-06","9.84","9.74"],["2022-07","9.95","9.83"],["2022-08","10.19","10.08"],["2022-09","10.6","10.5"],["2022-10","10.93","10.84"],["2022-11","10.98","10.88"],["2022-12","11.47","11.38"],["2023-01","11.54","11.44"],["2023-02","11.62","11.55"],["2023-03","11.93","11.85"],["2023-04","12.16","12.07"],["2023-05","12.35","12.26"],["2023-06","12.62","12.54"],["2023-07","12.66","12.58"],["2023-08","12.66","12.59"],["2023-09","12.68","12.61"],["2023-10","12.63","12.57"],["2023-11","12.63","12.56"],["2023-12","12.65","12.59"],["2024-01","12.58","12.52"],["2024-02","12.65","12.58"],["2024-03","12.66","12.59"],["2024-04","12.64","12.57"],["2024-05","12.59","12.53"]]}
 SHARED={14:"rates",15:"rates",20:"liq"}
 def sha(b):return hashlib.sha256(b).hexdigest()
 def jsonsha(p):return sha(json.dumps(p,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode())
@@ -151,11 +154,13 @@ def append(row,i,values,p,canonical=True):
     if canonical:
         need(row["label"]==s[2] and row["unit"]==s[3] and row["frequency"]==f,"canonical definition")
         if s[0]=="hm15.xlsx":need(row.get("engine_series_id")==s[1],"M15 canonical identity")
-        elif i==24:need(row.get("source_series_id") in (None,s[1]),"B3 identity")
+        elif i in (24,25):need(row.get("source_series_id") in (None,s[1]),"B3 identity")
         elif i==3:need(row.get("engine_series_id")=="NZ_CORE_INFLATION_SFM_Q_history_value" and row.get("source_series_id") in (None,s[1]),"SFM canonical identity")
         else:need(row.get("source_series_id")==s[1],"canonical source identity")
     a=hist(row,f,canonical);need(not canonical or len(a)>=s[5],"overlap floor")
-    need(all(d in values and values[d]==v for d,v in a.items()),"historical revision or missing overlap")
+    need(all(d in values and (values[d]==v or (i==25 and B3_REVIEWED.get(d)==(v,values[d]))) for d,v in a.items()),"historical revision or missing overlap")
+    if i==25 and canonical:
+        need(all(d in a and a[d]==old and values.get(d)==revised for d,(old,revised) in B3_REVIEWED.items()),"reviewed B3 revision set changed")
     # Any historical source-only dates are retained as gaps, never inserted into old vintages.
     tail=sorted((d,v) for d,v in values.items() if d>max(a))
     if f!="daily":
@@ -172,6 +177,10 @@ def append(row,i,values,p,canonical=True):
     need(hist(out,f,canonical)==a|dict(tail),"append roundtrip")
     if tail and canonical:
         out["staging_update_receipt"]={"status":"RBNZ_GUARDED_APPEND","source_url":p["url"],"source_sha256":p["source_sha256"],"source_extraction_sha256":p["extraction_sha256"],"source_series_id":s[1],"source_published":p["published"],"source_cutoff":p["cutoff"],"overlap":len(a),"added":len(tail),"first_release_PIT_certified":False,"workbook_bytes_in_receipt":False}
+    if i==25 and tail and canonical:
+        out["staging_update_receipt"]["history_policy"]="Mixed vintage: preserve 43 original values; accept only exact reviewed RBNZ revisions in overlap"
+        out["staging_update_receipt"]["reviewed_revision_pairs"]=[[d,str(v),str(w)] for d,(v,w) in sorted(B3_REVIEWED.items())]
+        out["history_note"]=row.get("history_note","")+" | RBNZ B3: 43 revised historical values retained in audit metadata; original archive preserved, new periods from official current workbook. Mixed vintage; not PIT."
     return out,len(tail),len(a)
 def promote(data,current,receipt,linked,regs):
     from validation.visual28_continuity_v1 import same

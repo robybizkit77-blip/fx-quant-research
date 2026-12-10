@@ -1,0 +1,41 @@
+name: NZ final 32 series production candidate
+on:
+  push:
+    branches: [research/visual28-nz-completion-v1]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m unittest validation.test_visual28_rbnz_batch_v1 validation.test_visual28_nz_completion_v1 -v
+      - run: python -m pip install openpyxl==3.1.5
+      - name: Authenticate published checkpoint
+        run: |
+          gh release download visual28-checkpoint-20261210-48615226273 --repo "$GITHUB_REPOSITORY" --pattern visual28-verified-shadow-48615226273.zip --dir "$RUNNER_TEMP"
+          echo "7ff7d0dddcfbaf8aadd6f4958115a4e20b011ddf57bc5d70026ac6e098ef8c5e  $RUNNER_TEMP/visual28-verified-shadow-48615226273.zip" | sha256sum --check
+      - name: Replay official B3 and LCI without publication
+        run: |
+          python - <<'PY'
+          import copy,hashlib,json,os,zipfile
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,count,REG
+          from validation.visual28_rbnz_batch_v1 import acquire,promote,S
+          from validation.visual28_statsnz_lci_v1 import acquire as lci_acquire,promote as lci_promote
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48615226273.zip") as z:raw=z.read("visual28.html")
+          assert hashlib.sha256(raw).hexdigest()=="e49ce6b3af9491f84bbbb93fc0f87c60e901a4fe390eed4ab1dd38301c86fd8a"
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a);regs=json.loads(REG.search(raw).group(1))
+          rows,report=promote(b,a,{"rbnz_batch_v1":acquire(date.today())},linked,regs)
+          lrows,lrep=lci_promote(b,a,{"statsnz_lci_v1":lci_acquire(date.today())},linked)
+          print("NZ_FINAL_CANDIDATE",json.dumps({"rbnz_verified":report["verified"],"B3":[r for r in report["rows"] if r["site_index"]==25],"LCI":lrep,"added":report["added"]+lrep["added"],"registry":len(linked)},ensure_ascii=False))
+          assert report["verified"]==len(S)==26 and lrep["verified"]==1
+          assert count(b)==count(a)+sum(r["added"] for r in rows+lrows) and links(raw,b)==linked
+          assert b["macro"]["NZD"][25]["values"][:90]==a["macro"]["NZD"][25]["values"]
+          PY
