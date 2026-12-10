@@ -25,7 +25,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       PUBLIC_UPDATES_ENABLED: ${{ vars.FXQ_ENABLE_PUBLIC_UPDATES == 'true' }}
-      WATCHDOG_DISPATCH_ALLOWED: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.event.head_commit.message == 'Repair afternoon acquisition schedule and add guarded GitHub recovery watchdog' || github.event.head_commit.message == 'Recover verified Pages publication after automated acquisition and verify live checkpoint digest')) }}
+      WATCHDOG_DISPATCH_ALLOWED: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.event.head_commit.message == 'Repair afternoon acquisition schedule and add guarded GitHub recovery watchdog' || github.event.head_commit.message == 'Recover verified Pages publication after automated acquisition and verify live checkpoint digest' || github.event.head_commit.message == 'Correct Pages workflow syntax and replay publication recovery')) }}
     steps:
       - uses: actions/checkout@v4
         with:
