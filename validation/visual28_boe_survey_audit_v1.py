@@ -20,9 +20,27 @@ def main():
                     import re
                     m=re.search(r"sheet (\d+), row (\d+)",locator);s=w.worksheets[int(m[1])-1];row=int(m[2])
                     a=d["macro"]["GBP"][i]
-                    print("BOE_CCS_ROW",json.dumps({"i":i,"label":label,"sheet":s.title,"row":row,"header":[[k,[str(v) for v in x[:18]]] for k,x in enumerate(s.iter_rows(min_row=1,max_row=15,values_only=True),1)],"cells":[str(v) for v in next(s.iter_rows(min_row=row,max_row=row,values_only=True))],"site_dates":a["dates"],"site_values":a["values"]},default=str),flush=True)
+                    print("BOE_CCS_ROW",json.dumps({"i":i,"label":label,"sheet":s.title,"row":row,"header":[[k,[str(v) for v in x[:85]]] for k,x in enumerate(s.iter_rows(min_row=15,max_row=17,values_only=True),15)],"cells":[str(v) for v in next(s.iter_rows(min_row=row,max_row=row,values_only=True))],"site_dates":a["dates"],"site_values":a["values"]},default=str),flush=True)
             else:
-                for s in w.worksheets:
+                for i,tab,cols in [(20,"Overall uncertainty",[4,5]),(21,"Employment growth",[12,13]),(22,"Employment growth",[1,2]),(23,"Price growth",[12,13]),(24,"Price growth",[1,2]),(25,"Sales growth",[14,15]),(26,"Sales growth",[2,3]),(47,"CPI expectations",[3,4]),(48,"CPI expectations",[5,6])]:
+                    a=d["macro"]["GBP"][i];s=w[tab];site={}
+                    for day,v in zip(a["dates"],a["values"]):
+                        try:day=datetime.strptime(day,"%b-%y").strftime("%Y-%m")
+                        except ValueError:day=day[:7]
+                        site[day]=Decimal(str(v))
+                    result=[]
+                    for col in cols+([99] if i==20 else []):
+                        b={}
+                        for r in s.iter_rows(values_only=True):
+                            try:
+                                day=r[0].strftime("%Y-%m") if isinstance(r[0],datetime) else datetime.strptime(str(r[0]),"%b-%y").strftime("%Y-%m")
+                                val=Decimal(str(r[col])) if col!=99 else Decimal(str(r[4]))+Decimal(str(r[5]))
+                                if val.is_finite():b[day]=val
+                            except Exception:continue
+                        k=set(site)&set(b)
+                        result.append({"col":col+1,"overlap":len(k),"missing":len(set(site)-set(b)),"different":sum(site[x]!=b[x] for x in k),"max_abs":str(max((abs(site[x]-b[x]) for x in k),default=Decimal(0))),"examples":[[x,str(site[x]),str(b[x])] for x in sorted(k)[-3:]]})
+                    print("BOE_DMP_MATCH",json.dumps({"i":i,"sheet":tab,"n":len(site),"candidates":result}),flush=True)
+                for s in []:
                     print("BOE_DMP_HEADER",json.dumps({"sheet":s.title,"rows":[[str(v) for v in x[:45]] for x in s.iter_rows(min_row=1,max_row=min(14,s.max_row),values_only=True)]},default=str),flush=True)
         except Exception as e:print("BOE_WORKBOOK_ERROR",kind,str(e)[:250],flush=True)
 if __name__=="__main__":main()
