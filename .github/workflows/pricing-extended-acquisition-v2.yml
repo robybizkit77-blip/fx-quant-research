@@ -46,4 +46,9 @@ jobs:
           assert r['publication'] is False and r['new_admissions']==0
           compact={'publication':False,'admissions':0,'inventory':len(r['rows']),'assets':[{'kind':a.get('kind'),'reason':a.get('reason'),'url':a.get('url')} for a in r['assets']],'archives':[{'key':a['key'],'kind':a.get('kind'),'reason':a.get('reason'),'files':[{'name':f['file'],'rows':f['row_count'],'counts':f['exact_id_counts']} for f in a.get('files',[])]} for a in r['statsnz_archives']],'targeted':[{'key':a['key'],'status':a.get('status'),'reason':a.get('reason'),'hits':[{'code':h['code'],'review':{k:v for k,v in h.get('review',{}).items() if k not in ('tail','metadata')}} for h in a.get('hits',[])]} for a in r['statsnz_targeted']]}
           print('NZ_REVIEW_RESULT',json.dumps(compact,ensure_ascii=False))
+          for item in r.get('workbook_review',[]):
+              sheets=item.get('sheets',[])
+              summary={k:v for k,v in item.items() if k!='sheets'}
+              summary['sheets']=[{'sheet':x['sheet'],'rows':x['rows'],'columns':x['columns'],'matches':x['matches'],'headers':x['headers'][:8] if not x['matches'] else []} for x in sheets]
+              print('NZ_WORKBOOK_REVIEW',json.dumps(summary,ensure_ascii=False))
           PY
