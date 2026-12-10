@@ -94,11 +94,31 @@ jobs:
           import csv,zipfile
           page='https://www.stats.govt.nz/information-releases/labour-market-statistics-september-2026-quarter/'
           h,_=get(page);body=html.unescape(h.decode('utf-8-sig')).replace('\\/','/')
-          # Stats NZ embeds published chart tables independently of the rounded index.
-          for term in ('LCI and CPI','annual percentage change','highcharts','Datawrapper','chart-data','4.3','SD53Z9'):
-              hits=list(re.finditer(re.escape(term),body,re.I))
-              print('LCI_PAGE_CHART',json.dumps({'term':term,'hits':len(hits),'contexts':[body[max(0,m.start()-350):m.start()+800] for m in hits[:6]]},ensure_ascii=False),flush=True)
-          print('LCI_PAGE_LINKS',json.dumps({'urls':sorted(set(re.findall(r'(?:https?://|/)[^"<> \t\r\n]{1,300}(?:\.csv|\.xlsx)(?:\?[^"<> \t\r\n]*)?',body,re.I)))[:100]},ensure_ascii=False),flush=True)
+          import csv
+          # Parse the publisher's embedded CSV, not calculated index changes.
+          pattern=r'"GraphCsvData"\s*:\s*("(?:\\.|[^"\\])*")'
+          matches=[]
+          for m in re.finditer(pattern,body):
+              csvtext=json.loads(m.group(1)).lstrip('\ufeff')
+              rows=list(csv.reader(io.StringIO(csvtext)))
+              if not rows or rows[0][0]!='Quarter':continue
+              target=[rr for rr in rows[1:] if rr and rr[0]=='LCI – all salary and wage rates']
+              if not target:continue
+              assert len(target)==1 and len(rows[0])==len(target[0])
+              context=body[max(0,m.start()-1200):m.start()]
+              if 'LCI and CPI, annual percentage change' not in context:continue
+              matches.append((csvtext,rows[0],target[0]))
+          assert len({x[0] for x in matches})==1,'unique official LCI chart'
+          csvtext,dates,values=matches[0]
+          months={'Mar':'03','Jun':'06','Sept':'09','Sep':'09','Dec':'12'}
+          out={}
+          for d,v in zip(dates[1:],values[1:]):
+              m,y=d.split('-');key='20'+y+'-'+months[m]
+              assert key not in out
+              out[key]=Decimal(v)
+          row=original['macro']['NZD'][39];stored={str(d)[:7]:Decimal(str(v)) for d,v in zip(row['dates'],row['values'])}
+          overlap=set(stored)&set(out);diff=[d for d in sorted(overlap) if stored[d]!=out[d]]
+          print('LCI_PUBLISHED_EXACT_REPLAY',json.dumps({'page':page,'page_sha256':hashlib.sha256(h).hexdigest(),'csv_sha256':hashlib.sha256(csvtext.encode()).hexdigest(),'count':len(out),'overlap':len(overlap),'exact':len(overlap)-len(diff),'differences':[[d,str(stored[d]),str(out[d])] for d in diff],'latest':max(out),'last_value':str(out[max(out)]),'missing':sorted(set(stored)-overlap)},ensure_ascii=False),flush=True)
           links=sorted({urllib.parse.urljoin(page,x) for x in re.findall(r'"DocumentLink"\s*:\s*"([^"]+)"',body) if x.lower().endswith(".xlsx")})
           candidates=[u for u in links if 'labour-cost-index-salary-and-wage-rates' in u.lower()]
           assert len(candidates)==1
