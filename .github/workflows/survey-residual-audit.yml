@@ -1,4 +1,4 @@
-name: Audit fourteen residual central bank inflation expectations series
+name: Replay five exact BOJ and BOC expectation series
 on:
   push:
     branches: [research/visual28-survey-residual-v1]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -15,6 +15,22 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          gh release download 'visual28-checkpoint-20261210-48652837629' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48652837629.zip' --dir "$RUNNER_TEMP"
-          echo "1c7232d1abb9f6925ba95465a14cc12658d671b98cf922c01934029cbf8d05ae  $RUNNER_TEMP/visual28-verified-shadow-48652837629.zip" | sha256sum --check
-      - run: python -m validation.visual28_survey_residual_audit_v1
+          gh release download 'visual28-checkpoint-20261210-48659377584' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48659377584.zip' --dir "$RUNNER_TEMP"
+          echo "232da5627c221136471fc2efa17c985493a10bde24bd6aedc24522b4cc853441  $RUNNER_TEMP/visual28-verified-shadow-48659377584.zip" | sha256sum --check
+      - run: |
+          python - <<'PY'
+          import copy,json,os,zipfile
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,count
+          from validation.visual28_survey_exact_v1 import acquire,promote
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48659377584.zip") as z:raw=z.read("visual28.html")
+          assert sha(raw)=="828d8b5467fe42aa01a4e8f0df71d1380b2dc6498f7a6e8040dc20c6aebb11fc"
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
+          rows,r=promote(b,a,{"survey_exact_v1":acquire(date.today())},linked)
+          print("SURVEY_EXACT_CANDIDATE",json.dumps(r,ensure_ascii=False),flush=True)
+          assert r["verified"]==5 and count(b)==count(a)+r["added"] and links(raw,b)==linked
+          c=copy.deepcopy(b);again,rep=promote(c,b,{"survey_exact_v1":acquire(date.today())},linked)
+          print("SURVEY_EXACT_RECURRING",json.dumps(rep,ensure_ascii=False),flush=True)
+          assert rep["verified"]==5 and not again and c==b
+          PY
