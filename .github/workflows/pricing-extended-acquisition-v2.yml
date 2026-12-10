@@ -42,30 +42,61 @@ jobs:
           original=snapshot(raw)
           assert sum(len(s['dates']) for rows in original['macro'].values() for s in rows)==565807
           assert verify_shared_registry(raw,original)==46
-          from validation.visual28_nz_bulk_review_v1 import release_asset
-          import csv,io,zipfile
-          from collections import defaultdict
+          # Publisher's explicitly documented automated-access format, 26 November 2026.
+          # Stop on refusal, rate limit or redirect outside official hosts.
+          import urllib.request,urllib.error,urllib.parse,hashlib,time,re,io,html
+          from openpyxl import load_workbook
+          from datetime import date,datetime
           from decimal import Decimal
           from validation.visual28_eurostat_direct_bulk_v1 import history
-          raw,h,url,ph=release_asset('labour')
-          a=history(original['macro']['NZD'][39],'Q')
-          groups=defaultdict(dict);meta={}
-          with zipfile.ZipFile(io.BytesIO(raw)) as z:
-              member='labour-market-statistics-september-2026/lci-sep26qtr-csv.csv'
-              f=z.getinfo(member)
-              assert 0<f.file_size<20_000_000
-              with z.open(f) as stream:
-                  for r in csv.DictReader(io.TextIOWrapper(stream,encoding='utf-8-sig')):
-                      code=r['Series_reference']
-                      if r['Series_title_1']!='All Sectors Combined' or r['Series_title_2']!='All Salary and Wage Rates' or r['Series_title_3']!='All Industries/Occupations Combined':continue
-                      meta[code]={k:r[k] for k in ('UNITS','MAGNTUDE','Group','Series_title_1','Series_title_2','Series_title_3','Series_title_4','Series_title_5')}
-                      d=r['Period'];v=r['Data_value']
-                      if d[-2:] not in ('03','06','09','12') or v in ('','NA','..'):continue
-                      d=d[:4]+'-Q'+str(int(d[-2:])//3)
-                      groups[code][d]=Decimal(v)
-          results=[]
-          for code,b in groups.items():
-              common=set(a)&set(b)
-              results.append({'code':code,'meta':meta[code],'observations':len(b),'overlap':len(common),'exact':sum(a[d]==b[d] for d in common),'different':sum(a[d]!=b[d] for d in common),'latest':max(b) if b else None,'examples':[[d,str(a[d]),str(b[d])] for d in sorted(common) if a[d]!=b[d]][:4]})
-          print('NZ_LCI_OFFICIAL_RATE_CANDIDATES',json.dumps({'source_sha256':h,'results':results},ensure_ascii=False))
+          ids=(3,4,5,6,7,10,11,12,13,14,15,16,18,19,20,21,22,23,24,25,26,27,28,29,30,51)
+          for i in ids:
+              row=original['macro']['NZD'][i]
+              print('NZ_RBNZ_INVENTORY',json.dumps({'site_index':i,**{k:row.get(k) for k in ('label','source_series_id','engine_series_id','unit','frequency','last_date','observation_count','source_url','current_vintage_provenance','external_sync_route')}}),flush=True)
+          UA='RBNZ-Automated-Agent/FXQuantResearch/DataCollector'
+          hosts={'rbnz.govt.nz','www.rbnz.govt.nz'}
+          class Redirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!='https' or u.netloc not in hosts:raise ValueError('outside official hosts')
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          opener=urllib.request.build_opener(Redirect())
+          def fetch(url,limit):
+              req=urllib.request.Request(url,headers={'User-Agent':UA,'Accept':'*/*'})
+              with opener.open(req,timeout=35) as f:
+                  u=urllib.parse.urlsplit(f.url)
+                  if f.status!=200 or u.scheme!='https' or u.netloc not in hosts:raise ValueError('unexpected official response')
+                  b=f.read(limit+1)
+              if not 0<len(b)<=limit:raise ValueError('response bound')
+              return b
+          index='https://www.rbnz.govt.nz/statistics/series/data-file-index-page'
+          try:
+              b=fetch(index,2_000_000)
+              body=html.unescape(b.decode('utf-8-sig')).replace('\\/','/')
+              found=sorted(set(re.findall(r'https://(?:www\.)?rbnz\.govt\.nz/-/media/project/sites/rbnz/files/statistics/series/[^"\'<>\s]+\.xlsx',body,re.I)))
+              print('RBNZ_OFFICIAL_INDEX',json.dumps({'status':'OK','sha256':hashlib.sha256(b).hexdigest(),'xlsx_links':len(found)}),flush=True)
+              wanted={'hm15.xlsx','hm14.xlsx','hb2-daily-close.xlsx','hc5.xlsx','hc60.xlsx','hc50.xlsx','hb1-daily.xlsx','hb3.xlsx','hb20.xlsx','hc30.xlsx','hm1.xlsx'}
+              selected=[u for u in found if u.rsplit('/',1)[-1].lower() in wanted]
+              for url in selected:
+                  time.sleep(2)
+                  try:
+                      raw=fetch(url,20_000_000)
+                      wb=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+                      sheets=[]
+                      for ws in wb.worksheets[:12]:
+                          heads=[]
+                          for row in ws.iter_rows(min_row=1,max_row=15,max_col=min(ws.max_column or 25,50),values_only=True):
+                              heads.append([str(v)[:120] if v is not None else None for v in row])
+                          sheets.append({'sheet':ws.title,'rows':ws.max_row,'cols':ws.max_column,'head':heads})
+                      wb.close()
+                      print('RBNZ_WORKBOOK',json.dumps({'url':url,'sha256':hashlib.sha256(raw).hexdigest(),'sheets':sheets},ensure_ascii=False),flush=True)
+                  except urllib.error.HTTPError as ex:
+                      print('RBNZ_ACCESS',json.dumps({'url':url,'status':ex.code,'stopped':ex.code in (401,403,429)}),flush=True)
+                      if ex.code in (401,403,429):break
+                  except Exception as ex:
+                      print('RBNZ_WORKBOOK_ERROR',json.dumps({'url':url,'reason':str(ex)[:250]}),flush=True)
+          except urllib.error.HTTPError as ex:
+              print('RBNZ_ACCESS',json.dumps({'url':index,'status':ex.code,'stopped':True}),flush=True)
+          except Exception as ex:
+              print('RBNZ_ACCESS',json.dumps({'url':index,'reason':str(ex)[:250],'stopped':True}),flush=True)
           PY
