@@ -149,6 +149,9 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
             rows.append({'currency':c,'site_index':i,'label':x['label'],'state':state,'reason':why,'added':added})
     from validation.visual28_eurostat_reviewed_production_v1 import promote as promote_eurostat
     euro_rows,euro_report=promote_eurostat(out,a,receipt,la)
+    from validation.visual28_statsnz_cpi_v1 import promote as promote_nz_cpi
+    nz_rows,nz_report=promote_nz_cpi(out,a,receipt,la)
+    euro_rows=euro_rows+nz_rows
     changed={(r['currency'],r['site_index']) for r in euro_rows}
     rows=[r for r in rows if (r['currency'],r['site_index']) not in changed]+euro_rows
     added=sum(r['added'] for r in rows);need(count(out)==count(a)+added,'observation conservation')
@@ -171,7 +174,7 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
     out=read(result)
     need(frontend(result)==frontend(current),'frontend changed outside data')
     need(count(out)==count(a)+added and links(result,out)==la,'post-COT continuity')
-    return result,{'status':'UNPUBLISHED_CONTINUITY_CANDIDATE','publication':False,'current_sha256':expected_current,'incoming_sha256':expected_incoming,'candidate_sha256':sha(result),'observations_before':count(a),'observations_after':count(out),'added':added,'fx_fixings':fx_report,'dxy_fixings':dxy_report,'cross_fixings':cross_report,'eurostat_reviewed_vintage':euro_report,'cot_fixings':cot_report,'asx_pricing':asx_report,'shared_registry_passed':46,'rows':rows,'nonmacro_changes_preserved':[k for k in a if k!='macro' and out[k]!=b[k]],'nonmacro_sections_changed':[k for k in a if k!='macro' and out[k]!=a[k]]}
+    return result,{'status':'UNPUBLISHED_CONTINUITY_CANDIDATE','publication':False,'current_sha256':expected_current,'incoming_sha256':expected_incoming,'candidate_sha256':sha(result),'observations_before':count(a),'observations_after':count(out),'added':added,'fx_fixings':fx_report,'dxy_fixings':dxy_report,'cross_fixings':cross_report,'eurostat_reviewed_vintage':euro_report,'statsnz_cpi':nz_report,'cot_fixings':cot_report,'asx_pricing':asx_report,'shared_registry_passed':46,'rows':rows,'nonmacro_changes_preserved':[k for k in a if k!='macro' and out[k]!=b[k]],'nonmacro_sections_changed':[k for k in a if k!='macro' and out[k]!=a[k]]}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
