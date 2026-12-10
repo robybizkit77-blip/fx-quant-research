@@ -71,7 +71,7 @@ def review(data,cutoff):
                     item=safe(url)
                     assets.append({"url":url,"kind":item.get("kind"),"reason":item.get("reason"),"sheets":[{"sheet":x["sheet"],"rows":x["rows"],"columns":x["columns"]} for x in item.get("sheets",[])]})
         except Exception as e:assets.append({"url":page,"kind":"BLOCKED_SOURCE_ACCESS","reason":str(e)[:250]})
-    return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"assets":assets,"statsnz_archives":archive_review(data,cutoff),"statsnz_targeted":targeted_stats(data,cutoff)}
+    return {"publication":False,"new_admissions":0,"statuses":dict(Counter(r["status"] for r in rows)),"rows":rows,"assets":assets,"statsnz_archives":archive_review(data,cutoff),"statsnz_targeted":targeted_stats(data,cutoff),"workbook_review":workbook_review(data,cutoff)}
 
 RELEASES={
  "building":("building-consents-issued-october-2026","building-consents-issued-october-2026.zip"),
@@ -184,7 +184,7 @@ def targeted_stats(data,cutoff):
                     quarter_rows=[x for x in rr if re.fullmatch(r"\d{4}\.(03|06|09|12)",x["Period"])]
                     if not quarter_rows or "total" not in title:continue
                     if not ("sales" in title or "sales" in str(meta.get("Group","")).lower()):continue
-                    if not ("constant" in title or "volume" in title):continue
+                    if not ("constant" in title or "volume" in title or "deflated" in title):continue
                     if not ("seasonally adjusted" in title or "seasonal" in title):continue
                     try:result=compact(1,values(rr,"Q"),code,meta,url,h,"Q")
                     except Exception as e:result={"status":"HISTORY_REVIEW","reason":str(e)[:250]}
@@ -209,8 +209,84 @@ def targeted_stats(data,cutoff):
                 for code,rr in groups.items():
                     meta=rr[0]
                     title=" ".join(str(v) for k,v in meta.items() if k.startswith("Series_title")).lower()
-                    if "total" not in title:continue
+                    if not ("total" in title and code.startswith("RTTQ")):continue
                     hits.append({"code":code,"review":{"status":"METADATA_ONLY","provider_titles":[str(v) for k,v in meta.items() if k.startswith("Series_title")],"group":meta.get("Group"),"unit":meta.get("UNITS"),"magnitude":meta.get("Magnitude"),"last_period":rr[-1]["Period"]}})
             reports.append({"key":key,"status":"CANDIDATES_REVIEW","hits":hits[:30]})
         except Exception as e:reports.append({"key":key,"status":"BLOCKED_SOURCE_REVIEW","reason":str(e)[:250]})
     return reports
+
+def workbook_review(data,cutoff):
+    import html,datetime,calendar
+    from decimal import Decimal
+    from openpyxl import load_workbook
+    from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+    cases={
+        "building":("building-consents-issued-october-2026.xlsx",(17,)),
+        "labour":("household-labour-force-survey-september-2026-quarter.xlsx",(9,)),
+        "wages":("labour-cost-index-salary-and-wage-rates-september-2026-quarter.xlsx",(39,)),
+    }
+    def one(case):
+        key,(name,indices)=case
+        slug,_=RELEASES["building" if key=="building" else "labour"]
+        page="https://www.stats.govt.nz/information-releases/"+slug+"/"
+        try:
+            raw,ph=get(page);body=html.unescape(raw.decode("utf-8-sig")).replace("\\/","/")
+            links={urljoin(page,x) for x in re.findall(r'"DocumentLink"\s*:\s*"([^"]+)"',body) if x.rsplit("/",1)[-1]==name}
+            need(len(links)==1,"official exact workbook attachment")
+            url=next(iter(links));need(official(url) and urlparse(url).path.startswith("/assets/Uploads/"),"official workbook URL")
+            raw,h=get(url)
+            wb=load_workbook(BytesIO(raw),read_only=True,data_only=True)
+            out=[]
+            try:
+                for ws in wb.worksheets[:60]:
+                    if ws.max_row is None or ws.max_column is None:ws.calculate_dimension(force=True)
+                    if ws.max_row>20000 or ws.max_column>250:continue
+                    heads=[];hits=[]
+                    for rn,row in enumerate(ws.iter_rows(min_row=1,max_row=min(ws.max_row,35),max_col=min(ws.max_column,70),values_only=True),1):
+                        cells=[[i+1,str(v)[:180]] for i,v in enumerate(row) if v is not None]
+                        if cells:heads.append([rn,cells[:35]])
+                    # Discover columns containing dates and compare only against
+                    # the complete protected history, without admitting anything.
+                    for i in indices:
+                        f="M" if i==17 else "Q";a=history(data["macro"]["NZD"][i],f)
+                        for col in range(1,min(ws.max_column,5)+1):
+                            seq={}
+                            for rn,row in enumerate(ws.iter_rows(min_row=1,max_row=ws.max_row,min_col=col,max_col=col,values_only=True),1):
+                                v=row[0]
+                                if isinstance(v,(datetime.date,datetime.datetime)):
+                                    y,m=v.year,v.month
+                                elif isinstance(v,str):
+                                    mt=re.fullmatch(r"(\d{4})[-.](\d{2})(?:-\d{2})?",v.strip())
+                                    if mt:y,m=map(int,mt.groups())
+                                    else:
+                                        parsed=None
+                                        for fmt in ("%b-%Y","%b %Y","%B %Y","%Y %b","%Y %B","%b-%y","%b %y"):
+                                            try:parsed=datetime.datetime.strptime(v.strip(),fmt);break
+                                            except ValueError:pass
+                                        if parsed is None:continue
+                                        y,m=parsed.year,parsed.month
+                                else:continue
+                                if not 1<=m<=12:continue
+                                d=f"{y:04d}-{m:02d}" if f=="M" else f"{y:04d}-Q{(m-1)//3+1}"
+                                if d in a:seq[rn]=d
+                            if len(set(seq.values()))<min(20,len(a)):continue
+                            rows=list(ws.iter_rows(min_row=min(seq),max_row=max(seq),max_col=min(ws.max_column,100),values_only=True))
+                            for j in range(min(ws.max_column,100)):
+                                if j+1==col:continue
+                                pairs={}
+                                for rn,d in seq.items():
+                                    v=rows[rn-min(seq)][j]
+                                    if type(v) not in (int,float):continue
+                                    v=Decimal(str(v))
+                                    if v.is_finite():pairs[d]=v
+                                common=set(a)&set(pairs)
+                                if len(common)<20:continue
+                                for scale in (Decimal(1),Decimal(1000),Decimal("0.001"),Decimal(100)):
+                                    exact=sum(a[d]==pairs[d]*scale for d in common)
+                                    if exact>=max(20,len(common)*0.75):
+                                        hits.append({"site_index":i,"date_col":col,"value_col":j+1,"scale":str(scale),"overlap":len(common),"exact":exact,"missing":len(set(a)-common),"headers":[[rn,[cell for cell in cells if cell[0] in (col,j+1)]] for rn,cells in heads]})
+                    out.append({"sheet":ws.title,"rows":ws.max_row,"columns":ws.max_column,"headers":heads[:18],"matches":hits[:30]})
+            finally:wb.close()
+            return {"key":key,"status":"WORKBOOK_REVIEW","url":url,"sha256":h,"sheets":out}
+        except Exception as e:return {"key":key,"status":"BLOCKED","reason":str(e)[:250]}
+    with ThreadPoolExecutor(max_workers=3) as pool:return list(pool.map(one,cases.items()))
