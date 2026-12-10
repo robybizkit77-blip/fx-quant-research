@@ -1,0 +1,47 @@
+name: ECFIN 39 survey series official source discovery
+on:
+  push:
+    branches: [research/visual28-ecfin-cohort-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5
+      - name: Authenticate published checkpoint
+        run: |
+          gh release download 'visual28-checkpoint-20261210-48626038537' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48626038537.zip' --dir "$RUNNER_TEMP"
+          echo "4029ff7aaa0a5ad2226615c9fb67f648603c087aaa478fc64a267e3a6b3f091c  $RUNNER_TEMP/visual28-verified-shadow-48626038537.zip" | sha256sum --check
+      - name: Inspect exact canonical survey identities and official downloads
+        run: |
+          python - <<'PY'
+          import json,os,zipfile,hashlib,re,html,urllib.parse
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,count
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_fso_source_review_v1 import AssetPage
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48626038537.zip") as z:raw=z.read("visual28.html")
+          assert hashlib.sha256(raw).hexdigest()=="b11718b7ff9db3c446159ea6411e51b2722620afb3ea4b8df2a2fb5d2a4b41f7"
+          data=read(raw);assert count(data)==565841 and len(links(raw,data))==46
+          rows=[]
+          for i in list(range(41,45))+list(range(176,211)):
+              r=data["macro"]["EUR"][i]
+              p=r.get("current_vintage_provenance") or {}
+              route=r.get("external_sync_route") or {}
+              rows.append({"i":i,"label":r["label"],"id":r.get("source_series_id"),"unit":r.get("unit"),"freq":r.get("frequency"),"n":len(r["dates"]),"first":list(zip(r["dates"],r["values"]))[:2],"last":list(zip(r["dates"],r["values"]))[-4:],"url":r.get("source_url"),"provenance":{k:v for k,v in p.items() if isinstance(v,(str,int,float,bool))} if isinstance(p,dict) else p,"route":{k:v for k,v in route.items() if isinstance(v,(str,int,float,bool))} if isinstance(route,dict) else route})
+          print("ECFIN_CANONICAL",json.dumps(rows,ensure_ascii=False),flush=True)
+          pages=["https://economy-finance.ec.europa.eu/economic-forecast-and-surveys/business-and-consumer-surveys/download-business-and-consumer-survey-data/time-series_en"]
+          for u in pages:
+              try:
+                  b,h=get(u);p=AssetPage();p.feed(b.decode("utf-8-sig"))
+                  links=[{"url":urllib.parse.urljoin(u,x),"label":label} for x,label in p.links if re.search(r"\.zip|\.xlsx|\.csv|download|time series|seasonally adjusted",x+" "+label,re.I)]
+                  print("ECFIN_DISCOVERY",json.dumps({"page":u,"sha256":h,"links":links[:120]},ensure_ascii=False),flush=True)
+              except Exception as ex:print("ECFIN_DISCOVERY_ERROR",u,str(ex)[:250],flush=True)
+          PY
