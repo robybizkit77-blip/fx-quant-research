@@ -31,6 +31,8 @@ S={
 }
 for i,stat,horizon,label,suffix in [(4,"CPI inflation","10 years","CPI 10Y","CPI_10Y"),(5,"CPI inflation","1 year","CPI 1Y","CPI_1Y"),(6,"CPI inflation","2 years","CPI 2Y","CPI_2Y"),(7,"CPI inflation","5 years","CPI 5Y","CPI_5Y"),(10,"Unemployment","1 year","disoccupazione 1Y","Unemp_1Y"),(11,"Unemployment","2 years","disoccupazione 2Y","Unemp_2Y"),(12,"Wage inflation","1 year","salari 1Y","Wage_1Y"),(13,"Wage inflation","2 years","salari 2Y","Wage_2Y")]:
     S[i]=("hm15.xlsx","NZ_RBNZ_M15_BUSINESS_EXPECTATIONS_recent_"+suffix,"RBNZ survey — "+label,"%","quarterly",10,None,stat,horizon,"weighted_mean")
+S[3]=("hm1.xlsx","CPI.Q.ZC43.iay","Core inflation SFM","percent y/y","quarterly",43,None,"Sectoral factor model","(y/y%)","%")
+S[19]=("hc30.xlsx","LVRNC.MAB4.AAA","Nuovi mutui residenziali · impegni","NZD millions · non destagionalizzati","monthly",94,None,"Total new commitments","A. Total new commitments","NZDm")
 SHARED={14:"rates",15:"rates",20:"liq"}
 def sha(b):return hashlib.sha256(b).hexdigest()
 def jsonsha(p):return sha(json.dumps(p,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode())
@@ -150,6 +152,7 @@ def append(row,i,values,p,canonical=True):
         need(row["label"]==s[2] and row["unit"]==s[3] and row["frequency"]==f,"canonical definition")
         if s[0]=="hm15.xlsx":need(row.get("engine_series_id")==s[1],"M15 canonical identity")
         elif i==24:need(row.get("source_series_id") in (None,s[1]),"B3 identity")
+        elif i==3:need(row.get("engine_series_id")=="NZ_CORE_INFLATION_SFM_Q_history_value" and row.get("source_series_id") in (None,s[1]),"SFM canonical identity")
         else:need(row.get("source_series_id")==s[1],"canonical source identity")
     a=hist(row,f,canonical);need(not canonical or len(a)>=s[5],"overlap floor")
     need(all(d in values and values[d]==v for d,v in a.items()),"historical revision or missing overlap")
