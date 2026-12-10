@@ -1,5 +1,5 @@
 """Stats NZ CPI aggregate YoY, guarded current-vintage append. No historical revisions."""
-import base64,calendar,copy,csv,hashlib,html,io,json,re,urllib.error
+import base64,calendar,copy,csv,hashlib,html,io,json,re,urllib.error,zlib
 from datetime import date
 from decimal import Decimal,ROUND_HALF_UP
 from urllib.parse import urljoin,urlsplit
@@ -7,7 +7,8 @@ from validation.visual28_guarded_append_v1 import need
 from validation.visual28_liquidity_batch_v1 import get
 from validation.visual28_eurostat_direct_bulk_v1 import history,ending,format_period
 SPECS={49:("STATSNZ_CPI_TRADEABLES_YOY","CPI tradeables YoY","CPIQ.SE9NS6000","Tradable All Groups"),50:("STATSNZ_CPI_NONTRADEABLES_YOY","CPI non-tradeables YoY","CPIQ.SE9NS6500","Non-Tradable All Groups")}
-LIMIT=1_500_000
+LIMIT=20_000_000
+PACKED_LIMIT=2_000_000
 def sha(x):return hashlib.sha256(x).hexdigest()
 def release(q):
     y,n=int(q[:4]),int(q[-1])
@@ -34,13 +35,17 @@ def acquire(cutoff):
         need(len(urls)==1,"exact release attachment")
         url=next(iter(urls));need(official(url,name),"official CSV URL")
         b,h=get(url);need(0<len(b)<=LIMIT and sha(b)==h,"source receipt bounds")
-        return {"status":"ACQUIRED","cutoff":cutoff.isoformat(),"quarter":k,"url":url,"page_url":page,"page_sha256":ph,"sha256":h,"csv_b64":base64.b64encode(b).decode("ascii")}
+        packed=zlib.compress(b,9);need(len(packed)<=PACKED_LIMIT,"compressed receipt bounds")
+        return {"status":"ACQUIRED","cutoff":cutoff.isoformat(),"quarter":k,"url":url,"page_url":page,"page_sha256":ph,"sha256":h,"csv_zlib_b64":base64.b64encode(packed).decode("ascii"),"source_bytes":len(b)}
     return {"status":"SOURCE_UNAVAILABLE","reason":"No completed CPI release found"}
 def parse(payload):
     cutoff=date.fromisoformat(payload["cutoff"]);q=payload["quarter"];page,name=release(q)
     need(payload["page_url"]==page and official(payload["url"],name) and ending(q,"Q")<=cutoff,"release identity")
     need(re.fullmatch(r"[a-f0-9]{64}",payload["page_sha256"]) is not None,"page digest")
-    raw=base64.b64decode(payload["csv_b64"],validate=True)
+    packed=base64.b64decode(payload["csv_zlib_b64"],validate=True)
+    need(0<len(packed)<=PACKED_LIMIT,"compressed receipt bounds")
+    decoder=zlib.decompressobj();raw=decoder.decompress(packed,LIMIT+1)
+    need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail and len(raw)==payload["source_bytes"],"compressed receipt integrity")
     need(0<len(raw)<=LIMIT and sha(raw)==payload["sha256"],"CSV digest")
     reader=csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
     need({"Series_reference","Period","Data_value","UNITS","Subject","Group","Series_title_1","Series_title_2"}<=set(reader.fieldnames or []),"CSV schema")
@@ -103,5 +108,5 @@ def main():
     except Exception as ex:payload={"status":"SOURCE_UNAVAILABLE","reason":str(ex)[:250]}
     receipt["statsnz_cpi_v1"]=payload
     a.receipt.write_text(json.dumps(receipt,sort_keys=True,indent=2))
-    print("STATSNZ_CPI_ACQUISITION",json.dumps({k:v for k,v in payload.items() if k!="csv_b64"}))
+    print("STATSNZ_CPI_ACQUISITION",json.dumps({k:v for k,v in payload.items() if k!="csv_zlib_b64"}))
 if __name__=="__main__":main()
