@@ -42,10 +42,46 @@ jobs:
           original=snapshot(raw)
           assert sum(len(s['dates']) for rows in original['macro'].values() for s in rows)==565807
           assert verify_shared_registry(raw,original)==46
-          from validation.visual28_nz_bulk_review_v1 import split_date_review
-          for item in split_date_review(original,date.today()):
-              print('NZ_SPLIT_DATE_REVIEW',json.dumps(item,ensure_ascii=False))
-          for i in (1,9,17,39,49,50):
-              row=original['macro']['NZD'][i]
-              print('NZ_CANONICAL_IDENTITY',json.dumps({'site_index':i,**{k:row.get(k) for k in ('label','source_series_id','engine_series_id','unit','frequency','last_date','observation_count','context_only','source_url','current_vintage_provenance')}}))
+          from validation.visual28_nz_bulk_review_v1 import release_asset
+          import csv,io,re,zipfile
+          from decimal import Decimal
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from concurrent.futures import ThreadPoolExecutor
+          def extract(case):
+              key,spec=case
+              try:
+                  raw,h,url,ph=release_asset(key)
+                  with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                      members=z.infolist()
+                      manifest=[{'name':f.filename,'expanded':f.file_size,'compressed':f.compress_size} for f in members]
+                      print('NZ_ARCHIVE_MANIFEST',json.dumps({'key':key,'sha256':h,'members':manifest[:30]}),flush=True)
+                      files=[f for f in members if f.filename.lower().endswith('.csv')]
+                      if len(files)!=1 or not 0<files[0].file_size<=2_000_000_000:
+                          return {'key':key,'status':'ARCHIVE_LIMIT_OR_SCHEMA','manifest':manifest[:30]}
+                      values={code:{} for code in spec};meta={}
+                      with z.open(files[0]) as stream:
+                          reader=csv.DictReader(io.TextIOWrapper(stream,encoding='utf-8-sig'))
+                          for x in reader:
+                              code=x.get('Series_reference')
+                              if code not in spec:continue
+                              if code not in meta:meta[code]={k:v for k,v in x.items() if k not in ('Period','Data_value','STATUS','Suppressed')}
+                              d=x['Period'];v=x['Data_value']
+                              if v in ('','NA','..',None):continue
+                              if not re.fullmatch(r'\d{4}\.\d{2}',d):continue
+                              f=spec[code][1]
+                              if f=='Q':
+                                  if d[-2:] not in ('03','06','09','12'):continue
+                                  d=d[:4]+'-Q'+str(int(d[-2:])//3)
+                              else:d=d.replace('.','-')
+                              if d in values[code]:raise ValueError('duplicate provider observation')
+                              values[code][d]=Decimal(v)
+                      results=[]
+                      for code,(i,f) in spec.items():
+                          a=history(original['macro']['NZD'][i],f);b=values[code];common=set(a)&set(b)
+                          results.append({'code':code,'site_index':i,'meta':meta.get(code),'observations':len(b),'overlap':len(common),'exact':sum(a[d]==b[d] for d in common),'missing':len(set(a)-common),'different':sum(a[d]!=b[d] for d in common),'examples':[[d,str(a[d]),str(b[d])] for d in sorted(common) if a[d]!=b[d]][:10],'latest':max(b) if b else None,'last_value':str(b[max(b)]) if b else None})
+                      return {'key':key,'status':'EXACT_ID_REVIEW','source_url':url,'source_sha256':h,'results':results}
+              except Exception as e:return {'key':key,'status':'BLOCKED','reason':str(e)[:250]}
+          cases={'building':{'BLDM.SFTZ1100A1S':(17,'M')},'labour':{'HLFQ.S1A3S':(9,'Q'),'LCIQ.SD53Z9':(39,'Q')}}
+          with ThreadPoolExecutor(max_workers=2) as pool:
+              for item in pool.map(extract,cases.items()):print('NZ_EXACT_ARCHIVE_REVIEW',json.dumps(item,ensure_ascii=False),flush=True)
           PY
