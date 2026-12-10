@@ -1,4 +1,4 @@
-name: Audit residual central bank source routes and existing live contracts
+name: Replay thirteen reviewed Bank of Japan revised series
 on:
   push:
     branches: [research/visual28-central-bank-residual-audit-v1]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -15,6 +15,23 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          gh release download 'visual28-checkpoint-20261210-48644647381' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48644647381.zip' --dir "$RUNNER_TEMP"
-          echo "0dcc02ad4017c052831a908e64a5223b9f3845e88d0415b587ec23bb962eb565  $RUNNER_TEMP/visual28-verified-shadow-48644647381.zip" | sha256sum --check
-      - run: python -m validation.visual28_boj_revision_audit_v1
+          gh release download 'visual28-checkpoint-20261210-48652837629' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48652837629.zip' --dir "$RUNNER_TEMP"
+          echo "1c7232d1abb9f6925ba95465a14cc12658d671b98cf922c01934029cbf8d05ae  $RUNNER_TEMP/visual28-verified-shadow-48652837629.zip" | sha256sum --check
+      - run: |
+          python - <<'PY'
+          import copy,json,os,zipfile
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,count
+          from validation.visual28_boj_reviewed_v1 import acquire,promote
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48652837629.zip") as z:raw=z.read("visual28.html")
+          assert sha(raw)=="418f6eee6648eb0bd775876e341aa3874ca493d243d0ae3afca469e3f21aa7a5"
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
+          receipt={"boj_reviewed_v1":acquire(a,date.today())}
+          rows,report=promote(b,a,receipt,linked)
+          print("BOJ_REVIEWED_CANDIDATE",json.dumps(report,ensure_ascii=False),flush=True)
+          assert report["verified"]==13 and report["added"]==13 and count(b)==count(a)+13 and links(raw,b)==linked
+          c=copy.deepcopy(b);again,rep=promote(c,b,receipt,linked)
+          print("BOJ_REVIEWED_RECURRING",json.dumps(rep,ensure_ascii=False),flush=True)
+          assert rep["verified"]==13 and not again and c==b
+          PY
