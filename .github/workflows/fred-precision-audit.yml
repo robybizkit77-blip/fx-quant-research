@@ -17,8 +17,23 @@ jobs:
       - run: |
           gh release download 'visual28-checkpoint-20261210-48642633728' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48642633728.zip' --dir "$RUNNER_TEMP"
           echo "d1ce83947368d4e1c2b1843e374977e2a45af001075300d812f78324496b3edb  $RUNNER_TEMP/visual28-verified-shadow-48642633728.zip" | sha256sum --check
-      - run: python -m validation.visual28_fred_precision_audit_v1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fred-precision-audit
-          path: fred-precision-audit.json
+      - name: Replay nine reviewed precision contracts
+        run: |
+          python - <<'PY'
+          import copy,json,os,zipfile
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,count
+          from validation.visual28_fred_precision_v1 import acquire,promote,normalize,fmt,qnext
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48642633728.zip") as z:raw=z.read("visual28.html")
+          assert sha(raw)=="f28f4a377a5b0e4e5ecdd15d74fce26535a1fe3a197b00624a2584f0d2703a96"
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
+          receipt={"fred_precision_v1":acquire(date.today())}
+          rows,report=promote(b,a,receipt,linked)
+          print("FRED_PRECISION_CANDIDATE",json.dumps(report,ensure_ascii=False),flush=True)
+          assert report["verified"]==9 and count(b)==count(a)+report["added"] and links(raw,b)==linked
+          c=copy.deepcopy(b);again,rep=promote(c,b,receipt,linked)
+          print("FRED_PRECISION_RECURRING",json.dumps(rep,ensure_ascii=False),flush=True)
+          assert rep["verified"]==9 and not again and c==b
+          assert normalize("2026-09")=="2026-07-01" and fmt(qnext("2026-10-01"),"2026-12")=="2027-03"
+          PY
