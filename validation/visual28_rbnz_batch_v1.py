@@ -59,9 +59,9 @@ def norm(d,f):
     return d[:7]
 def upper(cutoff,f):
     return norm(cutoff.isoformat(),f)
-def hist(row,f):
+def hist(row,f,canonical=True):
     ds=[norm(d,f) for d in row["dates"]]
-    need(ds and ds==sorted(set(ds)) and len(ds)==len(row["values"])==row["observation_count"],"archive inventory")
+    need(ds and ds==sorted(set(ds)) and len(ds)==len(row["values"])==(row["observation_count"] if canonical else row.get("observation_count",len(ds))),"archive inventory")
     need(row["last_date"]==row["dates"][-1] and row["last_value"]==row["values"][-1],"archive summary")
     out=dict(zip(ds,[Decimal(str(v)) for v in row["values"]]))
     need(all(v.is_finite() for v in out.values()),"finite history")
@@ -151,7 +151,7 @@ def append(row,i,values,p,canonical=True):
         if s[0]=="hm15.xlsx":need(row.get("engine_series_id")==s[1],"M15 canonical identity")
         elif i==24:need(row.get("source_series_id") in (None,s[1]),"B3 identity")
         else:need(row.get("source_series_id")==s[1],"canonical source identity")
-    a=hist(row,f);need(not canonical or len(a)>=s[5],"overlap floor")
+    a=hist(row,f,canonical);need(not canonical or len(a)>=s[5],"overlap floor")
     need(all(d in values and values[d]==v for d,v in a.items()),"historical revision or missing overlap")
     # Any historical source-only dates are retained as gaps, never inserted into old vintages.
     tail=sorted((d,v) for d,v in values.items() if d>max(a))
@@ -164,9 +164,10 @@ def append(row,i,values,p,canonical=True):
     for d,v in tail:
         new=d if f=="daily" else format_period(d,"Q" if f=="quarterly" else "M",row["last_date"])
         out["dates"].append(new);out["values"].append(float(v))
-    out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1])
-    need(hist(out,f)==a|dict(tail),"append roundtrip")
-    if tail:
+    out.update(last_date=out["dates"][-1],last_value=out["values"][-1])
+    if canonical or "observation_count" in row:out["observation_count"]=len(out["dates"])
+    need(hist(out,f,canonical)==a|dict(tail),"append roundtrip")
+    if tail and canonical:
         out["staging_update_receipt"]={"status":"RBNZ_GUARDED_APPEND","source_url":p["url"],"source_sha256":p["source_sha256"],"source_extraction_sha256":p["extraction_sha256"],"source_series_id":s[1],"source_published":p["published"],"source_cutoff":p["cutoff"],"overlap":len(a),"added":len(tail),"first_release_PIT_certified":False,"workbook_bytes_in_receipt":False}
     return out,len(tail),len(a)
 def promote(data,current,receipt,linked,regs):
@@ -187,7 +188,7 @@ def promote(data,current,receipt,linked,regs):
                 ref=refs[0];sec,k=ref["section"],ref["k"]
                 v=current[sec]["NZD"][k];need(data[sec]["NZD"][k]==v and same(v,ref["view_identity"]),"view identity")
                 view,nv,_=append(v,i,values,p,canonical=False)
-                need(nv==n and hist(view,s[4]).keys()&hist(new,s[4]).keys() and view["last_value"]==new["last_value"] and norm(view["last_date"],s[4])==norm(new["last_date"],s[4]),"atomic shared tail")
+                need(nv==n and hist(view,s[4],False).keys()&hist(new,s[4]).keys() and view["last_value"]==new["last_value"] and norm(view["last_date"],s[4])==norm(new["last_date"],s[4]),"atomic shared tail")
             else:need(("NZD",i) not in linked,"unreviewed shared dependency")
             if n:
                 data["macro"]["NZD"][i]=new
