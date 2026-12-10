@@ -42,16 +42,21 @@ def discover(kind,cutoff):
         try:raw,ph=get(page)
         except HTTPError as e:
             if e.code!=404:raise
-            checked.append(page);continue
-        found=(t,page,raw,ph);break
-    need(found is not None,"no recent official publication page")
-    t,page,raw,ph=found
-    hh=sha(json.dumps(checked+[page],separators=(",",":")).encode())
-    if kind=="ccs":
-        expected=f"ccs-{t.year}-q{t.month//3}-annex.xlsx"
-    else:expected=f"monthly-dmp-data-{calendar.month_name[t.month].lower()}-{t.year}.xlsx"
-    hits=sorted(set(u for u in urls(raw) if urlparse(u).path.lower().endswith("/"+expected)))
-    need(len(hits)==1,"publisher workbook link")
+            checked.append({"page":page,"status":"404"});continue
+        if kind=="ccs":expected=f"ccs-{t.year}-q{t.month//3}-annex.xlsx"
+        else:expected=f"monthly-dmp-data-{calendar.month_name[t.month].lower()}-{t.year}.xlsx"
+        hits=sorted(set(u.split("?")[0] for u in urls(raw) if urlparse(u).path.lower().endswith("/"+expected)))
+        checked.append({"page":page,"sha":ph,"xlsx_links":sorted(set(u for u in urls(raw) if ".xlsx" in urlparse(u).path.lower()))[:15]})
+        if len(hits)==1:
+            found=(t,page,ph,hits);break
+        need(not hits,"ambiguous publisher workbook")
+        # A current-quarter page may be a preview rather than the released survey.
+        # Only skip it if that observation quarter has not yet finished.
+        end_day=date(t.year,t.month,calendar.monthrange(t.year,t.month)[1]) if kind=="ccs" else date(t.year,t.month,calendar.monthrange(t.year,t.month)[1])
+        need(end_day>cutoff,"publisher workbook missing for completed period "+json.dumps(checked[-1])[:1000])
+    need(found is not None,"no recent official workbook "+json.dumps(checked)[:1000])
+    t,page,ph,hits=found
+    hh=sha(json.dumps(checked,sort_keys=True,separators=(",",":")).encode())
     blob,h=get(hits[0]);need(sha(blob)==h,"workbook digest")
     return {"status":"ACQUIRED","period":t.isoformat(),"page":page,"page_sha":ph,"hub_sha":hh,"url":hits[0],"sha":h,"b64":base64.b64encode(blob).decode()}
 def acquire(cutoff):
