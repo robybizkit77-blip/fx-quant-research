@@ -31,7 +31,8 @@ jobs:
           rows,report=promote(b,a,receipt,linked)
           print("BOJ_REVIEWED_CANDIDATE",json.dumps(report,ensure_ascii=False),flush=True)
           assert report["verified"]==13 and report["added"]==13 and count(b)==count(a)+13 and links(raw,b)==linked
-          c=copy.deepcopy(b);again,rep=promote(c,b,receipt,linked)
+          c=copy.deepcopy(b);second={"boj_reviewed_v1":acquire(b,date.today())};again,rep=promote(c,b,second,linked)
           print("BOJ_REVIEWED_RECURRING",json.dumps(rep,ensure_ascii=False),flush=True)
           assert rep["verified"]==13 and not again and c==b
+          assert [x["economic_series_sha256"] for x in report["rows"]]==[x["economic_series_sha256"] for x in rep["rows"]]
           PY
