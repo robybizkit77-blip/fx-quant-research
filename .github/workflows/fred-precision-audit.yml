@@ -1,0 +1,24 @@
+name: Audit residual OECD and Eurostat FRED precision and source vintages
+on:
+  push:
+    branches: [research/visual28-fred-precision-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          gh release download 'visual28-checkpoint-20261210-48642633728' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48642633728.zip' --dir "$RUNNER_TEMP"
+          echo "d1ce83947368d4e1c2b1843e374977e2a45af001075300d812f78324496b3edb  $RUNNER_TEMP/visual28-verified-shadow-48642633728.zip" | sha256sum --check
+      - run: python -m validation.visual28_fred_precision_audit_v1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fred-precision-audit
+          path: fred-precision-audit.json
