@@ -43,62 +43,29 @@ jobs:
           assert sum(len(s['dates']) for rows in original['macro'].values() for s in rows)==565807
           assert verify_shared_registry(raw,original)==46
           from validation.visual28_nz_bulk_review_v1 import release_asset
-          import csv,io,re,zipfile
-          from decimal import Decimal, ROUND_HALF_UP
+          import csv,io,zipfile
+          from collections import defaultdict
+          from decimal import Decimal
           from validation.visual28_eurostat_direct_bulk_v1 import history
-          from concurrent.futures import ThreadPoolExecutor
-          def extract(case):
-              key,spec=case
-              try:
-                  raw,h,url,ph=release_asset(key)
-                  with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                      members=z.infolist()
-                      manifest=[{'name':f.filename,'expanded':f.file_size,'compressed':f.compress_size} for f in members]
-                      print('NZ_ARCHIVE_MANIFEST',json.dumps({'key':key,'sha256':h,'members':manifest[:30]}),flush=True)
-                      choices={
-                          'building':{'BLDM.SFTZ1100A1S':'Building consents by region (Monthly).csv'},
-                          'labour':{'HLFQ.S1A3S':'labour-market-statistics-september-2026/hlfs-sep26qtr-csv.csv','LCIQ.SD53Z9':'labour-market-statistics-september-2026/lci-sep26qtr-csv.csv'}
-                      }[key]
-                      values={code:{} for code in spec};meta={};schemas=[]
-                      for code,member in choices.items():
-                          if code not in spec:continue
-                          matches=[f for f in members if f.filename==member]
-                          if len(matches)!=1 or not 0<matches[0].file_size<=450_000_000:raise ValueError('exact bounded member missing')
-                          with z.open(matches[0]) as stream:
-                              reader=csv.reader(io.TextIOWrapper(stream,encoding='utf-8-sig'))
-                              header=next(reader);schemas.append({'member':member,'header':header[:25]})
-                              if not {'Series_reference','Period','Data_value'}<=set(header):
-                                  schemas[-1]['sample']=[next(reader,[])[:15] for _ in range(2)]
-                                  continue
-                              ci,di,vi=[header.index(k) for k in ('Series_reference','Period','Data_value')]
-                              for row in reader:
-                                  if len(row)<=max(ci,di,vi) or row[ci]!=code:continue
-                                  if code not in meta:meta[code]={k:v for k,v in zip(header,row) if k not in ('Period','Data_value','STATUS','Suppressed')}
-                                  d=row[di];v=row[vi]
-                                  if v in ('','NA','..'):continue
-                                  if not re.fullmatch(r'\d{4}\.\d{2}',d):continue
-                                  f=spec[code][1]
-                                  if f=='Q':
-                                      if d[-2:] not in ('03','06','09','12'):continue
-                                      d=d[:4]+'-Q'+str(int(d[-2:])//3)
-                                  else:d=d.replace('.','-')
-                                  if d in values[code]:raise ValueError('duplicate provider observation')
-                                  values[code][d]=Decimal(v)
-                      results=[]
-                      for code,(i,f) in spec.items():
-                          a=history(original['macro']['NZD'][i],f);b=values[code]
-                          if code=='LCIQ.SD53Z9':
-                              levels=b
-                              b={}
-                              for d,v in levels.items():
-                                  lag=str(int(d[:4])-1)+d[4:]
-                                  if lag in levels and levels[lag]>0:
-                                      b[d]=((v/levels[lag]-1)*100).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP)
-                          common=set(a)&set(b)
-                          results.append({'code':code,'site_index':i,'meta':meta.get(code),'observations':len(b),'overlap':len(common),'exact':sum(a[d]==b[d] for d in common),'missing':len(set(a)-common),'different':sum(a[d]!=b[d] for d in common),'examples':[[d,str(a[d]),str(b[d])] for d in sorted(common) if a[d]!=b[d]][:10],'latest':max(b) if b else None,'last_value':str(b[max(b)]) if b else None})
-                      return {'key':key,'status':'EXACT_ID_REVIEW','source_url':url,'source_sha256':h,'schemas':schemas,'results':results}
-              except Exception as e:return {'key':key,'status':'BLOCKED','reason':str(e)[:250]}
-          cases={'labour':{'LCIQ.SD53Z9':(39,'Q')}}
-          with ThreadPoolExecutor(max_workers=2) as pool:
-              for item in pool.map(extract,cases.items()):print('NZ_EXACT_ARCHIVE_REVIEW',json.dumps(item,ensure_ascii=False),flush=True)
+          raw,h,url,ph=release_asset('labour')
+          a=history(original['macro']['NZD'][39],'Q')
+          groups=defaultdict(dict);meta={}
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              member='labour-market-statistics-september-2026/lci-sep26qtr-csv.csv'
+              f=z.getinfo(member)
+              assert 0<f.file_size<20_000_000
+              with z.open(f) as stream:
+                  for r in csv.DictReader(io.TextIOWrapper(stream,encoding='utf-8-sig')):
+                      code=r['Series_reference']
+                      if r['Series_title_1']!='All Sectors Combined' or r['Series_title_2']!='All Salary and Wage Rates' or r['Series_title_3']!='All Industries/Occupations Combined':continue
+                      meta[code]={k:r[k] for k in ('UNITS','MAGNTUDE','Group','Series_title_1','Series_title_2','Series_title_3','Series_title_4','Series_title_5')}
+                      d=r['Period'];v=r['Data_value']
+                      if d[-2:] not in ('03','06','09','12') or v in ('','NA','..'):continue
+                      d=d[:4]+'-Q'+str(int(d[-2:])//3)
+                      groups[code][d]=Decimal(v)
+          results=[]
+          for code,b in groups.items():
+              common=set(a)&set(b)
+              results.append({'code':code,'meta':meta[code],'observations':len(b),'overlap':len(common),'exact':sum(a[d]==b[d] for d in common),'different':sum(a[d]!=b[d] for d in common),'latest':max(b) if b else None,'examples':[[d,str(a[d]),str(b[d])] for d in sorted(common) if a[d]!=b[d]][:4]})
+          print('NZ_LCI_OFFICIAL_RATE_CANDIDATES',json.dumps({'source_sha256':h,'results':results},ensure_ascii=False))
           PY
