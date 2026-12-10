@@ -8,7 +8,7 @@ class TestNZCompletion(unittest.TestCase):
         for _ in range(89):ds.append(shift(ds[-1],"monthly"))
         s=S[25];v={d:B3_REVIEWED.get(d,(Decimal("10"),Decimal("10")))[0] for d in ds}
         old=dict(label=s[2],unit=s[3],frequency=s[4],dates=ds,values=[float(v[d]) for d in ds],observation_count=90,last_date=ds[-1],last_value=float(v[ds[-1]]))
-        values={d:B3_REVIEWED.get(d,(v[d],v[d]))[1] for d in ds};values["2026-11"]=Decimal("10.2")
+        values={d:B3_REVIEWED.get(d,(v[d],v[d]))[1] for d in ds};values[shift(ds[-1],"monthly")]=Decimal("10.2")
         p=dict(url="u",source_sha256="h",extraction_sha256="h",published="2026-12-07",cutoff="2026-12-10")
         return old,values,p
     def test_b3_retains(self):
