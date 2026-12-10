@@ -1,0 +1,37 @@
+name: NZ building and employment guarded production candidate
+on:
+  push:
+    branches: [research/visual28-nz-hlfs-building-v1]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m unittest validation.test_visual28_statsnz_large_v1 -v
+      - name: Authenticate published checkpoint
+        run: |
+          gh release download visual28-checkpoint-20261210-48545511285 --repo "$GITHUB_REPOSITORY" --pattern visual28-verified-shadow-48545511285.zip --dir "$RUNNER_TEMP"
+          echo "5b29f4a90714ed6eb90eb7a867bbb9897410281f2e4375222d8d2ab49789dcd6  $RUNNER_TEMP/visual28-verified-shadow-48545511285.zip" | sha256sum --check
+      - name: Replay real official source with no publication
+        run: |
+          python - <<'PY'
+          import copy,hashlib,json,os,zipfile
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,count
+          from validation.visual28_statsnz_large_v1 import acquire,promote
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48545511285.zip") as z:raw=z.read("visual28.html")
+          assert hashlib.sha256(raw).hexdigest()=="c04b144ecdcd69d927c1cb721987a86052f209edf2642f3c38d9c8e9d85198c0"
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
+          rows,report=promote(b,a,{"statsnz_large_v1":acquire(date.today())},linked)
+          print("NZ_LARGE_PRODUCTION_CANDIDATE",json.dumps(report))
+          assert report["verified"]==2
+          assert count(b)==count(a)+sum(r["added"] for r in rows) and links(raw,b)==linked
+          PY
