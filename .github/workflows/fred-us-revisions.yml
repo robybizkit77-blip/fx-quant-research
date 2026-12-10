@@ -1,0 +1,42 @@
+name: Review six US revised FRED histories and recurring replay
+on:
+  push:
+    branches: [research/visual28-fred-us-revisions-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          gh release download 'visual28-checkpoint-20261210-48640208300' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48640208300.zip' --dir "$RUNNER_TEMP"
+          echo "8252880e320cb1840382b8bb2ee4ddb4f3bf6869799dbe0df62343829c0c19bd  $RUNNER_TEMP/visual28-verified-shadow-48640208300.zip" | sha256sum --check
+      - name: Replay exact reviewed vintage and test idempotence
+        run: |
+          python - <<'PY'
+          import copy,json,os,zipfile
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,count,sha
+          from validation.visual28_fred_us_revisions_v1 import acquire,promote,SPECS,history_hash
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48640208300.zip") as z:raw=z.read("visual28.html")
+          assert sha(raw)=="5b2a1ff6dc9511a3a12c049537c8865f0ba7bfe31570648bc0ce0b5b810b327e"
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
+          receipt={"fred_us_revisions_v1":acquire(date.today())}
+          rows,report=promote(b,a,receipt,linked)
+          print("FRED_US_REVISION_CANDIDATE",json.dumps(report,ensure_ascii=False),flush=True)
+          assert report["verified"]==6 and report["added"]==1 and report["revised"]==10
+          assert count(b)==count(a)+1 and links(raw,b)==linked
+          for s in SPECS:
+              old=a["macro"]["USD"][s["i"]];p=b["macro"]["USD"][s["i"]]["staging_update_receipt"]["previous_site_history"]
+              assert p["dates"]==old["dates"] and p["values"]==old["values"] and p["history_sha256"]==history_hash(old)
+          c=copy.deepcopy(b);again,rep=promote(c,b,receipt,linked)
+          print("FRED_US_REVISION_RECURRING",json.dumps(rep,ensure_ascii=False),flush=True)
+          assert rep["verified"]==6 and not again and c==b
+          PY
