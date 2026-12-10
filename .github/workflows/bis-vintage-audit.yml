@@ -1,0 +1,24 @@
+name: Reconcile six BIS household credit histories to official FRED and ALFRED vintages
+on:
+  push:
+    branches: [research/visual28-bis-vintage-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          gh release download 'visual28-checkpoint-20261210-48640208300' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48640208300.zip' --dir "$RUNNER_TEMP"
+          echo "8252880e320cb1840382b8bb2ee4ddb4f3bf6869799dbe0df62343829c0c19bd  $RUNNER_TEMP/visual28-verified-shadow-48640208300.zip" | sha256sum --check
+      - run: python -m validation.visual28_bis_vintage_audit_v1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bis-vintage-audit
+          path: bis-vintage-audit.json
