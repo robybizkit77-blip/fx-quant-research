@@ -1,0 +1,93 @@
+"""Guarded US residual FRED series; full overlap and exact publisher metadata."""
+import copy,json,re,base64,csv,io
+from datetime import date,datetime
+from decimal import Decimal
+from concurrent.futures import ThreadPoolExecutor
+from validation.visual28_continuity_v1 import need,sha
+from validation.visual28_fred_direct_bulk_v1 import fetch,site_history,period,ending
+from validation.visual28_liquidity_batch_v1 import get
+SPECS=json.loads("[[0,\"PCEC96\",\"Consumi reali\",\"Billions of Chained 2017 Dollars SAAR\",\"monthly\",\"US_PCEC96_history_value\",\"US_PCEC96_history_value\",238,\"Real Personal Consumption Expenditures\",\"U.S. Bureau of Economic Analysis\",\"Billions of Chained 2017 Dollars\",\"Seasonally Adjusted Annual Rate\",\"Monthly\"],[3,\"DSPIC96\",\"Reddito disponibile reale\",\"Billions of Chained 2017 Dollars SAAR\",\"monthly\",\"US_DSPIC96_history_DSPIC96\",null,814,\"Real Disposable Personal Income\",\"U.S. Bureau of Economic Analysis\",\"Billions of Chained 2017 Dollars\",\"Seasonally Adjusted Annual Rate\",\"Monthly\"],[19,\"ICSA\",\"Sussidi disoccupazione iniziali\",\"Persons\",\"weekly\",\"US_ICSA_history_value\",null,3126,\"Initial Claims\",\"U.S. Employment and Training Administration\",\"Number\",\"Seasonally Adjusted\",\"Weekly, Ending Saturday\"],[25,\"DRTSCILM\",\"SLOOS — standard credito imprese\",\"Percent, not seasonally adjusted\",\"quarterly\",\"US_SLOOS_CI_LARGE_MIDDLE_history_value\",null,147,\"Net Percentage of Domestic Banks Tightening Standards for Commercial and Industrial Loans to Large and Middle-Market Firms\",\"Board of Governors of the Federal Reserve System (US)\",\"Percent\",\"Not Seasonally Adjusted\",\"Quarterly\"],[39,\"UNRATE\",\"Disoccupazione\",\"%\",\"monthly\",\"US_UNRATE_history_value\",\"UNRATE\",946,\"Unemployment Rate\",\"U.S. Bureau of Labor Statistics\",\"Percent\",\"Seasonally Adjusted\",\"Monthly\"]]")
+def acquire_one(s):
+    i,code,*_=s
+    try:
+        m,t,h,u=fetch(code)
+        url="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+code+"&cosd=1900-01-01"
+        raw,digest=get(url)
+        v=csv_values(raw,code)
+        need(all(v.get(k)==x for k,x in t.items()),"CSV/table mismatch")
+        return {"i":i,"status":"ACQUIRED","code":code,"meta":m,"table_sha256":h,"source_url":url,"source_sha256":digest,"csv_b64":base64.b64encode(raw).decode()}
+    except Exception as e:return {"i":i,"status":"SOURCE_UNAVAILABLE","reason":str(e)[:250]}
+def csv_values(raw,code):
+    need(0<len(raw)<2_000_000,"CSV bounds")
+    rd=csv.reader(io.StringIO(raw.decode("utf-8-sig")));header=next(rd)
+    need(len(header)==2 and header[0].lower() in ("date","observation_date") and header[1]==code,"CSV identity")
+    vals={}
+    for d,v in rd:
+        date.fromisoformat(d)
+        if v in ("",".","NA","N/A"):continue
+        n=Decimal(v);need(n.is_finite() and d not in vals,"CSV observation")
+        vals[d]=n
+    return vals
+def survey_date(meta,cutoff):
+    x=meta["Last Updated"]
+    m=re.fullmatch(r"(\d{4}-\d{2}-\d{2}) \d{1,2}:\d{2} [AP]M (?:CST|CDT)",x)
+    if m:d=date.fromisoformat(m[1])
+    else:
+        m=re.fullmatch(r"([A-Z][a-z]{2} \d{1,2}, \d{4}) \d{1,2}:\d{2} [AP]M (?:CST|CDT)",x)
+        need(m is not None,"release date")
+        d=datetime.strptime(m[1],"%b %d, %Y").date()
+    need(d<=cutoff,"future source release");return d
+def promote(data,current,receipt,linked,regs):
+    p=receipt.get("fred_residual_us_v1") or {}
+    if p.get("status")!="ACQUIRED":return [],{"verified":0,"added":0,"rows":[]}
+    cutoff=date.fromisoformat(p["cutoff"]);rows=[];reports=[]
+    for spec in SPECS:
+        i,code,label,unit,f,engine,source_id,n,title,publisher,live_unit,sa,live_f=spec
+        try:
+            r=current["macro"]["USD"][i];need(data["macro"]["USD"][i]==r,"competing row")
+            need((r["label"],r["unit"],r["frequency"],r.get("engine_series_id"),r.get("source_series_id"),r["source_url"])==(label,unit,f,engine,source_id,"https://fred.stlouisfed.org/series/"+code),"canonical identity")
+            ev=p["rows"][str(i)];need(ev["status"]=="ACQUIRED" and ev["code"]==code,"source unavailable")
+            m=ev["meta"];need(tuple(m[k] for k in ("Series ID","Title","Source","Units","Seasonal Adjustment","Frequency"))==(code,title,publisher,live_unit,sa,live_f),"metadata contract")
+            raw=base64.b64decode(ev["csv_b64"],validate=True)
+            need(sha(raw)==ev["source_sha256"] and re.fullmatch(r"[a-f0-9]{64}",ev["table_sha256"]),"receipt digest")
+            a=site_history(r);b={period(d,f):v for d,v in csv_values(raw,code).items()}
+            lo,hi=min(a),max(a);need(len(a)>=n and a=={d:v for d,v in b.items() if lo<=d<=hi},"full exact overlap")
+            released=survey_date(m,cutoff)
+            def available(d):return date.fromisoformat(d)<=released if i==25 else ending(d,f)<=cutoff
+            need(available(hi),"future observation")
+            tail=sorted((d,v) for d,v in b.items() if d>hi and available(d))
+            ref=[x for x in regs if x["c"]=="USD" and x["label"]==label and all(r.get(k)==v for k,v in x["macro_identity"].items())]
+            need(len(ref)==(1 if i==25 else 0) and (("USD",i) in linked)==(i==25),"shared identity")
+            def append(old):
+                out=copy.deepcopy(old);a0=site_history(old)
+                need(max(a0)==hi and a0=={d:v for d,v in a.items() if min(a0)<=d<=hi},"shared overlap")
+                out["dates"] += [d[:7] if len(old["last_date"])==7 else d for d,v in tail]
+                out["values"] += [float(v) for d,v in tail]
+                out.update(last_date=out["dates"][-1],last_value=out["values"][-1])
+                if "observation_count" in old:out["observation_count"]=len(out["dates"])
+                need(site_history(out)==a0|dict(tail),"append roundtrip")
+                return out
+            if tail:
+                out=append(r);out["staging_update_receipt"]={"status":"FRED_RESIDUAL_US_VERIFIED","fred_id":code,"source_sha256":ev["source_sha256"],"table_sha256":ev["table_sha256"],"added":len(tail),"first_release_PIT_certified":False}
+                if ref:
+                    x=ref[0];view=current[x["section"]]["USD"][x["k"]]
+                    need(data[x["section"]]["USD"][x["k"]]==view and all(view.get(k)==v for k,v in x["view_identity"].items()),"shared view identity")
+                    # view rows may not store observation_count
+                    vv=copy.deepcopy(view);vv.setdefault("observation_count",len(vv["dates"]))
+                    vo=append(vv)
+                    if "observation_count" not in view:vo.pop("observation_count")
+                    data[x["section"]]["USD"][x["k"]]=vo
+                data["macro"]["USD"][i]=out
+                rows.append({"currency":"USD","site_index":i,"label":label,"state":"APPENDED","reason":"FRED_RESIDUAL_US_VERIFIED","added":len(tail)})
+            reports.append({"i":i,"code":code,"status":"APPEND_VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a)})
+        except Exception as e:reports.append({"i":i,"code":code,"status":"BLOCKED_REVIEW","added":0,"reason":str(e)[:250]})
+    return rows,{"verified":sum(r["status"]!="BLOCKED_REVIEW" for r in reports),"added":sum(r["added"] for r in reports),"rows":reports}
+def acquire(cutoff):
+    with ThreadPoolExecutor(max_workers=4) as pool:r=list(pool.map(acquire_one,SPECS))
+    return {"status":"ACQUIRED","cutoff":cutoff.isoformat(),"rows":{str(x["i"]):x for x in r}}
+def main():
+    import argparse
+    from pathlib import Path
+    p=argparse.ArgumentParser();p.add_argument("--receipt",type=Path,required=True);a=p.parse_args()
+    r=json.loads(a.receipt.read_text());r["fred_residual_us_v1"]=acquire(date.today());a.receipt.write_text(json.dumps(r,sort_keys=True,indent=2))
+if __name__=="__main__":main()

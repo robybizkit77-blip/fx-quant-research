@@ -17,9 +17,21 @@ jobs:
       - run: |
           gh release download 'visual28-checkpoint-20261210-48626038537' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48626038537.zip' --dir "$RUNNER_TEMP"
           echo "4029ff7aaa0a5ad2226615c9fb67f648603c087aaa478fc64a267e3a6b3f091c  $RUNNER_TEMP/visual28-verified-shadow-48626038537.zip" | sha256sum --check
-      - run: python -m validation.visual28_fred_remaining_audit_v1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fred-remaining-audit
-          path: fred-remaining-audit.json
-          retention-days: 7
+      - name: Validate five residual US direct contracts
+        run: |
+          python - <<'PY'
+          import copy,json,os,zipfile
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,count,REG
+          from validation.visual28_fred_residual_us_v1 import acquire,promote
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48626038537.zip") as z:raw=z.read("visual28.html")
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a);regs=json.loads(REG.search(raw).group(1))
+          receipt={"fred_residual_us_v1":acquire(date.today())}
+          rows,report=promote(b,a,receipt,linked,regs)
+          print("FRED_US_CANDIDATE",json.dumps(report,ensure_ascii=False),flush=True)
+          assert report["verified"]==5 and report["added"]>=1 and count(b)==count(a)+report["added"] and links(raw,b)==linked
+          c=copy.deepcopy(b);again,rep=promote(c,b,receipt,linked,regs)
+          print("FRED_US_RECURRING",json.dumps(rep,ensure_ascii=False),flush=True)
+          assert rep["verified"]==5 and not again and c==b
+          PY
