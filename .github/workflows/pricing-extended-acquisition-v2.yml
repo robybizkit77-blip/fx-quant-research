@@ -64,57 +64,79 @@ jobs:
           index='https://www.rbnz.govt.nz/statistics/series/data-file-index-page'
           body=html.unescape(fetch(index,2_000_000).decode('utf-8-sig')).replace('\\/','/')
           urls=sorted(set(re.findall(r'https://(?:www\.)?rbnz\.govt\.nz/-/media/project/sites/rbnz/files/statistics/series/[^"\'<>\s]+\.xlsx',body,re.I)))
-          cases={'hm1.xlsx':3,'hm1-long.xlsx':3,'hc30.xlsx':19,'hb3.xlsx':25}
-          for url in urls:
-              name=url.rsplit('/',1)[-1].lower()
-              if name not in cases:continue
-              i=cases[name];site=original['macro']['NZD'][i]
-              a={str(d)[:7]:Decimal(str(v)) for d,v in zip(site['dates'],site['values'])}
-              time.sleep(2)
-              try:
-                  blob=fetch(url,20_000_000);wb=load_workbook(io.BytesIO(blob),read_only=True,data_only=True)
-                  ws=wb['Data'];ws.reset_dimensions();it=ws.iter_rows(values_only=True);heads=[next(it) for _ in range(5)]
-                  ids=heads[4];cols={}
-                  for j,code in enumerate(ids[1:],1):
-                      meta=[str(h[j]) if j<len(h) else '' for h in heads]
-                      if i==3 and ('sectoral' in ' '.join(meta).lower() or 'factor model' in ' '.join(meta).lower()) or i==19 and code=='LVRNC.MAB4.AAA' or i==25 and code=='INR.MBI06.D3':cols[j]=meta
-                  values={j:{} for j in cols}
-                  for rr in it:
-                      if not rr or not isinstance(rr[0],(datetime,date)):continue
-                      for j in cols:
-                          if len(rr)>j and type(rr[j]) in (int,float):values[j][rr[0].isoformat()[:7]]=Decimal(str(rr[j]))
-                  pub=None
-                  for rr in wb['Table Description'].iter_rows(min_row=1,max_row=10,max_col=2,values_only=True):
-                      if rr[0]=='Published Date':pub=str(rr[1])[:10]
-                  results=[]
-                  for j,b in values.items():
-                      common=set(a)&set(b)
-                      variants=[]
-                      for digits in (None,1,2,3):
-                          vals=b if digits is None else {d:v.quantize(Decimal(1).scaleb(-digits),rounding=ROUND_HALF_UP) for d,v in b.items()}
-                          diff=[d for d in common if a[d]!=vals[d]]
-                          variants.append({'digits':digits,'exact':len(common)-len(diff),'different':len(diff),'examples':[[d,str(a[d]),str(vals[d])] for d in sorted(diff)[:10]]})
-                      results.append({'code':ids[j],'metadata':cols[j],'overlap':len(common),'stored':len(a),'missing':len(set(a)-common),'best':max(variants,key=lambda v:v['exact']),'latest':max(b) if b else None,'tail':[[d,str(b[d])] for d in sorted(b) if d>max(a)]})
-                  print('NZ_REMAINING_RBNZ',json.dumps({'site_index':i,'url':url,'source_sha256':hashlib.sha256(blob).hexdigest(),'published':pub,'results':results,'available':[[str(ids[j]),str(heads[0][j]),str(heads[1][j])] for j in range(1,len(ids)) if ids[j]][:80]},ensure_ascii=False),flush=True)
-                  wb.close()
-              except urllib.error.HTTPError as ex:
-                  print('RBNZ_ACCESS',json.dumps({'url':url,'status':ex.code}),flush=True)
-                  if ex.code in (401,403,429):break
-              except Exception as ex:print('RBNZ_ERROR',json.dumps({'url':url,'reason':str(ex)[:250]}),flush=True)
-          # Stats NZ publishes the actual annual LCI change in chart/table downloads.
+          from collections import Counter
+          for i in (25,39):
+              row=original['macro']['NZD'][i]
+              print('NZ_RECONCILIATION_METADATA',json.dumps({'site_index':i,'metadata':{k:v for k,v in row.items() if k not in ('dates','values','observations')},'history':list(zip(row['dates'],row['values']))},ensure_ascii=False),flush=True)
+          url=next(u for u in urls if u.lower().endswith('/hb3.xlsx'))
+          time.sleep(2)
+          blob=fetch(url,20_000_000);wb=load_workbook(io.BytesIO(blob),read_only=True,data_only=True)
+          ws=wb['Data'];ws.reset_dimensions();it=ws.iter_rows(values_only=True);heads=[next(it) for _ in range(5)]
+          a={str(d)[:7]:Decimal(str(v)) for d,v in zip(original['macro']['NZD'][25]['dates'],original['macro']['NZD'][25]['values'])}
+          ids=heads[4];cols={j:[str(h[j]) if j<len(h) else '' for h in heads] for j,code in enumerate(ids[1:],1) if code}
+          values={j:{} for j in cols}
+          for rr in it:
+              if not rr or not isinstance(rr[0],(datetime,date)):continue
+              for j in cols:
+                  if len(rr)>j and type(rr[j]) in (int,float):values[j][rr[0].isoformat()[:7]]=Decimal(str(rr[j]))
+          results=[]
+          for j,b in values.items():
+              common=set(a)&set(b)
+              diffs=[d for d in common if a[d]!=b[d]]
+              results.append({'code':ids[j],'metadata':cols[j],'overlap':len(common),'exact':len(common)-len(diffs),'different':len(diffs),'delta_distribution':dict(Counter(str(a[d]-b[d]) for d in diffs)),'difference_periods':sorted(diffs) if ids[j]=='INR.MBI06.D3' else [],'new':[[d,str(b[d])] for d in sorted(b) if d>max(a)]})
+          print('NZ_OVERDRAFT_ALTERNATIVES',json.dumps({'url':url,'sha256':hashlib.sha256(blob).hexdigest(),'columns':sorted(results,key=lambda x:-x['exact'])[:30]},ensure_ascii=False),flush=True)
+          for sheet in wb.worksheets:
+              if sheet.title=='Data':continue
+              sheet.reset_dimensions()
+              sample=[[str(x)[:500] if x is not None else '' for x in rr[:12]] for rr in sheet.iter_rows(min_row=1,max_row=35,max_col=12,values_only=True)]
+              print('NZ_OVERDRAFT_DOCUMENTATION',json.dumps({'sheet':sheet.title,'rows':sample},ensure_ascii=False),flush=True)
+          wb.close()
+          # Check published annual change independently of any computation from index levels.
           from validation.visual28_nz_bulk_review_v1 import release_asset
+          from validation.visual28_liquidity_batch_v1 import get
           import csv,zipfile
+          page='https://www.stats.govt.nz/information-releases/labour-market-statistics-september-2026-quarter/'
+          h,_=get(page);body=html.unescape(h.decode('utf-8-sig')).replace('\\/','/')
+          links=sorted({urllib.parse.urljoin(page,x) for x in re.findall(r'"DocumentLink"\s*:\s*"([^"]+)"',body) if x.lower().endswith(".xlsx")})
+          candidates=[u for u in links if 'labour-cost-index-salary-and-wage-rates' in u.lower()]
+          assert len(candidates)==1
+          u=candidates[0];assert urllib.parse.urlsplit(u).hostname=='www.stats.govt.nz'
+          req=urllib.request.Request(u,headers={'User-Agent':'FX Quant Research validation/1.0'})
+          with urllib.request.urlopen(req,timeout=40) as f:
+              assert f.status==200 and urllib.parse.urlsplit(f.url).hostname=='www.stats.govt.nz'
+              workbook=f.read(40_000_001)
+          assert len(workbook)<=40_000_000
+          wb=load_workbook(io.BytesIO(workbook),read_only=True,data_only=True)
+          row=original['macro']['NZD'][39];stored={str(d)[:7]:Decimal(str(v)) for d,v in zip(row['dates'],row['values'])}
+          print('NZ_LCI_WORKBOOK',json.dumps({'url':u,'sha256':hashlib.sha256(workbook).hexdigest(),'sheets':wb.sheetnames},ensure_ascii=False),flush=True)
+          for ws in wb.worksheets:
+              ws.reset_dimensions();it=ws.iter_rows(min_row=1,max_row=35,max_col=30,values_only=True)
+              sample=[[str(x)[:160] if x is not None else '' for x in rr] for rr in it]
+              print('NZ_LCI_WORKBOOK_HEADERS',json.dumps({'sheet':ws.title,'rows':sample},ensure_ascii=False),flush=True)
+          wb.close()
           raw_lci,h,url,ph=release_asset('labour')
           with zipfile.ZipFile(io.BytesIO(raw_lci)) as z:
-              member='labour-market-statistics-september-2026/lms-sep26qtr-tables.csv'
+              member='labour-market-statistics-september-2026/lci-sep26qtr-csv.csv'
               f=z.getinfo(member)
-              assert 0<f.file_size<=300_000_000
+              assert 0<f.file_size<=15_000_000
+              values={};meta={}
               with z.open(f) as stream:
-                  reader=csv.reader(io.TextIOWrapper(stream,encoding='utf-8-sig'))
-                  header=next(reader)
-                  print('NZ_LCI_TABLE_SCHEMA',json.dumps({'header':header,'sample':[next(reader,[])[:30] for _ in range(3)]}),flush=True)
-                  hits=[]
+                  reader=csv.DictReader(io.TextIOWrapper(stream,encoding='utf-8-sig'))
                   for rr in reader:
-                      if any('SD53Z9' in x for x in rr) and len(hits)<25:hits.append(rr[:30])
-                  print('NZ_LCI_TABLE_HITS',json.dumps({'sha256':h,'hits':hits},ensure_ascii=False),flush=True)
+                      k=rr.get('Series_reference','')
+                      if k!='LCIQ.SD53Z9':continue
+                      m=rr['Period'].replace('.','-')
+                      try:values[m]=Decimal(rr['Data_value'])
+                      except Exception:continue
+                      meta={key:v for key,v in rr.items() if key not in ('Period','Data_value','STATUS')}
+              results=[]
+              for dp in (None,0,1,2,3,4):
+                  b=values if dp is None else {d:v.quantize(Decimal(1).scaleb(-dp),rounding=ROUND_HALF_UP) for d,v in values.items()}
+                  derived={}
+                  for d,v in b.items():
+                      prev=str(int(d[:4])-1)+d[4:]
+                      if prev in b:derived[d]=((v/b[prev]-1)*100).quantize(Decimal('.1'),rounding=ROUND_HALF_UP)
+                  overlap=set(stored)&set(derived);diff=[d for d in sorted(overlap) if stored[d]!=derived[d]]
+                  results.append({'index_round_digits':dp,'matched':len(overlap)-len(diff),'overlap':len(overlap),'differences':[[d,str(stored[d]),str(derived[d])] for d in diff]})
+              print('NZ_LCI_ROUNDING_REVIEW',json.dumps({'source_sha256':h,'meta':meta,'variants':results},ensure_ascii=False),flush=True)
           PY
