@@ -115,12 +115,14 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
     need(count(b)==receipt.get('observations_after'),'assembly count mismatch')
     la,lb=links(current,a),links(incoming,b);need(la==lb,'dependency registry differs')
     out=copy.deepcopy(a); rows=[]; regs=json.loads(REG.search(current).group(1))
+    from validation.visual28_ecfin_batch_v1 import SPECS as ECFIN_SPECS, promote as promote_ecfin
     # Only explicitly reviewed linked rate series may change atomically.
     for c,series in a['macro'].items():
         need(len(series)==len(b['macro'][c]),'country inventory')
         for i,x in enumerate(series):
             y=b['macro'][c][i]; rowcheck(x); rowcheck(y)
             if x==y: continue
+            if c=='EUR' and i in ECFIN_SPECS:continue  # independent reviewed source owns this cohort
             # A migrated Eurostat row is handled only by the current-edition
             # gate below; never allow the old immutable seed to replace it.
             if c=='EUR' and (x.get('staging_update_receipt') or {}).get('status')=='EUROSTAT_REVIEWED_CURRENT_VINTAGE':continue
@@ -159,7 +161,8 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
     rbnz_rows,rbnz_report=promote_rbnz(out,a,receipt,la,regs)
     from validation.visual28_statsnz_lci_v1 import promote as promote_lci
     lci_rows,lci_report=promote_lci(out,a,receipt,la)
-    euro_rows=euro_rows+nz_rows+retail_rows+large_rows+rbnz_rows+lci_rows
+    ecfin_rows,ecfin_report=promote_ecfin(out,a,receipt,la)
+    euro_rows=euro_rows+nz_rows+retail_rows+large_rows+rbnz_rows+lci_rows+ecfin_rows
     changed={(r['currency'],r['site_index']) for r in euro_rows}
     rows=[r for r in rows if (r['currency'],r['site_index']) not in changed]+euro_rows
     added=sum(r['added'] for r in rows);need(count(out)==count(a)+added,'observation conservation')
@@ -172,7 +175,7 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
     dxy_report=apply_dxy(out,receipt.get('dxy_fixings_v1'))
     from validation.visual28_cross_v1 import apply as apply_cross
     cross_report=apply_cross(out,receipt.get('cross_fixings_v1'))
-    if added or fx_report['added'] or dxy_report['added'] or cross_report['added'] or cross_report.get('revised',0):
+    if added or ecfin_rows or fx_report['added'] or dxy_report['added'] or cross_report['added'] or cross_report.get('revised',0):
         m=PAT.search(current); payload=json.dumps(out,ensure_ascii=False,separators=(',',':'),allow_nan=False).replace('<','\\u003c').encode()
         result=current[:m.start(1)]+payload+current[m.end(1):]
         need(PAT.sub(b'',result)==PAT.sub(b'',current) and read(result)==out,'roundtrip')
@@ -182,7 +185,7 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
     out=read(result)
     need(frontend(result)==frontend(current),'frontend changed outside data')
     need(count(out)==count(a)+added and links(result,out)==la,'post-COT continuity')
-    return result,{'status':'UNPUBLISHED_CONTINUITY_CANDIDATE','publication':False,'current_sha256':expected_current,'incoming_sha256':expected_incoming,'candidate_sha256':sha(result),'observations_before':count(a),'observations_after':count(out),'added':added,'fx_fixings':fx_report,'dxy_fixings':dxy_report,'cross_fixings':cross_report,'eurostat_reviewed_vintage':euro_report,'statsnz_cpi':nz_report,'statsnz_retail':retail_report,'statsnz_large':large_report,'rbnz_batch':rbnz_report,'statsnz_lci':lci_report,'cot_fixings':cot_report,'asx_pricing':asx_report,'shared_registry_passed':46,'rows':rows,'nonmacro_changes_preserved':[k for k in a if k!='macro' and out[k]!=b[k]],'nonmacro_sections_changed':[k for k in a if k!='macro' and out[k]!=a[k]]}
+    return result,{'status':'UNPUBLISHED_CONTINUITY_CANDIDATE','publication':False,'current_sha256':expected_current,'incoming_sha256':expected_incoming,'candidate_sha256':sha(result),'observations_before':count(a),'observations_after':count(out),'added':added,'fx_fixings':fx_report,'dxy_fixings':dxy_report,'cross_fixings':cross_report,'eurostat_reviewed_vintage':euro_report,'statsnz_cpi':nz_report,'statsnz_retail':retail_report,'statsnz_large':large_report,'rbnz_batch':rbnz_report,'statsnz_lci':lci_report,'ecfin_batch':ecfin_report,'cot_fixings':cot_report,'asx_pricing':asx_report,'shared_registry_passed':46,'rows':rows,'nonmacro_changes_preserved':[k for k in a if k!='macro' and out[k]!=b[k]],'nonmacro_sections_changed':[k for k in a if k!='macro' and out[k]!=a[k]]}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
