@@ -18,4 +18,23 @@ jobs:
       - run: |
           gh release download 'visual28-checkpoint-20261210-48644647381' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48644647381.zip' --dir "$RUNNER_TEMP"
           echo "0dcc02ad4017c052831a908e64a5223b9f3845e88d0415b587ec23bb962eb565  $RUNNER_TEMP/visual28-verified-shadow-48644647381.zip" | sha256sum --check
-      - run: python -m validation.visual28_boe_survey_audit_v1
+      - name: Discover and replay twenty official survey series
+        run: |
+          python - <<'PY'
+          import copy,json,os,zipfile
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,count
+          from validation.visual28_boe_surveys_v1 import acquire,promote
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48644647381.zip") as z:raw=z.read("visual28.html")
+          assert sha(raw)=="e000b41b4e3cbd88a490d5fc2c084031d38db2a1a254137b915f182c8a84978a"
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
+          receipt={"boe_surveys_v1":acquire(date.today())}
+          print("BOE_DISCOVERY",json.dumps({k:{x:y for x,y in v.items() if x!="b64"} for k,v in receipt["boe_surveys_v1"]["rows"].items()}),flush=True)
+          rows,report=promote(b,a,receipt,linked)
+          print("BOE_SURVEY_CANDIDATE",json.dumps(report,ensure_ascii=False),flush=True)
+          assert report["verified"]==20 and count(b)==count(a)+report["added"] and links(raw,b)==linked
+          c=copy.deepcopy(b);again,rep=promote(c,b,receipt,linked)
+          print("BOE_SURVEY_RECURRING",json.dumps(rep,ensure_ascii=False),flush=True)
+          assert rep["verified"]==20 and not again and c==b
+          PY
