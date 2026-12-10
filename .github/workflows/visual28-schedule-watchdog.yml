@@ -1,0 +1,36 @@
+name: FX Quant Research - Schedule recovery watchdog
+on:
+  schedule:
+    # Plain UTC fallback; independent of timezone-aware primary registration.
+    - cron: '7 15 * * 1-5'
+    - cron: '17 16 * * 1-5'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/visual28-schedule-watchdog.yml'
+      - 'validation/visual28_schedule_watchdog_v1.py'
+      - 'validation/test_visual28_schedule_watchdog_v1.py'
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: visual28-schedule-watchdog
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' && vars.FXQ_ENABLE_PUBLIC_UPDATES == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PUBLIC_UPDATES_ENABLED: ${{ vars.FXQ_ENABLE_PUBLIC_UPDATES == 'true' }}
+      WATCHDOG_DISPATCH_ALLOWED: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Repair afternoon acquisition schedule and add guarded GitHub recovery watchdog') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m unittest validation.test_visual28_daily_gate_v1 validation.test_visual28_schedule_watchdog_v1 -v
+      - name: Recover missing afternoon production through existing workflow
+        if: env.WATCHDOG_DISPATCH_ALLOWED == 'true'
+        run: python -m validation.visual28_schedule_watchdog_v1

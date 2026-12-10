@@ -39,7 +39,7 @@ on:
     - cron: '15 15 * * 1-5'
       timezone: 'Europe/Rome'
     # Recovery trigger, same workflow and concurrency group. Skip acquisition after a successful persist.
-    - cron: '43 15 * * 1-5'
+    - cron: '47 15 * * 1-5'
       timezone: 'Europe/Rome'
   workflow_dispatch:
     inputs:
@@ -49,6 +49,11 @@ on:
         options: [preflight, shadow, persist, diagnostics, view]
         default: preflight
         required: true
+      scheduled_recovery:
+        description: 'Watchdog recovery; respect afternoon deduplication guard'
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: read
@@ -72,6 +77,8 @@ jobs:
         id: guard
         env:
           GH_TOKEN: ${{ github.token }}
+          FXQ_SCHEDULED_RECOVERY: ${{ inputs.scheduled_recovery }}
+          FXQ_MODE: ${{ inputs.mode }}
         run: python -m validation.visual28_daily_gate_v1
   visual28_public_preflight:
     if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.mode == 'preflight')
