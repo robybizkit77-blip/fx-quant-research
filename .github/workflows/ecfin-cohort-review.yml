@@ -19,101 +19,26 @@ jobs:
         run: |
           gh release download 'visual28-checkpoint-20261210-48626038537' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48626038537.zip' --dir "$RUNNER_TEMP"
           echo "4029ff7aaa0a5ad2226615c9fb67f648603c087aaa478fc64a267e3a6b3f091c  $RUNNER_TEMP/visual28-verified-shadow-48626038537.zip" | sha256sum --check
-      - name: Inspect exact canonical survey identities and official downloads
+      - name: Replay guarded reviewed migration and recurring verification
         run: |
           python - <<'PY'
-          import json,os,zipfile,hashlib,re,html,urllib.parse
+          import copy,json,os,zipfile,hashlib
           from pathlib import Path
+          from datetime import date
           from validation.visual28_continuity_v1 import read,links,count
-          from validation.visual28_liquidity_batch_v1 import get
-          from validation.visual28_fso_source_review_v1 import AssetPage
+          from validation.visual28_ecfin_batch_v1 import acquire,promote,SPECS,hist_sha
           with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48626038537.zip") as z:raw=z.read("visual28.html")
           assert hashlib.sha256(raw).hexdigest()=="b11718b7ff9db3c446159ea6411e51b2722620afb3ea4b8df2a2fb5d2a4b41f7"
-          data=read(raw);assert count(data)==565841 and len(links(raw,data))==46
-          rows=[]
-          for i in list(range(41,45))+list(range(176,211)):
-              r=data["macro"]["EUR"][i]
-              p=r.get("current_vintage_provenance") or {}
-              route=r.get("external_sync_route") or {}
-              rows.append({"i":i,"label":r["label"],"id":r.get("source_series_id"),"unit":r.get("unit"),"freq":r.get("frequency"),"n":len(r["dates"]),"first":list(zip(r["dates"],r["values"]))[:2],"last":list(zip(r["dates"],r["values"]))[-4:],"url":r.get("source_url"),"provenance":{k:v for k,v in p.items() if isinstance(v,(str,int,float,bool))} if isinstance(p,dict) else p,"route":{k:v for k,v in route.items() if isinstance(v,(str,int,float,bool))} if isinstance(route,dict) else route})
-          print("ECFIN_CANONICAL",json.dumps(rows,ensure_ascii=False),flush=True)
-          import urllib.request,io
-          from openpyxl import load_workbook
-          from decimal import Decimal
-          from collections import Counter
-          from datetime import date,datetime
-          u="https://economy-finance.ec.europa.eu/economic-forecast-and-surveys/business-and-consumer-surveys/download-business-and-consumer-survey-data/time-series_en"
-          b,h=get(u);p=AssetPage();p.feed(b.decode("utf-8-sig"))
-          urls={urllib.parse.urljoin(u,x) for x,label in p.links if re.fullmatch(r"https://ec\.europa\.eu/economy_finance/db_indicators/surveys/documents/series/nace2_ecfin_\d{4}/all_surveys_total_sa_nace2\.zip",urllib.parse.urljoin(u,x))}
-          assert len(urls)==1
-          url=urls.pop()
-          wanted={r["id"]:r["i"] for r in rows if r["i"]>=176}
-          wanted.update({"INDU.EA.TOT.2.BS.M":41,"INDU.EA.TOT.3.BS.M":42,"INDU.EA.TOT.5.BS.M":43,"BUIL.EA.TOT.3.BS.M":44})
-          def fetch(url):
-              req=urllib.request.Request(url,headers={"User-Agent":"FX Quant Research validation/1.0"})
-              with urllib.request.urlopen(req,timeout=60) as f:
-                  assert f.status==200 and urllib.parse.urlsplit(f.url).hostname=="ec.europa.eu"
-                  blob=f.read(100_000_001)
-              assert 0<len(blob)<=100_000_000
-              return blob
-          def parse(blob):
-              found={};notes=[]
-              with zipfile.ZipFile(io.BytesIO(blob)) as z:
-                  assert sum(x.file_size for x in z.infolist())<=350_000_000
-                  for member in z.namelist():
-                      if not member.endswith(".xlsx") or member.startswith("main_"):continue
-                      wb=load_workbook(io.BytesIO(z.read(member)),read_only=True,data_only=True)
-                      for ws in wb.worksheets:
-                          ws.reset_dimensions()
-                          if ws.title=="INFO":
-                              notes.extend([str(x[0])+": "+str(x[1]) for x in list(ws.values)[:6] if len(x)>1 and x[0]])
-                              continue
-                          if not ws.title.endswith((" MONTHLY"," QUARTERLY")):continue
-                          it=iter(ws.values);header=next(it);cols={j:wanted[k] for j,k in enumerate(header) if isinstance(k,str) and k in wanted}
-                          assert len(cols)==len(set(cols.values()))
-                          for i in cols.values():
-                              assert i not in found
-                              found[i]={}
-                          for row in it:
-                              v=row[0]
-                              if ws.title.endswith(" MONTHLY"):
-                                  if not isinstance(v,(date,datetime)):continue
-                                  d=v.strftime("%Y-%m")
-                              else:
-                                  m=re.fullmatch(r"(\d{4})-Q([1-4])",str(v))
-                                  if not m:continue
-                                  d=m[1]+"-"+str(int(m[2])*3).zfill(2)
-                              for j,i in cols.items():
-                                  if j>=len(row) or row[j] in (None,"NA",""):continue
-                                  q=Decimal(str(row[j]));assert q.is_finite() and d not in found[i]
-                                  found[i][d]=q
-                      wb.close()
-              assert len(found)==39
-              return found,list(dict.fromkeys(notes))
-          blob=fetch(url);now,notes=parse(blob);h=hashlib.sha256(blob).hexdigest()
-          print("ECFIN_SOURCE_NOTES",json.dumps(notes,ensure_ascii=False),flush=True)
-          print("ECFIN_CURRENT_HASH",h,flush=True)
-          prev=url.replace(re.search(r"nace2_ecfin_\d{4}",url)[0],"nace2_ecfin_2609")
-          prior={};priorhash=None
-          try:
-              oldblob=fetch(prev);priorhash=hashlib.sha256(oldblob).hexdigest();prior,_=parse(oldblob)
-              print("ECFIN_PRIOR_ARCHIVE",json.dumps({"url":prev,"sha256":priorhash,"matches_canonical_archive":priorhash=="c97ada973ef0b0a35fa85a336afe6155d0ee1a89daa91149e68bad56f0d89642"}),flush=True)
-          except Exception as ex:print("ECFIN_PRIOR_UNAVAILABLE",str(ex)[:250],flush=True)
-          reports=[];evidence=[]
-          for i in sorted(now):
-              row=data["macro"]["EUR"][i];a={str(d)[:7]:Decimal(str(v)) for d,v in zip(row["dates"],row["values"])}
-              b=now[i];old=prior.get(i,{})
-              assert set(a)<=set(b)
-              diff=[d for d in sorted(a) if a[d]!=b[d]]
-              tail=[d for d in sorted(b) if d>max(a)]
-              rep={"i":i,"overlap":len(a),"different":len(diff),"prior_overlap":len(set(a)&set(old)),"prior_different":sum(a[d]!=old[d] for d in a if d in old),"new":len(tail),"max_abs_revision":str(max((abs(a[d]-b[d]) for d in diff),default=Decimal(0)))}
-              reports.append(rep)
-              evidence.append({"i":i,"id":row["source_series_id"],"label":row["label"],"unit":row["unit"],"frequency":row["frequency"],"old_dates":row["dates"],"old_values":row["values"],"revisions":[[d,str(a[d]),str(b[d])] for d in diff],"tail":[[d,str(b[d])] for d in tail]})
-          print("ECFIN_VINTAGE_REVIEW",json.dumps({"rows":reports,"observations":sum(x["overlap"] for x in reports),"revisions":sum(x["different"] for x in reports),"new":sum(x["new"] for x in reports)},ensure_ascii=False),flush=True)
-          Path("ecfin-vintage-review.json").write_text(json.dumps({"current_url":url,"current_sha256":h,"prior_url":prev,"prior_sha256":priorhash,"rows":evidence},ensure_ascii=False,indent=2))
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
+          receipt={"ecfin_batch_v1":acquire(date.today())}
+          rows,report=promote(b,a,receipt,linked)
+          print("ECFIN_PRODUCTION_CANDIDATE",json.dumps(report,ensure_ascii=False),flush=True)
+          assert report["verified"]==39 and report["added"]==62 and report["revised"]==3751
+          assert count(b)==count(a)+62 and links(raw,b)==linked
+          for i in SPECS:
+              old=a["macro"]["EUR"][i];r=b["macro"]["EUR"][i]["staging_update_receipt"]["previous_site_history"]
+              assert r["dates"]==old["dates"] and r["values"]==old["values"] and r["history_sha256"]==hist_sha(old)
+          c=copy.deepcopy(b);again,rep=promote(c,b,receipt,linked)
+          print("ECFIN_RECURRING_CANDIDATE",json.dumps(rep,ensure_ascii=False),flush=True)
+          assert rep["verified"]==39 and rep["added"]==rep["revised"]==0 and not again and c==b
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ecfin-vintage-review
-          path: ecfin-vintage-review.json
-          retention-days: 7
