@@ -121,6 +121,9 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
         for i,x in enumerate(series):
             y=b['macro'][c][i]; rowcheck(x); rowcheck(y)
             if x==y: continue
+            # A migrated Eurostat row is handled only by the current-edition
+            # gate below; never allow the old immutable seed to replace it.
+            if c=='EUR' and (x.get('staging_update_receipt') or {}).get('status')=='EUROSTAT_REVIEWED_CURRENT_VINTAGE':continue
             n=len(x['dates']); m=len(y['dates']); state='PRESERVED'; why=''; added=0
             if meta(x)!=meta(y): why='METADATA_CHANGED'
             elif m<n: why='SHORTER_HISTORY'

@@ -13,3 +13,16 @@ class TestEurostatReviewedVintage(unittest.TestCase):
         d={"macro":{"EUR":[]}}
         self.assertEqual(promote(d,d,{},set())[1]["status"],"NO_EVIDENCE")
         self.assertEqual(promote(d,d,{"eurostat_reviewed_vintage_v1":{"evidence":[],"second_format":[]}},set())[1]["status"],"BLOCKED_REVIEW")
+
+    def test_recurring_current_edition_append(self):
+        from decimal import Decimal
+        from validation.visual28_eurostat_reviewed_production_v1 import next_values
+        a={f"2024-{i:02d}":Decimal(i) for i in range(1,13)}
+        a.update({f"2025-{i:02d}":Decimal(i) for i in range(1,10)})
+        self.assertEqual(next_values(a,a),[])
+        b=a|{"2025-10":Decimal("4.1")}
+        self.assertEqual(next_values(a,b),[("2025-10",Decimal("4.1"))])
+        b["2024-01"]=Decimal(99)
+        with self.assertRaises(ValueError):next_values(a,b)
+        b=dict(a);del b["2024-01"]
+        with self.assertRaises(ValueError):next_values(a,b)
