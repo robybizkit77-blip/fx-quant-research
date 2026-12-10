@@ -83,7 +83,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check reviewed rate admission guards
-        run: python -m unittest validation.test_visual28_atomic_rates_v1 validation.test_visual28_daily_gate_v1 validation.test_visual28_ecb_fx_v1 validation.test_visual28_dxy_v1 validation.test_visual28_cross_v1 validation.test_visual28_cot_v1 validation.test_visual28_asx_pricing_v1 validation.test_visual28_abs_reviewed_production_v1 validation.test_visual28_eurostat_revision_crosscheck_v1 validation.test_visual28_eurostat_reviewed_production_v1 validation.test_visual28_statsnz_cpi_v1 validation.test_visual28_statsnz_retail_v1 validation.test_visual28_statsnz_large_v1 -v
+        run: python -m unittest validation.test_visual28_atomic_rates_v1 validation.test_visual28_daily_gate_v1 validation.test_visual28_ecb_fx_v1 validation.test_visual28_dxy_v1 validation.test_visual28_cross_v1 validation.test_visual28_cot_v1 validation.test_visual28_asx_pricing_v1 validation.test_visual28_abs_reviewed_production_v1 validation.test_visual28_eurostat_revision_crosscheck_v1 validation.test_visual28_eurostat_reviewed_production_v1 validation.test_visual28_statsnz_cpi_v1 validation.test_visual28_statsnz_retail_v1 validation.test_visual28_statsnz_large_v1 validation.test_visual28_rbnz_batch_v1 -v
       - name: Install pinned browser test driver
         run: python -m pip install --disable-pip-version-check playwright==1.51.0
       - name: Verify protected current checkpoint and build without publication
@@ -812,7 +812,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Run existing append regression tests before assembly
-        run: python -m unittest validation.test_visual28_guarded_append_v1 validation.test_visual28_atomic_rates_v1 validation.test_visual28_ecb_fx_v1 validation.test_visual28_dxy_v1 validation.test_visual28_cross_v1 validation.test_visual28_cot_v1 validation.test_visual28_asx_pricing_v1 validation.test_visual28_abs_reviewed_production_v1 validation.test_visual28_eurostat_revision_crosscheck_v1 validation.test_visual28_eurostat_reviewed_production_v1 validation.test_visual28_statsnz_cpi_v1 validation.test_visual28_statsnz_retail_v1 validation.test_visual28_statsnz_large_v1 -v
+        run: python -m unittest validation.test_visual28_guarded_append_v1 validation.test_visual28_atomic_rates_v1 validation.test_visual28_ecb_fx_v1 validation.test_visual28_dxy_v1 validation.test_visual28_cross_v1 validation.test_visual28_cot_v1 validation.test_visual28_asx_pricing_v1 validation.test_visual28_abs_reviewed_production_v1 validation.test_visual28_eurostat_revision_crosscheck_v1 validation.test_visual28_eurostat_reviewed_production_v1 validation.test_visual28_statsnz_cpi_v1 validation.test_visual28_statsnz_retail_v1 validation.test_visual28_statsnz_large_v1 validation.test_visual28_rbnz_batch_v1 -v
       - name: Fetch and authenticate the persistent private input
         id: seed
         run: |
@@ -1141,6 +1141,11 @@ jobs:
       - name: Acquire Stats NZ building and employment from official large archives
         if: steps.seed.outputs.configured == 'true' && github.ref == 'refs/heads/main'
         run: python -m validation.visual28_statsnz_large_v1 --receipt "$RUNNER_TEMP/visual28-shadow/receipt.json"
+      - name: Acquire RBNZ official batch with publisher approved agent
+        if: steps.seed.outputs.configured == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          python -m pip install openpyxl==3.1.5
+          python -m validation.visual28_rbnz_batch_v1 --receipt "$RUNNER_TEMP/visual28-shadow/receipt.json"
       - name: Preserve the previous verified history before retaining the candidate
         if: steps.seed.outputs.configured == 'true' && github.ref == 'refs/heads/main'
         run: |
@@ -1187,7 +1192,7 @@ jobs:
           from pathlib import Path
           r=json.loads((Path(os.environ["RUNNER_TEMP"])/"visual28-rotation"/"report.json").read_text())
           rows=r["rows"]
-          result={"observations_before":r["observations_before"],"observations_after":r["observations_after"],"added":r["added"],"series_appended":sum(x["state"]=="APPENDED" for x in rows),"series_revised_only":sum(x["state"]=="REVISED" for x in rows),"preserved_reasons":dict(Counter(x["reason"] for x in rows if x["state"]=="PRESERVED")),"eurostat_reviewed_vintage":r.get("eurostat_reviewed_vintage"),"statsnz_cpi":r.get("statsnz_cpi"),"statsnz_retail":r.get("statsnz_retail"),"statsnz_large":r.get("statsnz_large"),"shared_registry_passed":r["shared_registry_passed"],"fx_fixings":r.get("fx_fixings"),"dxy_fixings":r.get("dxy_fixings"),"cross_fixings":r.get("cross_fixings"),"cot_fixings":r.get("cot_fixings"),"asx_pricing":r.get("asx_pricing"),"nonmacro_sections_preserved":r["nonmacro_changes_preserved"]}
+          result={"observations_before":r["observations_before"],"observations_after":r["observations_after"],"added":r["added"],"series_appended":sum(x["state"]=="APPENDED" for x in rows),"series_revised_only":sum(x["state"]=="REVISED" for x in rows),"preserved_reasons":dict(Counter(x["reason"] for x in rows if x["state"]=="PRESERVED")),"eurostat_reviewed_vintage":r.get("eurostat_reviewed_vintage"),"statsnz_cpi":r.get("statsnz_cpi"),"statsnz_retail":r.get("statsnz_retail"),"statsnz_large":r.get("statsnz_large"),"rbnz_batch":r.get("rbnz_batch"),"shared_registry_passed":r["shared_registry_passed"],"fx_fixings":r.get("fx_fixings"),"dxy_fixings":r.get("dxy_fixings"),"cross_fixings":r.get("cross_fixings"),"cot_fixings":r.get("cot_fixings"),"asx_pricing":r.get("asx_pricing"),"nonmacro_sections_preserved":r["nonmacro_changes_preserved"]}
           print("PRODUCTION_TRIAL_RESULT "+json.dumps(result,sort_keys=True))
           print("PERSISTENCE_ROW_DETAILS "+json.dumps({"appended":[x for x in rows if x["state"]=="APPENDED"],"revised":[x for x in rows if x["state"]=="REVISED"],"blocked":[x for x in rows if x["state"]=="PRESERVED" and x["reason"]!="NO_NEW_PERIOD"]},ensure_ascii=False))
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:f.write("### Canonical continuity result\n\n"+json.dumps(result,ensure_ascii=False)+"\n")
