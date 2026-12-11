@@ -1,0 +1,69 @@
+name: Discover recurring ESRI national accounts release links and verify trade history
+on:
+  push:
+    branches: [research/visual28-japan-national-accounts-1084-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [esri, trade]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Discover published official release links or compare trade observations
+        run: |
+          python - <<'PY'
+          import json,os,csv,io,re
+          from pathlib import Path
+          from urllib.parse import urljoin,urlparse
+          from html.parser import HTMLParser
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,sha,need
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="ec625efe8f455896607dead537728a32a9b903b2a050e230d7f846cf72e28b87","checkpoint")
+          d=read(raw)
+          if os.environ["GROUP"]=="esri":
+              class Links(HTMLParser):
+                  def __init__(self):super().__init__();self.urls=[]
+                  def handle_starttag(self,tag,attrs):
+                      if tag=="a":
+                          u=dict(attrs).get("href","")
+                          if u:self.urls.append(u)
+              for u in ["https://www.esri.cao.go.jp/jp/sna/sokuhou/sokuhou_top.html","https://www.esri.cao.go.jp/jp/sna/data/data_list/sokuhou/sokuhou_top.html","https://www.esri.cao.go.jp/jp/sna/data/data_list/sokuhou/files/2026/qe263/gdemenuja.html"]:
+                  try:
+                      b,h=get(u);p=Links()
+                      p.feed(b.decode("utf-8",errors="replace"))
+                      urls=[urljoin(u,x) for x in p.urls if re.search(r"qe\d+|ritu-j[kg]|gaku-jk|sokuhou",x,re.I)]
+                      print("ESRI_DISCOVERY",json.dumps({"url":u,"sha":h,"links":urls[:120]},ensure_ascii=False),flush=True)
+                  except Exception as e:print("ESRI_DISCOVERY_BLOCKED",u,str(e)[:250],flush=True)
+          else:
+              u=d["macro"]["JPY"][59]["source_url"];b,h=get(u);t=list(csv.reader(io.StringIO(b.decode("cp932"))))
+              need(t[2]==["Years/Months","Exp-Total","Imp-Total"],"trade header");v={}
+              for r in t[4:]:
+                  if not r or not re.fullmatch(r"\d{4}/\d{2}",r[0]):continue
+                  k=r[0].replace("/","-");x,y=map(lambda z:Decimal(z.strip()),r[1:3])
+                  if x==0 and y==0:continue
+                  need(x>0 and y>0 and k not in v,"valid unique levels");v[k]=(x,y)
+              for i in [59,60,61]:
+                  a=history(d["macro"]["JPY"][i],"M")
+                  if i==61:q={k:(x-y)/1000000 for k,(x,y) in v.items()}
+                  else:
+                      j=i-59;q={}
+                      for k,z in v.items():
+                          lag=str(int(k[:4])-1)+k[4:]
+                          if lag in v:q[k]=round(100*(z[j]/v[lag][j]-1),6)
+                  c={k:z for k,z in q.items() if min(a)<=k<=max(a)};common=set(a)&set(c)
+                  print("TRADE_EXACT_REVIEW",json.dumps({"i":i,"n":len(a),"overlap":len(common),"exact":a==c,"different":sum(a[k]!=c[k] for k in common),"max_abs_difference":str(max((abs(a[k]-c[k]) for k in common),default=0)),"sha":h,"tail":[[k,str(z)] for k,z in q.items() if k>max(a)]}),flush=True)
+          PY
