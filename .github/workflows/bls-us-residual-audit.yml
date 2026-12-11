@@ -1,0 +1,71 @@
+name: Audit official US payroll earnings and CPI component histories
+on:
+  push:
+    branches: [research/visual28-bls-us-residual-1072-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [employment, cpi]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Review official BLS full overlap and precise transforms
+        run: |
+          python - <<'PY'
+          import json,os,urllib.request
+          from pathlib import Path
+          from decimal import Decimal
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,need
+          from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="212302b41b52aa8106157bc82d80a4f2c516ff06958dcde76b4373f786294d53","pinned checkpoint")
+          d=read(raw);linked=links(raw,d)
+          specs=[(15,"CES0000000001",0),(17,"CES0500000003",0)] if os.environ["FAMILY"]=="employment" else [(51,"CUSR0000SACL1E",1),(52,"CUSR0000SASLE",1)]
+          lo=date.today().year
+          for i,code,lag in specs:
+              s=d["macro"]["USD"][i];a=history(s,"M");lo=min(lo,int(min(a)[:4])-int(bool(lag)))
+              print("BLS_RESIDUAL_INVENTORY",json.dumps({"i":i,"label":s["label"],"id":s.get("source_series_id"),"engine":s.get("engine_series_id"),"unit":s["unit"],"frequency":s["frequency"],"provenance":s.get("current_vintage_provenance"),"route":s.get("external_sync_route"),"linked":("USD",i) in linked,"count":len(a),"first":min(a),"last":max(a)},ensure_ascii=False),flush=True)
+          source={code:{} for i,code,lag in specs};receipts=[]
+          try:
+              for start in range(lo,date.today().year+1,10):
+                  end=min(start+9,date.today().year)
+                  payload=json.dumps({"seriesid":list(source),"startyear":str(start),"endyear":str(end)}).encode()
+                  req=urllib.request.Request("https://api.bls.gov/publicAPI/v2/timeseries/data/",data=payload,headers={"Content-Type":"application/json","User-Agent":"FX Quant Research validation/1.0"})
+                  with urllib.request.urlopen(req,timeout=35) as response:
+                      need(response.status==200 and response.url.startswith("https://api.bls.gov/"),"official BLS response")
+                      b=response.read(12_000_001)
+                  need(len(b)<=12_000_000,"response bound");j=json.loads(b);need(j["status"]=="REQUEST_SUCCEEDED","BLS "+str(j.get("message")))
+                  need(set(x["seriesID"] for x in j["Results"]["series"])==set(source),"BLS exact series ids");receipts.append({"start":start,"end":end,"sha":sha(b)})
+                  for r in j["Results"]["series"]:
+                      v=source[r["seriesID"]]
+                      for z in r["data"]:
+                          if z["period"]=="M13":continue
+                          need(z["period"].startswith("M"),"monthly")
+                          k=z["year"]+"-"+z["period"][1:];q=Decimal(z["value"]);need(q.is_finite() and k not in v,"unique observation");v[k]=q
+          except Exception as e:
+              print("BLS_SOURCE_BLOCKED",str(e)[:250],flush=True);raise
+          for i,code,lag in specs:
+              s=d["macro"]["USD"][i];a=history(s,"M");v=source[code];b={}
+              if lag:
+                  for k,q in v.items():
+                      y,m=map(int,k.split("-"));t=y*12+m-2;p=f"{t//12:04d}-{t%12+1:02d}"
+                      if p in v and v[p]!=0:b[k]=100*(q/v[p]-1)
+              else:b=v
+              b={k:q for k,q in b.items() if k>=min(a) and ending(k,"M")<=date.today()}
+              common=set(a)&set(b)
+              diffs=[k for k in sorted(common) if a[k]!=b[k]]
+              tail=[(k,str(b[k])) for k in sorted(b) if k>max(a)]
+              print("BLS_RESIDUAL_REVIEW",json.dumps({"i":i,"series":code,"transform":"mom" if lag else "identity","overlap":len(common),"missing":len(set(a)-set(b)),"different_exact":len(diffs),"different_rounded_1dp":sum(round(a[k],1)!=round(b[k],1) for k in common),"max_abs_difference":str(max((abs(a[k]-b[k]) for k in common),default=0)),"examples":[(k,str(a[k]),str(b[k])) for k in diffs[-5:]],"new_count":len(tail),"tail":tail[-5:],"receipts":receipts,"publication":False},ensure_ascii=False),flush=True)
+          PY
