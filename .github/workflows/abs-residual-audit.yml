@@ -1,0 +1,21 @@
+name: Audit nineteen remaining ABS macro series
+on:
+  push:
+    branches: [research/visual28-abs-residual-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check openpyxl==3.1.5
+      - run: |
+          gh release download 'visual28-checkpoint-20261211-48738513643' --repo "$GITHUB_REPOSITORY" --pattern 'visual28-verified-shadow-48738513643.zip' --dir "$RUNNER_TEMP"
+          echo "1dbf7b794f2ae6a2bbac3d3d4255a8bd7933e9b88e2a655e9f31ce5ff7df018c  $RUNNER_TEMP/visual28-verified-shadow-48738513643.zip" | sha256sum --check
+      - run: python -m validation.visual28_abs_residual_audit_v1
