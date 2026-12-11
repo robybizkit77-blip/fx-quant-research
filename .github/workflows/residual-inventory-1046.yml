@@ -14,6 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check openpyxl==3.1.5
       - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
       - name: Inventory pending source families and distinguish configured routes
         run: |
@@ -31,12 +32,13 @@ jobs:
           need(cat["configured_currently_matching"]==822,"base inventory")
           pending={(r["currency"],r["site_index"]):r for r in cat["pending_inventory"]}
           routes={}
-          modules=[("ecfin_batch","EUR","SPECS"),("fred_residual_us","USD","SPECS"),("fred_us_revisions","USD","SPECS"),("bis_vintage",None,"SPECS"),("fred_precision",None,"SPECS"),("boe_surveys","GBP","CCS"),("boe_surveys","GBP","DMP"),("ons_residual","GBP","SPECS"),("boj_reviewed","JPY","SPECS"),("rba_residual","AUD","SPECS"),("survey_exact",None,"SPECS"),("survey_nine",None,"SPECS"),("abs_exact_residual","AUD","SPECS"),("abs_vintage_residual","AUD","SPECS"),("fso_residual","CHF","SPECS"),("cad_cpi_ties","CAD","SPECS"),("rbnz_batch","NZD","S"),("statsnz_cpi","NZD","SPECS"),("statsnz_retail","NZD","SPECS"),("statsnz_large","NZD","SPECS"),("statsnz_lci","NZD","SPECS")]
+          modules=[("ecfin_batch","EUR","SPECS"),("fred_residual_us","USD","SPECS"),("fred_us_revisions","USD","SPECS"),("bis_vintage",None,"SPECS"),("fred_precision",None,"SPECS"),("boe_surveys","GBP","CCS"),("boe_surveys","GBP","DMP"),("ons_residual","GBP","SPECS"),("boj_reviewed","JPY","SPECS"),("rba_residual","AUD","SPECS"),("survey_exact",None,"SPECS"),("survey_nine",None,"SPECS"),("abs_exact_residual","AUD","SPECS"),("abs_vintage_residual","AUD","SPECS"),("fso_residual","CHF","SPECS"),("cad_cpi_ties","CAD","SPECS"),("rbnz_batch","NZD","S"),("statsnz_cpi","NZD","SPECS"),("statsnz_retail","NZD","INDEX"),("statsnz_large","NZD","SPECS"),("statsnz_lci","NZD","INDEX"),("eurostat_reviewed_production","EUR","INDICES")]
           for module,c,field in modules:
               try:
                   spec=getattr(importlib.import_module("validation.visual28_"+module+"_v1"),field)
                   if isinstance(spec,dict):keys=[(c,int(i)) for i in spec]
-                  else:keys=[(c or s["c"],int(s["i"])) for s in spec]
+                  elif isinstance(spec,int):keys=[(c,spec)]
+                  else:keys=[(c or s["c"],int(s["i"])) if isinstance(s,dict) else (c,int(s[0] if isinstance(s,(list,tuple)) else s)) for s in spec]
                   for key in keys:
                       need(key[0] in d["macro"] and 0<=key[1]<len(d["macro"][key[0]]),"route index")
                       routes.setdefault(key,[]).append(module)
@@ -49,6 +51,7 @@ jobs:
               status=(s.get("staging_update_receipt") or {}).get("status")
               print("RESIDUAL_ROW",json.dumps({**r,"source_url":s.get("source_url"),"linked":k in linked,"staging_status":status,"configured_modules":routes.get(k,[])},ensure_ascii=False),flush=True)
           remaining=[r for k,r in pending.items() if k not in routes]
+          print("INVENTORY_DISCREPANCY",json.dumps({"expected_cumulative":1046,"mapped_cumulative":822+len(set(pending)&set(routes)),"note":"mapping is not a new certification; any discrepancy must remain explicit"}),flush=True)
           print("RESIDUAL_GROUPS",json.dumps({"base_pending":len(pending),"known_configured_route_keys":len(set(pending)&set(routes)),"unmapped_candidates":len(remaining),"by_family":dict(Counter(r["source_family"] for r in remaining)),"by_country":dict(Counter(r["currency"] for r in remaining))}),flush=True)
           PY
   nz-source:
