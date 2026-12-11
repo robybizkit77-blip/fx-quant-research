@@ -7,6 +7,10 @@ from pathlib import Path
 from validation.visual28_checkpoint_v1 import REPO, MAX_ZIP, MAX_HTML, MAX_RECEIPT, SHA, acquire, checkpoint, load_lock
 from validation.visual28_continuity_v1 import merge, sha, need
 
+# Source evidence embeds base64 publisher archives and reviewed ABS vintages.
+# Retain a finite decompression budget independently of the checkpoint receipt.
+MAX_ACQUISITION_RECEIPT = 96_000_000
+
 
 def verify_rotation(previous_zip, new_zip, lock, new_hash):
     previous, _ = checkpoint(previous_zip, lock['zip_sha256'], lock['html_sha256'])
@@ -14,9 +18,11 @@ def verify_rotation(previous_zip, new_zip, lock, new_hash):
     with zipfile.ZipFile(io.BytesIO(new_zip)) as z:
         names=z.namelist();need(len(names)==len(set(names)),'duplicate ZIP entries')
         def member(name,limit):
-            info=z.getinfo(name);need(0<info.file_size<=limit,'member size '+name);return z.read(info)
+            info=z.getinfo(name)
+            need(0<info.file_size<=limit,f'member size {name}: {info.file_size} bytes (limit {limit})')
+            raw=z.read(info);need(len(raw)==info.file_size,'member size mismatch '+name);return raw
         incoming=member('acquisition_evidence/visual28.html',MAX_HTML)
-        receipt=json.loads(member('acquisition_evidence/receipt.json',32_000_000))  # bounded two ECFIN archives plus existing receipts
+        receipt=json.loads(member('acquisition_evidence/receipt.json',MAX_ACQUISITION_RECEIPT))
         result_receipt=json.loads(member('receipt.json',MAX_RECEIPT))
     new_html,result=checkpoint(new_zip,new_hash,result_receipt['candidate_sha256'])
     expected,report=merge(previous,incoming,receipt,lock['html_sha256'],receipt['candidate_sha256'])
