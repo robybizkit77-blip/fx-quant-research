@@ -1,0 +1,75 @@
+name: Inventory residual macro families and diagnose NZ source availability
+on:
+  push:
+    branches: [research/visual28-residual-inventory-1046-v1]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Inventory pending source families and distinguish configured routes
+        run: |
+          python - <<'PY'
+          import json,os,importlib
+          from collections import Counter
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,sha,need
+          from validation.visual28_source_catalog_v1 import catalog
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="f3c3c8156c3b37474a34d47733e8620b046458f1daacc5653fbd9f54998d1a7b","pinned checkpoint")
+          d=read(raw);linked=links(raw,d)
+          base=json.loads(Path("validation/visual28_822_receipt_index_v1.json").read_text())
+          cat=catalog(d,{k:[] for k in d["macro"]},base)
+          need(cat["configured_currently_matching"]==822,"base inventory")
+          pending={(r["currency"],r["site_index"]):r for r in cat["pending_inventory"]}
+          routes={}
+          modules=[("ecfin_batch","EUR","SPECS"),("fred_residual_us","USD","SPECS"),("fred_us_revisions","USD","SPECS"),("bis_vintage",None,"SPECS"),("fred_precision",None,"SPECS"),("boe_surveys","GBP","CCS"),("boe_surveys","GBP","DMP"),("ons_residual","GBP","SPECS"),("boj_reviewed","JPY","SPECS"),("rba_residual","AUD","SPECS"),("survey_exact",None,"SPECS"),("survey_nine",None,"SPECS"),("abs_exact_residual","AUD","SPECS"),("abs_vintage_residual","AUD","SPECS"),("fso_residual","CHF","SPECS"),("cad_cpi_ties","CAD","SPECS"),("rbnz_batch","NZD","S"),("statsnz_cpi","NZD","SPECS"),("statsnz_retail","NZD","SPECS"),("statsnz_large","NZD","SPECS"),("statsnz_lci","NZD","SPECS")]
+          for module,c,field in modules:
+              try:
+                  spec=getattr(importlib.import_module("validation.visual28_"+module+"_v1"),field)
+                  if isinstance(spec,dict):keys=[(c,int(i)) for i in spec]
+                  else:keys=[(c or s["c"],int(s["i"])) for s in spec]
+                  for key in keys:
+                      need(key[0] in d["macro"] and 0<=key[1]<len(d["macro"][key[0]]),"route index")
+                      routes.setdefault(key,[]).append(module)
+                  print("ROUTE_COHORT",module,len(keys),flush=True)
+              except Exception as e:
+                  print("ROUTE_REVIEW_REQUIRED",module,str(e)[:250],flush=True)
+          # Configured is not equivalent to current successful acquisition.
+          for k,r in sorted(pending.items()):
+              s=d["macro"][k[0]][k[1]]
+              status=(s.get("staging_update_receipt") or {}).get("status")
+              print("RESIDUAL_ROW",json.dumps({**r,"source_url":s.get("source_url"),"linked":k in linked,"staging_status":status,"configured_modules":routes.get(k,[])},ensure_ascii=False),flush=True)
+          remaining=[r for k,r in pending.items() if k not in routes]
+          print("RESIDUAL_GROUPS",json.dumps({"base_pending":len(pending),"known_configured_route_keys":len(set(pending)&set(routes)),"unmapped_candidates":len(remaining),"by_family":dict(Counter(r["source_family"] for r in remaining)),"by_country":dict(Counter(r["currency"] for r in remaining))}),flush=True)
+          PY
+  nz-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect official response without following redirects
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.error,urllib.parse,json
+          from validation.visual28_rbnz_batch_v1 import INDEX,UA,official
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          req=urllib.request.Request(INDEX,headers={"User-Agent":UA,"Accept":"*/*"})
+          try:
+              with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as f:
+                  print("RBNZ_RESPONSE",json.dumps({"status":f.status,"host":urllib.parse.urlsplit(f.url).hostname}))
+          except urllib.error.HTTPError as e:
+              u=urllib.parse.urljoin(INDEX,e.headers.get("Location",""));p=urllib.parse.urlsplit(u)
+              print("RBNZ_RESPONSE",json.dumps({"status":e.code,"redirect_host":p.hostname,"redirect_path":p.path[:250],"has_query":bool(p.query),"approved_by_current_policy":official(u)}))
+          PY
