@@ -1,0 +1,73 @@
+name: Identify official published PPI rates and current GDP release
+on:
+  push:
+    branches: [research/visual28-ons-gdp-ppi-residual-1071-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [ppi, gdp]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DATASET: ${{ matrix.dataset }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Discover published rate CDIDs and alternative GDP archive coverage
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,re
+          from pathlib import Path
+          from decimal import Decimal
+          from datetime import date
+          from urllib.parse import urlencode,urlparse
+          from validation.visual28_continuity_v1 import read,sha,need
+          from validation.visual28_ons_direct_bulk_v1 import download_archive,archive_period,FILES,fetch
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="60c4ed9c5ba25d41e67dd52d010427d0afc695edcac46bab4a593fb46629cff4","pinned checkpoint")
+          d=read(raw)
+          if os.environ["DATASET"]=="ppi":
+              u="https://www.ons.gov.uk/file?"+urlencode({"uri":urlparse(FILES["ppi.csv"]).path+"/ppi.csv"})
+              b,h=download_archive(u);rows=list(csv.reader(io.StringIO(b.decode("utf-8-sig"))))
+              head=[r for r in rows if r and r[0].strip().lower()=="cdid"];need(len(head)==1,"CDID header")
+              ids=head[0];titles=rows[0]
+              columns=[j for j,t in enumerate(titles) if j<len(ids) and re.search(r"ppi|producer price|import price",t,re.I) and re.search(r"growth|percentage|\brate\b|\bchange\b|month on|year on|\bmom\b|\byoy\b",t,re.I)]
+              candidates={j:{} for j in columns}
+              for row in rows:
+                  if not row:continue
+                  k=archive_period(row[0],"M")
+                  if k is None or k<"2025-10":continue
+                  for j in columns:
+                      if j>=len(row):continue
+                      try:q=Decimal(row[j].strip().replace(",",""))
+                      except Exception:continue
+                      if q.is_finite():candidates[j][k]=q
+              for i in [50,51,53,54,56,57]:
+                  s=d["macro"]["GBP"][i];a=history(s,"M");target={k:v for k,v in a.items() if k>="2025-10"}
+                  result=[]
+                  for j,v in candidates.items():
+                      common=set(target)&set(v)
+                      if len(common)<10:continue
+                      result.append({"cdid":ids[j],"title":titles[j],"overlap":len(common),"different":sum(target[k]!=v[k] for k in common),"missing":len(set(target)-set(v)),"latest":max(v)})
+                  result.sort(key=lambda r:(r["different"]+r["missing"],-r["overlap"]))
+                  print("PPI_RATE_DISCOVERY",json.dumps({"i":i,"archive_sha":h,"candidates":result[:8],"candidate_count":len(result)},ensure_ascii=False),flush=True)
+          else:
+              for i,code in [(30,"IHYQ"),(31,"ABMI")]:
+                  s=d["macro"]["GBP"][i];a=history(s,"Q")
+                  for name,root in [("ukea.csv",FILES["ukea.csv"]),("qna.csv",FILES["qna.csv"]),("pgdp.csv","https://www.ons.gov.uk/economy/grossdomesticproductgdp/datasets/gdpfirstquarterlyestimateuk/current")]:
+                      try:
+                          _,res,err=fetch((name,root,[(code,"Q")]))
+                          need(res is not None,err or "archive unavailable")
+                          u,h,_,rd,v=res;title,b=v[(code,"Q")];common=set(a)&set(b)
+                          print("GDP_SOURCE_DISCOVERY",json.dumps({"i":i,"url":u,"sha":h,"release":rd.isoformat(),"title":title,"overlap":len(common),"missing":len(set(a)-set(b)),"different":sum(a[k]!=b[k] for k in common),"latest":max(b),"value":str(b[max(b)])},ensure_ascii=False),flush=True)
+                      except Exception as e:print("GDP_SOURCE_BLOCKED",i,name,str(e)[:250],flush=True)
+          PY
