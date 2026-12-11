@@ -1,0 +1,52 @@
+name: Double replay eight BoC and BoJ exact histories
+on:
+  push:
+    branches: [research/visual28-japan-canada-bulk-1078-v1]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Validate full history and atomic liquidity views
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,need,count,REG
+          from validation.visual28_boc_boj_exact_residual_v1 import acquire,promote,SPECS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="e3672c19d5e9ee044fd92cdd163851549b6977405736c46047ae118947db7005","checkpoint")
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1))
+          receipt={"boc_boj_exact_residual_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked,regs);rb,pb=promote(b,d,receipt,linked,regs)
+          print("BOC_BOJ_REPLAY",json.dumps(pa),flush=True)
+          need(a==b and ra==rb and pa==pb,"deterministic replay")
+          need(pa["verified"]==8 and pa["added"]>=2,"eight verified contracts")
+          need(count(a)==count(d)+pa["added"] and links(raw,a)==linked,"observation and registry")
+          scope={(p["c"],p["i"]) for p in SPECS}
+          for c,series in d["macro"].items():
+              for i,s in enumerate(series):
+                  out=a["macro"][c][i]
+                  if (c,i) in scope:
+                      n=len(s["dates"]);need(out["dates"][:n]==s["dates"] and out["values"][:n]==s["values"],"retained original history")
+                  else:need(out==s,"unexpected macro change")
+          restored=copy.deepcopy(a)
+          for p in SPECS:
+              for r in p["registry"]:restored[r["section"]][r["c"]][r["k"]]=d[r["section"]][r["c"]][r["k"]]
+          need(all(restored[k]==v for k,v in d.items() if k!="macro"),"nonmacro preserved except registered views")
+          c=copy.deepcopy(a)
+          rc,pc=promote(c,a,receipt,linked,regs)
+          print("BOC_BOJ_RECURRING",json.dumps(pc),flush=True)
+          need(c==a and not rc and pc["verified"]==8 and pc["added"]==0,"idempotence")
+          print("BOC_BOJ_REPLAY_PASS 8/8",flush=True)
+          PY
