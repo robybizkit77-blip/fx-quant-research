@@ -1,4 +1,4 @@
-name: Replay five ABS core series and reconcile ten vintage-dependent series
+name: Replay ten reviewed ABS vintage and housing series
 on:
   push:
     branches: [research/visual28-abs-residual-v1]
@@ -24,15 +24,14 @@ jobs:
           from pathlib import Path
           from datetime import date
           from validation.visual28_continuity_v1 import read,links,sha,count
-          from validation.visual28_abs_exact_residual_v1 import acquire,promote
+          from validation.visual28_abs_vintage_residual_v1 import acquire,promote
           with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"visual28-verified-shadow-48738513643.zip") as z:raw=z.read("visual28.html")
           assert sha(raw)=="ebcf46b48abdabd96d2ce2f59e839382372efbd44ec6e09295a9ee894e58381c"
           a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
-          rows,r=promote(b,a,{"abs_exact_residual_v1":acquire(date.today())},linked)
-          print("ABS_EXACT_RESIDUAL_CANDIDATE",json.dumps(r,ensure_ascii=False),flush=True)
-          assert r["verified"]==5 and count(b)==count(a)+r["added"] and links(raw,b)==linked
-          c=copy.deepcopy(b);again,rep=promote(c,b,{"abs_exact_residual_v1":acquire(date.today())},linked)
-          print("ABS_EXACT_RESIDUAL_RECURRING",json.dumps(rep,ensure_ascii=False),flush=True)
-          assert rep["verified"]==5 and not again and c==b
+          rows,r=promote(b,a,{"abs_vintage_residual_v1":acquire(date.today())},linked)
+          print("ABS_VINTAGE_RESIDUAL_CANDIDATE",json.dumps(r,ensure_ascii=False),flush=True)
+          assert r["verified"]==10 and r["added"]==7 and count(b)==count(a)+r["added"] and links(raw,b)==linked
+          c=copy.deepcopy(b);again,rep=promote(c,b,{"abs_vintage_residual_v1":acquire(date.today())},linked)
+          print("ABS_VINTAGE_RESIDUAL_RECURRING",json.dumps(rep,ensure_ascii=False),flush=True)
+          assert rep["verified"]==10 and not again and c==b
           PY
-      - run: python -m validation.visual28_abs_residual_vintage_audit_v1
