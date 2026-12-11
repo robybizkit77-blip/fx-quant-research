@@ -1,0 +1,49 @@
+name: Audit residual Canadian and Swiss macro sources at 1040 checkpoint
+on:
+  push:
+    branches: [research/visual28-ca-ch-residual-1040-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        cohort: [CAD, CHF]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      COHORT: ${{ matrix.cohort }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check openpyxl==3.1.5
+      - run: |
+          python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay official source identities without admitting or publishing
+        run: |
+          python - <<'PY'
+          import json,os
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,sha,need
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="96f7cd76df1c662a77790c5a261580b92b43892db310f2f7ab098f59e73e843e","pinned checkpoint")
+          data=read(raw)
+          linked=links(raw,data)
+          cohort=os.environ["COHORT"]
+          if cohort=="CAD":
+              from validation.visual28_statcan_final_review_v1 import review
+              indices=(24,101,104,105)
+          else:
+              from validation.visual28_fso_final_review_v1 import review
+              indices=(0,1,21,23)
+          for i in indices:
+              s=data["macro"][cohort][i]
+              print("RESIDUAL_IDENTITY",json.dumps({"currency":cohort,"index":i,"label":s["label"],"id":s.get("source_series_id"),"source":s.get("source_url"),"frequency":s["frequency"],"unit":s["unit"],"n":len(s["dates"]),"last":s["last_date"],"linked":(cohort,i) in linked,"staging_status":(s.get("staging_update_receipt") or {}).get("status")},ensure_ascii=False),flush=True)
+          r=review(data,date.today())
+          need(r["publication"] is False and r["new_admissions"]==0,"read only review")
+          print("RESIDUAL_REVIEW",json.dumps(r,ensure_ascii=False,default=str),flush=True)
+          PY
