@@ -1,0 +1,107 @@
+name: Review corrected ECB yield curve keys and mortgage replay
+on:
+  push:
+    branches: [research/visual28-ecb-direct-residual-1071-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [yields]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Compare ECB SDMX identities and entire histories without publication
+        run: |
+          python - <<'PY'
+          import json,os,io,csv
+          from pathlib import Path
+          from decimal import Decimal
+          from datetime import date
+          from urllib.parse import urlencode
+          from validation.visual28_continuity_v1 import read,links,sha,need,REG
+          from validation.visual28_eurostat_ecb_v1 import history,period,ending
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="60c4ed9c5ba25d41e67dd52d010427d0afc695edcac46bab4a593fb46629cff4","pinned checkpoint")
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1))
+          fam=os.environ["FAMILY"]
+          specs={"yields":[(i,"D",["YC.B.U2.EUR.4F."+quality+".SV_C_YM.SR_"+str(tenor)+"Y" for quality in ("G_N_AAA","G_N_A")]) for i,tenor in [(17,10),(18,2),(19,30),(20,5)]],"financial":[(15,"D",["CISS.D.U2.Z0Z.4F.EC.SS_CIN.IDX"]),(16,"D",["EXR.D.E03.EUR.EN00.A"])],"mortgage":[(33,"M",["MIR.M.U2.B.A2C.AM.R.A.2250.EUR.N"])]}[fam]
+          cache={}
+          for i,f,keys in specs:
+              s=d["macro"]["EUR"][i];a={k:Decimal(str(v)) for k,v in history(s,f).items()}
+              p=s.get("current_vintage_provenance") or {}
+              if isinstance(p,dict):
+                  k=p.get("source_series_id")
+                  if isinstance(k,str) and k.startswith(("YC.","EXR.","CISS.","MIR.")) and k not in keys:keys.append(k)
+              info={"i":i,"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"engine":s.get("engine_series_id"),"source_series_id":s.get("source_series_id"),"provenance":p,"route":s.get("external_sync_route"),"linked":( "EUR",i) in linked,"registry":[r for r in regs if r["c"]=="EUR" and r["label"]==s["label"]],"n":len(a)}
+              print("ECB_DIRECT_INVENTORY",json.dumps(info,ensure_ascii=False),flush=True)
+              for key in keys:
+                  r={"i":i,"key":key,"status":"BLOCKED_REVIEW"}
+                  try:
+                      u="https://data-api.ecb.europa.eu/service/data/"+key.replace(".","/",1)+"?"+urlencode({"startPeriod":min(a),"endPeriod":date.today().isoformat() if f=="D" else date.today().strftime("%Y-%m"),"format":"csvdata"})
+                      if u not in cache:cache[u]=get(u)
+                      rb,h=cache[u];b={};meta={}
+                      for z in csv.DictReader(io.StringIO(rb.decode("utf-8-sig"))):
+                          need(z["KEY"]==key,"ECB exact key")
+                          if not z["OBS_VALUE"]:continue
+                          k=period(z["TIME_PERIOD"],f);q=Decimal(z["OBS_VALUE"])
+                          need(k not in b and q.is_finite(),"ECB exact observation");b[k]=q
+                          for m in ("FREQ","UNIT","UNIT_MULT","TITLE","TITLE_COMPL","DECIMALS","COLLECTION","OBS_STATUS"):
+                              if z.get(m):meta.setdefault(m,set()).add(z[m])
+                      old={k:v for k,v in b.items() if min(a)<=k<=max(a)};common=set(a)&set(old);diff=[k for k in sorted(common) if a[k]!=old[k]]
+                      tail=[(k,str(b[k])) for k in sorted(b) if k>max(a) and ending(k,f)<=date.today()]
+                      r.update(status="EXACT_OVERLAP_REVIEW_ONLY" if a==old else "HISTORY_REVIEW",url=u,sha=h,metadata={k:sorted(v) for k,v in meta.items()},overlap=len(common),different=len(diff),missing=len(set(a)-set(old)),extra=len(set(old)-set(a)),max_abs_difference=str(max((abs(a[k]-old[k]) for k in common),default=0)),examples=[(k,str(a[k]),str(old[k])) for k in diff[-3:]],new_count=len(tail),tail=tail[-5:],latest=max(b))
+                  except Exception as e:r["reason"]=str(e)[:250]
+                  print("ECB_DIRECT_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
+          print("ECB_DIRECT_SUMMARY",json.dumps({"family":fam,"rows":len(specs),"publication":False}),flush=True)
+          PY
+  mortgage-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay mortgage series twice and check recurring update
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,need,count
+          from validation.visual28_ecb_mortgage_residual_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="60c4ed9c5ba25d41e67dd52d010427d0afc695edcac46bab4a593fb46629cff4","pinned checkpoint")
+          d=read(raw);linked=links(raw,d)
+          receipt={"ecb_mortgage_residual_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked);rb,pb=promote(b,d,receipt,linked)
+          print("ECB_MORTGAGE_REPLAY",json.dumps(pa),flush=True)
+          need(a==b and ra==rb and pa==pb,"deterministic replay")
+          need(pa["verified"]==1 and pa["added"]>=1,"verified mortgage")
+          need(count(a)==count(d)+pa["added"] and links(raw,a)==linked,"observation and registry")
+          for c,series in d["macro"].items():
+              for i,s in enumerate(series):
+                  out=a["macro"][c][i]
+                  if c=="EUR" and i==33:
+                      n=len(s["dates"]);need(out["dates"][:n]==s["dates"] and out["values"][:n]==s["values"],"retained original history")
+                  else:need(out==s,"unexpected macro change")
+          need(all(a[k]==v for k,v in d.items() if k!="macro"),"nonmacro preserved")
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked)
+          print("ECB_MORTGAGE_RECURRING",json.dumps(pc),flush=True)
+          need(c==a and not rc and pc["verified"]==1 and pc["added"]==0,"idempotence")
+          print("ECB_MORTGAGE_REPLAY_PASS 1/1",flush=True)
+          PY
