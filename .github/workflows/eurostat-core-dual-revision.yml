@@ -1,0 +1,52 @@
+name: Reconcile six Eurostat residual histories with independent official TSV and JSON
+on:
+  push:
+    branches: [research/visual28-eurostat-core-residual-1074-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        i: [1,6,29,30,45,46]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INDEX: ${{ matrix.i }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Review pinned exact dimensions and complete histories
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from urllib.parse import urlencode
+          from validation.visual28_continuity_v1 import read,links,sha,need
+          from validation.visual28_eurostat_direct_bulk_v1 import fetch,history,ending
+          from validation.visual28_eurostat_revision_crosscheck_v1 import extract
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="1fa468432abb81359cfcb9baa3f969021f819ecf9b3b8025407540b6b57eaa92","pinned checkpoint")
+          d=read(raw);linked=links(raw,d);i=int(os.environ["INDEX"])
+          specs={1:("sts_trtu_m",("M","VOL_SLS","G47","SCA","I21","EA21")),6:("namq_10_pe",("Q","THS_PER","SCA","EMP_DC","EA21")),29:("prc_hpi_q",("Q","TOTAL","RCH_A","EA21")),30:("sts_copr_m",("M","PRD","F41","CA","PCH_SM","EA21")),45:("nasq_10_ki",("Q","PC","SCA","SRG_S14_S15","S14_S15","EA21")),46:("nasq_10_ki",("Q","PC","SCA","B6G_R_HAB_GR","S14_S15","EA21"))}
+          dataset,key=specs[i];f=key[0];s=d["macro"]["EUR"][i];a=history(s,f)
+          _,res,err=fetch((dataset,[key],int(min(a)[:4])))
+          need(res is not None,err or "TSV missing")
+          rows,h,u,dims=res;v,flags=rows[key];filters=dict(zip(dims,key))
+          ju="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"+dataset+"?"+urlencode({"lang":"EN","sinceTimePeriod":min(a),**filters})
+          rawj,jh=get(ju);jv=extract(json.loads(rawj,parse_float=Decimal),filters)
+          v={k:q for k,q in v.items() if k>=min(a) and ending(k,f)<=date.today()};jv={k:q for k,q in jv.items() if k>=min(a) and ending(k,f)<=date.today()}
+          need(v==jv,"dual official format mismatch")
+          b={k:q for k,q in v.items() if k<=max(a)};need(set(a)==set(b),"complete period coverage")
+          delta=[k for k in a if a[k]!=b[k]];tail=sorted(k for k in v if k>max(a))
+          need(not any(set(flags[k].split())&{"b","d","u"} for k in delta+tail if k in flags),"definition/quality flags")
+          print("EURO_CORE_DUAL_REVIEW",json.dumps({"i":i,"dataset":dataset,"key":key,"dims":dims,"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"id":s.get("source_series_id"),"engine":s.get("engine_series_id"),"source":s.get("source_url"),"linked":("EUR",i) in linked,"n":len(a),"old":fingerprint(a),"current":fingerprint(v),"revised":len(delta),"added":len(tail),"tsv_sha":h,"json_sha":jh,"flags":{k:flags[k] for k in delta+tail if k in flags},"examples":[(k,str(a[k]),str(b[k])) for k in delta[-3:]],"publication":False},ensure_ascii=False),flush=True)
+          PY
