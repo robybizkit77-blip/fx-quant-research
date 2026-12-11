@@ -1,0 +1,49 @@
+name: Double replay six reconciled Eurostat histories
+on:
+  push:
+    branches: [research/visual28-eurostat-core-residual-1074-v1]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Validate retained histories, precise revisions and repeated acquisition
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,need,count
+          from validation.visual28_eurostat_core_residual_v1 import acquire,promote,SPECS,STATUS
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="1fa468432abb81359cfcb9baa3f969021f819ecf9b3b8025407540b6b57eaa92","pinned checkpoint")
+          d=read(raw);linked=links(raw,d)
+          receipt={"eurostat_core_residual_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked);rb,pb=promote(b,d,receipt,linked)
+          print("EURO_CORE_REPLAY",json.dumps(pa),flush=True)
+          need(a==b and ra==rb and pa==pb,"deterministic replay")
+          need(pa["verified"]==6 and pa["added"]==1 and pa["revised"]==76,"six verified contracts")
+          need(count(a)==count(d)+1 and links(raw,a)==linked,"observation and registry")
+          for c,series in d["macro"].items():
+              for i,s in enumerate(series):
+                  out=a["macro"][c][i]
+                  if c=="EUR" and i in SPECS and SPECS[i]["revised"]:
+                      p=SPECS[i];f=p["key"][0];r=out["staging_update_receipt"]
+                      need(r["status"]==STATUS and history(r["previous_site_history"],f)==history(s,f),"retained original history")
+                  else:need(out==s,"unexpected macro change")
+          need(all(a[k]==v for k,v in d.items() if k!="macro"),"nonmacro preserved")
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked)
+          print("EURO_CORE_RECURRING",json.dumps(pc),flush=True)
+          need(c==a and not rc and pc["verified"]==6 and pc["added"]==0 and pc["revised"]==0,"idempotence")
+          print("EURO_CORE_REPLAY_PASS 6/6",flush=True)
+          PY
