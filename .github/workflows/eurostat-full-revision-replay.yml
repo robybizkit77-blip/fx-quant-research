@@ -1,0 +1,49 @@
+name: Replay seven fully revised Eurostat series
+on:
+  push:
+    branches: [research/visual28-eurostat-full-revisions-v1]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay official evidence twice and verify historic preservation
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,sha,need
+          from validation.visual28_eurostat_full_revision_v1 import acquire,promote,SPECS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="07f422182bfc1a639c53049612a4a2eb75dae1e48e2152314264e9a293cdb949","latest verified checkpoint")
+          d=read(raw);linked=links(raw,d)
+          receipt={"eurostat_full_revision_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked);rb,pb=promote(b,d,receipt,linked)
+          print("EURO_FULL_REPLAY",json.dumps(pa),flush=True)
+          need(a==b and ra==rb and pa==pb,"deterministic replay")
+          need((pa["verified"],pa["revised"],pa["added"])==(7,884,5),"reviewed cohort")
+          for c,series in d["macro"].items():
+              for i,s in enumerate(series):
+                  out=a["macro"][c][i]
+                  if c=="EUR" and i in SPECS:
+                      prior=out["staging_update_receipt"]["previous_site_history"]
+                      need(prior["dates"]==s["dates"] and prior["values"]==s["values"],"retained original history")
+                  else:need(out==s,"unexpected modified row")
+          need(all(a[k]==v for k,v in d.items() if k!="macro"),"nonmacro preserved")
+          count=lambda v:sum(len(s["dates"]) for rows in v["macro"].values() for s in rows)
+          need(count(a)-count(d)==5,"observation conservation")
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked)
+          print("EURO_FULL_RECURRING",json.dumps(pc),flush=True)
+          need(c==a and not rc and pc["verified"]==7 and pc["added"]==pc["revised"]==0,"idempotence")
+          print("EURO_FULL_REPLAY_PASS 7/7",flush=True)
+          PY
