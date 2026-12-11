@@ -22,7 +22,7 @@ def quarter(k):
 for i in [47,48,49]:
     s=d["macro"]["JPY"][i];a=history(s,"Q");code=s["current_vintage_provenance"]["source_series_id"]
     try:
-        u="https://www.stat-search.boj.or.jp/api/v1/getDataCode?"+urlencode({"format":"json","lang":"en","db":"CO","startDate":"20131","endDate":str(date.today().year)+str((date.today().month-1)//3+1),"code":code})
+        u="https://www.stat-search.boj.or.jp/api/v1/getDataCode?"+urlencode({"format":"json","lang":"en","db":"CO","startDate":"201301","endDate":str(date.today().year)+f"{(date.today().month-1)//3+1:02d}","code":code})
         raw,h=get(u);j=json.loads(raw);assert str(j["STATUS"])=="200" and len(j["RESULTSET"])==1
         x=j["RESULTSET"][0];v=x["VALUES"];b={quarter(k):Decimal(str(q)) for k,q in zip(v["SURVEY_DATES"],v["VALUES"]) if q not in (None,"","NA","--")}
         print("TANKAN_ROUTE_AUDIT",json.dumps({"i":i,"sha":h,"url":u,"meta":{k:x[k] for k in x if k!="VALUES"},"comparison":cmp(a,b)}),flush=True)
@@ -32,7 +32,7 @@ try:
     j=json.loads(raw);groups=j.get("groups",{})
     print("BOC_GROUP_DISCOVERY",json.dumps({k:v for k,v in groups.items() if re.search("consumer|expectations",k+" "+str(v),re.I)},ensure_ascii=False)[:20000],flush=True)
 except Exception as e:print("BOC_GROUP_ERROR",str(e)[:250],flush=True)
-for code in ["CES_C1_SHORT_TERM","CES_C1_MEDIUM_TERM","CES_C1_LONG_TERM"]:
+for code in ["CES_C1_SHORT_TERM","CES_C1_MED_TERM","CES_C1_MEDIUM_TERM","CES_C1_MID_TERM","CES_C1_2_YEAR","CES_C1_LONG_TERM"]:
     try:
         raw,h=get("https://www.bankofcanada.ca/valet/observations/"+code+"/json");j=json.loads(raw);m=j["seriesDetail"][code]
         b={quarter(z["d"]):Decimal(z[code]["v"]) for z in j["observations"] if z.get(code,{}).get("v") not in (None,"")}
@@ -60,3 +60,8 @@ try:
                         if c["overlap"]>=len(a)-2 and c["different"]<=3:print("ECB_CES_MATCH",json.dumps({"i":i,"key":key,"sha":h,"comparison":c,"metadata":{k:v for k,v in next(x for x in rr if x["KEY"]==key).items() if k not in ("OBS_VALUE","TIME_PERIOD")}},ensure_ascii=False),flush=True)
             except Exception as e:print("ECB_CES_ROUTE_ERROR",area,breakdown,str(e)[:250],flush=True)
 except Exception as e:print("ECB_CES_DISCOVERY_ERROR",str(e)[:250],flush=True)
+
+try:
+    raw,h=get("https://www.bankofcanada.ca/valet/lists/series/json");j=json.loads(raw)
+    print("BOC_CES_SERIES_DISCOVERY",json.dumps({k:v for k,v in j.get("series",{}).items() if k.startswith("CES_C1")},ensure_ascii=False),flush=True)
+except Exception as e:print("BOC_CES_LIST_ERROR",str(e)[:250],flush=True)
