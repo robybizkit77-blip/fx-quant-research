@@ -1,7 +1,9 @@
 name: FX Quant Research - Schedule recovery watchdog
 on:
   schedule:
-    # Plain UTC fallback; independent of timezone-aware primary registration.
+    # Secondary GitHub-only recovery; the local afternoon gate rejects early slots.
+    # 16:07 Rome in summer/winter, plus a later retry.
+    - cron: '7 14 * * 1-5'
     - cron: '7 15 * * 1-5'
     - cron: '17 16 * * 1-5'
   workflow_dispatch:

@@ -53,11 +53,13 @@ on:
       - 'tools/visual28_*.py'
       - '.github/workflows/visual28-pages.yml'
   schedule:
-    - cron: '15 15 * * 1-5'
-      timezone: 'Europe/Rome'
-    # Recovery trigger, same workflow and concurrency group. Skip acquisition after a successful persist.
-    - cron: '47 15 * * 1-5'
-      timezone: 'Europe/Rome'
+    # Plain UTC triggers cover 15:15 Rome in both DST regimes.
+    # The existing Rome afternoon gate rejects early runs and deduplicates successful persistence.
+    - cron: '15 13 * * 1-5'
+    - cron: '15 14 * * 1-5'
+    # Recovery slots for 15:47 Rome (summer/winter).
+    - cron: '47 13 * * 1-5'
+    - cron: '47 14 * * 1-5'
   workflow_dispatch:
     inputs:
       mode:
