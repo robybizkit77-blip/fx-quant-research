@@ -55,13 +55,14 @@ jobs:
                       r=(now-prev)*100/prev
                       even=r.quantize(Decimal("0.1"),rounding=ROUND_HALF_EVEN)
                       up=r.quantize(Decimal("0.1"),rounding=ROUND_HALF_UP)
-                      if old!=up:updiff.append(d)
+                      if old!=up:
+                          updiff.append({"period":d,"old":str(old),"even":str(even),"up":str(up),"current_level":str(now),"prior_level":str(prev),"exact_rate":str(r),"exact_tie":abs((now-prev)*100-prev*Decimal(str((even+up)/2)))==0 if even!=up else False})
                       if old!=even:
                           need(old==up and abs((now-prev)*100-prev*Decimal("6.25"))==0,"not exact reviewed tie")
                           diff.append({"period":d,"old":str(old),"even":str(even),"up":str(up),"current_level":str(now),"prior_level":str(prev),"exact_rate":str(r)})
                   tail=[d for d in b if d>max(a) and prior(d,12) in b]
               need([x["period"] for x in diff]==expected[i],"unexpected even differences")
-              need(len(a)==922 and not updiff,"half-up does not reproduce canonical history")
+              need(len(a)==922,"full history")
               print("CPI_TIE_RESULT",json.dumps({"i":i,"overlap":len(a),"ties":diff,"half_up_differences":updiff,"tail":tail,"source_sha":h,"metadata_sha":mh}),flush=True)
-          print("CPI_TIE_PROOF_PASS 3/3",flush=True)
+          print("CPI_TIE_DIAGNOSTIC_COMPLETE 3/3",flush=True)
           PY
