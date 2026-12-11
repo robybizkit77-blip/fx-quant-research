@@ -1,0 +1,48 @@
+name: Replay six official BoE monthly credit and exchange rate series
+on:
+  push:
+    branches: [research/visual28-boe-credit-residual-1063-v1]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Validate catalogue identities and replay official histories twice
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,need,count
+          from validation.visual28_boe_credit_residual_v1 import acquire,promote,SPECS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="6b8073991377ac452774e45e74ff11285f53a211c7b8f5ad1dc735105bb5b739","pinned checkpoint")
+          d=read(raw);linked=links(raw,d)
+          receipt={"boe_credit_residual_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked);rb,pb=promote(b,d,receipt,linked)
+          print("BOE_CREDIT_REPLAY",json.dumps(pa),flush=True)
+          need(a==b and ra==rb and pa==pb,"deterministic replay")
+          need(pa["verified"]==6 and pa["added"]>=2,"six exact contracts")
+          need(count(a)==count(d)+pa["added"] and links(raw,a)==linked,"observation and registry")
+          allowed={p["i"] for p in SPECS}
+          for c,series in d["macro"].items():
+              for i,s in enumerate(series):
+                  out=a["macro"][c][i]
+                  if c=="GBP" and i in allowed:
+                      n=len(s["dates"]);need(out["dates"][:n]==s["dates"] and out["values"][:n]==s["values"],"retained original history")
+                  else:need(out==s,"unexpected macro change")
+          need(all(a[k]==v for k,v in d.items() if k!="macro"),"nonmacro preserved")
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked)
+          print("BOE_CREDIT_RECURRING",json.dumps(pc),flush=True)
+          need(c==a and not rc and pc["verified"]==6 and pc["added"]==0,"idempotence")
+          print("BOE_CREDIT_REPLAY_PASS 6/6",flush=True)
+          PY
