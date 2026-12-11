@@ -1,0 +1,99 @@
+name: Replay three Japan customs series and review current official GDP release
+on:
+  push:
+    branches: [research/visual28-japan-national-accounts-1084-v1]
+permissions:
+  contents: read
+jobs:
+  customs:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,need,count
+          from validation.visual28_japan_customs_residual_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="ec625efe8f455896607dead537728a32a9b903b2a050e230d7f846cf72e28b87","checkpoint")
+          d=read(raw);linked=links(raw,d)
+          receipt={"japan_customs_residual_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked);rb,pb=promote(b,d,receipt,linked)
+          print("CUSTOMS_REPLAY",json.dumps(pa),flush=True)
+          need(a==b and ra==rb and pa==pb and pa["verified"]==3,"deterministic replay")
+          need(count(a)==count(d)+pa["added"] and links(raw,a)==linked,"observation and registry")
+          for c,series in d["macro"].items():
+              for i,s in enumerate(series):
+                  out=a["macro"][c][i]
+                  if c=="JPY" and i in {59,60,61}:
+                      n=len(s["dates"]);need(out["dates"][:n]==s["dates"] and out["values"][:n]==s["values"],"retained original history")
+                  else:need(out==s,"unexpected macro change")
+          need(all(a[k]==v for k,v in d.items() if k!="macro"),"nonmacro preserved")
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked)
+          print("CUSTOMS_RECURRING",json.dumps(pc),flush=True)
+          need(c==a and not rc and pc["verified"]==3 and pc["added"]==0,"idempotence")
+          print("CUSTOMS_REPLAY_PASS 3/3",flush=True)
+          PY
+  esri:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: |
+          python - <<'PY'
+          import json,os,csv,io,re
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,sha,need
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="ec625efe8f455896607dead537728a32a9b903b2a050e230d7f846cf72e28b87","checkpoint")
+          d=read(raw);cache={}
+          class Links(HTMLParser):
+              def __init__(self):super().__init__();self.urls=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=="a" and dict(attrs).get("href"):self.urls.append(dict(attrs)["href"])
+          def links(u):
+              b,h=get(u);p=Links();p.feed(b.decode("utf-8",errors="replace"));return [urljoin(u,x) for x in p.urls],h
+          top="https://www.esri.cao.go.jp/jp/sna/sokuhou/sokuhou_top.html"
+          us,th=links(top);menus=sorted(set(u for u in us if re.fullmatch(r"https://www.esri.cao.go.jp/jp/sna/data/data_list/sokuhou/files/\d{4}/qe\d+(?:_2)?/gdemenuja.html",u)))
+          need(len(menus)==1,"unique latest official release")
+          menu=menus[0];us,mh=links(menu)
+          print("ESRI_LATEST_MENU",menu,th,mh,flush=True)
+          for i in [50,51,52,53,54,55,66]:
+              s=d["macro"]["JPY"][i];p=s["current_vintage_provenance"];a=history(s,"Q")
+              kind="ritu-jg" if i==50 else "ritu-jk"
+              urls=sorted(set(u for u in us if u.startswith(menu.rsplit("/",1)[0]+"/tables/"+kind) and re.fullmatch(kind+r"\d+\.csv",u.rsplit("/",1)[-1])))
+              need(len(urls)==1,"unique official file");u=urls[0]
+              if u not in cache:cache[u]=get(u)
+              raw,h=cache[u];t=list(csv.reader(io.StringIO(raw.decode("cp932"))))
+              j=p["source_column_zero_based"];year=None;v={}
+              for r in t[7:]:
+                  if not r:continue
+                  m=re.fullmatch(r"(?:(\d{4})/\s*)?(1|4|7|10)\s*-\s*(3|6|9|12)\.",r[0].strip())
+                  if not m:continue
+                  if m[1]:year=int(m[1])
+                  need(year is not None and int(m[3])==int(m[2])+2,"quarter")
+                  k=f"{year}-Q{(int(m[2])-1)//3+1}"
+                  if not r[j].strip() or r[j].strip()=="***":continue
+                  q=Decimal(r[j].strip());need(q.is_finite() and k not in v,"unique value");v[k]=q
+              v={k:q for k,q in v.items() if k>=min(a)};b={k:q for k,q in v.items() if k<=max(a)};common=set(a)&set(b)
+              diff=[k for k in sorted(common) if a[k]!=b[k]]
+              print("ESRI_LATEST_REVIEW",json.dumps({"i":i,"label":s["label"],"url":u,"source_sha":h,"column":j,"header":[t[k][j] for k in (1,5,6)],"overlap":len(common),"n":len(a),"missing":len(set(a)-set(b)),"extra":len(set(b)-set(a)),"different":len(diff),"examples":[(k,str(a[k]),str(b[k])) for k in diff[-3:]],"added":len(set(v)-set(b)),"old":fingerprint(a),"current":fingerprint(v)},ensure_ascii=False),flush=True)
+          PY
