@@ -47,3 +47,39 @@ jobs:
           need(r["publication"] is False and r["new_admissions"]==0,"read only review")
           print("RESIDUAL_REVIEW",json.dumps(r,ensure_ascii=False,default=str),flush=True)
           PY
+
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check openpyxl==3.1.5
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Independently replay three Swiss series from retained official evidence
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,sha,need,count
+          from validation.visual28_fso_residual_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="96f7cd76df1c662a77790c5a261580b92b43892db310f2f7ab098f59e73e843e","pinned checkpoint")
+          original=read(raw);linked=links(raw,original)
+          receipt={"fso_residual_v1":acquire(date.today())}
+          a=copy.deepcopy(original);b=copy.deepcopy(original)
+          ra,report=promote(a,original,receipt,linked)
+          rb,replayed=promote(b,original,receipt,linked)
+          print("FSO_REPLAY",json.dumps(report,ensure_ascii=False),flush=True)
+          need(a==b and ra==rb and report==replayed,"deterministic replay")
+          need(report["verified"]==3 and report["revised"]==84 and report["added"]==1,"reviewed cohort")
+          need(count(a)==count(original)+1,"observation conservation")
+          need(all(a[k]==original[k] for k in a if k!="macro"),"nonmacro untouched")
+          need(all(a["macro"][c][i]==s for c,series in original["macro"].items() for i,s in enumerate(series) if (c,i)!=("CHF",1)),"only reviewed retail changes")
+          need(a["macro"]["CHF"][1]["staging_update_receipt"]["previous_site_history"]["values"]==original["macro"]["CHF"][1]["values"],"retained prior history")
+          print("FSO_REPLAY_PASS 3/3",flush=True)
+          PY
