@@ -1,0 +1,67 @@
+name: Reconcile Canadian CPI exact decimal ties at 1043 checkpoint
+on:
+  push:
+    branches: [research/visual28-cad-cpi-rounding-1043-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Prove each historical discrepancy is an exact half-decimal tie
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal,ROUND_HALF_EVEN,ROUND_HALF_UP,localcontext
+          from validation.visual28_continuity_v1 import read,links,sha,need
+          from validation.visual28_statcan_direct_bulk_v1 import fetch,coord
+          from validation.visual28_statcan_derived_v1 import prior
+          from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="f3c3c8156c3b37474a34d47733e8620b046458f1daacc5653fbd9f54998d1a7b","pinned checkpoint")
+          data=read(raw);linked=links(raw,data)
+          expected={101:["1981-05"],104:["1952-04"],105:["1958-07","1958-08","1958-09","1958-10"]}
+          rows=[(i,data["macro"]["CAD"][i]) for i in expected]
+          source=fetch([(int(s["source_series_id"][1:]),len(s["dates"])+60) for i,s in rows])
+          for i,s in rows:
+              v=int(s["source_series_id"][1:]);aobj,mobj,h,mh,error=source[v]
+              need(error is None and ( "CAD",i) not in linked,"independent source")
+              p=s["current_vintage_provenance"];dim=p["dimensions"]
+              need(p["transformation"]=="yoy" and s["unit"]=="% YoY","site formula")
+              for x in (aobj,mobj):need(int(x["vectorId"])==v and int(x["productId"])==18100004 and coord(x["coordinate"])==coord(dim["COORDINATE"]),"source vector")
+              need(int(mobj["frequencyCode"])==6 and int(mobj["memberUomCode"])==17 and int(mobj["scalarFactorCode"])==0 and int(mobj["terminated"])==0,"metadata")
+              need((mobj.get("SeriesTitleEn") or mobj.get("seriesTitleEn"))=="Canada;"+dim["Products and product groups"],"source title")
+              b={}
+              for x in aobj["vectorDataPoint"]:
+                  if x.get("value") is None:continue
+                  d=x["refPer"][:7];q=Decimal(str(x["value"]))
+                  need(q.is_finite() and d not in b and int(x["frequencyCode"])==6 and int(x["scalarFactorCode"])==0 and int(x.get("securityLevelCode",0))==0,"source values")
+                  if ending(d,"M")<=date.today():b[d]=q
+              a=history(s,"M");diff=[];updiff=[];tail=[]
+              with localcontext() as ctx:
+                  ctx.prec=40
+                  for d,old in a.items():
+                      prev=b[prior(d,12)];now=b[d]
+                      need(prev!=0,"nonzero prior")
+                      r=(now-prev)*100/prev
+                      even=r.quantize(Decimal("0.1"),rounding=ROUND_HALF_EVEN)
+                      up=r.quantize(Decimal("0.1"),rounding=ROUND_HALF_UP)
+                      if old!=up:updiff.append(d)
+                      if old!=even:
+                          need(old==up and abs((now-prev)*100-prev*Decimal("6.25"))==0,"not exact reviewed tie")
+                          diff.append({"period":d,"old":str(old),"even":str(even),"up":str(up),"current_level":str(now),"prior_level":str(prev),"exact_rate":str(r)})
+                  tail=[d for d in b if d>max(a) and prior(d,12) in b]
+              need([x["period"] for x in diff]==expected[i],"unexpected even differences")
+              need(len(a)==922 and not updiff,"half-up does not reproduce canonical history")
+              print("CPI_TIE_RESULT",json.dumps({"i":i,"overlap":len(a),"ties":diff,"half_up_differences":updiff,"tail":tail,"source_sha":h,"metadata_sha":mh}),flush=True)
+          print("CPI_TIE_PROOF_PASS 3/3",flush=True)
+          PY
