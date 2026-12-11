@@ -1,0 +1,60 @@
+name: Audit eight ONS GDP and producer price growth histories
+on:
+  push:
+    branches: [research/visual28-ons-gdp-ppi-residual-1071-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [qna.csv, ppi.csv]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DATASET: ${{ matrix.dataset }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Review exact series definitions and growth transformations
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from decimal import Decimal
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,need
+          from validation.visual28_ons_direct_bulk_v1 import fetch,FILES
+          from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="60c4ed9c5ba25d41e67dd52d010427d0afc695edcac46bab4a593fb46629cff4","pinned checkpoint")
+          d=read(raw);linked=links(raw,d);name=os.environ["DATASET"]
+          specs=[(30,"IHYQ","Q",0),(31,"ABMI","Q",0)] if name=="qna.csv" else [(50,"GHIP","M",1),(51,"GHIP","M",12),(53,"GB7S","M",1),(54,"GB7S","M",12),(56,"GD74","M",1),(57,"GD74","M",12)]
+          _,res,err=fetch((name,FILES[name],sorted({(c,f) for i,c,f,l in specs})))
+          def fingerprint(v):
+              return sha(json.dumps([[k,str(v[k].normalize())] for k in sorted(v)],separators=(",",":")).encode())
+          for i,code,f,lag in specs:
+              s=d["macro"]["GBP"][i];r={"i":i,"label":s["label"],"id":s.get("source_series_id"),"code":code,"unit":s["unit"],"frequency":s["frequency"],"provenance":s.get("current_vintage_provenance"),"route":s.get("external_sync_route"),"lag":lag,"status":"BLOCKED_REVIEW"}
+              try:
+                  need(res is not None,err or "ONS unavailable");src,h,ph,rd,official=res
+                  need(rd<=date.today() and ("GBP",i) not in linked and not s.get("engine_series_id"),"chronology and independent row")
+                  title,b=official[(code,f)]
+                  a=history(s,f);r.update(source_url=src,source_sha=h,release=rd.isoformat(),title=title,source_count=len(b))
+                  if lag:
+                      v={}
+                      for k,q in b.items():
+                          y,m=map(int,k.split("-"));t=y*12+m-1-lag;prev=f"{t//12:04d}-{t%12+1:02d}"
+                          if prev in b and b[prev]!=0:v[k]=100*(q/b[prev]-1)
+                      b=v
+                  current={k:q for k,q in b.items() if k>=min(a) and ending(k,f)<=date.today()}
+                  common=sorted(set(a)&set(current));diff=[k for k in common if abs(a[k]-current[k])>Decimal("0.00005" if lag else "0")]
+                  tail=[(k,str(current[k])) for k in sorted(current) if k>max(a)]
+                  r.update(status="EXACT_OVERLAP_REVIEW_ONLY" if len(common)==len(a) and not diff and not set(current)-set(a)-{k for k,q in tail} else "HISTORY_REVIEW",overlap=len(common),missing=len(set(a)-set(current)),different=len(diff),max_abs_difference=str(max((abs(a[k]-current[k]) for k in common),default=0)),old_history_sha=fingerprint(a),current_history_sha=fingerprint(current),old_first=min(a),source_first=min(b),examples=[(k,str(a[k]),str(current[k])) for k in diff[-5:]],new_count=len(tail),tail=tail[-5:])
+              except Exception as e:r["reason"]=str(e)[:250]
+              print("ONS_GDP_PPI_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
+          print("ONS_GDP_PPI_SUMMARY",json.dumps({"rows":len(specs),"publication":False}),flush=True)
+          PY
