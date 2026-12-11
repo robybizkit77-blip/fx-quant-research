@@ -1,0 +1,65 @@
+name: Reconcile seven Eurostat national accounts full revisions
+on:
+  push:
+    branches: [research/visual28-fred-eurostat-residual-v1]
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Independently compare official TSV and JSON-stat editions
+        run: |
+          python - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from urllib.parse import urlencode
+          from collections import Counter
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read,links,sha,need
+          from validation.visual28_eurostat_direct_bulk_v1 import identity,fetch,history,ending
+          from validation.visual28_eurostat_revision_crosscheck_v1 import extract
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="f3c3c8156c3b37474a34d47733e8620b046458f1daacc5653fbd9f54998d1a7b","pinned checkpoint")
+          d=read(raw);linked=links(raw,d);cutoff=date.today()
+          def audit(i):
+              r={"i":i,"status":"BLOCKED_REVIEW"}
+              try:
+                  s=d["macro"]["EUR"][i];dataset="namq_10_gdp" if i in (71,74) else "namq_10_a10_e"
+                  need(("EUR",i) not in linked and not s.get("engine_series_id"),"independent row")
+                  key,f,factor=identity(s,"EUR",dataset);a=history(s,f)
+                  _,res,error=fetch((dataset,[key],int(min(a)[:4])))
+                  need(res is not None,error or "TSV unavailable")
+                  rows,h,url,dims=res;v,flags=rows[key];v={k:q*factor for k,q in v.items()}
+                  filters=dict(zip(dims,key))
+                  ju="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"+dataset+"?"+urlencode({"lang":"EN","sinceTimePeriod":min(a),**filters})
+                  rb,jh=get(ju);need(sha(rb)==jh,"JSON digest")
+                  j=json.loads(rb,parse_float=Decimal)
+                  jv={k:q*factor for k,q in extract(j,filters).items() if k>=min(a) and ending(k,f)<=cutoff}
+                  tsv={k:q for k,q in v.items() if k>=min(a) and ending(k,f)<=cutoff}
+                  need(tsv==jv,"two source formats disagree")
+                  window={k:q for k,q in tsv.items() if min(a)<=k<=max(a)}
+                  need(set(a)==set(window),"incomplete old-period coverage")
+                  delta=[k for k in a if a[k]!=window[k]]
+                  tail=[k for k in sorted(tsv) if k>max(a)]
+                  bad={k:flags[k] for k in delta+tail if k in flags and set(flags[k].split())&{"b","d","u"}}
+                  need(not bad,"definition or quality flag")
+                  prior=s["current_vintage_provenance"]
+                  def fingerprint(m):return sha(json.dumps([[k,str(m[k])] for k in sorted(m)],separators=(",",":")).encode())
+                  r.update(status="DUAL_FORMAT_FULL_REVISION_REVIEW_ONLY",label=s["label"],dataset=dataset,key=list(key),original_archive_sha256=prior["file_sha256"],original_archive_bytes_verified=False,old_history_sha256=fingerprint(a),current_history_sha256=fingerprint(tsv),tsv_sha256=h,json_sha256=jh,tsv_url=url,json_url=ju,overlap=len(a),different=len(delta),max_abs_difference=str(max(abs(a[k]-window[k]) for k in a)),max_relative_difference_pct=str(max(abs((window[k]-a[k])*100/a[k]) for k in a if a[k])),tail=[[k,str(tsv[k])] for k in tail],flags={k:flags[k] for k in delta+tail if k in flags},first_release_PIT_certified=False)
+              except Exception as e:r["reason"]=str(e)[:250]
+              return r
+          with ThreadPoolExecutor(max_workers=2) as pool:reports=list(pool.map(audit,(71,74,108,109,110,111,112)))
+          for r in reports:print("EURO_FULL_REVISION",json.dumps(r,ensure_ascii=False),flush=True)
+          print("EURO_FULL_REVIEW_SUMMARY",json.dumps({"rows":len(reports),"statuses":dict(Counter(r["status"] for r in reports)),"revisions":sum(r.get("different",0) for r in reports),"new_observations":sum(len(r.get("tail",[])) for r in reports),"publication":False,"new_admissions":0}),flush=True)
+          PY
