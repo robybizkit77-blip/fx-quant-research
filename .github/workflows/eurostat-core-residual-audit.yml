@@ -1,0 +1,70 @@
+name: Audit six Eurostat core and household residual series
+on:
+  push:
+    branches: [research/visual28-eurostat-core-residual-1074-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [core, household, housing]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Review exact Eurostat dimensions and history
+        run: |
+          python - <<'PY'
+          import json,os,itertools
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from urllib.parse import urlencode
+          from validation.visual28_continuity_v1 import read,links,sha,need
+          from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="1fa468432abb81359cfcb9baa3f969021f819ecf9b3b8025407540b6b57eaa92","pinned checkpoint")
+          d=read(raw);linked=links(raw,d)
+          fam=os.environ["FAMILY"]
+          specs={"core":[(1,"sts_trtu_m","M",{"unit":"I21","s_adj":"SCA","indic_bt":"VOL_SLS","nace_r2":"G47"}),(6,"namq_10_pe","Q",{"unit":"THS_PER","na_item":"EMP_DC","s_adj":"SCA"})],"household":[(45,"nasq_10_ki","Q",{"unit":"PC","na_item":"B8G_B6G","s_adj":"SCA"}),(46,"nasq_10_ki","Q",{"unit":"PCH_PRE","na_item":"B6G_R_HAB","s_adj":"SCA"})],"housing":[(29,"prc_hpi_q","Q",{"unit":"RCH_A","purchase":"TOTAL"}),(30,"sts_copr_m","M",{"unit":"PCH_SM","s_adj":"CA","indic_bt":"PRD","nace_r2":"F41"})]}[fam]
+          for i,dataset,f,filters in specs:
+              s=d["macro"]["EUR"][i];a=history(s,f)
+              print("EURO_CORE_INVENTORY",json.dumps({"i":i,"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"id":s.get("source_series_id"),"engine":s.get("engine_series_id"),"source":s.get("source_url"),"provenance":s.get("current_vintage_provenance"),"route":s.get("external_sync_route"),"linked":("EUR",i) in linked,"count":len(a),"first":min(a),"last":max(a)},ensure_ascii=False),flush=True)
+              for geo in ("EA21","EA20"):
+                  q={"freq":f,**filters,"geo":geo}
+                  # A bounded discovery query for the complete household dimension catalogue.
+                  if fam=="household":q={"freq":f,"geo":geo,"sinceTimePeriod":min(a)}
+                  u="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"+dataset+"?"+urlencode({"lang":"EN",**q})
+                  try:
+                      b,h=get(u);j=json.loads(b);dims=j["id"];sizes=j["size"]
+                      need("time" in dims,"time dimension")
+                      cats={}
+                      for k in dims:
+                          x=j["dimension"][k]["category"]["index"];cats[k]=x if isinstance(x,dict) else {v:n for n,v in enumerate(x)}
+                      need(all(len(cats[k])==n for k,n in zip(dims,sizes)),"dimension sizes")
+                      other=[k for k in dims if k!="time"];vv=j["value"];results=[]
+                      for tup in itertools.product(*(cats[k] for k in other)):
+                          selected=dict(zip(other,tup));v={}
+                          for t in cats["time"]:
+                              idx=0
+                              for k,n in zip(dims,sizes):idx=idx*n+cats[k][t if k=="time" else selected[k]]
+                              x=vv.get(str(idx)) if isinstance(vv,dict) else vv[idx]
+                              if x is not None:v[t]=Decimal(str(x))
+                          common=set(a)&set(v)
+                          if not common:continue
+                          diff=[k for k in sorted(common) if a[k]!=v[k]]
+                          tail=[(k,str(v[k])) for k in sorted(v) if k>max(a) and ending(k,f)<=date.today()]
+                          results.append({"dimensions":selected,"overlap":len(common),"missing":len(set(a)-set(v)),"different":len(diff),"max_abs_difference":str(max((abs(a[k]-v[k]) for k in common),default=0)),"examples":[(k,str(a[k]),str(v[k])) for k in diff[-3:]],"new_count":len(tail),"tail":tail[-4:]})
+                      results.sort(key=lambda r:(r["missing"]+r["different"],-r["overlap"]))
+                      print("EURO_CORE_REVIEW",json.dumps({"i":i,"dataset":dataset,"geo":geo,"url":u,"source_sha":h,"dimensions":{k:list(cats[k])[:25] for k in other},"candidates":results[:5]},ensure_ascii=False),flush=True)
+                  except Exception as e:print("EURO_CORE_BLOCKED",i,geo,str(e)[:250],flush=True)
+          PY
