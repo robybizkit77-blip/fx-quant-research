@@ -1,0 +1,124 @@
+name: Search wider ABS national accounts tables for three remaining RBA series
+on:
+  push:
+    branches: [research/visual28-rba-abs-two-revisions-1069-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [national-accounts]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Match original and revised publisher workbooks to RBA series
+        run: |
+          python - <<'PY'
+          import os,io,json,re,hashlib
+          from pathlib import Path
+          from datetime import date,datetime
+          from decimal import Decimal,ROUND_HALF_UP
+          from urllib.parse import urljoin,urlparse
+          from collections import Counter
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read,links,sha,need
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+          from validation.visual28_rba_residual_v1 import table,period
+          from validation.visual28_abs_inventory_v1 import Links,archive,norm
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="d8b755a4679132abe56f8172050c9e75695e47ad24a46c05484f1206f38c5b85","pinned checkpoint")
+          d=read(raw);linked=links(raw,d)
+          fam=os.environ["FAMILY"];f="Q" if fam=="national-accounts" else "M"
+          ids=[123,124,125] if f=="Q" else [127]
+          root="https://www.abs.gov.au/statistics/"+("economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product" if f=="Q" else "industry/building-and-construction/building-approvals-australia")
+          editions=("jun-2026","sep-2026") if f=="Q" else ("sep-2026","oct-2026")
+          def fingerprint(v):
+              return sha(json.dumps([[k,str(v[k].normalize())] for k in sorted(v)],separators=(",",":")).encode())
+          def book_candidates(edition):
+              page=root+"/"+edition;raw,h=get(page);parser=Links();parser.feed(raw.decode("utf-8-sig"))
+              urls=set()
+              for href in parser.links:
+                  u=urljoin(page,href)
+                  if not u.startswith(root+"/"+edition+"/") or not u.endswith(".xlsx"):continue
+                  name=u.rsplit("/",1)[1]
+                  if f=="Q" and re.match(r"5206[0-9]+[_\.]",name,re.I):urls.add(u)
+                  if f=="M" and re.search(r"(?:^|[^0-9])(?:87310*)?(?:38|42|51)(?:[^0-9]|$)",name):urls.add(u)
+              print("ABS_REVISION_WORKBOOKS",json.dumps({"edition":edition,"page_sha":h,"urls":sorted(urls),"all_xlsx":[u for u in parser.links if u.endswith(".xlsx")][:100] if not urls else []}),flush=True)
+              found=[]
+              for u in sorted(urls):
+                  body,h=get(u);wb=load_workbook(io.BytesIO(body),read_only=True,data_only=True)
+                  try:
+                      for ws in wb.worksheets:
+                          it=ws.iter_rows(values_only=True);heads=[]
+                          for _ in range(20):
+                              row=next(it,None)
+                              if row is None:break
+                              heads.append(row)
+                              if row and norm(row[0])=="series id":break
+                          if not heads or norm(heads[-1][0])!="series id":continue
+                          active={}
+                          for col,code in enumerate(heads[-1]):
+                              if not isinstance(code,str) or not re.fullmatch(r"A\d+[A-Z]",code):continue
+                              meta={norm(r[0]):r[col] for r in heads[:-1] if len(r)>col and r[0] is not None}
+                              title=str(meta.get("title",heads[0][col] if len(heads[0])>col else ""))
+                              t=norm(title)
+                              if f=="Q" and not any(k in t for k in ("non-farm","non farm","nonfarm","earnings per hour","labour productivity","labor productivity","gdp per hour")):continue
+                              if f=="M" and not ("non-residential" in t and "private" in t):continue
+                              active[col]={"url":u,"sha":h,"id":code,"title":title,"unit":meta.get("unit") or meta.get("units"),"type":meta.get("series type"),"frequency":meta.get("frequency"),"values":{}}
+                          for row in it:
+                              if not row or not isinstance(row[0],(datetime,date)):continue
+                              k=row[0].strftime("%Y-%m") if f=="M" else f"{row[0].year}-Q{(row[0].month-1)//3+1}"
+                              for col,c in active.items():
+                                  if len(row)>col and type(row[col]) in (int,float):c["values"][k]=Decimal(str(row[col]))
+                          found.extend(active.values())
+                  finally:wb.close()
+              print("ABS_REVISION_CANDIDATES",json.dumps([{k:v for k,v in x.items() if k!="values"} for x in found],ensure_ascii=False),flush=True)
+              return found
+          books=[book_candidates(e) for e in editions]
+          source=d["macro"]["AUD"][ids[0]]["source_url"];rb,rh=get(source)
+          import base64
+          cols,m,rows=table({"status":"ACQUIRED","sha":rh,"b64":base64.b64encode(rb).decode()})
+          def transform(x,mode):
+              v=x["values"];out={}
+              for k,q in sorted(v.items()):
+                  if mode=="identity":out[k]=q
+                  elif mode=="thousands_to_millions":out[k]=(q/1000).quantize(Decimal("1"),rounding=ROUND_HALF_UP)
+                  elif mode=="round_integer":out[k]=q.quantize(Decimal("1"),rounding=ROUND_HALF_UP)
+                  elif mode=="yoy_level" and f=="Q":
+                      prev=str(int(k[:4])-1)+k[4:]
+                      if prev in v and v[prev]!=0:out[k]=(100*(q/v[prev]-1)).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP)
+              return out
+          def candidates(book,target):
+              result=[]
+              for x in book:
+                  for mode in (("identity","yoy_level") if f=="Q" else ("identity","thousands_to_millions","round_integer")):
+                      v=transform(x,mode);common=set(target)&set(v)
+                      if not common:continue
+                      mism=sum(target[k]!=v[k] for k in common)
+                      if len(common)>=20:
+                          result.append({**{k:z for k,z in x.items() if k!="values"},"transform":mode,"overlap":len(common),"missing":len(set(target)-set(v)),"different":mism,"latest":str(v[max(common)])})
+              return sorted(result,key=lambda r:(r["different"]+r["missing"],-r["overlap"]))[:5]
+          for i in ids:
+              s=d["macro"]["AUD"][i];a=history(s,f);code=s["source_series_id"]
+              need(( "AUD",i) not in linked and cols.count(code)==1,"independent exact identity");j=cols.index(code)
+              need(m["description"][j]==s["current_vintage_provenance"]["definition"],"RBA definition")
+              b={}
+              for row in rows:
+                  if not row or len(row)<=j or not row[0].strip() or row[j].strip().lower() in ("","-","na","n/a",".","..","not available for publication"):continue
+                  k=period(row[0].strip(),f);v=Decimal(row[j].strip().replace(",",""));need(k not in b and v.is_finite(),"RBA observations");b[k]=v
+              current={k:v for k,v in b.items() if k>=min(a) and ending(k,f)<=date.today()}
+              need(set(a)<=set(current),"full period coverage")
+              result={"i":i,"label":s["label"],"code":code,"source_sha":rh,"old_history_sha":fingerprint(a),"current_history_sha":fingerprint(current),"overlap":len(a),"revisions":sum(a[k]!=current[k] for k in a),"tail":[(k,str(v)) for k,v in sorted(current.items()) if k>max(a)],"old_candidates":candidates(books[0],a),"current_candidates":candidates(books[1],current),"publication":False}
+              print("RBA_ABS_REVISION_REVIEW",json.dumps(result,ensure_ascii=False),flush=True)
+          PY
