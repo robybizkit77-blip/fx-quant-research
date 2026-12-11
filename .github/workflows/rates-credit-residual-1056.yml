@@ -1,0 +1,92 @@
+name: Audit residual BoE lending rates RBA productivity and SNB yields
+on:
+  push:
+    branches: [research/visual28-rates-credit-residual-1056-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [BOE, RBA, SNB]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: ${{ matrix.source }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Review official source identities and exact overlap
+        run: |
+          python - <<'PY'
+          import json,os,csv,io
+          from pathlib import Path
+          from datetime import date,datetime
+          from decimal import Decimal
+          from urllib.parse import urlencode
+          from collections import Counter
+          from validation.visual28_continuity_v1 import read,links,sha,need
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+          from validation.visual28_rba_direct_review_v1 import load,period
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="feb22ec0d7412ec3672792bcc81f5e570ff452bc4cf545deae4bf612f2138958","pinned production checkpoint")
+          d=read(raw);linked=links(raw,d);cutoff=date.today()
+          source=os.environ["SOURCE"];c,ids={"BOE":("GBP",[28,222,223,224,225,226]),"RBA":("AUD",[19,20,122,123,124,125,127]),"SNB":("CHF",[14,15,16,17,18])}[source]
+          cache={}
+          def fetch(url):
+              if url not in cache:cache[url]=get(url)
+              return cache[url]
+          def daily(s):
+              ds=[date.fromisoformat(x).isoformat() for x in s["dates"]]
+              need(ds==sorted(set(ds)) and len(ds)==len(s["values"]),"daily inventory")
+              return dict(zip(ds,map(lambda v:Decimal(str(v)),s["values"])))
+          results=[]
+          for i in ids:
+              s=d["macro"][c][i];code=s["source_series_id"];f={"monthly":"M","quarterly":"Q","daily":"D"}[s["frequency"]]
+              r={"currency":c,"i":i,"label":s["label"],"code":code,"unit":s["unit"],"frequency":s["frequency"],"engine":s.get("engine_series_id"),"linked":(c,i) in linked,"provenance":s.get("current_vintage_provenance"),"route":s.get("external_sync_route"),"status":"BLOCKED_REVIEW"}
+              try:
+                  a=daily(s) if f=="D" else history(s,f)
+                  b={}
+                  if source=="BOE":
+                      url="https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?"+urlencode({"csv.x":"yes","Datefrom":"01/Jan/"+min(a)[:4],"Dateto":cutoff.strftime("%d/%b/%Y"),"SeriesCodes":code,"CSVF":"TN","UsingCodes":"Y","VPD":"Y","VFD":"N"})
+                      rb,h=fetch(url);rd=csv.DictReader(io.StringIO(rb.decode("utf-8-sig")));heads=rd.fieldnames
+                      need(heads and len(heads)==2 and heads[0].strip().lower()=="date" and heads[1].strip()==code,"BoE exact CSV header")
+                      for x in rd:
+                          if x[heads[1]] in ("",None,".."):continue
+                          k=datetime.strptime(x[heads[0]].strip(),"%d %b %Y").strftime("%Y-%m");q=Decimal(x[heads[1]])
+                          need(k not in b and q.is_finite(),"BoE observation");b[k]=q
+                      r["metadata_review_required"]=True
+                  elif source=="RBA":
+                      url=s["source_url"]
+                      if url not in cache:cache[url]=load(url)
+                      h,cols,m,rows=cache[url];need(cols.count(code)==1,"RBA exact code");j=cols.index(code)
+                      r["metadata"]={k:v[j] for k,v in m.items() if j<len(v)}
+                      for x in rows:
+                          if not x or len(x)<=j or not x[0].strip() or x[j].strip().lower() in ("","-","na","n/a",".","..","not available for publication"):continue
+                          k=datetime.strptime(x[0].strip(),"%d-%b-%Y").date().isoformat() if f=="D" else period(x[0].strip(),f)
+                          q=Decimal(x[j].replace(",",""));need(k not in b and q.is_finite(),"RBA observation");b[k]=q
+                  else:
+                      cube,cc,tenor=code.split(":");need(cube=="rendeiduebd" and cc=="CHF","SNB cube")
+                      url="https://data.snb.ch/api/cube/"+cube+"/data/csv/en?"+urlencode({"dimSel":"D0("+cc+"),D1("+tenor+")","fromDate":min(a),"toDate":cutoff.isoformat()})
+                      rb,h=fetch(url);table=list(csv.reader(io.StringIO(rb.decode("utf-8-sig")),delimiter=";"))
+                      heads=[j for j,x in enumerate(table) if {"Date","Value","D0","D1"}<=set(x)];need(len(heads)==1,"SNB dimension header");j=heads[0]
+                      for x in table[j+1:]:
+                          z=dict(zip(table[j],x))
+                          if z.get("D0")!=cc or z.get("D1")!=tenor or z.get("Value") in (None,"","-","NA"):continue
+                          k=date.fromisoformat(z["Date"]).isoformat();q=Decimal(z["Value"]);need(k not in b and q.is_finite(),"SNB observation");b[k]=q
+                      ju=url.replace("/csv/en?","/json/en?");jb,jh=fetch(ju);meta=json.loads(jb)["timeseries"]
+                      key="EPB@SNB."+cube+"{"+cc+","+tenor+"}"
+                      hits=[x["metadata"] for x in meta if x.get("key",x.get("metadata",{}).get("key"))==key]
+                      need(len(hits)==1,"SNB exact metadata");r.update(metadata=hits[0],metadata_sha=jh)
+                  old={k:v for k,v in b.items() if min(a)<=k<=max(a)};common=set(a)&set(old);diff=[k for k in sorted(common) if a[k]!=old[k]]
+                  tail=[(k,str(b[k])) for k in sorted(b) if k>max(a) and (date.fromisoformat(k) if f=="D" else ending(k,f))<=cutoff]
+                  r.update(status="EXACT_OVERLAP_REVIEW_ONLY" if a==old else "HISTORY_REVIEW",source_url=url,source_sha=h,overlap=len(common),different=len(diff),missing=len(set(a)-set(old)),extra=len(set(old)-set(a)),examples=[(k,str(a[k]),str(old[k])) for k in diff[-5:]],new_count=len(tail),tail=tail[-5:])
+              except Exception as e:r["reason"]=str(e)[:250]
+              print("RATE_CREDIT_REVIEW",json.dumps(r,ensure_ascii=False,default=str),flush=True);results.append(r)
+          print("RATE_CREDIT_SUMMARY",json.dumps({"source":source,"rows":len(results),"statuses":dict(Counter(r["status"] for r in results)),"publication":False}),flush=True)
+          PY
