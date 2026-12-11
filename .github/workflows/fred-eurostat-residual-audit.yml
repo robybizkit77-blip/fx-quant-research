@@ -1,0 +1,64 @@
+name: Review remaining FRED and Eurostat macro series in parallel
+on:
+  push:
+    branches: [research/visual28-fred-eurostat-residual-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [FRED, EUROSTAT]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: ${{ matrix.source }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Compare exact publisher histories against the certified archive
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from datetime import date
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read,links,sha,need
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="f3c3c8156c3b37474a34d47733e8620b046458f1daacc5653fbd9f54998d1a7b","pinned checkpoint")
+          d=read(raw);linked=links(raw,d);cutoff=date.today()
+          def audit(item):
+              c,i,code=item;s=d["macro"][c][i];r={"currency":c,"i":i,"id":code,"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"source":s.get("source_url"),"engine":s.get("engine_series_id"),"linked":(c,i) in linked,"n":len(s["dates"]),"last":s["last_date"],"provenance":s.get("current_vintage_provenance"),"route":s.get("external_sync_route")}
+              try:
+                  if os.environ["SOURCE"]=="FRED":
+                      from validation.visual28_fred_direct_bulk_v1 import fetch,assess
+                      from validation.visual28_fred_residual_us_v1 import csv_values
+                      from validation.visual28_liquidity_batch_v1 import get
+                      result=fetch(code);m,t,h,u=result
+                      csvurl="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+code+"&cosd=1900-01-01"
+                      b,bh=get(csvurl);v=csv_values(b,code)
+                      need(all(v.get(k)==q for k,q in t.items()),"CSV/table reconciliation")
+                      report,tail=assess(s,c,i,code,(m,v,bh,csvurl),cutoff)
+                      r.update(report=report,tail=[(k,str(q)) for k,q in tail])
+                  else:
+                      from validation.visual28_eurostat_direct_bulk_v1 import identity,fetch,history,ending
+                      key,f,factor=identity(s,c,code);a=history(s,f)
+                      _,result,error=fetch((code,[key],int(min(a)[:4])))
+                      need(result is not None,error or "source unavailable")
+                      rows,h,url,dims=result;vals,flags=rows[key];v={k:q*factor for k,q in vals.items()}
+                      window={k:q for k,q in v.items() if min(a)<=k<=max(a)};common=set(a)&set(window);diff=[k for k in sorted(common) if a[k]!=window[k]]
+                      tail=[(k,str(v[k]),flags.get(k)) for k in sorted(v) if k>max(a) and ending(k,f)<=cutoff]
+                      r.update(report={"status":"EXACT_MATCH" if a==window else "HISTORY_REVIEW","overlap":len(common),"missing":len(set(a)-set(window)),"extra":len(set(window)-set(a)),"different":len(diff),"examples":[(k,str(a[k]),str(window[k]),flags.get(k)) for k in diff[-6:]],"source_sha":h,"source_url":url,"dimensions":dims},tail=tail)
+              except Exception as e:r.update(status="BLOCKED_REVIEW",reason=str(e)[:250])
+              # Compact provenance, no raw historical values.
+              if isinstance(r["provenance"],dict):r["provenance"]={k:v for k,v in r["provenance"].items() if k not in ("flags_by_period","original_values","original_dates")}
+              return r
+          items=[("USD",74,"DRTSCIS"),("USD",75,"DRTSCLCC"),("USD",76,"DRSDCILM"),("USD",77,"DRSDCIS"),("CAD",6,"LRUNTTTTCAM156S"),("JPY",3,"CPALTT01JPM659N"),("JPY",4,"LRUNTTTTJPM156S"),("NZD",2,"CPALTT01NZQ659N")] if os.environ["SOURCE"]=="FRED" else [("EUR",i,"namq_10_gdp" if i in (71,74) else "namq_10_a10_e") for i in (71,74,108,109,110,111,112)]
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              for r in pool.map(audit,items):print("COHORT_RESULT",json.dumps(r,ensure_ascii=False,default=str),flush=True)
+          print("READ_ONLY_AUDIT_COMPLETE",len(items),flush=True)
+          PY
