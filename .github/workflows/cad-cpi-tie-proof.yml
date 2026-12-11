@@ -66,3 +66,37 @@ jobs:
               print("CPI_TIE_RESULT",json.dumps({"i":i,"overlap":len(a),"ties":diff,"half_up_differences":updiff,"tail":tail,"source_sha":h,"metadata_sha":mh}),flush=True)
           print("CPI_TIE_DIAGNOSTIC_COMPLETE 3/3",flush=True)
           PY
+
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay retained source evidence twice without changing original history
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,need,count
+          from validation.visual28_cad_cpi_ties_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="f3c3c8156c3b37474a34d47733e8620b046458f1daacc5653fbd9f54998d1a7b","pinned checkpoint")
+          original=read(raw);linked=links(raw,original);receipt={"cad_cpi_ties_v1":acquire(date.today())}
+          a=copy.deepcopy(original);b=copy.deepcopy(original)
+          ra,report=promote(a,original,receipt,linked);rb,replayed=promote(b,original,receipt,linked)
+          print("CAD_CPI_REPLAY",json.dumps(report,ensure_ascii=False),flush=True)
+          need(a==b and ra==rb and report==replayed,"deterministic replay")
+          need(report["verified"]==3 and sum(len(r["retained_ties"]) for r in report["rows"])==6,"verified cohort")
+          need(count(a)==count(original)+report["added"],"observation conservation")
+          for i in (101,104,105):
+              old=original["macro"]["CAD"][i];new=a["macro"]["CAD"][i]
+              need(new["dates"][:len(old["dates"])]==old["dates"] and new["values"][:len(old["values"])]==old["values"],"immutable history")
+          need(all(a[k]==original[k] for k in a if k!="macro"),"nonmacro untouched")
+          print("CAD_CPI_REPLAY_PASS 3/3",flush=True)
+          PY
