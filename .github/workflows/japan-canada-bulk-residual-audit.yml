@@ -1,0 +1,94 @@
+name: Parallel official source audit Japan rates and Canada credit and liquidity
+on:
+  push:
+    branches: [research/visual28-japan-canada-bulk-1078-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [jgb, boc_credit, boc_liquidity, boj]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Review complete overlap from pinned official source
+        run: |
+          python - <<'PY'
+          import json,os,csv,io,re
+          from pathlib import Path
+          from datetime import date,datetime
+          from decimal import Decimal
+          from urllib.parse import urlencode
+          from validation.visual28_continuity_v1 import read,links,sha,need,REG
+          from validation.visual28_eurostat_direct_bulk_v1 import history,ending,period
+          from validation.visual28_daily_yields_residual_v1 import hist
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_canada_family_v1 import SPECS as CAD
+          from validation.visual28_japan_family_v1 import BOJ
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="e3672c19d5e9ee044fd92cdd163851549b6977405736c46047ae118947db7005","checkpoint")
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1));fam=os.environ["FAMILY"]
+          def review(c,i,a,v,meta,u,h,f):
+              s=d["macro"][c][i];b={k:q for k,q in v.items() if min(a)<=k<=max(a)};common=set(a)&set(b)
+              diffs=[k for k in sorted(common) if a[k]!=b[k]];tail={k:q for k,q in v.items() if k>max(a)}
+              print("BULK_SOURCE_REVIEW",json.dumps({"c":c,"i":i,"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"id":s.get("source_series_id"),"engine":s.get("engine_series_id"),"source":s.get("source_url"),"linked":(c,i) in linked,"registry":[r for r in regs if r["c"]==c and r["label"]==s["label"]],"metadata":meta,"url":u,"sha":h,"n":len(a),"overlap":len(common),"missing":len(set(a)-set(b)),"extra":len(set(b)-set(a)),"different":len(diffs),"max_abs_difference":str(max((abs(a[k]-b[k]) for k in common),default=0)),"examples":[(k,str(a[k]),str(b[k])) for k in diffs[-3:]],"added":len(tail),"tail":[(k,str(tail[k])) for k in sorted(tail)[-3:]],"old":fingerprint(a),"current":fingerprint(b|tail),"publication":False},ensure_ascii=False),flush=True)
+          if fam=="jgb":
+              u="https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/historical/jgbcme_all.csv"
+              raw,h=get(u)
+              try:t=list(csv.reader(io.StringIO(raw.decode("utf-8-sig"))))
+              except UnicodeDecodeError:t=list(csv.reader(io.StringIO(raw.decode("cp932"))))
+              print("JGB_HEADER",json.dumps(t[:5],ensure_ascii=False),flush=True)
+              head=next((k for k,r in enumerate(t) if {"2Y","5Y","10Y","30Y"}<=set(x.strip() for x in r)),None);need(head is not None,"exact tenor headers")
+              for i,tenor in [(16,"10Y"),(17,"2Y"),(18,"30Y"),(19,"5Y")]:
+                  s=d["macro"]["JPY"][i];a=hist(s);v={};j=[x.strip() for x in t[head]].index(tenor)
+                  for r in t[head+1:]:
+                      if len(r)<=j or not r[j].strip() or r[j].strip() in {"-","--","NA","N/A"}:continue
+                      k=datetime.strptime(r[0].strip(),"%Y/%m/%d").date().isoformat()
+                      if k<min(a) or date.fromisoformat(k)>date.today():continue
+                      q=Decimal(r[j]);need(k not in v and q.is_finite(),"unique rate");v[k]=q
+                  review("JPY",i,a,v,{"tenor":tenor,"header":t[head]},u,h,"D")
+          elif fam.startswith("boc"):
+              picks=CAD[:4] if fam=="boc_credit" else CAD[4:]
+              for ident,label,unit,f,code,title,desc in picks:
+                  try:
+                      i,s=next((i,s) for i,s in enumerate(d["macro"]["CAD"]) if s.get("engine_series_id")==ident);a=history(s,f)
+                      u="https://www.bankofcanada.ca/valet/observations/"+code+"/json?"+urlencode({"start_date":min(a)[:4]+"-01-01","end_date":date.today().isoformat()})
+                      raw,h=get(u);j=json.loads(raw);meta=j["seriesDetail"][code]
+                      need(meta["label"]==title and meta["description"]==desc,"pinned BoC definition")
+                      v={}
+                      for z in j["observations"]:
+                          if z.get(code,{}).get("v") in (None,""):continue
+                          k=period(z["d"],f);q=Decimal(z[code]["v"])
+                          need(k not in v and q.is_finite(),"unique observation")
+                          if k>=min(a) and ending(k,f)<=date.today():v[k]=q
+                      review("CAD",i,a,v,meta,u,h,f)
+                  except Exception as e:print("BULK_SOURCE_BLOCKED",ident,str(e)[:250],flush=True)
+          else:
+              for ident,label,unit,f,db,code,title in BOJ:
+                  if ident not in {"JP_BANK_CREDIT_DOMESTIC_BANKS_history_value","JP_TANKAN_LENDING_ATTITUDE_history_value"}:continue
+                  try:
+                      i,s=next((i,s) for i,s in enumerate(d["macro"]["JPY"]) if s.get("engine_series_id")==ident);a=history(s,f)
+                      start=min(a).replace("-","") if f=="M" else min(a)[:4]+f"{int(min(a)[-1]):02d}"
+                      stop=date.today().strftime("%Y%m") if f=="M" else f"{date.today().year}{(date.today().month-1)//3+1:02d}"
+                      u="https://www.stat-search.boj.or.jp/api/v1/getDataCode?"+urlencode({"format":"json","lang":"en","db":db,"startDate":start,"endDate":stop,"code":code})
+                      raw,h=get(u);j=json.loads(raw);need(str(j["STATUS"])=="200" and j.get("NEXTPOSITION") in (None,""),"BoJ status")
+                      r=j["RESULTSET"][0];need(len(j["RESULTSET"])==1 and r["SERIES_CODE"]==code and r["NAME_OF_TIME_SERIES"]==title,"pinned BoJ definition")
+                      v={}
+                      for k,q in zip(r["VALUES"]["SURVEY_DATES"],r["VALUES"]["VALUES"]):
+                          if q in (None,"","NA","--"):continue
+                          k=str(k);k=k[:4]+"-"+k[4:] if f=="M" else k[:4]+"-Q"+str(int(k[4:]))
+                          q=Decimal(str(q));need(q.is_finite() and k not in v,"unique observation")
+                          if k>=min(a) and ending(k,f)<=date.today():v[k]=q
+                      review("JPY",i,a,v,{k:r[k] for k in ("SERIES_CODE","NAME_OF_TIME_SERIES","UNIT","FREQUENCY")},u,h,f)
+                  except Exception as e:print("BULK_SOURCE_BLOCKED",ident,str(e)[:250],flush=True)
+          PY
