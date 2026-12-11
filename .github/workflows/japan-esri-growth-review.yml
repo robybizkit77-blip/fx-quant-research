@@ -1,0 +1,48 @@
+name: Compare seven official ESRI growth histories
+on:
+  push:
+    branches: [research/visual28-japan-national-accounts-1084-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Review exact official growth columns
+        run: |
+          python - <<'PY'
+          import json,os,csv,io,re
+          from pathlib import Path
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,sha,need
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="ec625efe8f455896607dead537728a32a9b903b2a050e230d7f846cf72e28b87","checkpoint")
+          d=read(raw);cache={}
+          for i in [50,51,52,53,54,55,66]:
+              s=d["macro"]["JPY"][i];p=s["current_vintage_provenance"];u=p["source_url"];a=history(s,"Q")
+              if u not in cache:cache[u]=get(u)
+              b,h=cache[u];need(h==p["sha256"],"official original archive")
+              t=list(csv.reader(io.StringIO(b.decode("cp932"))))
+              j=p["source_column_zero_based"];year=None;v={}
+              for r in t[7:]:
+                  if not r:continue
+                  m=re.fullmatch(r"(?:(\d{4})/\s*)?(1|4|7|10)\s*-\s*(3|6|9|12)\.",r[0].strip())
+                  if not m:continue
+                  if m[1]:year=int(m[1])
+                  need(year is not None and int(m[3])==int(m[2])+2,"quarter")
+                  k=f"{year}-Q{(int(m[2])-1)//3+1}"
+                  if not r[j].strip() or r[j].strip()=="***":continue
+                  q=Decimal(r[j].strip());need(q.is_finite() and k not in v,"unique value");v[k]=q
+              b={k:q for k,q in v.items() if min(a)<=k<=max(a)}
+              print("ESRI_GROWTH_REVIEW",json.dumps({"i":i,"label":s["label"],"id":s.get("source_series_id"),"engine":s.get("engine_series_id"),"unit":s["unit"],"frequency":s["frequency"],"url":u,"source_sha":h,"column":j,"header":[t[k][j] for k in (1,5,6)],"overlap":len(set(a)&set(b)),"n":len(a),"exact":a==b,"old":fingerprint(a),"current":fingerprint(b)},ensure_ascii=False),flush=True)
+          PY
