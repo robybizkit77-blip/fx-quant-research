@@ -1,0 +1,71 @@
+name: Replay seven RBA and SNB yields with registered rate views
+on:
+  push:
+    branches: [research/visual28-rates-credit-residual-1056-v1]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay official yields and protect registered views
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,need,REG,count
+          from validation.visual28_daily_yields_residual_v1 import acquire,promote,SPECS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="feb22ec0d7412ec3672792bcc81f5e570ff452bc4cf545deae4bf612f2138958","pinned checkpoint")
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1))
+          receipt={"daily_yields_residual_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked,regs);rb,pb=promote(b,d,receipt,linked,regs)
+          print("DAILY_YIELD_REPLAY",json.dumps(pa),flush=True)
+          need(a==b and ra==rb and pa==pb,"deterministic replay")
+          need(pa["verified"]==7 and pa["added"]>=10,"reviewed seven yields")
+          need(count(a)==count(d)+pa["added"] and links(raw,a)==linked,"observation and shared registry")
+          allowed={(p["c"],p["i"]) for p in SPECS}
+          for c,series in d["macro"].items():
+              for i,s in enumerate(series):
+                  out=a["macro"][c][i]
+                  if (c,i) in allowed:
+                      n=len(s["dates"]);need(out["dates"][:n]==s["dates"] and out["values"][:n]==s["values"],"original history")
+                  else:need(out==s,"unexpected macro change")
+          need(all(a[k]==v for k,v in d.items() if k not in ("macro","rates")),"nonmacro changes")
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked,regs)
+          print("DAILY_YIELD_RECURRING",json.dumps(pc),flush=True)
+          need(c==a and not rc and pc["verified"]==7 and pc["added"]==0,"idempotence")
+          print("DAILY_YIELD_REPLAY_PASS 7/7",flush=True)
+          PY
+  boe-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect official BoE series descriptions
+        run: |
+          python - <<'PY'
+          import json,re,html
+          from urllib.parse import urlencode
+          from validation.visual28_liquidity_batch_v1 import get
+          for code in ("XUMLBK67","CFMZ6JM","CFMZ6K6","CFMZ6K5","CFMBJ82","CFMHSDC"):
+              try:
+                  u="https://www.bankofengland.co.uk/boeapps/database/FromShowColumns.asp?"+urlencode({"Travel":"NIxAZxSUx","UsingCodes":"Y","SeriesCodes":code,"title":code})
+                  b,h=get(u)
+                  s=html.unescape(re.sub(r"<[^>]*>"," ",b.decode("utf-8",errors="replace")))
+                  s=re.sub(r"\s+"," ",s)
+                  matches=[s[max(0,m.start()-80):m.end()+350] for m in re.finditer(code,s,re.I)]
+                  print("BOE_DESCRIPTION",json.dumps({"code":code,"sha":h,"url":u,"matches":matches[:6]},ensure_ascii=False),flush=True)
+              except Exception as e:print("BOE_DESCRIPTION_BLOCKED",code,str(e)[:250],flush=True)
+          PY
