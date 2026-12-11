@@ -1,0 +1,78 @@
+name: Audit Japan national accounts trade external balances and yield continuity
+on:
+  push:
+    branches: [research/visual28-japan-national-accounts-1084-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [jgb, esri_levels, esri_growth, trade, external]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Review official source files and exact full history
+        run: |
+          python - <<'PY'
+          import json,os,csv,io,re
+          from pathlib import Path
+          from datetime import date,datetime
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,links,sha,need,REG
+          from validation.visual28_daily_yields_residual_v1 import hist
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="ec625efe8f455896607dead537728a32a9b903b2a050e230d7f846cf72e28b87","checkpoint")
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1));fam=os.environ["FAMILY"]
+          groups={"jgb":[16,17,18,19],"esri_levels":[27,31,33,34],"esri_growth":[50,51,52,53,54,55,66],"trade":[59,60,61],"external":[62,63,64,65]}
+          def fetch(u):
+              b,h=get(u)
+              for encoding in ("utf-8-sig","cp932"):
+                  try:t=list(csv.reader(io.StringIO(b.decode(encoding))));break
+                  except UnicodeDecodeError:continue
+              else:raise ValueError("CSV encoding")
+              return t,h
+          indices=groups[fam];urls=set()
+          for i in indices:
+              s=d["macro"]["JPY"][i];urls.add(s["source_url"])
+              print("JAPAN_BULK_INVENTORY",json.dumps({"i":i,"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"source":s["source_url"],"id":s.get("source_series_id"),"engine":s.get("engine_series_id"),"provenance":s.get("current_vintage_provenance"),"route":s.get("external_sync_route"),"linked":("JPY",i) in linked,"registry":[r for r in regs if r["c"]=="JPY" and r["label"]==s["label"]],"n":len(s["dates"]),"last":list(zip(s["dates"],s["values"]))[-5:]},ensure_ascii=False),flush=True)
+          if fam=="jgb":
+              root="https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/"
+              urls={root+"historical/jgbcme_all.csv",root+"jgbcme.csv",root+"historical/jgbcme.csv"}
+              combined={};sources={}
+              for u in sorted(urls):
+                  try:
+                      t,h=fetch(u);sources[u]=h
+                      head=next(i for i,r in enumerate(t) if {"2Y","5Y","10Y","30Y"}<=set(x.strip() for x in r))
+                      for r in t[head+1:]:
+                          if not r or not r[0].strip():continue
+                          k=datetime.strptime(r[0].strip(),"%Y/%m/%d").date().isoformat()
+                          if date.fromisoformat(k)>date.today():continue
+                          for tenor in ("2Y","5Y","10Y","30Y"):
+                              j=[x.strip() for x in t[head]].index(tenor)
+                              if len(r)<=j or r[j].strip() in {"","-","--","NA","N/A"}:continue
+                              q=Decimal(r[j]);a=combined.setdefault(tenor,{})
+                              need(q.is_finite() and (k not in a or a[k]==q),"overlap source conflict");a[k]=q
+                      print("JGB_SOURCE",u,h,len(t),t[head],t[-3:],flush=True)
+                  except Exception as e:print("JGB_BLOCKED",u,str(e)[:250],flush=True)
+              for i,tenor in [(16,"10Y"),(17,"2Y"),(18,"30Y"),(19,"5Y")]:
+                  a=hist(d["macro"]["JPY"][i]);v=combined.get(tenor,{});b={k:q for k,q in v.items() if min(a)<=k<=max(a)};tail=sorted((k,str(q)) for k,q in v.items() if k>max(a));common=set(a)&set(b)
+                  print("JGB_COMBINED_REVIEW",json.dumps({"i":i,"tenor":tenor,"overlap":len(common),"missing":sorted(set(a)-set(b)),"extra":sorted(set(b)-set(a)),"different":[[k,str(a[k]),str(b[k])] for k in sorted(common) if a[k]!=b[k]],"added":len(tail),"tail":tail[-8:],"sources":sources}),flush=True)
+          else:
+              if fam.startswith("esri"):
+                  urls |= {u.replace("2631.csv","2632.csv") for u in urls}
+              for u in sorted(urls):
+                  try:
+                      t,h=fetch(u);print("JAPAN_SOURCE_LAYOUT",json.dumps({"url":u,"sha":h,"rows":len(t),"header":t[:12],"tail":t[-5:]},ensure_ascii=False),flush=True)
+                  except Exception as e:print("JAPAN_SOURCE_BLOCKED",u,str(e)[:250],flush=True)
+          PY
