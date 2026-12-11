@@ -127,7 +127,9 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
     from validation.visual28_rba_residual_v1 import SPECS as RBA_RESIDUAL_SPECS, promote as promote_rba_residual
     from validation.visual28_survey_exact_v1 import SPECS as SURVEY_EXACT_SPECS, promote as promote_survey_exact
     from validation.visual28_survey_nine_v1 import SPECS as SURVEY_NINE_SPECS, promote as promote_survey_nine
-    independent_vintages={('USD',s['i']) for s in FRED_REV_SPECS}|{(s['c'],s['i']) for s in BIS_SPECS}|{(s['c'],s['i']) for s in PRECISION_SPECS}|{('GBP',s['i']) for s in BOE_CCS+BOE_DMP+ONS_RESIDUAL_SPECS}|{('JPY',s['i']) for s in BOJ_SPECS}|{('AUD',s['i']) for s in RBA_RESIDUAL_SPECS}|{(s['c'],s['i']) for s in SURVEY_EXACT_SPECS}|{(s['c'],s['i']) for s in SURVEY_NINE_SPECS}
+    from validation.visual28_abs_exact_residual_v1 import SPECS as ABS_EXACT_RESIDUAL_SPECS, promote as promote_abs_exact_residual
+    from validation.visual28_abs_vintage_residual_v1 import SPECS as ABS_VINTAGE_RESIDUAL_SPECS, promote as promote_abs_vintage_residual
+    independent_vintages={('USD',s['i']) for s in FRED_REV_SPECS}|{(s['c'],s['i']) for s in BIS_SPECS}|{(s['c'],s['i']) for s in PRECISION_SPECS}|{('GBP',s['i']) for s in BOE_CCS+BOE_DMP+ONS_RESIDUAL_SPECS}|{('JPY',s['i']) for s in BOJ_SPECS}|{('AUD',s['i']) for s in RBA_RESIDUAL_SPECS}|{(s['c'],s['i']) for s in SURVEY_EXACT_SPECS}|{(s['c'],s['i']) for s in SURVEY_NINE_SPECS}|{('AUD',s['i']) for s in ABS_EXACT_RESIDUAL_SPECS+ABS_VINTAGE_RESIDUAL_SPECS}
     # Only explicitly reviewed linked rate series may change atomically.
     for c,series in a['macro'].items():
         need(len(series)==len(b['macro'][c]),'country inventory')
@@ -186,7 +188,9 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
     rba_residual_rows,rba_residual_report=promote_rba_residual(out,a,receipt,la)
     survey_exact_rows,survey_exact_report=promote_survey_exact(out,a,receipt,la)
     survey_nine_rows,survey_nine_report=promote_survey_nine(out,a,receipt,la)
-    euro_rows=euro_rows+nz_rows+retail_rows+large_rows+rbnz_rows+lci_rows+ecfin_rows+fred_us_rows+fred_rev_rows+bis_rows+precision_rows+boe_rows+ons_residual_rows+boj_rows+rba_residual_rows+survey_exact_rows+survey_nine_rows
+    abs_exact_residual_rows,abs_exact_residual_report=promote_abs_exact_residual(out,a,receipt,la)
+    abs_vintage_residual_rows,abs_vintage_residual_report=promote_abs_vintage_residual(out,a,receipt,la)
+    euro_rows=euro_rows+nz_rows+retail_rows+large_rows+rbnz_rows+lci_rows+ecfin_rows+fred_us_rows+fred_rev_rows+bis_rows+precision_rows+boe_rows+ons_residual_rows+boj_rows+rba_residual_rows+survey_exact_rows+survey_nine_rows+abs_exact_residual_rows+abs_vintage_residual_rows
     changed={(r['currency'],r['site_index']) for r in euro_rows}
     rows=[r for r in rows if (r['currency'],r['site_index']) not in changed]+euro_rows
     added=sum(r['added'] for r in rows);need(count(out)==count(a)+added,'observation conservation')
@@ -209,7 +213,7 @@ def merge(current,incoming,receipt,expected_current,expected_incoming):
     out=read(result)
     need(frontend(result)==frontend(current),'frontend changed outside data')
     need(count(out)==count(a)+added and links(result,out)==la,'post-COT continuity')
-    return result,{'status':'UNPUBLISHED_CONTINUITY_CANDIDATE','publication':False,'current_sha256':expected_current,'incoming_sha256':expected_incoming,'candidate_sha256':sha(result),'observations_before':count(a),'observations_after':count(out),'added':added,'fx_fixings':fx_report,'dxy_fixings':dxy_report,'cross_fixings':cross_report,'eurostat_reviewed_vintage':euro_report,'statsnz_cpi':nz_report,'statsnz_retail':retail_report,'statsnz_large':large_report,'rbnz_batch':rbnz_report,'statsnz_lci':lci_report,'ecfin_batch':ecfin_report,'fred_residual_us':fred_us_report,'fred_us_revisions':fred_rev_report,'bis_vintage':bis_report,'fred_precision':precision_report,'boe_surveys':boe_report,'ons_residual':ons_residual_report,'boj_reviewed':boj_report,'rba_residual':rba_residual_report,'survey_exact':survey_exact_report,'survey_nine':survey_nine_report,'cot_fixings':cot_report,'asx_pricing':asx_report,'shared_registry_passed':46,'rows':rows,'nonmacro_changes_preserved':[k for k in a if k!='macro' and out[k]!=b[k]],'nonmacro_sections_changed':[k for k in a if k!='macro' and out[k]!=a[k]]}
+    return result,{'status':'UNPUBLISHED_CONTINUITY_CANDIDATE','publication':False,'current_sha256':expected_current,'incoming_sha256':expected_incoming,'candidate_sha256':sha(result),'observations_before':count(a),'observations_after':count(out),'added':added,'fx_fixings':fx_report,'dxy_fixings':dxy_report,'cross_fixings':cross_report,'eurostat_reviewed_vintage':euro_report,'statsnz_cpi':nz_report,'statsnz_retail':retail_report,'statsnz_large':large_report,'rbnz_batch':rbnz_report,'statsnz_lci':lci_report,'ecfin_batch':ecfin_report,'fred_residual_us':fred_us_report,'fred_us_revisions':fred_rev_report,'bis_vintage':bis_report,'fred_precision':precision_report,'boe_surveys':boe_report,'ons_residual':ons_residual_report,'boj_reviewed':boj_report,'rba_residual':rba_residual_report,'survey_exact':survey_exact_report,'survey_nine':survey_nine_report,'abs_exact_residual':abs_exact_residual_report,'abs_vintage_residual':abs_vintage_residual_report,'cot_fixings':cot_report,'asx_pricing':asx_report,'shared_registry_passed':46,'rows':rows,'nonmacro_changes_preserved':[k for k in a if k!='macro' and out[k]!=b[k]],'nonmacro_sections_changed':[k for k in a if k!='macro' and out[k]!=a[k]]}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
