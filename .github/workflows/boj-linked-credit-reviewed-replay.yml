@@ -1,0 +1,44 @@
+name: Double replay reviewed linked Japanese bank credit
+on:
+  push:
+    branches: [research/visual28-residual-1117-multi-v1]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Verify reviewed revision and atomic dependency
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,need,count,REG
+          from validation.visual28_boj_linked_credit_reviewed_v1 import acquire,promote,STATUS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="632bba04e0250a4a41bdcb8da435693e8c40156c924f1e8a5d98c5a9abdda6ed","checkpoint")
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1))
+          receipt={"boj_linked_credit_reviewed_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked,regs);rb,pb=promote(b,d,receipt,linked,regs)
+          print("BOJ_LINKED_REPLAY",json.dumps(pa),flush=True)
+          need(a==b and ra==rb and pa==pb and pa["verified"]==1 and pa["revised"]==1 and pa["added"]==1,"reviewed edition")
+          need(links(raw,a)==linked,"registry")
+          s=a["macro"]["JPY"][6];old=d["macro"]["JPY"][6];view=d["liq"]["JPY"]["credit"]
+          need(s["staging_update_receipt"]["status"]==STATUS,"receipt")
+          need(s["staging_update_receipt"]["previous_site_history"]["values"]==old["values"] and s["staging_update_receipt"]["previous_linked_view"]["values"]==view["values"],"retained prior histories")
+          reduced=copy.deepcopy(a);reduced["macro"]["JPY"][6]=old;reduced["liq"]["JPY"]["credit"]=view
+          need(reduced==d,"all other data unchanged")
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked,regs)
+          print("BOJ_LINKED_RECURRING",json.dumps(pc),flush=True)
+          need(c==a and not rc and pc["verified"]==1 and pc["added"]==0 and pc["revised"]==0,"idempotence")
+          print("BOJ_LINKED_REPLAY_PASS 1/1",flush=True)
+          PY
