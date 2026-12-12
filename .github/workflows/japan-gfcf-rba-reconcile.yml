@@ -1,0 +1,68 @@
+name: Reconcile Japan GFCF and three Australian RBA productivity contracts
+on:
+  push:
+    branches: [research/visual28-gfcf-rba-1106-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [gfcf, rba]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: |
+          python - <<'PY'
+          import json,os,csv,io,re,base64
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,sha,need,links
+          from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_rba_residual_v1 import table,values
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="7d422408dde72e602e4cad9ac10874c903765288ab8258cf5edcd7a674b91467","checkpoint")
+          d=read(raw);linked=links(raw,d)
+          def review(a,v):
+              b={k:q for k,q in v.items() if min(a)<=k<=max(a)};v={k:q for k,q in v.items() if k>=min(a)};common=set(a)&set(b)
+              diff=[k for k in sorted(common) if a[k]!=b[k]]
+              return {"n":len(a),"overlap":len(common),"missing":len(set(a)-set(b)),"extra":len(set(b)-set(a)),"different":len(diff),"max_abs_difference":str(max((abs(a[k]-b[k]) for k in common),default=0)),"examples":[[k,str(a[k]),str(b[k])] for k in diff[-3:]],"tail":[[k,str(v[k])] for k in sorted(v) if k>max(a)],"old":fingerprint(a),"current":fingerprint(v)}
+          if os.environ["GROUP"]=="gfcf":
+              s=d["macro"]["JPY"][34];a=history(s,"Q")
+              for u in [s["source_url"],"https://www.esri.cao.go.jp/jp/sna/data/data_list/sokuhou/files/2026/qe263_2/tables/gaku-jk2632.csv"]:
+                  b,h=get(u);t=list(csv.reader(io.StringIO(b.decode("cp932"))))
+                  j=[j for j,x in enumerate(t[5]) if re.sub(r"\s+","",x)=="GrossFixedCapitalFormation"]
+                  need(len(j)==1,"official GFCF aggregate")
+                  j=j[0];year=None;v={}
+                  for r in t[7:]:
+                      if not r:continue
+                      m=re.fullmatch(r"(?:(\d{4})/\s*)?(1|4|7|10)\s*-\s*(3|6|9|12)\.",r[0].strip())
+                      if not m:continue
+                      if m[1]:year=int(m[1])
+                      need(year is not None and int(m[3])==int(m[2])+2,"quarter")
+                      k=f"{year}-Q{(int(m[2])-1)//3+1}"
+                      if not r[j].strip() or r[j].strip()=="***":continue
+                      need(k not in v,"unique quarter");v[k]=Decimal(r[j].strip().replace(",",""))
+                  def lag(k):
+                      q=int(k[:4])*4+int(k[-1])-2;return f"{q//4}-Q{q%4+1}"
+                  v={k:round(100*(q/v[lag(k)]-1),6) for k,q in v.items() if lag(k) in v}
+                  print("GFCF_DIRECT_REVIEW",json.dumps({"i":34,"url":u,"source_sha":h,"column":j,"header":t[5][j],**review(a,v)},ensure_ascii=False),flush=True)
+          else:
+              for i in [123,124,125]:
+                  s=d["macro"]["AUD"][i];a=history(s,"Q");u=s["source_url"];raw,h=get(u)
+                  ev={"status":"ACQUIRED","sha":h,"b64":base64.b64encode(raw).decode()};ids,m,_=table(ev);code=s["source_series_id"];need(ids.count(code)==1,"unique publisher code");j=ids.index(code)
+                  meta={k:m[k][j] for k in ("title","description","frequency","type","units","source")}
+                  p={"i":i,"id":code,"meta":meta,"f":"quarterly"};v,released=values(ev,p,date.today())
+                  print("RBA_DIRECT_RECONCILE",json.dumps({"i":i,"label":s["label"],"id":code,"engine":s.get("engine_series_id"),"unit":s["unit"],"frequency":s["frequency"],"source":u,"source_sha":h,"meta":meta,"released":released.isoformat(),"linked":("AUD",i) in linked,"provenance":s.get("current_vintage_provenance"),**review(a,v)},ensure_ascii=False),flush=True)
+          PY
