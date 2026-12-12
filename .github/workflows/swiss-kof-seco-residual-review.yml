@@ -1,0 +1,102 @@
+name: Reconcile six Swiss KOF and SECO histories
+on:
+  push:
+    branches: [research/visual28-eur-ch-nz-1126-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [kof, seco]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Identify direct sources and current canonical definitions
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,re,zipfile,xml.etree.ElementTree as ET
+          from pathlib import Path
+          from datetime import date,timedelta
+          from decimal import Decimal,ROUND_HALF_UP
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin,urlparse
+          from validation.visual28_continuity_v1 import read,need,sha,links
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="beb347acf2428abf91da5f94c346a3c60202227f4c7dc42ed13254fa5d72a2f4","checkpoint")
+          d=read(raw);linked=links(raw,d)
+          def site(c,i):
+              s=d["macro"][c][i]
+              print("SITE_CONTRACT",c,i,json.dumps({k:v for k,v in s.items() if k not in ("dates","values","external_sync_route")},ensure_ascii=False)[:3200],list(zip(s["dates"],s["values"]))[-4:],flush=True)
+          class Page(HTMLParser):
+              def __init__(self):super().__init__();self.href=[];self.words=[]
+              def handle_starttag(self,t,attrs):
+                  if t=="a":self.href.extend(v for k,v in attrs if k=="href")
+              def handle_data(self,t):
+                  x=" ".join(t.split())
+                  if x:self.words.append(x)
+          def page(u,pattern):
+              try:
+                  b,h=get(u);p=Page();p.feed(b.decode("utf-8",errors="replace"))
+                  print("SOURCE_PAGE",u,h, [urljoin(u,x) for x in p.href if re.search(pattern,x,re.I)][:40],flush=True)
+                  print("SOURCE_TEXT",u,[x for x in p.words if len(x)<700 and re.search(r"November 2026|December 2026|October 2026|download|data series|historical data|zeitreihe",x,re.I)][:20],flush=True)
+              except Exception as e:print("SOURCE_BLOCK",u,str(e)[:250],flush=True)
+          g=os.environ["GROUP"]
+          from validation.visual28_eurostat_direct_bulk_v1 import history,period
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          def review(i,v,f,u,h):
+              s=d["macro"]["CHF"][i];a=history(s,f);v={k:q for k,q in v.items() if k>=min(a)};b={k:q for k,q in v.items() if k<=max(a)};common=set(a)&set(b);dif=[k for k in sorted(common) if a[k]!=b[k]];tail=sorted(k for k in v if k>max(a))
+              print("SWISS_REVIEW",json.dumps({"i":i,"source":u,"source_sha":h,"linked":("CHF",i) in linked,"n":len(a),"overlap":len(common),"missing":len(set(a)-set(b)),"extra":len(set(b)-set(a)),"different":len(dif),"max_abs_difference":str(max((abs(a[k]-b[k]) for k in common),default=0)),"examples":[[k,str(a[k]),str(b[k])] for k in dif[-4:]],"tail":[[k,str(v[k])] for k in tail[-5:]],"added":len(tail),"old":fingerprint(a),"current":fingerprint(v)},ensure_ascii=False),flush=True)
+          if g=="kof":
+              for ids,keys in [([33],["ch.kof.barometer"]),([34,83,35],["ch.kof.ie.retro.ch_total.ind.d11","ch.kof.ie.retro.ch_total.ass.d11","ch.kof.ie.retro.ch_total.exp.d11"])]:
+                  u="https://tsdb-api.kof.ethz.ch/v2/ts?keys="+",".join(keys)+"&mime=xlsx&access_type=public"
+                  try:
+                      b,h=get(u);z=zipfile.ZipFile(io.BytesIO(b));ns={"m":"http://schemas.openxmlformats.org/spreadsheetml/2006/main"};ss=[]
+                      if "xl/sharedStrings.xml" in z.namelist():ss=["".join(x.itertext()) for x in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si",ns)]
+                      root=ET.fromstring(z.read("xl/worksheets/sheet1.xml"));rr=[]
+                      for row in root.findall(".//m:sheetData/m:row",ns):
+                          out={}
+                          for cell in row.findall("m:c",ns):
+                              val=cell.find("m:v",ns);x=val.text if val is not None else "".join(cell.find("m:is",ns).itertext()) if cell.find("m:is",ns) is not None else ""
+                              if cell.get("t")=="s":x=ss[int(x)]
+                              if x:out[re.sub(r"\d+$","",cell.get("r"))]=x
+                          rr.append(out)
+                      print("KOF_LAYOUT",ids,h,rr[:8],rr[-4:],flush=True)
+                      headers=[j for j,row in enumerate(rr[:15]) if set(keys)<=set(row.values())];need(len(headers)==1,"KOF column identities");j=headers[0];cols={v:k for k,v in rr[j].items() if v in keys}
+                      for i,key in zip(ids,keys):
+                          f="M" if i==33 else "Q";v={}
+                          for row in rr[j+1:]:
+                              day=row.get("A","");q=row.get(cols[key],"")
+                              if not day or not q:continue
+                              if re.fullmatch(r"\d{5}",day):day=(date(1899,12,30)+timedelta(days=int(day))).isoformat()
+                              if not re.match(r"\d{4}-\d{2}",day):continue
+                              k=period(day[:10],f);need(k not in v,"unique KOF period");v[k]=Decimal(q).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP) if i==33 else Decimal(q)
+                          if v:review(i,v,f,u,h)
+                  except Exception as e:print("KOF_BLOCK",ids,str(e)[:250],flush=True)
+          else:
+              u="https://scheduler.swissdatas.ch/scheduled/ks-exp-seco.csv";b,h=get(u);s=b.decode("utf-8-sig");print("SECO_HEAD",s[:1600],flush=True)
+              dialect=csv.Sniffer().sniff(s[:8192],delimiters=",;\t");r=csv.DictReader(io.StringIO(s),dialect=dialect);rr=list(r);print("SECO_LAYOUT",r.fieldnames,rr[:2],rr[-2:],flush=True)
+              for i,key in [(48,"ks_s22_1_price_exp_med_m"),(49,"ks_s23_1_price_exp_5_med_m")]:
+                  v={}
+                  if key in r.fieldnames:
+                      for x in rr:
+                          k=next((str(a)[:7] for a in x.values() if a and re.fullmatch(r"\d{4}-\d{2}(?:-\d{2})?",str(a))),None);q=x.get(key)
+                          if k and q not in ("",None,"NA"):need(k not in v,"unique SECO period");v[k]=Decimal(q)
+                  else:
+                      for x in rr:
+                          if key not in x.values():continue
+                          print("SECO_TARGET",i,x,flush=True) if len(v)<2 else None
+                          k=next((str(a)[:7] for a in x.values() if a and re.fullmatch(r"\d{4}-\d{2}(?:-\d{2})?",str(a))),None)
+                          q=next((x.get(a) for a in ("value","obs_value","VALUE","OBS_VALUE") if a in x),None)
+                          if k and q not in ("",None,"NA"):need(k not in v,"unique SECO period");v[k]=Decimal(q)
+                  if v:review(i,v,"M",u,h)
+          PY
