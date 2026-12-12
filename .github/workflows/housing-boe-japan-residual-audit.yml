@@ -1,0 +1,107 @@
+name: Parallel audit remaining housing, surveys and Japanese activity
+on:
+  push:
+    branches: [research/visual28-housing-boe-1120-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [ukhpi, statcan, boesurvey, japan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Official source and canonical history audit
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,re,zipfile,xml.etree.ElementTree as ET
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from html.parser import HTMLParser
+          from validation.visual28_continuity_v1 import read,need,sha,links
+          from validation.visual28_eurostat_direct_bulk_v1 import history,period
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="abf48542b0755f3403a81ce0b3177c131a639f837c971ee8dbf0abc68e950822","checkpoint")
+          d=read(raw);linked=links(raw,d)
+          def site(c,i):
+              s=d["macro"][c][i]
+              print("SITE_CONTRACT",c,i,json.dumps({k:v for k,v in s.items() if k not in ("dates","values")},ensure_ascii=False)[:4500],list(zip(s["dates"],s["values"]))[-4:],flush=True)
+              return s
+          def review(c,i,v,u,h):
+              s=d["macro"][c][i];a=history(s,"M");v={k:q for k,q in v.items() if k>=min(a)};b={k:q for k,q in v.items() if k<=max(a)};common=set(a)&set(b);dif=[k for k in sorted(common) if a[k]!=b[k]];tail=sorted(k for k in v if k>max(a))
+              print("HOUSING_REVIEW",json.dumps({"currency":c,"i":i,"source":u,"source_sha":h,"linked":(c,i) in linked,"n":len(a),"overlap":len(common),"missing":len(set(a)-set(b)),"extra":len(set(b)-set(a)),"different":len(dif),"max_abs_difference":str(max((abs(a[k]-b[k]) for k in common),default=0)),"examples":[[k,str(a[k]),str(b[k])] for k in dif[-4:]],"tail":[[k,str(v[k])] for k in tail[-5:]],"added":len(tail),"old":fingerprint(a),"current":fingerprint(v)},ensure_ascii=False),flush=True)
+          class Tables(HTMLParser):
+              def __init__(self):super().__init__();self.tables=[];self.tab=None;self.row=None;self.cell=None;self.href=[]
+              def handle_starttag(self,t,attrs):
+                  if t=="a":self.href.extend(v for k,v in attrs if k=="href")
+                  if t=="table":self.tab=[]
+                  elif t=="tr" and self.tab is not None:self.row=[]
+                  elif t in ("td","th") and self.row is not None:self.cell=[]
+              def handle_data(self,t):
+                  if self.cell is not None:self.cell.append(t)
+              def handle_endtag(self,t):
+                  if t in ("td","th") and self.cell is not None:self.row.append(" ".join(" ".join(self.cell).split()));self.cell=None
+                  elif t=="tr" and self.row is not None and self.tab is not None:self.tab.append(self.row);self.row=None
+                  elif t=="table" and self.tab is not None:self.tables.append(self.tab);self.tab=None
+          g=os.environ["GROUP"]
+          if g=="ukhpi":
+              indices=[27,208,209,210];cols=["Annual_Change","Average_Price","Average_Price_SA","Monthly_Change"]
+              for i in indices:site("GBP",i)
+              u=d["macro"]["GBP"][27]["source_url"];b,h=get(u);r=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));print("UKHPI_HEADERS",r.fieldnames,flush=True)
+              uk=[x for x in r if x.get("Area_Code",x.get("AreaCode"))=="K02000001"];print("UKHPI_SAMPLE",len(uk),uk[:2],uk[-2:],flush=True)
+              for i,col in zip(indices,cols):
+                  v={}
+                  for x in uk:
+                      if not x.get(col):continue
+                      k=x.get("Date",x.get("date",""))
+                      if "/" in k:
+                          from datetime import datetime
+                          k=datetime.strptime(k,"%d/%m/%Y").strftime("%Y-%m")
+                      else:k=k[:7]
+                      need(re.fullmatch(r"\d{4}-\d{2}",k) and k not in v,"unique month");v[k]=Decimal(x[col])
+                  if v:review("GBP",i,v,u,h)
+          elif g=="statcan":
+              from validation.visual28_statcan_direct_bulk_v1 import request
+              for i in [24,26,43,3,7,1]:site("CAD",i)
+              for pid in [34100292,18100004,14100032,20100067]:
+                  try:
+                      x,h=request("getCubeMetadata",[{"productId":pid}]);z=x[0]["object"];print("STATCAN_CUBE",pid,h,json.dumps([{"name":q["dimensionNameEn"],"members":[[m["memberId"],m["memberNameEn"]] for m in q.get("member",q.get("members",[])) if re.search(r"Canada$|total|all.items|service|average.hourly|number.of|seasonally.adjusted|volume|residential|dwelling|15.years",m["memberNameEn"],re.I)]} for q in z.get("dimension",z.get("dimensions",[]))],default=str)[:9000],flush=True)
+                  except Exception as e:print("STATCAN_BLOCK",pid,str(e)[:250],flush=True)
+          elif g=="boesurvey":
+              for i in [43,44,45,46]:site("GBP",i)
+              u=d["macro"]["GBP"][43]["source_url"];b,h=get(u);t=Tables();t.feed(b.decode("utf-8",errors="replace"));print("BOE_SURVEY",u,h,"links", [x for x in t.href if re.search(r"\.(xlsx|xls|csv|pdf)(\?|$)|inflation-attitudes-survey/2026/",x,re.I)][:70],flush=True)
+              for j,tab in enumerate(t.tables):
+                  if any(re.search(r"median|five.year|two.year|next.12.months",str(row),re.I) for row in tab):print("BOE_TABLE",j,json.dumps(tab,ensure_ascii=False)[:10000],flush=True)
+          else:
+              for i in [38,39,40,58,42,67,68]:site("JPY",i)
+              for i in [38,40,42,67]:
+                  s=d["macro"]["JPY"][i];u=s["source_url"]
+                  try:
+                      b,h=get(u);z=zipfile.ZipFile(io.BytesIO(b));ns={"m":"http://schemas.openxmlformats.org/spreadsheetml/2006/main"};ss=[]
+                      if "xl/sharedStrings.xml" in z.namelist():ss=["".join(x.itertext()) for x in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si",ns)]
+                      print("JP_XLSX",i,u,h,z.read("xl/workbook.xml").decode()[:2500],flush=True)
+                      for name in z.namelist():
+                          if not re.fullmatch(r"xl/worksheets/sheet\d+\.xml",name):continue
+                          root=ET.fromstring(z.read(name));out=[]
+                          for row in root.findall(".//m:sheetData/m:row",ns)[:15]:
+                              rr=[]
+                              for cell in row.findall("m:c",ns)[:35]:
+                                  v=cell.find("m:v",ns);x=v.text if v is not None else "".join(cell.find("m:is",ns).itertext()) if cell.find("m:is",ns) is not None else ""
+                                  if cell.get("t")=="s":x=ss[int(x)]
+                                  if x:rr.append([cell.get("r"),x])
+                              out.append(rr)
+                          print("JP_XLSX_LAYOUT",i,name,json.dumps(out,ensure_ascii=False)[:6500],flush=True)
+                  except Exception as e:print("JP_XLSX_BLOCK",i,str(e)[:250],flush=True)
+          PY
