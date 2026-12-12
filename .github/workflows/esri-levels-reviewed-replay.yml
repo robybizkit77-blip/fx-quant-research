@@ -1,4 +1,4 @@
-name: Double replay three reviewed ESRI level revisions
+name: Double replay four reviewed ESRI level revisions
 on:
   push:
     branches: [research/visual28-japan-levels-bop-1099-v1]
@@ -30,7 +30,7 @@ jobs:
           a=copy.deepcopy(d);b=copy.deepcopy(d)
           ra,pa=promote(a,d,receipt,linked);rb,pb=promote(b,d,receipt,linked)
           print("ESRI_LEVELS_REPLAY",json.dumps(pa),flush=True)
-          need(a==b and ra==rb and pa==pb and pa["verified"]==3 and pa["revised"]==388 and pa["added"]==0,"reviewed editions")
+          need(a==b and ra==rb and pa==pb and pa["verified"]==4 and pa["revised"]==518 and pa["added"]==0,"reviewed editions")
           need(count(a)==count(d) and links(raw,a)==linked,"observation and registry")
           indices={p["i"] for p in SPECS}
           for c,series in d["macro"].items():
@@ -42,6 +42,6 @@ jobs:
           need(all(a[k]==v for k,v in d.items() if k!="macro"),"nonmacro preserved")
           c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked)
           print("ESRI_LEVELS_RECURRING",json.dumps(pc),flush=True)
-          need(c==a and not rc and pc["verified"]==3 and pc["added"]==0 and pc["revised"]==0,"idempotence")
-          print("ESRI_LEVELS_REPLAY_PASS 3/3",flush=True)
+          need(c==a and not rc and pc["verified"]==4 and pc["added"]==0 and pc["revised"]==0,"idempotence")
+          print("ESRI_LEVELS_REPLAY_PASS 4/4",flush=True)
           PY
