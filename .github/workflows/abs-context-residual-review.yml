@@ -55,10 +55,8 @@ jobs:
           selected=[]
           for u,label in p.links:
               name=u.rsplit("/",1)[-1]
-              if family=="cpi" and (name in ["640101.xlsx","640102.xlsx","640103.xlsx","640104.xlsx"] or re.search(r"goods and services|analytical|trimmed mean",label,re.I)):
-                  selected.append(u)
-              if family=="spending" and (name in ["5682001.xlsx","5682002.xlsx"] or re.search(r"chain volume|quarterly",label,re.I)):
-                  selected.append(u)
+              if family=="cpi" and re.fullmatch(r"64010\d+\.xlsx",name):selected.append(u)
+              if family=="spending" and re.fullmatch(r"56820\d+\.xlsx",name):selected.append(u)
           need(selected,"official workbook list")
           seen=set()
           for u in selected:
