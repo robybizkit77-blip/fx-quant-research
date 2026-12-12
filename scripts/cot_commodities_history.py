@@ -51,20 +51,32 @@ def normalize(raw,target):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--target",default="2026-12-08")
+    p.add_argument("--target",default=None,help="Explicit report date for reproducible checks; otherwise discover the latest published observation")
     args=p.parse_args()
-    dt.date.fromisoformat(args.target)
-    by=normalize(fetch(args.target),args.target)
+    upper=args.target or dt.datetime.now(dt.timezone.utc).date().isoformat()
+    dt.date.fromisoformat(upper)
+    raw=fetch(upper)
+    target=args.target or max(x["report_date_as_yyyy_mm_dd"][:10] for x in raw)
+    by=normalize(raw,target)
     rows=sorted((r for series in by.values() for r in series),key=lambda x:(x["report_date"],x["contract_code"]))
     dest=ROOT/"managed_money_futures_only.csv"
     # Fail closed on revisions, deletions or changes to previously recorded raw positions.
     if dest.exists():
         old=list(csv.DictReader(dest.open()))
         new={(r["contract_code"],r["report_date"]):r for r in rows}
+        old_keys={(r["contract_code"],r["report_date"]) for r in old}
+        if len(old_keys)!=len(old): raise ValueError("Duplicate archived keys")
+        last_old=max(r["report_date"] for r in old)
+        if any(r["report_date"]<=last_old and (r["contract_code"],r["report_date"]) not in old_keys for r in rows):
+            raise ValueError("Historical insertion requires reconciliation")
         for r in old:
             k=(r["contract_code"],r["report_date"])
             if k not in new or any(str(new[k][f])!=r[f] for f in ("long","short","net","open_interest")):
                 raise ValueError(f"Historical discrepancy: {k}")
+            new[k]["publication_date"]=r["publication_date"]
+        if target==last_old:
+            print(f"No new CFTC report: {target}; {len(rows)} archived rows reconciled, no write.")
+            return
     metrics={}
     for code,series in by.items():
         n=series[-1]["net"]; hist=[x["net"] for x in series[-105:-1]]
@@ -75,7 +87,7 @@ def main():
     with tmp.open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=FIELDS); w.writeheader(); w.writerows(rows)
     os.replace(tmp,dest)
-    audit={"dataset":"72hh-3qpy","source":API,"category":"Managed Money","scope":"Disaggregated Futures Only","observations":len(rows),"markets":metrics,"release_date_note":"Only 2026-12-11 is confirmed here; earlier actual publication dates are unavailable and intentionally blank. Do not treat report dates as availability dates in backtests.","validation":"unique keys, common date grid, no gaps >10 days, nonnegative positions, OI bounds, latest date and append-only raw positions"}
+    audit={"dataset":"72hh-3qpy","source":API,"category":"Managed Money","scope":"Disaggregated Futures Only","observations":len(rows),"markets":metrics,"release_date_note":"Actual publication dates are retained only when explicitly verified; unknown dates are blank. Do not treat report dates as availability dates in backtests.","validation":"unique keys, common date grid, no gaps >10 days, nonnegative positions, OI bounds, latest date and append-only raw positions"}
     (ROOT/"audit.json").write_text(json.dumps(audit,indent=2)+"\n")
     print(json.dumps(audit,indent=2))
 
