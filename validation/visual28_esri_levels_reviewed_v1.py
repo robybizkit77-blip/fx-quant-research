@@ -79,7 +79,7 @@ def promote(d,current,receipt,linked):
                 orig=ev["tables"][p["url"]];need(orig["sha"]==p["source_sha"],"original authenticated archive")
                 old=parse(unpack(orig),p);old={k:q for k,q in old.items() if min(a)<=k<=max(a)}
                 need(set(a)==set(old) and all(abs(a[k]-old[k])<= (Decimal("0.00000001") if i==31 else Decimal(0)) for k in a),"original history; only documented float representation tolerance for level")
-                need(u==review["url"] and e["sha"]==review["source_sha"] and fingerprint(a)==p["old"] and fingerprint(v)==review["current"] and len(delta)==review["different"] and not tail,"reviewed edition")
+                need(u==review["source"] and e["sha"]==review["source_sha"] and fingerprint(a)==p["old"] and fingerprint(v)==review["current"] and len(delta)==review["different"] and not tail,"reviewed edition")
             else:
                 need(fingerprint(history(prior["previous_site_history"],"Q"))==p["old"] and not delta,"active revision requires review")
             if (first and delta) or tail:
