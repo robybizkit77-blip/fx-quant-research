@@ -1,0 +1,108 @@
+name: Reconcile eight Japanese GDP levels and balance of payments histories
+on:
+  push:
+    branches: [research/visual28-japan-levels-bop-1099-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [esri_levels, external]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Review original and current official source observations
+        run: |
+          python - <<'PY'
+          import json,os,csv,io,re
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin
+          from validation.visual28_continuity_v1 import read,sha,need,links
+          from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="f90d803d40f3d555d1d4d0c6bdc4b5423d4fdb8ace12bfd34bce88eed801e2d8","checkpoint")
+          d=read(raw);linked=links(raw,d);cache={}
+          def fetch(u):
+              if u not in cache:
+                  b,h=get(u)
+                  try:t=list(csv.reader(io.StringIO(b.decode("utf-8-sig"))))
+                  except UnicodeDecodeError:t=list(csv.reader(io.StringIO(b.decode("cp932"))))
+                  cache[u]=t,h
+              return cache[u]
+          def num(x):return Decimal(x.strip().replace(",",""))
+          def review(i,a,v,u,h,extra):
+              s=d["macro"]["JPY"][i];f="Q" if i in (27,31,33,34) else "M"
+              v={k:q for k,q in v.items() if k>=min(a) and ending(k,f)<=date.today()};b={k:q for k,q in v.items() if k<=max(a)};common=set(a)&set(b)
+              diff=[k for k in sorted(common) if a[k]!=b[k]];tail=sorted(k for k in v if k>max(a))
+              print("JAPAN_RECONCILE",json.dumps({"i":i,"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"id":s.get("source_series_id"),"engine":s.get("engine_series_id"),"site_url":s["source_url"],"source":u,"source_sha":h,"linked":("JPY",i) in linked,"n":len(a),"overlap":len(common),"missing":len(set(a)-set(b)),"extra":len(set(b)-set(a)),"different":len(diff),"max_abs_difference":str(max((abs(a[k]-b[k]) for k in common),default=0)),"different_6dp":sum(round(a[k],6)!=round(b[k],6) for k in common),"examples":[(k,str(a[k]),str(b[k])) for k in diff[-3:]],"added":len(tail),"tail":[(k,str(v[k])) for k in tail[-4:]],"old":fingerprint(a),"current":fingerprint(v),**extra},ensure_ascii=False),flush=True)
+          if os.environ["GROUP"]=="esri_levels":
+              class Links(HTMLParser):
+                  def __init__(self):super().__init__();self.urls=[]
+                  def handle_starttag(self,tag,attrs):
+                      if tag=="a" and dict(attrs).get("href"):self.urls.append(dict(attrs)["href"])
+              def urls(u):
+                  b,h=get(u);p=Links();p.feed(b.decode("utf-8",errors="replace"));return [urljoin(u,x) for x in p.urls]
+              top="https://www.esri.cao.go.jp/jp/sna/sokuhou/sokuhou_top.html"
+              menus=sorted(set(u for u in urls(top) if re.fullmatch(r"https://www.esri.cao.go.jp/jp/sna/data/data_list/sokuhou/files/\d{4}/qe\d+(?:_2)?/gdemenuja.html",u)))
+              need(len(menus)==1,"latest release");menu=menus[0]
+              us=sorted(set(u for u in urls(menu) if re.fullmatch(re.escape(menu.rsplit("/",1)[0]+"/tables/gaku-jk")+r"\d+\.csv",u)))
+              need(len(us)==1,"real levels table")
+              for i in [27,31,33,34]:
+                  s=d["macro"]["JPY"][i];a=history(s,"Q")
+                  for u in [s["source_url"],us[0]]:
+                      t,h=fetch(u);need(t[1][0].strip()=="Real, Seasonally Adjusted Series","real SA levels")
+                      year=None;v={}
+                      cols=[1] if i in (27,31) else [2] if i==33 else [5,6,9]
+                      # Also test the direct published gross fixed capital formation column if provided.
+                      if i==34:
+                          direct=[j for j,x in enumerate(t[5]) if "Gross Fixed Capital Formation" in x.replace("  "," ")]
+                          print("GFCF_HEADER",json.dumps(t[5:7],ensure_ascii=False),flush=True)
+                          if len(direct)==1:cols=direct
+                      for r in t[7:]:
+                          if not r:continue
+                          m=re.fullmatch(r"(?:(\d{4})/\s*)?(1|4|7|10)\s*-\s*(3|6|9|12)\.",r[0].strip())
+                          if not m:continue
+                          if m[1]:year=int(m[1])
+                          need(year is not None and int(m[3])==int(m[2])+2,"quarter")
+                          k=f"{year}-Q{(int(m[2])-1)//3+1}"
+                          if any(not r[j].strip() or r[j].strip()=="***" for j in cols):continue
+                          need(k not in v,"unique quarter");v[k]=sum(num(r[j]) for j in cols)
+                      if i==31:v={k:q*250 for k,q in v.items()}
+                      else:
+                          n=4 if i==33 else 1;places=6 if i==34 else 10
+                          def lag(k):
+                              q=int(k[:4])*4+int(k[-1])-1-n;return f"{q//4}-Q{q%4+1}"
+                          v={k:round(100*(q/v[lag(k)]-1),places) for k,q in v.items() if lag(k) in v}
+                      review(i,a,v,u,h,{"edition":"original" if u==s["source_url"] else "latest","columns":cols,"header":[[t[k][j] for k in (5,6)] for j in cols],"menu":menu})
+          else:
+              months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+              for i in [62,63,64,65]:
+                  s=d["macro"]["JPY"][i];p=s["current_vintage_provenance"];u=p["source_url"];a=history(s,"M");t,h=fetch(u);col=p["source_columns_zero_based"][0]
+                  print("MOF_HEADER",i,json.dumps(t[12:22],ensure_ascii=False),flush=True)
+                  need("Japan's Balance of Payments" in t[6][0],"BPM6 table")
+                  year=None;v={};flags=[]
+                  for r in t[13:]:
+                      if len(r)<=col:continue
+                      ys=r[2].strip();m=re.fullmatch(r"("+"|".join(months)+r")(?:\(P\))?",r[3].strip())
+                      if re.fullmatch(r"\d{4}",ys):year=int(ys)
+                      if not m or year is None:continue
+                      k=f"{year}-{months.index(m[1])+1:02d}"
+                      if not r[col].strip() or r[col].strip() in {"-","--","…"}:continue
+                      q=num(r[col])/10;need(k not in v,"unique month");v[k]=q
+                      if "(P)" in r[3]:flags.append(k)
+                  review(i,a,v,u,h,{"column":col,"prior_sha":p["sha256"],"preliminary":flags})
+          PY
