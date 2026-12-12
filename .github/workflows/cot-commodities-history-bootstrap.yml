@@ -1,30 +1,44 @@
-name: COT commodities history bootstrap
+name: COT commodities archive
 on:
   push:
     branches: [research/cot-commodities-history-20261212]
     paths:
       - .github/workflows/cot-commodities-history-bootstrap.yml
       - scripts/cot_commodities_history.py
+  schedule:
+    - cron: '15 22 * * 5,1'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: cot-commodities-history-bootstrap
+  group: cot-commodities-archive-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  bootstrap:
-    if: github.ref == 'refs/heads/research/cot-commodities-history-20261212'
+  validate:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconcile archive against official source
+        run: python3 scripts/cot_commodities_history.py --target 2026-12-08
+      - name: Test latest-report discovery without publishing
+        run: python3 scripts/cot_commodities_history.py
+  update:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - name: Fetch and validate official history
-        run: python3 scripts/cot_commodities_history.py --target 2026-12-08
-      - name: Save verified archive on staging branch only
+        run: python3 scripts/cot_commodities_history.py
+      - name: Save new verified observations
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add research_data/cot_commodities/
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Archive validated CFTC managed-money history"
-          git push origin HEAD:research/cot-commodities-history-20261212
+          git commit -m "Update validated CFTC managed-money history"
+          git push origin HEAD:main
