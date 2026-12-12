@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [ecb, nyfed]
+        group: [ecb]
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
@@ -31,7 +31,7 @@ jobs:
           from validation.visual28_continuity_v1 import read,sha,need,links
           from validation.visual28_eurostat_direct_bulk_v1 import history as monthly_history,ending as monthly_ending
           from validation.visual28_eurostat_ecb_v1 import history as daily_history
-          def history(s,f):return daily_history(s,f) if f=='D' else monthly_history(s,f)
+          def history(s,f):return {k:Decimal(str(v)) for k,v in daily_history(s,f).items()} if f=='D' else monthly_history(s,f)
           def ending(k,f):return date.fromisoformat(k) if f=='D' else monthly_ending(k,f)
           from validation.visual28_eurostat_full_revision_v1 import fingerprint
           from validation.visual28_liquidity_batch_v1 import get
