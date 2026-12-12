@@ -1,0 +1,110 @@
+name: Reconcile Australian monthly CPI and household spending residuals
+on:
+  push:
+    branches: [research/visual28-eur-ch-nz-1126-v1]
+    paths: ['.github/workflows/abs-context-residual-review.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [cpi, spending]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Identify official columns and compare immutable archive
+        run: |
+          python - <<'PY'
+          import os,io,re,json
+          from pathlib import Path
+          from datetime import date,datetime
+          from decimal import Decimal
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin,urlparse
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read,need,sha,links
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_direct_bulk_v1 import history,period
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);family=os.environ["FAMILY"]
+          ids=[2,4,34,35] if family=="cpi" else [38]
+          base="https://www.abs.gov.au/statistics/economy/"+("price-indexes-and-inflation/consumer-price-index-australia/oct-2026" if family=="cpi" else "finance/monthly-household-spending-indicator/sep-2026")
+          class Page(HTMLParser):
+              def __init__(self):super().__init__();self.a=None;self.links=[]
+              def handle_starttag(self,t,attrs):
+                  if t=="a":self.a=[dict(attrs).get("href",""),[]]
+              def handle_data(self,t):
+                  if self.a is not None:self.a[1].append(t)
+              def handle_endtag(self,t):
+                  if t=="a" and self.a is not None:
+                      u=urljoin(base,self.a[0]);label=" ".join(" ".join(self.a[1]).split())
+                      if urlparse(u).hostname=="www.abs.gov.au" and u.endswith(".xlsx"):self.links.append((u,label))
+                      self.a=None
+          b,h=get(base);p=Page();p.feed(b.decode("utf-8-sig"));print("ABS_RELEASE_FILES",json.dumps(p.links),flush=True)
+          selected=[]
+          for u,label in p.links:
+              name=u.rsplit("/",1)[-1]
+              if family=="cpi" and (name in ["640101.xlsx","640102.xlsx","640103.xlsx","640104.xlsx"] or re.search(r"goods and services|analytical|trimmed mean",label,re.I)):
+                  selected.append(u)
+              if family=="spending" and (name in ["5682001.xlsx","5682002.xlsx"] or re.search(r"chain volume|quarterly",label,re.I)):
+                  selected.append(u)
+          need(selected,"official workbook list")
+          seen=set()
+          for u in selected:
+              if u in seen:continue
+              seen.add(u)
+              try:
+                  b,h=get(u);wb=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+                  for ws in wb.worksheets:
+                      rr=ws.iter_rows(values_only=True);head=[]
+                      for n in range(20):
+                          row=next(rr,None)
+                          if row is None:break
+                          head.append(row)
+                          if str(row[0]).strip().lower()=="series id":break
+                      if not head or str(head[-1][0]).strip().lower()!="series id":continue
+                      candidates={}
+                      for col,code in enumerate(head[-1]):
+                          if col==0 or not code:continue
+                          meta={str(row[0]).strip().lower():row[col] for row in head[:-1] if row[0] is not None and len(row)>col}
+                          title=str(meta.get("title") or head[0][col]);unit=str(meta.get("unit") or meta.get("units"));freq=str(meta.get("frequency"));typ=str(meta.get("series type"))
+                          if family=="cpi":
+                              if not re.search(r"all groups|trimmed mean|goods|services",title,re.I) or "month" not in freq.lower():continue
+                              if not re.search(r"annual|previous year|year ended|12 months|percentage change",title,re.I) and "percent" not in unit.lower():continue
+                          else:
+                              if not re.search(r"total|australia",title,re.I) or "quarter" not in freq.lower():continue
+                          candidates[col]={"code":str(code),"title":title,"unit":unit,"type":typ,"frequency":freq,"values":{}}
+                      for row in rr:
+                          if not row or not isinstance(row[0],(date,datetime)):continue
+                          for col,x in candidates.items():
+                              if col<len(row) and isinstance(row[col],(int,float)):
+                                  k=period(row[0].date().isoformat() if isinstance(row[0],datetime) else row[0].isoformat(),"M" if family=="cpi" else "Q")
+                                  if k not in x["values"]:x["values"][k]=Decimal(str(row[col]))
+                      for x in candidates.values():
+                          z=x.pop("values")
+                          print("ABS_COLUMN",json.dumps({"source":u,"sha":h,"sheet":ws.title,**x,"last":[[k,str(z[k])] for k in sorted(z)[-3:]]}),flush=True)
+                          for i in ids:
+                              f="M" if family=="cpi" else "Q";s=d["macro"]["AUD"][i];a=history(s,f)
+                              v=z
+                              if family=="spending" and "percent" not in x["unit"].lower():
+                                  k=sorted(z);v={b:((z[b]/z[a0]-1)*100).quantize(Decimal("0.1")) for a0,b in zip(k,k[1:]) if z[a0]!=0}
+                              common=set(a)&set(v)
+                              if not common:continue
+                              dif=[k for k in sorted(common) if a[k]!=v[k]]
+                              if family=="cpi" and len(dif)>len(common)//2:continue
+                              tail=sorted(k for k in v if k>max(a))
+                              print("ABS_CONTEXT_REVIEW",json.dumps({"i":i,"linked":("AUD",i) in linked,"code":x["code"],"title":x["title"],"unit":x["unit"],"type":x["type"],"source":u,"sha":h,"n":len(a),"overlap":len(common),"different":len(dif),"max_abs":str(max((abs(a[k]-v[k]) for k in common),default=0)),"examples":[[k,str(a[k]),str(v[k])] for k in dif[-5:]],"tail":[[k,str(v[k])] for k in tail[-4:]],"old":fingerprint(a)}),flush=True)
+                  wb.close()
+              except Exception as e:print("ABS_SOURCE_BLOCK",u,str(e)[:250],flush=True)
+          PY
