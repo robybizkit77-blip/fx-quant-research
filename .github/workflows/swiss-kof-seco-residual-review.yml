@@ -100,3 +100,24 @@ jobs:
                           if k and q not in ("",None,"NA"):need(k not in v,"unique SECO period");v[k]=Decimal(q)
                   if v:review(i,v,"M",u,h)
           PY
+      - name: Replay recurring connector against authenticated checkpoint
+        if: matrix.group == 'kof'
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_swiss_kof_seco_residual_v1 import acquire,promote,SPECS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
+          ev={"swiss_kof_seco_residual_v1":acquire(a,date.today())}
+          rows,report=promote(b,a,ev,linked)
+          print("SWISS_RECURRING_REPLAY",json.dumps(report),flush=True)
+          need(report["verified"]==6,"six verified contracts")
+          for i,*_ in SPECS:
+              old=a["macro"]["CHF"][i];new=b["macro"]["CHF"][i];n=len(old["dates"])
+              need(new["dates"][:n]==old["dates"] and new["values"][:n]==old["values"],"immutable history")
+          rows2,report2=promote(copy.deepcopy(a),a,{},linked)
+          need(not rows2 and report2["verified"]==0,"missing receipt fail closed")
+          PY
