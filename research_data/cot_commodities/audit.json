@@ -1,0 +1,101 @@
+{
+  "dataset": "72hh-3qpy",
+  "source": "https://publicreporting.cftc.gov/resource/72hh-3qpy.json",
+  "category": "Managed Money",
+  "scope": "Disaggregated Futures Only",
+  "observations": 2620,
+  "markets": {
+    "wheat_chicago": {
+      "observations": 262,
+      "first": "2021-12-07",
+      "last": "2026-12-08",
+      "net": -76629,
+      "delta_net": 7290,
+      "percentile_104w": 46.15384615384615,
+      "zscore_104w": -0.3719943503503838
+    },
+    "corn": {
+      "observations": 262,
+      "first": "2021-12-07",
+      "last": "2026-12-08",
+      "net": -113738,
+      "delta_net": -28313,
+      "percentile_104w": 15.384615384615385,
+      "zscore_104w": -1.0409245709782697
+    },
+    "soybeans": {
+      "observations": 262,
+      "first": "2021-12-07",
+      "last": "2026-12-08",
+      "net": 133904,
+      "delta_net": -12443,
+      "percentile_104w": 64.42307692307692,
+      "zscore_104w": 0.4554285265846483
+    },
+    "natural_gas": {
+      "observations": 262,
+      "first": "2021-12-07",
+      "last": "2026-12-08",
+      "net": -257478,
+      "delta_net": -6829,
+      "percentile_104w": 0.0,
+      "zscore_104w": -2.831770722822403
+    },
+    "wti": {
+      "observations": 262,
+      "first": "2021-12-07",
+      "last": "2026-12-08",
+      "net": -5920,
+      "delta_net": -17882,
+      "percentile_104w": 7.6923076923076925,
+      "zscore_104w": -1.4229831030523143
+    },
+    "cocoa": {
+      "observations": 262,
+      "first": "2021-12-07",
+      "last": "2026-12-08",
+      "net": -15365,
+      "delta_net": 1066,
+      "percentile_104w": 10.576923076923077,
+      "zscore_104w": -1.0965716417775997
+    },
+    "coffee_arabica": {
+      "observations": 262,
+      "first": "2021-12-07",
+      "last": "2026-12-08",
+      "net": 3239,
+      "delta_net": -1119,
+      "percentile_104w": 0.0,
+      "zscore_104w": -2.1475390624755497
+    },
+    "silver": {
+      "observations": 262,
+      "first": "2021-12-07",
+      "last": "2026-12-08",
+      "net": -3400,
+      "delta_net": -2263,
+      "percentile_104w": 0.0,
+      "zscore_104w": -1.8563288394736666
+    },
+    "copper": {
+      "observations": 262,
+      "first": "2021-12-07",
+      "last": "2026-12-08",
+      "net": 23426,
+      "delta_net": 5085,
+      "percentile_104w": 22.115384615384617,
+      "zscore_104w": -0.9636118270143655
+    },
+    "gold": {
+      "observations": 262,
+      "first": "2021-12-07",
+      "last": "2026-12-08",
+      "net": 98851,
+      "delta_net": 6557,
+      "percentile_104w": 18.26923076923077,
+      "zscore_104w": -0.9626377158418558
+    }
+  },
+  "release_date_note": "Only 2026-12-11 is confirmed here; earlier actual publication dates are unavailable and intentionally blank. Do not treat report dates as availability dates in backtests.",
+  "validation": "unique keys, common date grid, no gaps >10 days, nonnegative positions, OI bounds, latest date and append-only raw positions"
+}
