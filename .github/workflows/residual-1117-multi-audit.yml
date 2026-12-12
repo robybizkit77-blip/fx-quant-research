@@ -1,0 +1,92 @@
+name: Reconcile residual G8 financial and household expectations sources
+on:
+  push:
+    branches: [research/visual28-residual-1117-multi-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [ecb, boj, fred, nyfed]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Inspect official observations and reconcile exact definitions
+        run: |
+          python - <<'PY'
+          import json,os,csv,io,re
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from urllib.parse import urlencode
+          from validation.visual28_continuity_v1 import read,sha,need,links
+          from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="632bba04e0250a4a41bdcb8da435693e8c40156c924f1e8a5d98c5a9abdda6ed","checkpoint")
+          d=read(raw);linked=links(raw,d)
+          def review(c,i,f,v,u,h,extra):
+              s=d["macro"][c][i];a=history(s,f);v={k:q for k,q in v.items() if k>=min(a) and ending(k,f)<=date.today()};b={k:q for k,q in v.items() if k<=max(a)};common=set(a)&set(b)
+              dif=[k for k in sorted(common) if a[k]!=b[k]];tail=sorted(k for k in v if k>max(a))
+              print("RESIDUAL_REVIEW",json.dumps({"currency":c,"i":i,"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"id":s.get("source_series_id"),"engine":s.get("engine_series_id"),"site_url":s["source_url"],"source":u,"source_sha":h,"linked":("JPY",i) in linked if c=="JPY" else (c,i) in linked,"provenance":s.get("current_vintage_provenance"),"n":len(a),"overlap":len(common),"missing":len(set(a)-set(b)),"extra":len(set(b)-set(a)),"different":len(dif),"max_abs_difference":str(max((abs(a[k]-b[k]) for k in common),default=0)),"examples":[[k,str(a[k]),str(b[k])] for k in dif[-4:]],"tail":[[k,str(v[k])] for k in tail[-5:]],"added":len(tail),"old":fingerprint(a),"current":fingerprint(v),**extra},ensure_ascii=False),flush=True)
+          g=os.environ["GROUP"]
+          if g=="ecb":
+              for i,key in [(15,"CISS.D.U2.Z0Z.4F.EC.SS_CIN.IDX"),(16,"EXR.D.E03.EUR.EN00.A")]:
+                  a=history(d["macro"]["EUR"][i],"D")
+                  u="https://data-api.ecb.europa.eu/service/data/"+key.replace(".","/",1)+"?"+urlencode({"format":"csvdata","startPeriod":min(a),"endPeriod":date.today().isoformat()})
+                  b,h=get(u);v={};meta={}
+                  for r in csv.DictReader(io.StringIO(b.decode("utf-8-sig"))):
+                      need(r["KEY"]==key,"ECB identity")
+                      if not r["OBS_VALUE"]:continue
+                      k=r["TIME_PERIOD"];q=Decimal(r["OBS_VALUE"]);need(k not in v and q.is_finite(),"unique value");v[k]=q
+                      meta={k:r.get(k) for k in ("TITLE","TITLE_COMPL","UNIT","UNIT_MULT","FREQ","DECIMALS")}
+                  review("EUR",i,"D",v,u,h,{"key":key,"meta":meta})
+          elif g=="boj":
+              i=6;s=d["macro"]["JPY"][i];a=history(s,"M");code="DLCLAEDBLTTO"
+              u="https://www.stat-search.boj.or.jp/api/v1/getDataCode?"+urlencode({"format":"json","lang":"en","db":"MD11","startDate":min(a).replace("-",""),"endDate":date.today().strftime("%Y%m"),"code":code})
+              b,h=get(u);j=json.loads(b);need(str(j["STATUS"])=="200" and len(j["RESULTSET"])==1,"BoJ response")
+              x=j["RESULTSET"][0];need(x["SERIES_CODE"]==code and x["UNIT"]=="100 million yen" and x["FREQUENCY"]=="MONTHLY","BoJ definition")
+              v={str(k)[:4]+"-"+str(k)[4:]:Decimal(str(q)) for k,q in zip(x["VALUES"]["SURVEY_DATES"],x["VALUES"]["VALUES"]) if q not in (None,"","NA","--")}
+              review("JPY",i,"M",v,u,h,{"meta":{k:x[k] for k in ("SERIES_CODE","NAME_OF_TIME_SERIES","UNIT","FREQUENCY","CATEGORY","LAST_UPDATE")},"linked_data":{k:str(z)[:400] for k,z in linked.items() if k==("JPY",i)} if isinstance(linked,dict) else str(("JPY",i) in linked)})
+          elif g=="fred":
+              for c,i,code,f in [("JPY",3,"CPALTT01JPM659N","M"),("JPY",4,"LRUNTTTTJPM156S","M"),("CAD",6,"LRUNTTTTCAM156S","M"),("NZD",2,"CPALTT01NZQ659N","Q")]:
+                  try:
+                      u="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+code;b,h=get(u);v={}
+                      for r in csv.DictReader(io.StringIO(b.decode("utf-8-sig"))):
+                          day=r.get("observation_date",r.get("DATE"));q=r[code]
+                          if q in ("",".","NA"):continue
+                          k=day[:7] if f=="M" else day[:4]+"-Q"+str((int(day[5:7])-1)//3+1);need(k not in v,"unique period");v[k]=Decimal(q)
+                      review(c,i,f,v,u,h,{"key":code})
+                  except Exception as e:print("FRED_BLOCK",c,i,str(e)[:250],flush=True)
+          else:
+              import zipfile,xml.etree.ElementTree as ET
+              u="https://www.newyorkfed.org/medialibrary/interactives/sce/sce/downloads/data/frbny-sce-data.xlsx"
+              b,h=get(u);z=zipfile.ZipFile(io.BytesIO(b));ns={"m":"http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+              ss=[]
+              if "xl/sharedStrings.xml" in z.namelist():
+                  ss=["".join(x.itertext()) for x in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si",ns)]
+              print("NYFED_WORKBOOK",h,z.read("xl/workbook.xml").decode()[:9000],flush=True)
+              for name in z.namelist():
+                  if not re.fullmatch(r"xl/worksheets/sheet\d+\.xml",name):continue
+                  root=ET.fromstring(z.read(name));out=[]
+                  for row in root.findall(".//m:sheetData/m:row",ns)[:12]:
+                      rr=[]
+                      for cell in row.findall("m:c",ns)[:25]:
+                          v=cell.find("m:v",ns);x=v.text if v is not None else "".join(cell.find("m:is",ns).itertext()) if cell.find("m:is",ns) is not None else ""
+                          if cell.get("t")=="s":x=ss[int(x)]
+                          rr.append([cell.get("r"),x])
+                      out.append(rr)
+                  print("NYFED_LAYOUT",name,json.dumps(out,ensure_ascii=False)[:12000],flush=True)
+              for i in [53,54,55]:
+                  s=d["macro"]["USD"][i];print("NYFED_SITE",i,json.dumps({k:v for k,v in s.items() if k not in ("dates","values")},ensure_ascii=False)[:6000],list(zip(s["dates"],s["values"]))[-4:],flush=True)
+          PY
