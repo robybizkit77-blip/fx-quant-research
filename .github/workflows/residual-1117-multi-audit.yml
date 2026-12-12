@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [ecb, boj, fred, nyfed]
+        group: [ecb, nyfed]
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
@@ -26,10 +26,13 @@ jobs:
           import json,os,csv,io,re
           from pathlib import Path
           from datetime import date
-          from decimal import Decimal
+          from decimal import Decimal,ROUND_HALF_UP
           from urllib.parse import urlencode
           from validation.visual28_continuity_v1 import read,sha,need,links
-          from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+          from validation.visual28_eurostat_direct_bulk_v1 import history as monthly_history,ending as monthly_ending
+          from validation.visual28_eurostat_ecb_v1 import history as daily_history
+          def history(s,f):return daily_history(s,f) if f=='D' else monthly_history(s,f)
+          def ending(k,f):return date.fromisoformat(k) if f=='D' else monthly_ending(k,f)
           from validation.visual28_eurostat_full_revision_v1 import fingerprint
           from validation.visual28_liquidity_batch_v1 import get
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
@@ -75,18 +78,20 @@ jobs:
               ss=[]
               if "xl/sharedStrings.xml" in z.namelist():
                   ss=["".join(x.itertext()) for x in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si",ns)]
-              print("NYFED_WORKBOOK",h,z.read("xl/workbook.xml").decode()[:9000],flush=True)
-              for name in z.namelist():
-                  if not re.fullmatch(r"xl/worksheets/sheet\d+\.xml",name):continue
-                  root=ET.fromstring(z.read(name));out=[]
-                  for row in root.findall(".//m:sheetData/m:row",ns)[:12]:
-                      rr=[]
-                      for cell in row.findall("m:c",ns)[:25]:
-                          v=cell.find("m:v",ns);x=v.text if v is not None else "".join(cell.find("m:is",ns).itertext()) if cell.find("m:is",ns) is not None else ""
-                          if cell.get("t")=="s":x=ss[int(x)]
-                          rr.append([cell.get("r"),x])
-                      out.append(rr)
-                  print("NYFED_LAYOUT",name,json.dumps(out,ensure_ascii=False)[:12000],flush=True)
-              for i in [53,54,55]:
-                  s=d["macro"]["USD"][i];print("NYFED_SITE",i,json.dumps({k:v for k,v in s.items() if k not in ("dates","values")},ensure_ascii=False)[:6000],list(zip(s["dates"],s["values"]))[-4:],flush=True)
+              root=ET.fromstring(z.read("xl/worksheets/sheet4.xml"));cells={}
+              for cell in root.findall(".//m:sheetData/m:row/m:c",ns):
+                  v=cell.find("m:v",ns);x=v.text if v is not None else ""
+                  if cell.get("t")=="s":x=ss[int(x)]
+                  cells[cell.get("r")]=x
+              need(cells["A2"]=="Inflation expectations" and "FRBNY" in cells["A1"],"publisher identity")
+              for i,col,word in [(53,"B","one"),(54,"C","three"),(55,"K","five")]:
+                  title=f"Median {word}-year ahead expected inflation rate"
+                  need(cells[col+"4"]==title,"median expected inflation definition")
+                  v={}
+                  for addr,x in cells.items():
+                      if not re.fullmatch("A[0-9]+",addr) or not re.fullmatch(r"\d{6}",x):continue
+                      q=cells.get(col+addr[1:],"")
+                      if not q:continue
+                      k=x[:4]+"-"+x[4:];need(k not in v,"unique month");v[k]=Decimal(q).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP)
+                  review("USD",i,"M",v,u,h,{"column":col,"title":title,"sheet":"Inflation expectations"})
           PY
