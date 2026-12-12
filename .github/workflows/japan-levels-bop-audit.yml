@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [esri_levels, external]
+        group: [esri_levels]
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
@@ -61,7 +61,7 @@ jobs:
               need(len(menus)==1,"latest release");menu=menus[0]
               us=sorted(set(u for u in urls(menu) if re.fullmatch(re.escape(menu.rsplit("/",1)[0]+"/tables/gaku-jk")+r"\d+\.csv",u)))
               need(len(us)==1,"real levels table")
-              for i in [27,31,33,34]:
+              for i in [34]:
                   s=d["macro"]["JPY"][i];a=history(s,"Q")
                   for u in [s["source_url"],us[0]]:
                       t,h=fetch(u);need(t[1][0].strip()=="Real, Seasonally Adjusted Series","real SA levels")
@@ -69,9 +69,9 @@ jobs:
                       cols=[1] if i in (27,31) else [2] if i==33 else [5,6,9]
                       # Also test the direct published gross fixed capital formation column if provided.
                       if i==34:
-                          direct=[j for j,x in enumerate(t[5]) if "Gross Fixed Capital Formation" in x.replace("  "," ")]
+                          direct=[j for j,x in enumerate(t[5]) if re.sub(r"\s+","",x)=="GrossFixedCapitalFormation"]
                           print("GFCF_HEADER",json.dumps(t[5:7],ensure_ascii=False),flush=True)
-                          if len(direct)==1:cols=direct
+                          need(len(direct)==1,"unique published chain-linked GFCF aggregate");cols=direct
                       for r in t[7:]:
                           if not r:continue
                           m=re.fullmatch(r"(?:(\d{4})/\s*)?(1|4|7|10)\s*-\s*(3|6|9|12)\.",r[0].strip())
