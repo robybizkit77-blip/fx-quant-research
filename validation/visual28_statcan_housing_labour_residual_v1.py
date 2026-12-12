@@ -16,7 +16,13 @@ def acquire(d,cutoff):
             a,m,h,mh,err=fetch([(v,len(s["dates"])+24)])[v];need(err is None,err or "WDS unavailable")
             rows[str(i)]={"a":a,"m":m,"sha":h,"meta_sha":mh}
         except Exception as e:rows[str(i)]={"error":str(e)[:250]}
-    return {"cutoff":cutoff.isoformat(),"rows":rows}
+    # WDS parses JSON numbers as Decimal. Preserve their exact representation
+    # in the shared acquisition receipt; promote() reconstructs Decimal(str(value)).
+    def encode_decimal(value):
+        if isinstance(value, Decimal) and value.is_finite():
+            return str(value)
+        raise TypeError("Unsupported or non-finite receipt value: " + type(value).__name__)
+    return json.loads(json.dumps({"cutoff":cutoff.isoformat(),"rows":rows}, default=encode_decimal, allow_nan=False))
 def promote(d,current,receipt,linked):
     ev=receipt.get("statcan_housing_labour_residual_v1") or {};rows=[];reports=[]
     if not ev:return rows,{"verified":0,"added":0,"revised":0,"rows":[]}
