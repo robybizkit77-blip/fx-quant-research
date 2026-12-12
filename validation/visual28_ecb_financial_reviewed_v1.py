@@ -1,0 +1,57 @@
+"""ECB financial stress and effective exchange rate, reviewed official revisions and preserved prior history."""
+import base64,copy,csv,io,json
+from datetime import date
+from decimal import Decimal
+from urllib.parse import urlencode
+from validation.visual28_continuity_v1 import need,sha
+from validation.visual28_eurostat_ecb_v1 import history as daily_history,period,datestr
+from validation.visual28_eurostat_full_revision_v1 import fingerprint
+from validation.visual28_liquidity_batch_v1 import get
+SPECS=json.loads("[{\"currency\":\"EUR\",\"i\":15,\"label\":\"CISS — stress finanziario\",\"unit\":\"Index\",\"frequency\":\"daily\",\"id\":null,\"engine\":\"EA_CISS_history_value\",\"site_url\":\"https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json\",\"source\":\"https://data-api.ecb.europa.eu/service/data/CISS/D.U2.Z0Z.4F.EC.SS_CIN.IDX?format=csvdata&startPeriod=2026-10-05&endPeriod=2026-12-12\",\"source_sha\":\"be5067b5508cbcb09156d6c4b1b399ad5b41d585492b29ac9f7176a5495c4259\",\"linked\":false,\"provenance\":{\"status\":\"ECB_CURRENT_REVISED_HISTORY_NOT_PIT\"},\"n\":38,\"overlap\":38,\"missing\":0,\"extra\":0,\"different\":38,\"max_abs_difference\":\"0.000058820739734671\",\"examples\":[[\"2026-11-20\",\"0.02262097281164032\",\"0.02256929881225104\"],[\"2026-11-23\",\"0.027663314181409288\",\"0.027665049961300217\"],[\"2026-11-24\",\"0.028929188884891373\",\"0.028954724001515986\"],[\"2026-11-25\",\"0.03806786870828527\",\"0.038119683288000146\"]],\"tail\":[[\"2026-12-04\",\"0.03130770750710667\"],[\"2026-12-07\",\"0.027034484411420163\"],[\"2026-12-08\",\"0.02526617311174356\"],[\"2026-12-09\",\"0.023104345133539737\"],[\"2026-12-10\",\"0.015515333653500466\"]],\"added\":11,\"old\":\"6b35a20e76d5b71449fac7aef0925d5f713f9f9966c5b1f3f7cfa8054b329500\",\"current\":\"866f689e51008fd9ceed8980036c5708b9042d409d038e2ea659751b9a466073\",\"key\":\"CISS.D.U2.Z0Z.4F.EC.SS_CIN.IDX\",\"meta\":{\"TITLE\":\"NEW CISS - Composite Indicator of Systemic Stress.\",\"TITLE_COMPL\":\"Euro area (changing composition), New Composite Indicator of Systemic Stress (CISS), Index\",\"UNIT\":\"PURE_NUMB\",\"UNIT_MULT\":\"0\",\"FREQ\":\"D\",\"DECIMALS\":\"4\"}},{\"currency\":\"EUR\",\"i\":16,\"label\":\"EUR effective exchange rate\",\"unit\":\"Index\",\"frequency\":\"daily\",\"id\":null,\"engine\":\"EA_EER40_NOMINAL_history_value\",\"site_url\":\"https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json\",\"source\":\"https://data-api.ecb.europa.eu/service/data/EXR/D.E03.EUR.EN00.A?format=csvdata&startPeriod=2026-10-07&endPeriod=2026-12-12\",\"source_sha\":\"9367542dc394fd2dc0142e4c5a56661cd7abe3f3bac4fea25ef2d7c11527d078\",\"linked\":false,\"provenance\":{\"status\":\"ECB_CURRENT_REVISED_HISTORY_NOT_PIT\"},\"n\":38,\"overlap\":38,\"missing\":0,\"extra\":0,\"different\":1,\"max_abs_difference\":\"0.0006\",\"examples\":[[\"2026-11-27\",\"125.6517\",\"125.6511\"]],\"tail\":[[\"2026-12-07\",\"125.1456\"],[\"2026-12-08\",\"125.1012\"],[\"2026-12-09\",\"125.3172\"],[\"2026-12-10\",\"125.2193\"],[\"2026-12-11\",\"125.0834\"]],\"added\":10,\"old\":\"6928f96eccd8fd185fe0b52c629d6028b69a909d632bce6f514280ab3a564d3f\",\"current\":\"4deb3c834eb6e3a9c0130fc8428a6180bf79d863acbbeabe51e238cbc299fa87\",\"key\":\"EXR.D.E03.EUR.EN00.A\",\"meta\":{\"TITLE\":\"Euro nominal effective exchange rate against broad group of trading partners (EER-40), nominal\",\"TITLE_COMPL\":\"Euro nominal effective exchange rate against broad group of trading partners (EER-40), nominal\",\"UNIT\":\"POINTS\",\"UNIT_MULT\":\"0\",\"FREQ\":\"D\",\"DECIMALS\":\"4\"}}]")
+STATUS="ECB_FINANCIAL_REVIEWED_VERIFIED"
+def history(s):return {k:Decimal(str(v)) for k,v in daily_history(s,"D").items()}
+def route(p,a,cutoff):
+    return "https://data-api.ecb.europa.eu/service/data/"+p["key"].replace(".","/",1)+"?"+urlencode({"format":"csvdata","startPeriod":min(a),"endPeriod":cutoff.isoformat()})
+def acquire(d,cutoff):
+    rows={}
+    for p in SPECS:
+        i=p["i"]
+        try:
+            u=route(p,history(d["macro"]["EUR"][i]),cutoff);raw,h=get(u);need(0<len(raw)<=4000000 and sha(raw)==h,"source digest")
+            rows[str(i)]={"status":"ACQUIRED","url":u,"sha":h,"b64":base64.b64encode(raw).decode()}
+        except Exception as e:rows[str(i)]={"status":"SOURCE_UNAVAILABLE","reason":str(e)[:250]}
+    return {"cutoff":cutoff.isoformat(),"rows":rows}
+def promote(d,current,receipt,linked):
+    ev=receipt.get("ecb_financial_reviewed_v1") or {};rows=[];reports=[]
+    if not ev:return rows,{"verified":0,"added":0,"revised":0,"rows":[]}
+    cutoff=date.fromisoformat(ev["cutoff"])
+    for p in SPECS:
+        i=p["i"]
+        try:
+            s=current["macro"]["EUR"][i];need(d["macro"]["EUR"][i]==s and ("EUR",i) not in linked,"independent scope")
+            need((s["label"],s["unit"],s["frequency"],s.get("source_series_id"),s.get("engine_series_id"),s["source_url"])==(p["label"],p["unit"],p["frequency"],p["id"],p["engine"],p["site_url"]),"site identity")
+            need(s["current_vintage_provenance"]==p["provenance"],"pinned provenance")
+            a=history(s);r=ev["rows"][str(i)];need(r["status"]=="ACQUIRED" and r["url"]==route(p,a,cutoff),"source route")
+            raw=base64.b64decode(r["b64"],validate=True);need(0<len(raw)<=4000000 and sha(raw)==r["sha"],"source digest")
+            v={}
+            for x in csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))):
+                need(x["KEY"]==p["key"] and all(x.get(k)==q for k,q in p["meta"].items()),"publisher identity")
+                if not x["OBS_VALUE"]:continue
+                k=x["TIME_PERIOD"];q=Decimal(x["OBS_VALUE"]);need(k not in v and q.is_finite() and min(a)<=k and date.fromisoformat(k)<=cutoff,"unique eligible observation");v[k]=q
+            normalized={k:Decimal(str(float(q))) for k,q in v.items()}
+            b={k:q for k,q in normalized.items() if k<=max(a)};need(set(a)==set(b),"complete period coverage")
+            delta=[k for k in a if a[k]!=b[k]];tail=sorted(k for k in v if k>max(a));prior=s.get("staging_update_receipt") or {};first=prior.get("status")!=STATUS
+            if first:
+                need(r["sha"]==p["source_sha"] and fingerprint(a)==p["old"] and fingerprint(v)==p["current"] and len(delta)==p["different"] and len(tail)==p["added"],"reviewed edition")
+            else:
+                need(fingerprint(history(prior["previous_site_history"]))==p["old"] and not delta,"active revision requires review")
+            if delta or tail:
+                out=copy.deepcopy(s);out["dates"] += [datestr(k,"D",s["last_date"]) for k in tail];out["values"]=[float(v[period(k,"D")]) for k in out["dates"]]
+                out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1]);need(history(out)==normalized,"float representation roundtrip")
+                rec=copy.deepcopy(prior) if not first else {"status":STATUS,"reviewed_run":49018595904,"original_archive_bytes_verified":False,"first_release_PIT_certified":False,"previous_site_history":{k:copy.deepcopy(s[k]) for k in ("dates","values","observation_count","last_date","last_value")},"prior_staging_update_receipt":s.get("staging_update_receipt")}
+                rec.setdefault("events",[]).append({"as_of":cutoff.isoformat(),"source_url":r["url"],"source_sha256":r["sha"],"raw_decimal_fingerprint":fingerprint(v),"added":len(tail),"revised":len(delta)})
+                out["staging_update_receipt"]=rec;d["macro"]["EUR"][i]=out
+                rows.append({"currency":"EUR","site_index":i,"label":p["label"],"state":"REVISED" if delta else "APPENDED","reason":STATUS,"added":len(tail),"revised":len(delta)})
+            reports.append({"i":i,"status":"VERIFIED" if first or tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"revised":len(delta),"overlap":len(a),"latest":max(v)})
+        except Exception as e:reports.append({"i":i,"status":"BLOCKED_REVIEW","added":0,"revised":0,"reason":str(e)[:250]})
+    return rows,{"verified":sum(r["status"]!="BLOCKED_REVIEW" for r in reports),"added":sum(r["added"] for r in reports),"revised":sum(r["revised"] for r in reports),"rows":reports}
