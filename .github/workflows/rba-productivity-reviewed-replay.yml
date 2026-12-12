@@ -1,0 +1,47 @@
+name: Double replay three reviewed RBA productivity revisions
+on:
+  push:
+    branches: [research/visual28-rba-productivity-1110-v1]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Verify previous and current official editions and recurring protection
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,need,count
+          from validation.visual28_rba_productivity_reviewed_v1 import acquire,promote,SPECS,STATUS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="f5bb5292718d79a6f198b44b106cdee6b72ec847a4ca06a9a8d142d72bab88ba","checkpoint")
+          d=read(raw);linked=links(raw,d)
+          receipt={"rba_productivity_reviewed_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked);rb,pb=promote(b,d,receipt,linked)
+          print("RBA_PRODUCTIVITY_REPLAY",json.dumps(pa),flush=True)
+          need(a==b and ra==rb and pa==pb and pa["verified"]==3 and pa["revised"]==313 and pa["added"]==3,"reviewed editions")
+          need(count(a)==count(d)+3 and links(raw,a)==linked,"observation and registry")
+          indices={p["i"] for p in SPECS}
+          for c,series in d["macro"].items():
+              for i,s in enumerate(series):
+                  out=a["macro"][c][i]
+                  if c=="AUD" and i in indices:
+                      p=out["staging_update_receipt"];need(p["status"]==STATUS and all(p["previous_site_history"][k]==s[k] for k in ("dates","values","observation_count","last_date","last_value")),"retained original history")
+                  else:need(out==s,"unexpected macro change")
+          need(all(a[k]==v for k,v in d.items() if k!="macro"),"nonmacro preserved")
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked)
+          print("RBA_PRODUCTIVITY_RECURRING",json.dumps(pc),flush=True)
+          need(c==a and not rc and pc["verified"]==3 and pc["added"]==0 and pc["revised"]==0,"idempotence")
+          print("RBA_PRODUCTIVITY_REPLAY_PASS 3/3",flush=True)
+          PY
