@@ -6,7 +6,7 @@ on:
       - .github/workflows/cot-commodities-history-bootstrap.yml
       - scripts/cot_commodities_history.py
   schedule:
-    - cron: '15 22 * * 5,1'
+    - cron: '15 21 * * 5,1'
   workflow_dispatch:
 permissions:
   contents: read
