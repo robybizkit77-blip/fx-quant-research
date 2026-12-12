@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [ukhpi, statcan, boesurvey, japan]
+        group: [ukhpi, boesurvey]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -59,7 +59,7 @@ jobs:
           if g=="ukhpi":
               indices=[27,208,209,210];cols=["Annual_Change","Average_Price","Average_Price_SA","Monthly_Change"]
               for i in indices:site("GBP",i)
-              u=d["macro"]["GBP"][27]["source_url"];b,h=get(u);r=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));print("UKHPI_HEADERS",r.fieldnames,flush=True)
+              u="https://publicdata.landregistry.gov.uk/market-trend-data/house-price-index-data/Average-prices-2026-10.csv";b,h=get(u);r=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));print("UKHPI_HEADERS",r.fieldnames,flush=True)
               uk=[x for x in r if x.get("Area_Code",x.get("AreaCode"))=="K02000001"];print("UKHPI_SAMPLE",len(uk),uk[:2],uk[-2:],flush=True)
               for i,col in zip(indices,cols):
                   v={}
@@ -81,9 +81,22 @@ jobs:
                   except Exception as e:print("STATCAN_BLOCK",pid,str(e)[:250],flush=True)
           elif g=="boesurvey":
               for i in [43,44,45,46]:site("GBP",i)
-              u=d["macro"]["GBP"][43]["source_url"];b,h=get(u);t=Tables();t.feed(b.decode("utf-8",errors="replace"));print("BOE_SURVEY",u,h,"links", [x for x in t.href if re.search(r"\.(xlsx|xls|csv|pdf)(\?|$)|inflation-attitudes-survey/2026/",x,re.I)][:70],flush=True)
-              for j,tab in enumerate(t.tables):
-                  if any(re.search(r"median|five.year|two.year|next.12.months",str(row),re.I) for row in tab):print("BOE_TABLE",j,json.dumps(tab,ensure_ascii=False)[:10000],flush=True)
+              u="https://www.bankofengland.co.uk/-/media/boe/files/inflation-attitudes-survey/long-run.xlsx";b,h=get(u);z=zipfile.ZipFile(io.BytesIO(b));ns={"m":"http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+              ss=[]
+              if "xl/sharedStrings.xml" in z.namelist():ss=["".join(x.itertext()) for x in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si",ns)]
+              print("BOE_WORKBOOK",h,z.read("xl/workbook.xml").decode()[:6000],flush=True)
+              for name in z.namelist():
+                  if not re.fullmatch(r"xl/worksheets/sheet\d+\.xml",name):continue
+                  root=ET.fromstring(z.read(name));out=[]
+                  rr=root.findall(".//m:sheetData/m:row",ns)
+                  for row in rr[:12]+rr[-5:]:
+                      a=[]
+                      for cell in row.findall("m:c",ns)[:40]:
+                          v=cell.find("m:v",ns);x=v.text if v is not None else "".join(cell.find("m:is",ns).itertext()) if cell.find("m:is",ns) is not None else ""
+                          if cell.get("t")=="s":x=ss[int(x)]
+                          if x:a.append([cell.get("r"),x])
+                      out.append(a)
+                  print("BOE_LAYOUT",name,json.dumps(out,ensure_ascii=False)[:9000],flush=True)
           else:
               for i in [38,39,40,58,42,67,68]:site("JPY",i)
               for i in [38,40,42,67]:
