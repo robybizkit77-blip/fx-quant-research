@@ -1,0 +1,49 @@
+name: Double replay five Canadian and British residual indicators
+on:
+  push:
+    branches: [research/visual28-canada-uk-1123-v1]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay official release and direct vectors twice
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha,need,count
+          from validation import visual28_boe_savanta_residual_v1 as boe,visual28_statcan_housing_labour_residual_v1 as ca
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="03978a4d57fdb550093bd1bea44658ce0aba6e74f4f0d76ed7323755cf50fc28","checkpoint")
+          d=read(raw);linked=links(raw,d)
+          for name,mod,c,n,add,rev in [("boe_savanta_residual_v1",boe,"GBP",3,3,0),("statcan_housing_labour_residual_v1",ca,"CAD",2,1,2)]:
+              receipt={name:mod.acquire(d,date.today())}
+              a=copy.deepcopy(d);b=copy.deepcopy(d)
+              ra,pa=mod.promote(a,d,receipt,linked);rb,pb=mod.promote(b,d,receipt,linked)
+              print("FIVE_REPLAY",name,json.dumps(pa),flush=True)
+              need(a==b and ra==rb and pa==pb and pa["verified"]==n and pa["added"]==add and pa.get("revised",0)==rev,"reviewed edition")
+              need(count(a)==count(d)+add and links(raw,a)==linked,"count and registry")
+              reduced=copy.deepcopy(a)
+              for p in mod.SPECS:
+                  i=p["i"];old=d["macro"][c][i];new=a["macro"][c][i]
+                  need(new["dates"][:len(old["dates"])]==old["dates"],"original periods")
+                  if c=="GBP":need(new["values"][:len(old["values"])]==old["values"],"original values")
+                  elif i==24:need(new["staging_update_receipt"]["previous_site_history"]["values"]==old["values"],"prior edition retained")
+                  else:need(new==old,"no changes without new data")
+                  reduced["macro"][c][i]=old
+              need(reduced==d,"all other data unchanged")
+              cc=copy.deepcopy(a);rc,pc=mod.promote(cc,a,receipt,linked)
+              print("FIVE_RECURRING",name,json.dumps(pc),flush=True)
+              need(cc==a and not rc and pc["verified"]==n and pc["added"]==0 and pc.get("revised",0)==0,"idempotence")
+              print("FIVE_REPLAY_PASS",name,n,flush=True)
+          PY
