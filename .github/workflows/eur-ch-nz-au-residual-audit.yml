@@ -1,0 +1,72 @@
+name: Parallel audit of remaining euro area, Swiss and New Zealand data
+on:
+  push:
+    branches: [research/visual28-eur-ch-nz-1126-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [eur, ch, nz, au]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Identify direct sources and current canonical definitions
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,re
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin,urlparse
+          from validation.visual28_continuity_v1 import read,need,sha,links
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          need(sha(raw)=="beb347acf2428abf91da5f94c346a3c60202227f4c7dc42ed13254fa5d72a2f4","checkpoint")
+          d=read(raw);linked=links(raw,d)
+          def site(c,i):
+              s=d["macro"][c][i]
+              print("SITE_CONTRACT",c,i,json.dumps({k:v for k,v in s.items() if k not in ("dates","values","external_sync_route")},ensure_ascii=False)[:3200],list(zip(s["dates"],s["values"]))[-4:],flush=True)
+          class Page(HTMLParser):
+              def __init__(self):super().__init__();self.href=[];self.words=[]
+              def handle_starttag(self,t,attrs):
+                  if t=="a":self.href.extend(v for k,v in attrs if k=="href")
+              def handle_data(self,t):
+                  x=" ".join(t.split())
+                  if x:self.words.append(x)
+          def page(u,pattern):
+              try:
+                  b,h=get(u);p=Page();p.feed(b.decode("utf-8",errors="replace"))
+                  print("SOURCE_PAGE",u,h, [urljoin(u,x) for x in p.href if re.search(pattern,x,re.I)][:40],flush=True)
+                  print("SOURCE_TEXT",u,[x for x in p.words if len(x)<700 and re.search(r"November 2026|December 2026|October 2026|download|data series|historical data|zeitreihe",x,re.I)][:20],flush=True)
+              except Exception as e:print("SOURCE_BLOCK",u,str(e)[:250],flush=True)
+          g=os.environ["GROUP"]
+          if g=="eur":
+              for i in [7,8,9,10,11,14,28,31,32,34,37,38]:site("EUR",i)
+              u=d["macro"]["EUR"][31]["source_url"];page(u,r"\.xlsx|\.csv|\.zip|\.pdf|data.ecb.europa.eu")
+              for key in ["BSI.M.U2.Y.V.M30.X.1.U2.2300.Z01.A","BSI.M.U2.Y.U.A20.A.1.U2.2250.Z01.A","BSI.M.U2.Y.U.A20.A.1.U2.2240.Z01.A","STS.Q.I9.S.WAGG.N.INX"]:
+                  u="https://data-api.ecb.europa.eu/service/data/"+key.replace(".","/",1)+"?format=csvdata&startPeriod=2025&endPeriod=2026"
+                  try:
+                      b,h=get(u);r=list(csv.DictReader(io.StringIO(b.decode("utf-8-sig"))))
+                      print("ECB_CANDIDATE",key,h,len(r),[{k:x.get(k) for k in ("KEY","TITLE","TITLE_COMPL","UNIT","TIME_PERIOD","OBS_VALUE")} for x in r[-3:]],flush=True)
+                  except Exception as e:print("ECB_BLOCK",key,str(e)[:200],flush=True)
+          elif g=="ch":
+              for i in [4,5,19,21,26,30,33,34,35,42,43,45,46,48,49,83]:site("CHF",i)
+              for i in [33,83,48]:page(d["macro"]["CHF"][i]["source_url"],r"\.xlsx|\.csv|\.zip|data.kof|api.kof|download")
+          elif g=="nz":
+              for i in [0,2,33,34,42,43,44,45,46,47,48]:site("NZD",i)
+              for i in [42,44,46]:page(d["macro"]["NZD"][i]["source_url"],r"\.xlsx|\.csv|\.pdf|/pmi/|/psi/|business-outlook")
+          else:
+              for i in [2,4,23,24,31,32,33,34,35,38,40,121]:site("AUD",i)
+              for i in [34,38,40]:page(d["macro"]["AUD"][i]["source_url"],r"\.xlsx|\.csv|\.pdf|nov-2026|oct-2026")
+          PY
