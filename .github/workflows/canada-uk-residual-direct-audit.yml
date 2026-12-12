@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [canada, ukhousing, boesurvey]
+        group: [canada, boesurvey]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -51,16 +51,24 @@ jobs:
           g=os.environ["GROUP"]
           if g=="canada":
               from validation.visual28_statcan_direct_bulk_v1 import request,index,fetch,coord
-              from validation.visual28_housing_gdp_v1 import observed
+              from validation.visual28_eurostat_direct_bulk_v1 import ending
               jobs=[(24,1675217265,34100292),(7,2062811,14100287)]
               for i,v,pid in jobs:
                   try:
                       s=d["macro"]["CAD"][i];a,m,h,mh,err=fetch([(v,len(s["dates"])+24)])[v];need(err is None,err or "WDS unavailable")
                       print("CANADA_METADATA",i,json.dumps(m,default=str)[:3500],flush=True)
-                      sc=int(a["vectorDataPoint"][0]["scalarFactorCode"]);z=observed(a,m,v,pid,str(m["coordinate"]),"M",sc,date.today())
+                      sc,uom={24:(0,223),7:(3,428)}[i]
+                      need(int(m["frequencyCode"])==6 and int(m["scalarFactorCode"])==sc and int(m["memberUomCode"])==uom and int(m["terminated"])==0,"metadata unit")
+                      need(all(int(x["vectorId"])==v and int(x["productId"])==pid and coord(x["coordinate"])==coord(m["coordinate"]) for x in (a,m)),"vector identity")
+                      z={}
+                      for x in a["vectorDataPoint"]:
+                          if x.get("value") is None:continue
+                          k=period(x["refPer"],"M");q=Decimal(str(x["value"]))
+                          need(int(x["frequencyCode"])==6 and int(x["scalarFactorCode"])==sc and int(x.get("securityLevelCode",0))==0 and q.is_finite() and k not in z,"observation identity")
+                          if ending(k,"M")<=date.today():z[k]=q
                       review(i,z,{"vector":v,"cube":pid,"scalar":sc,"title":m.get("SeriesTitleEn",m.get("seriesTitleEn")),"coordinate":m["coordinate"],"metadata_sha":mh},h)
                   except Exception as e:print("CANADA_BLOCK",i,str(e)[:350],flush=True)
-              for pid in [18100004,14100287,14100063,20100067]:
+              for pid in [18100004,14100063]:
                   try:
                       a,h=request("getCubeMetadata",[{"productId":pid}]);z=a[0]["object"]
                       out=[{"name":q["dimensionNameEn"],"members":[[m["memberId"],m["memberNameEn"]] for m in q.get("member",q.get("members",[])) if re.search(r"^Canada$|^All-items$|^Services$|^Total|^Employment$|^Unemployment rate$|^Both sexes$|^15 years and over$|^Average hourly|^Seasonally adjusted|^Retail trade$|^Retail sales",m["memberNameEn"],re.I)]} for q in z.get("dimension",z.get("dimensions",[]))]
@@ -76,9 +84,9 @@ jobs:
                       t,h=page(x);print("UK_HPI_RELEASE",x,h,[z for z in t.words if re.search(r"Published|December 2026|November 2026|October 2026",z,re.I)][:15],[urljoin(x,z) for z in t.href if re.search(r"\.csv|download|average.prices",z,re.I)][:30],flush=True)
                   except Exception as e:print("UK_HPI_BLOCK",x,str(e)[:250],flush=True)
           else:
-              u="https://www.bankofengland.co.uk/inflation-attitudes-survey/2026/november-2026"
+              u="https://www.bankofengland.co.uk/inflation-attitudes-survey/2026/august-2026"
               try:
-                  p,h=page(u);print("BOE_NOVEMBER",u,h,[x for x in p.words if re.search(r"Savanta|median|next 12 months|following 12 months|five years|November 2026|December 2026",x,re.I)][:45],flush=True)
+                  p,h=page(u);print("BOE_AUGUST",u,h,[x for x in p.words if re.search(r"Savanta|median|next 12 months|following 12 months|five years|May 2026|August 2026|September 2026",x,re.I)][:45],flush=True)
                   print("BOE_LINKS",[urljoin(u,x) for x in p.href if re.search(r"\.(xlsx|xls|csv)(\?|$)",x,re.I)][:25],flush=True)
               except Exception as e:print("BOE_NOVEMBER_BLOCK",str(e)[:250],flush=True)
           PY
