@@ -1,0 +1,60 @@
+name: Audit Swiss business inflation expectations original bulletins
+on:
+  push:
+    branches: [research/visual28-snb-expectations-review-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install pypdf==5.9.0
+      - name: Compare original SNB and KOF releases
+        run: |
+          python - <<'PY'
+          import json,os,io,re
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from urllib.parse import urlparse
+          from pypdf import PdfReader
+          from validation.visual28_continuity_v1 import read,need,sha
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);urls={}
+          for i in [42,43,45,46]:
+              s=d["macro"]["CHF"][i]
+              print("SWISS_EXPECTATION_ARCHIVE",json.dumps({"i":i,"values":list(zip(s["dates"],s["values"]))}),flush=True)
+              for u in set(s.get("history_source_urls",[])+[s["source_url"]]):urls.setdefault(u,[]).append(i)
+          def audit(item):
+              u,inds=item
+              try:
+                  p=urlparse(u);need(p.scheme=="https" and p.hostname in ("www.snb.ch","snb.ch","ethz.ch","www.ethz.ch","kof.ethz.ch"),"publisher domain")
+                  b,h=get(u);need(sha(b)==h and 0<len(b)<=20_000_000,"source digest")
+                  if b.startswith(b"%PDF-"):
+                      pdf=PdfReader(io.BytesIO(b));need(0<len(pdf.pages)<=200,"page bound")
+                      pages=[]
+                      for j,page in enumerate(pdf.pages):
+                          t=page.extract_text(extraction_mode="layout") or ""
+                          if re.search(r"inflation expectations|expected inflation|inflation rate.*expect",t,re.I):
+                              lines=t.splitlines()
+                              hits=[k for k,l in enumerate(lines) if re.search(r"inflation expectations|expected inflation|inflation rate.*expect|(?:six|6).*(?:twelve|12) months|(?:three|3).*(?:five|5) years|next twelve months",l,re.I)]
+                              for k in hits[:10]:pages.append({"page":j+1,"text":" ".join(lines[max(0,k-2):k+8])[:1000]})
+                      return {"url":u,"sha":h,"indices":inds,"evidence":pages[:12]}
+                  from html.parser import HTMLParser
+                  class P(HTMLParser):
+                      def __init__(self):super().__init__();self.t=[]
+                      def handle_data(self,t):self.t.append(t.strip())
+                  p=P();p.feed(b.decode("utf-8",errors="replace"));t=" ".join(p.t)
+                  return {"url":u,"sha":h,"indices":inds,"evidence":[m.group(0) for m in re.finditer(r".{0,80}(?:inflation expectations|expected inflation|inflation rate).{0,400}",t,re.I)][:12]}
+              except Exception as e:return {"url":u,"indices":inds,"error":str(e)[:250]}
+          need(len(urls)<=80,"bounded inventory")
+          with ThreadPoolExecutor(max_workers=4) as ex:
+              for r in ex.map(audit,sorted(urls.items())):print("SWISS_EXPECTATION_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
+          PY
