@@ -1,0 +1,33 @@
+name: Replay KOF archived business expectations
+on:
+  push:
+    branches: [research/visual28-kof-expectations-review-v1]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install pypdf==5.9.0
+      - name: Replay archived observations across publisher vintages
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_kof_expectations_review_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          a=read(raw);b=copy.deepcopy(a)
+          rows,r=promote(b,a,{"kof_expectations_v1":acquire(date.today())},links(raw,a))
+          print("KOF_EXPECTATIONS_REPLAY",json.dumps(r),flush=True)
+          need(not rows and a==b,"read only")
+          need(r["verified"]==2,"complete original publisher coverage")
+          PY
