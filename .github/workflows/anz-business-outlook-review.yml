@@ -97,20 +97,31 @@ jobs:
           def govt(ym):
               y,m=ym;slug=f"monthly-economic-review-{month_name[m].lower()}-{y}"
               errors=[]
-              for host in ("www.parliament.nz","www3.parliament.nz"):
+              for host in ("www3.parliament.nz","www.parliament.nz"):
                   u=f"https://{host}/en/pb/library-research-papers/monthly-economic-review/{slug}/"
                   try:
                       b,h=get(u);p=Tables();p.feed(b.decode("utf-8-sig"))
                       candidates=[]
                       for t in p.tables:
+                          # The source can include colspans, blank cells and footnote rows.
+                          t=[[v for v in row if v.strip()] for row in t]
                           for j,row in enumerate(t):
-                              if row and "anz business outlook survey" in row[0].lower() and len(row)==3 and j+2<len(t):
-                                  r1,r2=t[j+1:j+3]
-                                  if len(r1)==len(r2)==3 and "business confidence" in r1[0].lower() and "activity outlook" in r2[0].lower():
-                                      dates=[datetime.strptime(v,"%b-%y").strftime("%Y-%m") for v in row[1:]]
-                                      vals=[[Decimal(v.replace("−","-")) for v in r[1:]] for r in (r1,r2)]
-                                      need(len(set(dates))==2 and all(v.is_finite() for r in vals for v in r),"period/value identity")
-                                      candidates.append((dates,vals))
+                              if not row or "anz business outlook survey" not in row[0].lower():continue
+                              nearby=t[j:j+6]
+                              if ym in ((2019,3),(2022,12)):print("ANZ_GOVT_TABLE",json.dumps({"url":u,"rows":nearby}),flush=True)
+                              ds=[v for v in row[1:] if re.fullmatch(r"[A-Za-z]{3}[-– ]\d{2}",v)]
+                              if len(ds)!=2:continue
+                              dates=[datetime.strptime(re.sub(r"[-– ]","-",v),"%b-%y").strftime("%Y-%m") for v in ds]
+                              labels=[r for r in nearby[1:] if r and "business confidence" in r[0].lower()]
+                              activity=[r for r in nearby[1:] if r and "activity outlook" in r[0].lower()]
+                              if len(labels)!=1 or len(activity)!=1:continue
+                              vals=[[Decimal(v.replace("−","-")) for v in r[1:] if re.fullmatch(r"[+\-−]?\d+(?:\.\d+)?",v)] for r in (labels[0],activity[0])]
+                              if not all(len(v)==2 for v in vals):continue
+                              need(len(set(dates))==2 and all(v.is_finite() for r in vals for v in r),"period/value identity")
+                              candidates.append((dates,vals))
+                      if ym in ((2019,3),(2022,12)) and not candidates:
+                          html=b.decode("utf-8-sig");m=re.search(r"ANZ Business Outlook Survey",html,re.I)
+                          print("ANZ_GOVT_LAYOUT",json.dumps({"url":u,"table_count":len(p.tables),"fragment":html[max(0,m.start()-150):m.start()+1600] if m else "no label","title":re.findall(r"<title[^>]*>(.*?)</title>",html,re.I|re.S)[:1]}),flush=True)
                       need(len(candidates)==1,"unique ANZ source table")
                       dates,vals=candidates[0];checks=[]
                       for i,vs in zip((42,43),vals):
