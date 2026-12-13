@@ -1,0 +1,33 @@
+name: Verify recurring SECO consumer confidence
+on:
+  push:
+    branches: [research/visual28-seco-consumer-recurring-v1]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay official series against authenticated history
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_seco_consumer_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          a=read(raw);b=copy.deepcopy(a)
+          rows,r=promote(b,a,{"seco_consumer_v1":acquire(date.today())},links(raw,a))
+          print("SECO_CONSUMER_REPLAY",json.dumps(r),flush=True)
+          need(r["verified"]==1,"verified source contract")
+          x=a["macro"]["CHF"][19];y=b["macro"]["CHF"][19];n=len(x["dates"])
+          need(y["dates"][:n]==x["dates"] and y["values"][:n]==x["values"],"immutable history")
+          PY
