@@ -1,0 +1,67 @@
+name: Audit KOF quarterly business inflation tables
+on:
+  push:
+    branches: [research/visual28-kof-expectations-review-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install pypdf==5.9.0
+      - name: Locate official detailed releases and distinguish first reported from revised values
+        run: |
+          python - <<'PY'
+          import json,os,io,re
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from urllib.parse import urlparse,urljoin
+          from html.parser import HTMLParser
+          from pypdf import PdfReader
+          from validation.visual28_continuity_v1 import read,need,sha
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);urls=set()
+          for i in [42,43]:
+              s=d["macro"]["CHF"][i];urls.update(s.get("history_source_urls",[]));urls.add(s["source_url"])
+          def safe(u):
+              p=urlparse(u);return p.scheme=="https" and p.hostname in ("ethz.ch","www.ethz.ch","kof.ethz.ch")
+          class Links(HTMLParser):
+              def __init__(self,u):super().__init__();self.u=u;self.links=set();self.t=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=="a":
+                      u=urljoin(self.u,dict(attrs).get("href",""));p=urlparse(u)
+                      if safe(u) and (re.search(r"\.pdf$",p.path,re.I) or re.search(r"/press-releases/20\d\d/.*business.tendency",p.path,re.I)):self.links.add(u)
+              def handle_data(self,t):self.t.append(t.strip())
+          def inspect(u):
+              try:
+                  need(safe(u),"publisher domain")
+                  b,h=get(u);need(sha(b)==h and 0<len(b)<=20_000_000,"source digest")
+                  if b.startswith(b"%PDF-"):
+                      p=PdfReader(io.BytesIO(b));need(len(p.pages)<=100,"page bound");rows=[]
+                      for j,page in enumerate(p.pages):
+                          t=page.extract_text(extraction_mode="layout") or ""
+                          lines=t.splitlines()
+                          for k,l in enumerate(lines):
+                              if re.search(r"private sector|private economy|business sector",l,re.I) and re.search(r"\d[.,]\d",l):
+                                  context=" ".join(lines[max(0,k-8):k+1])
+                                  if re.search(r"inflation|consumer price",context,re.I):
+                                      rows.append({"page":j+1,"text":re.sub(r"\s+"," ",context).strip()[-1600:]})
+                      return {"url":u,"sha":h,"rows":rows[:20]}
+                  p=Links(u);p.feed(b.decode("utf-8",errors="replace"));t=" ".join(p.t)
+                  return {"url":u,"sha":h,"links":sorted(p.links),"paragraphs":[m.group(0) for m in re.finditer(r".{0,70}(?:inflation rate|inflation expectations|inflation of|inflation to|consumer price index).{0,400}",t,re.I)][:12]}
+              except Exception as e:return {"url":u,"error":str(e)[:250]}
+          with ThreadPoolExecutor(max_workers=8) as ex:results=list(ex.map(inspect,sorted(urls)))
+          found={u for r in results for u in r.get("links",[]) if re.search(r"business|bts|survey|konjunktur",u,re.I) and re.search(r"\.pdf$",urlparse(u).path,re.I)}-urls
+          need(len(found)<=80,"bounded discovery")
+          with ThreadPoolExecutor(max_workers=8) as ex:results+=list(ex.map(inspect,sorted(found)))
+          for r in results:print("KOF_TABLE_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
+          print("KOF_REVIEW_SUMMARY",json.dumps({"documents":len(results),"tables":sum(bool(r.get("rows")) for r in results),"errors":sum("error" in r for r in results)}),flush=True)
+          PY
