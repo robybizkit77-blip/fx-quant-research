@@ -76,7 +76,20 @@ jobs:
                       common=sorted(set(a)&set(z))
                       if common:print("CONSUMPTION_DERIVED",json.dumps({"key":row[0],"source":u,"sha":h,"overlap":len(common),"exact":sum(a[k]==z[k] for k in common),"max_abs":str(max(abs(a[k]-z[k]) for k in common)),"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
               except Exception as e:print("CONSUMPTION_DERIVED_BLOCK",str(e)[:250],flush=True)
-          with ThreadPoolExecutor(max_workers=3) as ex:
-              tasks=[ex.submit(fetch,38,"LFSI_EMP_Q","Q.ACT.SA.T.Y15-64.PC_POP.EA19+EA20+EA21"),ex.submit(derived)]
+          def participation():
+              a=history(d["macro"]["EUR"][38],"Q")
+              for geo in ["EA19","EA20","EA21"]:
+                  try:
+                      u="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/lfsi_emp_q?"+urlencode({"lang":"EN","freq":"Q","indic_em":"ACT","s_adj":"SA","sex":"T","age":"Y15-64","unit":"PC_POP","geo":geo,"sinceTimePeriod":min(a)})
+                      b,h=get(u);x=json.loads(b,parse_float=Decimal)
+                      dims=x["dimension"];need(x["id"][-1]=="time" and all(n==1 for n in x["size"][:-1]),"unique dimension contract")
+                      need(all(list(dims[k]["category"]["index"])==[v] for k,v in {"freq":"Q","indic_em":"ACT","s_adj":"SA","sex":"T","age":"Y15-64","unit":"PC_POP","geo":geo}.items()),"publisher identity")
+                      z={k:Decimal(str(x["value"][str(j)])) for k,j in dims["time"]["category"]["index"].items() if str(j) in x["value"]}
+                      common=sorted(set(a)&set(z))
+                      delta=[[k,str(a[k]),str(z[k])] for k in common if a[k]!=z[k]]
+                      print("PARTICIPATION_MATCH",json.dumps({"geo":geo,"url":u,"sha":h,"n":len(a),"overlap":len(common),"exact":len(common)-len(delta),"delta":delta,"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
+                  except Exception as e:print("PARTICIPATION_BLOCK",geo,str(e)[:250],flush=True)
+          with ThreadPoolExecutor(max_workers=2) as ex:
+              tasks=[ex.submit(participation),ex.submit(derived)]
               for t in tasks:t.result()
           PY
