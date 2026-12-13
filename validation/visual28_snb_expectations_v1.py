@@ -3,7 +3,6 @@ import base64,copy,io,re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal
-from pypdf import PdfReader
 from validation.visual28_continuity_v1 import need,sha
 from validation.visual28_liquidity_batch_v1 import get
 from validation.visual28_eurostat_direct_bulk_v1 import history,format_period
@@ -22,6 +21,7 @@ def acquire(cutoff):
     with ThreadPoolExecutor(max_workers=6) as ex:rows=dict(ex.map(fetch,periods))
     return {"cutoff":cutoff.isoformat(),"rows":rows}
 def extract(b):
+    from pypdf import PdfReader
     pdf=PdfReader(io.BytesIO(b));need(0<len(pdf.pages)<=40,"page bound")
     for page in pdf.pages:
         t=" ".join((page.extract_text() or "").replace("\u00ad","").split())
