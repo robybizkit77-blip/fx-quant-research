@@ -15,10 +15,12 @@ jobs:
         with:
           persist-credentials: false
       - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install pypdf==5.9.0
       - name: Identify original releases and compare table structure
         run: |
           python - <<'PY'
-          import json,os,re,subprocess
+          import json,os,re,io
+          from pypdf import PdfReader
           from concurrent.futures import ThreadPoolExecutor
           from pathlib import Path
           from html.parser import HTMLParser
@@ -42,8 +44,8 @@ jobs:
           def audit(u):
               try:
                   b,h=get(u);need(0<len(b)<=8_000_000 and b.startswith(b"%PDF-") and sha(b)==h,"PDF identity")
-                  r=subprocess.run(["pdftotext","-layout","-","-"],input=b,capture_output=True,timeout=25,check=True)
-                  t=r.stdout.decode("utf-8");need(len(t)<=500000,"text bound")
+                  pdf=PdfReader(io.BytesIO(b));need(0<len(pdf.pages)<=40,"PDF page bound")
+                  t="\n".join(page.extract_text(extraction_mode="layout") or "" for page in pdf.pages);need(len(t)<=500000,"text bound")
                   k=re.search(r"(\d{8})\.pdf",u,re.I)[1];m=k[:4]+"-"+k[4:6]
                   lines=t.splitlines()
                   out=[]
@@ -53,5 +55,5 @@ jobs:
                   return {"month":m,"url":u,"sha":h,"expected":{str(i):str(a[i].get(m)) for i in a},"matches":out}
               except Exception as e:return {"url":u,"error":str(e)[:250]}
           with ThreadPoolExecutor(max_workers=4) as ex:
-              for r in ex.map(audit,urls[:30]):print("ANZ_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
+              for r in ex.map(audit,urls):print("ANZ_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
           PY
