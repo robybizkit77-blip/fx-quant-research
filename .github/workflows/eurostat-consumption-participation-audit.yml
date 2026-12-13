@@ -47,5 +47,34 @@ jobs:
                       print("EUROSTAT_CONTEXT_MATCH",json.dumps({"i":i,"linked":("EUR",i) in linked,"dataset":dataset,"key":dict(zip(dims,key)),"source":u,"sha":h,"n":len(a),"overlap":len(common),"rounded_exact":len(common)-len(delta),"max_abs":str(max(abs(a[k]-z[k]) for k in common)),"examples":delta[-5:],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
               except Exception as e:print("EUROSTAT_CONTEXT_BLOCK",i,dataset,selector,str(e)[:250],flush=True)
           jobs=[(37,"NAMQ_10_GDP","Q.CLV_PCH_PRE.SCA.P31_S14_S15.EA19+EA20+EA21"),(38,"LFSI_ACT_Q","Q.SA.T.Y15-64.PC_POP.EA19+EA20+EA21"),(38,"LFSI_ACT_Q","Q.PC_POP.SA.T.Y15-64.EA19+EA20+EA21"),(38,"LFSQ_ARGAN","Q.PC.SA.T.Y15-64.EA19+EA20+EA21")]
-          with ThreadPoolExecutor(max_workers=4) as ex:list(ex.map(lambda t:fetch(*t),jobs))
+          # Activity rates: query the official dataset with a small filtered JSON response
+          # rather than guessing the SDMX dimension order. Derive household growth
+          # independently from the official chain-linked volume levels.
+          from urllib.parse import urlencode
+          def activity():
+              for dataset in ["lfsi_act_q","lfsq_argan","lfsi_emp_q"]:
+                  try:
+                      u="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"+dataset+"?"+urlencode({"lang":"EN","geo":"EA21","time":"2026-Q2","sex":"T","age":"Y15-64"})
+                      b,h=get(u);x=json.loads(b);print("ACTIVITY_SCHEMA",json.dumps({"dataset":dataset,"source":u,"id":x.get("id"),"size":x.get("size"),"dimensions":{k:{"index":v.get("category",{}).get("index"),"label":v.get("category",{}).get("label")} for k,v in x.get("dimension",{}).items()},"value":x.get("value")},ensure_ascii=False),flush=True)
+                  except Exception as e:print("ACTIVITY_SCHEMA_BLOCK",dataset,str(e)[:250],flush=True)
+          def derived():
+              try:
+                  a=history(d["macro"]["EUR"][37],"Q")
+                  u="https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/NAMQ_10_GDP/Q.CLV20_MEUR.SCA.P31_S14_S15.EA19+EA20+EA21?format=TSV&startPeriod=1999-Q4"
+                  b,h=get(u);rr=list(csv.reader(io.StringIO(b.decode("utf-8-sig")),delimiter="\t"))
+                  times=[v.strip() for v in rr[0][1:]]
+                  for row in rr[1:]:
+                      if not row or not row[0].strip():continue
+                      level={}
+                      for k,v in zip(times,row[1:]):
+                          m=re.match(r"^\s*([-+]?\d+(?:\.\d+)?)",v)
+                          if m:level[k]=Decimal(m[1])
+                      z={}
+                      for k,v in level.items():
+                          y,q=int(k[:4]),int(k[-1]);prev=f"{y-1 if q==1 else y}-Q{4 if q==1 else q-1}"
+                          if prev in level and level[prev]:z[k]=(100*(v/level[prev]-1)).quantize(Decimal(".01"),rounding=ROUND_HALF_UP)
+                      common=sorted(set(a)&set(z))
+                      if common:print("CONSUMPTION_DERIVED",json.dumps({"key":row[0],"source":u,"sha":h,"overlap":len(common),"exact":sum(a[k]==z[k] for k in common),"max_abs":str(max(abs(a[k]-z[k]) for k in common)),"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
+              except Exception as e:print("CONSUMPTION_DERIVED_BLOCK",str(e)[:250],flush=True)
+          with ThreadPoolExecutor(max_workers=2) as ex:list(ex.map(lambda f:f(),[activity,derived]))
           PY
