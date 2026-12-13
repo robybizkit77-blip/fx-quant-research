@@ -689,7 +689,7 @@ jobs:
           PY
       - name: Install pinned ABS workbook parser
         if: steps.seed.outputs.configured == 'true'
-        run: python -m pip install openpyxl==3.1.5
+        run: python -m pip install openpyxl==3.1.5 pypdf==5.9.0
       - name: Verify only new source families against the same immutable input
         if: steps.seed.outputs.configured == 'true'
         run: |
@@ -824,7 +824,7 @@ jobs:
           PY
       - name: Install pinned ABS workbook parser
         if: steps.seed.outputs.configured == 'true'
-        run: python -m pip install openpyxl==3.1.5
+        run: python -m pip install openpyxl==3.1.5 pypdf==5.9.0
       - name: Verify only new source families against the same immutable input
         if: steps.seed.outputs.configured == 'true'
         run: |
@@ -930,7 +930,7 @@ jobs:
             --archive-out "$RUNNER_TEMP/visual28-previous.zip"
       - name: Install pinned ABS workbook parser
         if: steps.seed.outputs.configured == 'true'
-        run: python -m pip install openpyxl==3.1.5
+        run: python -m pip install openpyxl==3.1.5 pypdf==5.9.0
       - name: Guarded append-only candidate assembly
         if: steps.seed.outputs.configured == 'true'
         run: |
@@ -1203,7 +1203,7 @@ jobs:
       - name: Acquire RBNZ official batch with publisher approved agent
         if: steps.seed.outputs.configured == 'true' && github.ref == 'refs/heads/main'
         run: |
-          python -m pip install openpyxl==3.1.5
+          python -m pip install openpyxl==3.1.5 pypdf==5.9.0
           python -m validation.visual28_rbnz_batch_v1 --receipt "$RUNNER_TEMP/visual28-shadow/receipt.json"
           python -m validation.visual28_statsnz_lci_v1 --receipt "$RUNNER_TEMP/visual28-shadow/receipt.json"
           python -m validation.visual28_ecfin_batch_v1 --receipt "$RUNNER_TEMP/visual28-shadow/receipt.json"
@@ -1330,7 +1330,7 @@ jobs:
           persist-credentials: true
       - name: Install same pinned official workbook parser as acquisition
         run: |
-          python -m pip install openpyxl==3.1.5
+          python -m pip install openpyxl==3.1.5 pypdf==5.9.0
           python -c 'import openpyxl; assert openpyxl.__version__ == "3.1.5"; print("REPLAY_OPENPYXL",openpyxl.__version__)'
       - name: Replay the completed assembly against its authenticated predecessor
         run: |
@@ -1854,7 +1854,7 @@ jobs:
     timeout-minutes: 7
     steps:
       - name: Install workbook reader
-        run: python -m pip install openpyxl==3.1.5
+        run: python -m pip install openpyxl==3.1.5 pypdf==5.9.0
       - name: Read official vintages
         run: |
           python - <<'PY'
