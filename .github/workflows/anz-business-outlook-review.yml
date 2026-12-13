@@ -47,13 +47,32 @@ jobs:
                   pdf=PdfReader(io.BytesIO(b));need(0<len(pdf.pages)<=40,"PDF page bound")
                   t="\n".join(page.extract_text(extraction_mode="layout") or "" for page in pdf.pages);need(len(t)<=500000,"text bound")
                   k=re.search(r"(\d{8})\.pdf",u,re.I)[1];m=k[:4]+"-"+k[4:6]
-                  lines=t.splitlines()
-                  out=[]
-                  for j,l in enumerate(lines):
-                      if re.search(r"business confidence|own activity|table 1",l,re.I):
-                          if len(out)<14:out.append({"line":l.strip()[:260],"before":lines[j-1].strip()[:200] if j else "","after":lines[j+1].strip()[:200] if j+1<len(lines) else ""})
-                  return {"month":m,"url":u,"sha":h,"expected":{str(i):str(a[i].get(m)) for i in a},"matches":out}
+                  from decimal import Decimal,ROUND_HALF_UP
+                  lines=t.splitlines();pairs={}
+                  for i,label in [(42,"Business Confidence"),(43,"Own Activity Outlook")]:
+                      pat=r"\\b"+label+r"\\s+([+-]?\\d+(?:\\.\\d+)?)\\s+([+-]?\\d+(?:\\.\\d+)?)"
+                      hits=[tuple(map(Decimal,x.groups())) for l in lines if (x:=re.search(pat,l,re.I))]
+                      need(hits and len(set(hits))==1,"unique table values "+label)
+                      pairs[i]=hits[0]
+                  y,mo=map(int,m.split("-"));prev=f"{y-1 if mo==1 else y}-{12 if mo==1 else mo-1:02d}"
+                  checks=[]
+                  for i,(current,previous) in pairs.items():
+                      for period,value in [(m,current),(prev,previous)]:
+                          old=a[i].get(period)
+                          if old is None:status="MISSING_IN_SITE"
+                          elif old==value:status="EXACT"
+                          elif old==old.to_integral_value() and value.quantize(Decimal("1"),rounding=ROUND_HALF_UP)==old:status="ROUNDED_MATCH"
+                          else:status="REVIEW"
+                          checks.append({"i":i,"period":period,"old":str(old),"published":str(value),"status":status})
+                  return {"month":m,"url":u,"sha":h,"checks":checks}
               except Exception as e:return {"url":u,"error":str(e)[:250]}
           with ThreadPoolExecutor(max_workers=4) as ex:
-              for r in ex.map(audit,urls):print("ANZ_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
+              results=list(ex.map(audit,urls))
+          for r in results:print("ANZ_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
+          from collections import Counter
+          for i in [42,43]:
+              checks=[c for r in results for c in r.get("checks",[]) if c["i"]==i]
+              covered={c["period"] for c in checks if c["status"] in ("EXACT","ROUNDED_MATCH")}
+              print("ANZ_COVERAGE",json.dumps({"i":i,"site_periods":len(a[i]),"covered":len(covered),"first_covered":min(covered) if covered else None,"checks":dict(Counter(c["status"] for c in checks)),"unverified_periods":sorted(set(a[i])-covered),"review":[c for c in checks if c["status"]=="REVIEW"],"unreadable_reports":[r.get("url") for r in results if "error" in r]}),flush=True)
+          need(any("checks" in r for r in results),"no validated report tables")
           PY
