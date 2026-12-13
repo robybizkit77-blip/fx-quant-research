@@ -6,7 +6,8 @@ from pathlib import Path
 from validation.visual28_continuity_v1 import merge, sha, need, read, count, links
 
 REPO='robybizkit77-blip/fx-quant-research'
-MAX_ZIP=30_000_000
+# Bounded compressed archive budget; source evidence has separate decompression limits.
+MAX_ZIP=48_000_000
 MAX_HTML=30_000_000
 MAX_RECEIPT=8_000_000
 SHA=re.compile(r'[a-f0-9]{64}')
