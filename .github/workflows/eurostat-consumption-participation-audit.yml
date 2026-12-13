@@ -76,5 +76,7 @@ jobs:
                       common=sorted(set(a)&set(z))
                       if common:print("CONSUMPTION_DERIVED",json.dumps({"key":row[0],"source":u,"sha":h,"overlap":len(common),"exact":sum(a[k]==z[k] for k in common),"max_abs":str(max(abs(a[k]-z[k]) for k in common)),"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
               except Exception as e:print("CONSUMPTION_DERIVED_BLOCK",str(e)[:250],flush=True)
-          with ThreadPoolExecutor(max_workers=2) as ex:list(ex.map(lambda f:f(),[activity,derived]))
+          with ThreadPoolExecutor(max_workers=3) as ex:
+              tasks=[ex.submit(fetch,38,"LFSI_EMP_Q","Q.ACT.SA.T.Y15-64.PC_POP.EA19+EA20+EA21"),ex.submit(derived)]
+              for t in tasks:t.result()
           PY
