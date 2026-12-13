@@ -1,0 +1,63 @@
+name: Audit official BNZ PMI PSI PCI archive
+on:
+  push:
+    branches: [research/visual28-bnz-publisher-archive-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install pypdf==5.9.0
+      - name: Discover co-publisher official releases and workbook links
+        run: |
+          python - <<'PY'
+          import json,os,re,io
+          from pathlib import Path
+          from urllib.parse import urljoin,urlparse
+          from html.parser import HTMLParser
+          from pypdf import PdfReader
+          from validation.visual28_continuity_v1 import read,need,sha
+          from validation.visual28_liquidity_batch_v1 import get
+          root="https://www.bnz.co.nz/institutional-banking/research/publications/economy-watch"
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          for i in range(44,49):
+              s=d["macro"]["NZD"][i]
+              print("BNZ_CONTRACT",json.dumps({"i":i,"id":s.get("source_series_id"),"last":s["last_date"],"values":list(zip(s["dates"],s["values"]))[-7:]}),flush=True)
+          class Links(HTMLParser):
+              def __init__(self):super().__init__();self.urls=set()
+              def handle_starttag(self,tag,attrs):
+                  if tag=="a":
+                      u=urljoin(root,dict(attrs).get("href",""));p=urlparse(u)
+                      if p.scheme=="https" and p.netloc=="www.bnz.co.nz" and re.search(r"BNZ.*BusinessNZ.*(?:PMI|PSI).*\.pdf$",p.path,re.I):self.urls.add(u)
+          b,h=get(root);p=Links();p.feed(b.decode("utf-8-sig"))
+          print("BNZ_RELEASE_INVENTORY",json.dumps({"source":root,"sha":h,"urls":sorted(p.urls)}),flush=True)
+          need(0<len(p.urls)<=120,"bounded publisher report inventory")
+          from concurrent.futures import ThreadPoolExecutor
+          def audit(u):
+              try:
+                  b,h=get(u);need(sha(b)==h and b.startswith(b"%PDF-") and len(b)<=8_000_000,"PDF identity")
+                  pdf=PdfReader(io.BytesIO(b));need(0<len(pdf.pages)<=40,"page count")
+                  links=set();tables=[]
+                  for page in pdf.pages:
+                      for ann in page.get("/Annots",[]):
+                          a=ann.get_object().get("/A")
+                          if a and a.get("/URI"):
+                              q=str(a["/URI"]);v=urlparse(q)
+                              if v.scheme=="https" and (v.hostname in ("www.bnz.co.nz","businessnz.org.nz","www.businessnz.org.nz")) and re.search(r"\.xlsx?$|time.series|/pmi|/psi",v.path,re.I):links.add(q)
+                      t=page.extract_text(extraction_mode="layout") or ""
+                      if re.search(r"(?:PMI|PSI|PCI) Time Series Table",t,re.I):tables.extend(l[:350] for l in t.splitlines() if re.search(r"National Indices|National Indicies|BusinessNZ P[MSC][II]|New Orders|GDP|202[56]",l,re.I))
+                  return {"url":u,"sha":h,"archive_links":sorted(links),"table_lines":tables[:40]}
+              except Exception as e:return {"url":u,"error":str(e)[:250]}
+          with ThreadPoolExecutor(max_workers=4) as ex:results=list(ex.map(audit,sorted(p.urls)))
+          for r in results:print("BNZ_REPORT",json.dumps(r,ensure_ascii=False),flush=True)
+          need(any(r.get("table_lines") for r in results),"no source tables found")
+          PY
