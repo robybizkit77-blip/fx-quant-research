@@ -36,6 +36,7 @@ jobs:
           def hist(c,i,f):
               import copy
               x=copy.deepcopy(d["macro"][c][i]);x["dates"]=[v[:10] if "T" in v else v for v in x["dates"]]
+              if "T" in x["last_date"]:x["last_date"]=x["last_date"][:10]
               return history(x,f)
           def compare(c,i,z,f,meta):
               a=hist(c,i,f);common=sorted(set(a)&set(z))
@@ -48,10 +49,11 @@ jobs:
               page=unquote(b.decode("utf-8-sig"))
               keys=sorted(set(re.findall(r"BLS\.Q\.U2\.ALL\.[A-Z0-9]+\.[A-Z0-9]+\.Z\.B3\.[A-Z0-9]+\.S\.WFNET",page)))
               print("BLS_PUBLISHER_KEYS",json.dumps(keys),flush=True)
+              keys=sorted(set(keys)|{"BLS.Q.U2.ALL.O.E.Z.B3.DM.S.WFNET","BLS.Q.U2.ALL.O.H.Z.B3.ST.S.WFNET","BLS.Q.U2.ALL.O.H.Z.B3.DM.S.WFNET","BLS.Q.U2.ALL.O.HHP.Z.B3.ST.S.WFNET","BLS.Q.U2.ALL.O.HHP.Z.B3.DM.S.WFNET"})
               for key in keys:
                   parts=key.split(".")
                   if parts[4]!="O" or parts[5] not in ("E","H","HHP"):continue
-                  if parts[8] not in ("ST","DE","D","LD","DEMAND"):continue
+                  if parts[8] not in ("ST","DM","DE","D","LD","DEMAND"):continue
                   url="https://data-api.ecb.europa.eu/service/data/BLS/"+quote(key[4:])+"?format=csvdata&startPeriod=2015-Q1"
                   try:
                       b,h=get(url);rr=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));z={};meta={}
