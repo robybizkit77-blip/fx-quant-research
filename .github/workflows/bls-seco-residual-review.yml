@@ -33,8 +33,12 @@ jobs:
           from validation.visual28_eurostat_direct_bulk_v1 import history
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw);linked=links(raw,d)
+          def hist(c,i,f):
+              import copy
+              x=copy.deepcopy(d["macro"][c][i]);x["dates"]=[v[:10] if "T" in v else v for v in x["dates"]]
+              return history(x,f)
           def compare(c,i,z,f,meta):
-              a=history(d["macro"][c][i],f);common=sorted(set(a)&set(z))
+              a=hist(c,i,f);common=sorted(set(a)&set(z))
               if not common:return
               dif=[k for k in common if a[k]!=z[k]]
               rounded=[k for k in common if a[k].quantize(Decimal("1"),rounding=ROUND_HALF_UP)!=z[k].quantize(Decimal("1"),rounding=ROUND_HALF_UP)]
@@ -42,10 +46,12 @@ jobs:
           if os.environ["FAMILY"]=="bls":
               u=d["macro"]["EUR"][31]["source_url"];b,h=get(u)
               page=unquote(b.decode("utf-8-sig"))
-              keys=sorted(set(re.findall(r"BLS\.Q\.U2\.ALL\.[A-Z0-9]+\.[A-Z0-9]+\.Z\.B3\.(?:ST|DE)\.S\.WFNET",page)))
+              keys=sorted(set(re.findall(r"BLS\.Q\.U2\.ALL\.[A-Z0-9]+\.[A-Z0-9]+\.Z\.B3\.[A-Z0-9]+\.S\.WFNET",page)))
               print("BLS_PUBLISHER_KEYS",json.dumps(keys),flush=True)
               for key in keys:
-                  if key.split(".")[4]!="O":continue
+                  parts=key.split(".")
+                  if parts[4]!="O" or parts[5] not in ("E","H","HHP"):continue
+                  if parts[8] not in ("ST","DE","D","LD","DEMAND"):continue
                   url="https://data-api.ecb.europa.eu/service/data/BLS/"+quote(key[4:])+"?format=csvdata&startPeriod=2015-Q1"
                   try:
                       b,h=get(url);rr=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));z={};meta={}
@@ -55,7 +61,10 @@ jobs:
                           if not v:continue
                           q=Decimal(v);need(k not in z and q.is_finite(),"unique period");z[k]=q
                           meta={x:row.get(x) for x in ("KEY","TITLE","TITLE_COMPL","UNIT","UNIT_MULT","OBS_STATUS")}
-                      for i in [8,9,31,32]:compare("EUR",i,z,"Q",{"url":url,"sha":h,**meta})
+                      shifted={f"{int(k[:4])-(k[-1]=='1')}-Q{4 if k[-1]=='1' else int(k[-1])-1}":v for k,v in z.items()}
+                      for i in [8,9,31,32]:
+                          compare("EUR",i,z,"Q",{"url":url,"sha":h,"quarter_mapping":"as published",**meta})
+                          compare("EUR",i,shifted,"Q",{"url":url,"sha":h,"quarter_mapping":"previous reference quarter; diagnostic only",**meta})
                   except Exception as e:print("BLS_SOURCE_BLOCK",key,str(e)[:250],flush=True)
           else:
               urls=["https://scheduler.swissdatas.ch/scheduled/ks-exp-seco.csv","https://scheduler.swissdatas.ch/scheduled/ks-seco.csv"]
@@ -71,7 +80,7 @@ jobs:
                           key=(row["structure"],row["type"],row["seas_adj"]);need(k not in groups[key],"unique month");groups[key][k]=q
                       print("SECO_CONTRACTS",json.dumps([list(k) for k in groups]),flush=True)
                       for key,z in groups.items():
-                          a=history(d["macro"]["CHF"][19],"M");common=set(a)&set(z)
+                          a=hist("CHF",19,"M");common=set(a)&set(z)
                           if len(common)>=20 and sum(abs(a[k]-z[k])<Decimal("0.1") for k in common)>=len(common)//2:
                               compare("CHF",19,z,"M",{"url":u,"sha":h,"key":key})
                   except Exception as e:print("SECO_SOURCE_BLOCK",u,str(e)[:250],flush=True)
