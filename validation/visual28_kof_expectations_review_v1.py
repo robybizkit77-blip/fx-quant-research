@@ -60,12 +60,12 @@ def extract(b,k,p):
             if not m:continue
             nums=[Decimal(v) for v in m[1].split()]
             ctx=" ".join(" ".join(lines[max(0,j-8):j]).split())
-            if not re.search(r"inflation rate.*consumer price index",ctx,re.I):continue
+            if not (re.search(r"inflation rate",ctx,re.I) and re.search(r"consumer price index|consumer.*price index|consumer.*price.*index",ctx,re.I)):continue
             months=re.findall(r"\b(Jan|Apr|Jul|Oct)\s+(\d\d)\b",ctx)
             if len(months)==len(nums)==5:
                 h=1 if re.search(r"in five years",ctx,re.I) else 0
                 for (mon,y),v in zip(months,nums):out.append((h,f"20{y}-Q{['Jan','Apr','Jul','Oct'].index(mon)+1}",v))
-            elif re.search(r"(?:next|coming) twelve months",ctx,re.I) and re.search(r"gross wages",ctx,re.I):
+            elif re.search(r"(?:next|coming)\s+(?:consumer price index\)?\s+in five\s+)?twelve\s+(?:(?:consumer price index\)? in five|price index\)? in five years’ time)\s+)?months|next twelve|twelve months",ctx,re.I) and re.search(r"gross wages",ctx,re.I):
                 if len(nums)==2:out.append((0,k,nums[1]))
                 if len(nums)==3 and re.search(r"five years",ctx,re.I):out.extend([(0,k,nums[1]),(1,k,nums[2])])
     need(out,"named table");return out
