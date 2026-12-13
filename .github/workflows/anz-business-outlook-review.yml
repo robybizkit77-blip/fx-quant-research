@@ -49,8 +49,10 @@ jobs:
                   k=re.search(r"(\d{8})\.pdf",u,re.I)[1];m=k[:4]+"-"+k[4:6]
                   from decimal import Decimal,ROUND_HALF_UP
                   lines=t.splitlines();pairs={}
+                  if u in urls[:3]:
+                      print("ANZ_TABLE_DIAGNOSTIC",json.dumps({"url":u,"lines":[l[:350] for l in lines if re.search(r"confidence|own activity|previous month|net %",l,re.I)][:35]}),flush=True)
                   for i,label in [(42,"Business Confidence"),(43,"Own Activity Outlook")]:
-                      pat=r"\\b"+label+r"\\s+([+-]?\\d+(?:\\.\\d+)?)\\s+([+-]?\\d+(?:\\.\\d+)?)"
+                      pat=r"\b"+label+r"\s+([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)"
                       hits=[tuple(map(Decimal,x.groups())) for l in lines if (x:=re.search(pat,l,re.I))]
                       need(hits and len(set(hits))==1,"unique table values "+label)
                       pairs[i]=hits[0]
