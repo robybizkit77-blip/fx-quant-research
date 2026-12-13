@@ -1,0 +1,96 @@
+name: Audit official euro area consumption and participation
+on:
+  push:
+    branches: [research/visual28-eurostat-consumption-participation-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Verify geography and reported precision against official Eurostat
+        run: |
+          python - <<'PY'
+          import csv,io,json,os,re
+          from concurrent.futures import ThreadPoolExecutor
+          from decimal import Decimal,ROUND_HALF_UP
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          def fetch(i,dataset,selector):
+              try:
+                  a=history(d["macro"]["EUR"][i],"Q")
+                  u="https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/"+dataset+"/"+selector+"?format=TSV&startPeriod="+min(a)
+                  b,h=get(u);rr=list(csv.reader(io.StringIO(b.decode("utf-8-sig")),delimiter="\t"))
+                  head=rr[0];dims=head[0].split("\\")[0].split(",");times=[x.strip() for x in head[1:]]
+                  for row in rr[1:]:
+                      if not row or not row[0].strip():continue
+                      key=row[0].split(",");need(len(key)==len(dims) and len(row)==len(head),"shape")
+                      z={}
+                      for k,v in zip(times,row[1:]):
+                          m=re.match(r"^\s*([-+]?\d+(?:\.\d+)?)",v)
+                          if m:z[k]=Decimal(m[1])
+                      common=sorted(set(a)&set(z))
+                      if not common:continue
+                      q=Decimal(".01" if i==37 else ".1")
+                      delta=[[k,str(a[k]),str(z[k])] for k in common if a[k]!=z[k].quantize(q,rounding=ROUND_HALF_UP)]
+                      print("EUROSTAT_CONTEXT_MATCH",json.dumps({"i":i,"linked":("EUR",i) in linked,"dataset":dataset,"key":dict(zip(dims,key)),"source":u,"sha":h,"n":len(a),"overlap":len(common),"rounded_exact":len(common)-len(delta),"max_abs":str(max(abs(a[k]-z[k]) for k in common)),"examples":delta[-5:],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
+              except Exception as e:print("EUROSTAT_CONTEXT_BLOCK",i,dataset,selector,str(e)[:250],flush=True)
+          jobs=[(37,"NAMQ_10_GDP","Q.CLV_PCH_PRE.SCA.P31_S14_S15.EA19+EA20+EA21"),(38,"LFSI_ACT_Q","Q.SA.T.Y15-64.PC_POP.EA19+EA20+EA21"),(38,"LFSI_ACT_Q","Q.PC_POP.SA.T.Y15-64.EA19+EA20+EA21"),(38,"LFSQ_ARGAN","Q.PC.SA.T.Y15-64.EA19+EA20+EA21")]
+          # Activity rates: query the official dataset with a small filtered JSON response
+          # rather than guessing the SDMX dimension order. Derive household growth
+          # independently from the official chain-linked volume levels.
+          from urllib.parse import urlencode
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          def activity():
+              for dataset in ["lfsi_act_q","lfsq_argan","lfsi_emp_q"]:
+                  try:
+                      u="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"+dataset+"?"+urlencode({"lang":"EN","geo":"EA21","time":"2026-Q2","sex":"T","age":"Y15-64"})
+                      b,h=get(u);x=json.loads(b);print("ACTIVITY_SCHEMA",json.dumps({"dataset":dataset,"source":u,"id":x.get("id"),"size":x.get("size"),"dimensions":{k:{"index":v.get("category",{}).get("index"),"label":v.get("category",{}).get("label")} for k,v in x.get("dimension",{}).items()},"value":x.get("value")},ensure_ascii=False),flush=True)
+                  except Exception as e:print("ACTIVITY_SCHEMA_BLOCK",dataset,str(e)[:250],flush=True)
+          def derived():
+              try:
+                  a=history(d["macro"]["EUR"][37],"Q")
+                  u="https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/NAMQ_10_GDP/Q.CLV20_MEUR.SCA.P31_S14_S15.EA19+EA20+EA21?format=TSV&startPeriod=1999-Q4"
+                  b,h=get(u);rr=list(csv.reader(io.StringIO(b.decode("utf-8-sig")),delimiter="\t"))
+                  times=[v.strip() for v in rr[0][1:]]
+                  for row in rr[1:]:
+                      if not row or not row[0].strip():continue
+                      level={}
+                      for k,v in zip(times,row[1:]):
+                          m=re.match(r"^\s*([-+]?\d+(?:\.\d+)?)",v)
+                          if m:level[k]=Decimal(m[1])
+                      z={}
+                      for k,v in level.items():
+                          y,q=int(k[:4]),int(k[-1]);prev=f"{y-1 if q==1 else y}-Q{4 if q==1 else q-1}"
+                          if prev in level and level[prev]:z[k]=(100*(v/level[prev]-1)).quantize(Decimal(".01"),rounding=ROUND_HALF_UP)
+                      common=sorted(set(a)&set(z))
+                      if common:print("CONSUMPTION_DERIVED",json.dumps({"old":fingerprint(a),"current":fingerprint({k:v for k,v in z.items() if k>=min(a)}),"delta":[[k,str(a[k]),str(z[k])] for k in common if a[k]!=z[k]],"key":row[0],"source":u,"sha":h,"overlap":len(common),"exact":sum(a[k]==z[k] for k in common),"max_abs":str(max(abs(a[k]-z[k]) for k in common)),"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
+              except Exception as e:print("CONSUMPTION_DERIVED_BLOCK",str(e)[:250],flush=True)
+          def participation():
+              a=history(d["macro"]["EUR"][38],"Q")
+              for geo in ["EA19","EA20","EA21"]:
+                  try:
+                      u="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/lfsi_emp_q?"+urlencode({"lang":"EN","freq":"Q","indic_em":"ACT","s_adj":"SA","sex":"T","age":"Y15-64","unit":"PC_POP","geo":geo,"sinceTimePeriod":min(a)})
+                      b,h=get(u);x=json.loads(b,parse_float=Decimal)
+                      dims=x["dimension"];need(x["id"][-1]=="time" and all(n==1 for n in x["size"][:-1]),"unique dimension contract")
+                      need(all(list(dims[k]["category"]["index"])==[v] for k,v in {"freq":"Q","indic_em":"ACT","s_adj":"SA","sex":"T","age":"Y15-64","unit":"PC_POP","geo":geo}.items()),"publisher identity")
+                      z={k:Decimal(str(x["value"][str(j)])) for k,j in dims["time"]["category"]["index"].items() if str(j) in x["value"]}
+                      common=sorted(set(a)&set(z))
+                      delta=[[k,str(a[k]),str(z[k])] for k in common if a[k]!=z[k]]
+                      print("PARTICIPATION_MATCH",json.dumps({"old":fingerprint(a),"current":fingerprint(z),"geo":geo,"url":u,"sha":h,"n":len(a),"overlap":len(common),"exact":len(common)-len(delta),"delta":delta,"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
+                  except Exception as e:print("PARTICIPATION_BLOCK",geo,str(e)[:250],flush=True)
+          with ThreadPoolExecutor(max_workers=2) as ex:
+              tasks=[ex.submit(participation),ex.submit(derived)]
+              for t in tasks:t.result()
+          PY
