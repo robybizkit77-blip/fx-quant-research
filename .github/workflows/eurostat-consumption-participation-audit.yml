@@ -51,6 +51,7 @@ jobs:
           # rather than guessing the SDMX dimension order. Derive household growth
           # independently from the official chain-linked volume levels.
           from urllib.parse import urlencode
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
           def activity():
               for dataset in ["lfsi_act_q","lfsq_argan","lfsi_emp_q"]:
                   try:
@@ -74,7 +75,7 @@ jobs:
                           y,q=int(k[:4]),int(k[-1]);prev=f"{y-1 if q==1 else y}-Q{4 if q==1 else q-1}"
                           if prev in level and level[prev]:z[k]=(100*(v/level[prev]-1)).quantize(Decimal(".01"),rounding=ROUND_HALF_UP)
                       common=sorted(set(a)&set(z))
-                      if common:print("CONSUMPTION_DERIVED",json.dumps({"key":row[0],"source":u,"sha":h,"overlap":len(common),"exact":sum(a[k]==z[k] for k in common),"max_abs":str(max(abs(a[k]-z[k]) for k in common)),"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
+                      if common:print("CONSUMPTION_DERIVED",json.dumps({"old":fingerprint(a),"current":fingerprint({k:v for k,v in z.items() if k>=min(a)}),"delta":[[k,str(a[k]),str(z[k])] for k in common if a[k]!=z[k]],"key":row[0],"source":u,"sha":h,"overlap":len(common),"exact":sum(a[k]==z[k] for k in common),"max_abs":str(max(abs(a[k]-z[k]) for k in common)),"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
               except Exception as e:print("CONSUMPTION_DERIVED_BLOCK",str(e)[:250],flush=True)
           def participation():
               a=history(d["macro"]["EUR"][38],"Q")
@@ -87,7 +88,7 @@ jobs:
                       z={k:Decimal(str(x["value"][str(j)])) for k,j in dims["time"]["category"]["index"].items() if str(j) in x["value"]}
                       common=sorted(set(a)&set(z))
                       delta=[[k,str(a[k]),str(z[k])] for k in common if a[k]!=z[k]]
-                      print("PARTICIPATION_MATCH",json.dumps({"geo":geo,"url":u,"sha":h,"n":len(a),"overlap":len(common),"exact":len(common)-len(delta),"delta":delta,"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
+                      print("PARTICIPATION_MATCH",json.dumps({"old":fingerprint(a),"current":fingerprint(z),"geo":geo,"url":u,"sha":h,"n":len(a),"overlap":len(common),"exact":len(common)-len(delta),"delta":delta,"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
                   except Exception as e:print("PARTICIPATION_BLOCK",geo,str(e)[:250],flush=True)
           with ThreadPoolExecutor(max_workers=2) as ex:
               tasks=[ex.submit(participation),ex.submit(derived)]
