@@ -58,3 +58,21 @@ jobs:
           print("ABS_SPENDING_REVISION_REVIEW",json.dumps(report),flush=True)
           need(not cross,"published changes not exactly reproduced from volume levels")
           PY
+      - name: Replay revised archive and verify preservation
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_abs_spending_reviewed_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
+          ev={"abs_spending_reviewed_v1":acquire(date.today())}
+          rows,r=promote(b,a,ev,linked);print("ABS_SPENDING_RECURRING_REPLAY",json.dumps(r),flush=True)
+          need(r["verified"]==1 and r["revised"]==20,"reviewed revision")
+          s=a["macro"]["AUD"][38];t=b["macro"]["AUD"][38]
+          need(t["staging_update_receipt"]["previous_site_history"]["values"]==s["values"] and t["dates"]==s["dates"],"original preserved")
+          c=copy.deepcopy(b);rows,r=promote(c,b,ev,linked)
+          need(r["verified"]==1 and r["revised"]==0 and not rows and c==b,"idempotence")
+          PY
