@@ -1,0 +1,35 @@
+name: Replay SNB original business inflation survey
+on:
+  push:
+    branches: [research/visual28-snb-expectations-review-v1]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install pypdf==5.9.0
+      - name: Replay exact archived quarterly values
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_snb_expectations_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
+          ev={"snb_expectations_v1":acquire(date.today())}
+          rows,r=promote(b,a,ev,linked)
+          print("SNB_EXPECTATIONS_REPLAY",json.dumps(r),flush=True)
+          need(r["verified"]==2,"two exact histories")
+          c=copy.deepcopy(b);rows,r=promote(c,b,ev,linked)
+          need(r["verified"]==2 and r["added"]==0 and b==c and not rows,"idempotence")
+          PY
