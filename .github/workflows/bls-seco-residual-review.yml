@@ -1,0 +1,78 @@
+name: Reconcile ECB lending surveys and SECO consumer confidence
+on:
+  push:
+    branches: [research/visual28-bls-seco-residual-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [bls, seco]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Review exact publisher contracts against canonical history
+        run: |
+          python - <<'PY'
+          import csv,io,json,os,re
+          from collections import defaultdict
+          from decimal import Decimal,ROUND_HALF_UP
+          from pathlib import Path
+          from urllib.parse import unquote,quote
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          def compare(c,i,z,f,meta):
+              a=history(d["macro"][c][i],f);common=sorted(set(a)&set(z))
+              if not common:return
+              dif=[k for k in common if a[k]!=z[k]]
+              rounded=[k for k in common if a[k].quantize(Decimal("1"),rounding=ROUND_HALF_UP)!=z[k].quantize(Decimal("1"),rounding=ROUND_HALF_UP)]
+              print("SOURCE_COMPARISON",json.dumps({"currency":c,"i":i,"linked":(c,i) in linked,"metadata":meta,"n":len(a),"overlap":len(common),"exact_differences":len(dif),"rounded_differences":len(rounded),"max_abs":str(max(abs(a[k]-z[k]) for k in common)),"examples":[[k,str(a[k]),str(z[k])] for k in dif[-4:]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)][-4:]}),flush=True)
+          if os.environ["FAMILY"]=="bls":
+              u=d["macro"]["EUR"][31]["source_url"];b,h=get(u)
+              page=unquote(b.decode("utf-8-sig"))
+              keys=sorted(set(re.findall(r"BLS\.Q\.U2\.ALL\.[A-Z0-9]+\.[A-Z0-9]+\.Z\.B3\.(?:ST|DE)\.S\.WFNET",page)))
+              print("BLS_PUBLISHER_KEYS",json.dumps(keys),flush=True)
+              for key in keys:
+                  if key.split(".")[4]!="O":continue
+                  url="https://data-api.ecb.europa.eu/service/data/BLS/"+quote(key[4:])+"?format=csvdata&startPeriod=2015-Q1"
+                  try:
+                      b,h=get(url);rr=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));z={};meta={}
+                      for row in rr:
+                          need(row["KEY"]==key,"ECB key identity")
+                          k=row["TIME_PERIOD"];v=row["OBS_VALUE"]
+                          if not v:continue
+                          q=Decimal(v);need(k not in z and q.is_finite(),"unique period");z[k]=q
+                          meta={x:row.get(x) for x in ("KEY","TITLE","TITLE_COMPL","UNIT","UNIT_MULT","OBS_STATUS")}
+                      for i in [8,9,31,32]:compare("EUR",i,z,"Q",{"url":url,"sha":h,**meta})
+                  except Exception as e:print("BLS_SOURCE_BLOCK",key,str(e)[:250],flush=True)
+          else:
+              urls=["https://scheduler.swissdatas.ch/scheduled/ks-exp-seco.csv","https://scheduler.swissdatas.ch/scheduled/ks-seco.csv"]
+              for u in urls:
+                  try:
+                      b,h=get(u);rr=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));groups=defaultdict(dict)
+                      print("SECO_SCHEMA",u,rr.fieldnames,flush=True)
+                      need(set(["structure","type","seas_adj","date","value"])<=set(rr.fieldnames),"SECO schema")
+                      for row in rr:
+                          k=row["date"][:7];v=row["value"]
+                          if not v or v=="NA":continue
+                          q=Decimal(v);need(q.is_finite(),"finite")
+                          key=(row["structure"],row["type"],row["seas_adj"]);need(k not in groups[key],"unique month");groups[key][k]=q
+                      print("SECO_CONTRACTS",json.dumps([list(k) for k in groups]),flush=True)
+                      for key,z in groups.items():
+                          a=history(d["macro"]["CHF"][19],"M");common=set(a)&set(z)
+                          if len(common)>=20 and sum(abs(a[k]-z[k])<Decimal("0.1") for k in common)>=len(common)//2:
+                              compare("CHF",19,z,"M",{"url":u,"sha":h,"key":key})
+                  except Exception as e:print("SECO_SOURCE_BLOCK",u,str(e)[:250],flush=True)
+          PY
