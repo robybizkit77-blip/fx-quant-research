@@ -1,0 +1,37 @@
+name: Replay ECB reviewed enterprise demand connector
+on:
+  push:
+    branches: [research/visual28-ecb-enterprise-demand-review-v1]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay reviewed official vintage twice
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_ecb_enterprise_demand_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a)
+          ev={"ecb_enterprise_demand_v1":acquire(date.today())}
+          rows,r=promote(b,a,ev,linked)
+          print("ECB_ENTERPRISE_DEMAND_REPLAY",json.dumps(r),flush=True)
+          need(r["verified"]==1 and r["added"]==1 and r["revised"]==1,"reviewed revision and new observation")
+          x=a["macro"]["EUR"][8];y=b["macro"]["EUR"][8]
+          need(y["staging_update_receipt"]["previous_site_history"]["values"]==x["values"] and y["dates"][:-1]==x["dates"],"prior vintage retained")
+          need(sum(v!=w for v,w in zip(x["values"],y["values"]))==1,"only reviewed revision")
+          c=copy.deepcopy(b);rows,r=promote(c,b,ev,linked)
+          need(r["verified"]==1 and r["added"]==r["revised"]==0 and not rows and b==c,"idempotence")
+          PY

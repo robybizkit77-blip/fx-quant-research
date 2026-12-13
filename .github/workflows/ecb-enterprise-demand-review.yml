@@ -1,0 +1,49 @@
+name: Reconcile ECB enterprise loan demand exact vintage
+on:
+  push:
+    branches: [research/visual28-ecb-enterprise-demand-review-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Pin reviewed current vintage and verify period identity
+        run: |
+          python - <<'PY'
+          import csv,io,json,os
+          from decimal import Decimal
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);s=d["macro"]["EUR"][8];a=history(s,"Q")
+          need(("EUR",8) not in links(raw,d) and s["label"]=="BLS — domanda prestiti imprese" and s["unit"]=="Net percentage" and s["frequency"]=="quarterly","site identity")
+          key="BLS.Q.U2.ALL.O.E.Z.B3.ZZ.D.WFNET"
+          url="https://data-api.ecb.europa.eu/service/data/BLS/"+key[4:]+"?format=csvdata&startPeriod=2014-Q1"
+          b,h=get(url);z={};meta={}
+          for row in csv.DictReader(io.StringIO(b.decode("utf-8-sig"))):
+              need(row["KEY"]==key and row["UNIT"]=="PC" and row["UNIT_MULT"]=="0" and row["TITLE"]=="Loan demand-Overall-Enterprise" and "Backward looking three months Loan demand" in row["TITLE_COMPL"],"publisher identity")
+              k=row["TIME_PERIOD"]
+              if not row["OBS_VALUE"]:continue
+              v=Decimal(row["OBS_VALUE"]);need(k not in z and v.is_finite(),"unique period")
+              z[k]=v;meta={x:row.get(x) for x in ("KEY","TITLE","TITLE_COMPL","UNIT","UNIT_MULT","FREQ","DECIMALS")}
+          v={k:q for k,q in z.items() if k>=min(a)}
+          overlap={k:q for k,q in v.items() if k<=max(a)}
+          need(set(a)==set(overlap),"full coverage")
+          delta=[[k,str(a[k]),str(overlap[k])] for k in a if a[k]!=overlap[k]]
+          material=[x for x in delta if abs(Decimal(x[1])-Decimal(x[2]))>Decimal("1e-12")]
+          tail=[[k,str(v[k])] for k in sorted(v) if k>max(a)]
+          print("ECB_ENTERPRISE_DEMAND_VINTAGE",json.dumps({"source":url,"sha":h,"meta":meta,"old":fingerprint(a),"current":fingerprint(v),"overlap":len(a),"deltas":delta,"material":material,"tail":tail,"site_identity":{k:s.get(k) for k in ("engine_series_id","source_series_id","source_url","current_vintage_provenance","context_only")}}),flush=True)
+          need(len(a)==43 and len(material)==1 and material[0][0]=="2026-Q3" and abs(Decimal(material[0][1])-Decimal(material[0][2]))<Decimal("0.001"),"reviewed revision scope")
+          need(len(tail)==1 and tail[0][0]=="2026-Q4","expected single published survey quarter")
+          PY
