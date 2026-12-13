@@ -28,21 +28,23 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw);linked=links(raw,d)
           # Candidate identifiers only; never infer equivalence from label alone.
+          import re
+          from validation.visual28_continuity_v1 import REG
+          regs=json.loads(REG.search(raw).group(1))
+          for i in [9,10,11,14]:
+              x=d["macro"]["EUR"][i]
+              refs=[r for r in regs if r["c"]=="EUR" and r["label"]==x["label"]]
+              print("ECB_LINKED_CONTRACT",json.dumps({"i":i,"site":{k:x.get(k) for k in ("label","unit","frequency","engine_series_id","source_series_id","source_url")},"refs":refs,"views":[{"section":r["section"],"key":r["k"],"n":len(d[r["section"]]["EUR"][r["k"]]["dates"]),"last_date":d[r["section"]]["EUR"][r["k"]]["last_date"]} for r in refs]}),flush=True)
           candidates=[
-              (7,"Q","STS.Q.I9.N.INWR.000000.3.ANR"),
-              (7,"Q","STS.Q.I9.N.INWR.000000.4.ANR"),
-              (7,"Q","STS.Q.I9.N.INWR.000000.3.A"),
-              (10,"M","BSI.M.U2.Y.U.A20.A.I.U2.2250.Z01.E"),
-              (10,"M","BSI.M.U2.N.U.A20.A.I.U2.2250.Z01.E"),
-              (10,"M","BSI.M.U2.Y.U.A20.A.I.U2.2250.Z01.EUR"),
-              (11,"M","BSI.M.U2.Y.U.A20.A.I.U2.2240.Z01.E"),
-              (11,"M","BSI.M.U2.N.U.A20.A.I.U2.2240.Z01.E"),
+              (7,"Q","STS.Q.I10.N.INWR.000000.3.ANR"),
+              (7,"Q","STS.Q.U2.N.INWR.000000.3.ANR"),
+              (10,"M","BSI.M.U2.Y.V.A20.A.I.U2.2250.Z01.E"),
+              (10,"M","BSI.M.U2.N.V.A20.A.I.U2.2250.Z01.E"),
+              (11,"M","BSI.M.U2.Y.V.A20.A.I.U2.2240.Z01.E"),
+              (11,"M","BSI.M.U2.N.V.A20.A.I.U2.2240.Z01.E"),
               (14,"M","BSI.M.U2.Y.V.M30.X.1.U2.2300.Z01.E"),
-              (14,"M","BSI.M.U2.N.V.M30.X.1.U2.2300.Z01.E"),
               (28,"M","BSI.M.U2.Y.U.A22.A.I.U2.2250.Z01.A"),
-              (28,"M","BSI.M.U2.Y.U.A22.A.I.U2.2250.Z01.E"),
-              (34,"M","MIR.M.U2.B.A2C.A.B.A.2250.EUR.N"),
-              (34,"M","MIR.M.U2.B.A2C.A.B.A.2250.EUR.N.V")]
+              (34,"M","MIR.M.U2.B.A2C.A.B.A.2250.EUR.N")]
           def audit(spec):
               i,f,key=spec
               try:
