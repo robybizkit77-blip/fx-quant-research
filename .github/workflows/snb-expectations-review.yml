@@ -61,6 +61,23 @@ jobs:
                   for kind,stem in [("business-cycle-signals",f"quartbul_{year}_{q}_konj"),("quarterly-bulletin",f"quartbul_{year}_{q}_komplett")]:
                       u=f"https://www.snb.ch/public/asset/en/www-snb-ch/publications/{kind}/{year}/{stem}/publications0_en/{stem}.en.pdf"
                       urls.setdefault(u,[45,46])
+          # Separate plain-text extraction of the named company survey, not chart values.
+          def direct(year,q):
+              u=f"https://www.snb.ch/public/asset/en/www-snb-ch/publications/business-cycle-signals/{year}/quartbul_{year}_{q}_konj/publications0_en/quartbul_{year}_{q}_konj.en.pdf"
+              try:
+                  b,h=get(u);need(sha(b)==h and b.startswith(b"%PDF-") and len(b)<=8_000_000,"PDF identity")
+                  pdf=PdfReader(io.BytesIO(b));need(0<len(pdf.pages)<=40,"page bound")
+                  for j,page in enumerate(pdf.pages):
+                      t=" ".join((page.extract_text() or "").replace("\u00ad","").split())
+                      t=re.sub(r"infl\s+ation","inflation",t,flags=re.I)
+                      m=re.search(r"INFLATION EXPECTATIONS",t)
+                      if not m:continue
+                      section=t[m.start():m.start()+4000]
+                      if re.search(r"company representatives",section,re.I):return {"year":year,"q":q,"url":u,"sha":h,"page":j+1,"text":section[:2400]}
+                  raise ValueError("company expectations paragraph not located")
+              except Exception as e:return {"year":year,"q":q,"url":u,"error":str(e)[:250]}
+          with ThreadPoolExecutor(max_workers=8) as ex:
+              for r in ex.map(lambda yq:direct(*yq),[(y,q) for y in range(2021,2027) for q in range(1,5) if (y,q)>=(2021,4)]):print("SNB_DIRECT_PARAGRAPH",json.dumps(r,ensure_ascii=False),flush=True)
           need(len(urls)<=100,"bounded inventory")
           with ThreadPoolExecutor(max_workers=8) as ex:
               for r in ex.map(audit,sorted(urls.items())):print("SWISS_EXPECTATION_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
