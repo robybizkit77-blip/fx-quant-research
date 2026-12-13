@@ -15,23 +15,44 @@ BASE="https://www.abs.gov.au/statistics/economy/finance/monthly-household-spendi
 FILES=[("5682015.xlsx","A130271111R","Household spending ;  Total (Household Spending Categories) ;  Australia ;  Chain Volume Measures ;","$ Millions","53e1dd44a8ae4b4a226e62c8c5928bd765c9a868e9f31b3ced8115a1bacb5002"),("5682016.xlsx","A130271112T","Percentage change from previous quarter ;  Total (Household Spending Categories) ;  Australia ;  Chain Volume Measures ;","Percent","e99f386089bf23037dba106f167ff2608e4f3aafd204ea326c1715ab4b187eb7")]
 OLD="1bcd9934e3703b3331fb3b9f83ed6f9d252ef7b2f65f13230638b0d23b7c2056"
 REVIEWED="aba59f6923a34e0d7d67921e818ed674d9d9e9206c7ff3df3059417442cf3d4f"
-def acquire(cutoff):
-    rows={}
-    for file,*_ in FILES:
-        source=BASE+file
+def quarter_pages(cutoff):
+    months=("jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec")
+    root,_=archive(BASE+FILES[0][0])
+    q=(cutoff.year*12+cutoff.month-1)//3*3-1
+    for n in range(5):
+        y,m=divmod(q-3*n,12)
+        yield "https://"+HOST+root+"/"+months[m]+"-"+str(y)
+def discover(raw,page,source):
+    root,name=archive(source);parser=Links();parser.feed(raw.decode("utf-8-sig"))
+    matches=set()
+    for href in parser.links:
+        u=urljoin(page,href)
         try:
-            root,name=archive(source);page="https://"+HOST+root+"/latest-release"
-            raw,ph=get(page);parser=Links();parser.feed(raw.decode("utf-8-sig"));matches=set()
-            for href in parser.links:
-                u=urljoin(page,href)
-                try:
-                    if archive(u)==(root,name):matches.add(u)
-                except Exception:continue
-            need(len(matches)==1,"unique latest workbook")
-            u=next(iter(matches));b,h=get(u);need(sha(b)==h and sha(raw)==ph,"acquisition digest")
-            rows[file]={"status":"ACQUIRED","url":u,"sha":h,"page_url":page,"page_sha":ph,"page_b64":base64.b64encode(raw).decode(),"b64":base64.b64encode(b).decode()}
-        except Exception as e:rows[file]={"status":"SOURCE_UNAVAILABLE","reason":str(e)[:250]}
-    return {"cutoff":cutoff.isoformat(),"rows":rows}
+            if archive(u)==(root,name) and u.rsplit("/",1)[0]==page:matches.add(u)
+        except Exception:continue
+    return matches
+def acquire(cutoff):
+    errors=[]
+    for page in quarter_pages(cutoff):
+        try:
+            raw,ph=get(page);need(sha(raw)==ph,"release page digest")
+            links=[discover(raw,page,BASE+f[0]) for f in FILES]
+            need(all(len(x)==1 for x in links),"quarterly workbook pair unavailable")
+            rows={}
+            for (file,*_),matches in zip(FILES,links):
+                u=next(iter(matches));b,h=get(u);need(sha(b)==h,"source digest")
+                rows[file]={"status":"ACQUIRED","url":u,"sha":h,"page_url":page,"page_sha":ph,"page_b64":base64.b64encode(raw).decode(),"b64":base64.b64encode(b).decode()}
+            return {"cutoff":cutoff.isoformat(),"rows":rows,"quarter_page":page,"unavailable_newer_pages":errors}
+        except Exception as e:errors.append({"page":page,"reason":str(e)[:250]})
+    return {"cutoff":cutoff.isoformat(),"rows":{},"unavailable_newer_pages":errors}
+def quarter_workbook(r,source,cutoff):
+    from openpyxl import load_workbook
+    import io
+    need(r["page_url"] in set(quarter_pages(cutoff)),"quarter release identity")
+    page=base64.b64decode(r["page_b64"],validate=True)
+    need(sha(page)==r["page_sha"] and discover(page,r["page_url"],source)=={r["url"]},"release link replay")
+    raw=base64.b64decode(r["b64"],validate=True);need(sha(raw)==r["sha"],"workbook digest")
+    return load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
 def ordinal(k):return int(k[:4])*4+int(k[-1])
 def promote(d,current,receipt,linked):
     ev=receipt.get("abs_spending_reviewed_v1") or {};rows=[]
@@ -42,7 +63,7 @@ def promote(d,current,receipt,linked):
         need(s["source_series_id"]=="ABS_MHSI_CHAIN_VOLUME_QOQ" and s["unit"]=="% QoQ reale, SA" and s["frequency"]=="quarterly","site identity")
         a=history(s,"Q");result=[];evidence=[]
         for file,code,title,unit,digest in FILES:
-            r=ev["rows"][file];wb=workbook(r,BASE+file)
+            r=ev["rows"][file];need(r["page_url"]==ev["quarter_page"],"same quarterly release");wb=quarter_workbook(r,BASE+file,cutoff)
             try:found=scan(wb,[(i,{"source_series_id":code})])
             finally:wb.close()
             need(len(found[code])==1,"unique source");x=found[code][0]
