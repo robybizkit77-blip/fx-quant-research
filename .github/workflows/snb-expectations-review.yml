@@ -42,11 +42,11 @@ jobs:
                       pages=[]
                       for j,page in enumerate(pdf.pages):
                           t=page.extract_text(extraction_mode="layout") or ""
-                          if re.search(r"inflation expectations|expected inflation|inflation rate.*expect",t,re.I):
+                          if re.search(r"inflation expectations|expected inflation|inflation rate.*expect|expected inflation and wage|inflation rate.*consumer",t,re.I):
                               lines=t.splitlines()
                               hits=[k for k,l in enumerate(lines) if re.search(r"inflation expectations|expected inflation|inflation rate.*expect|(?:six|6).*(?:twelve|12) months|(?:three|3).*(?:five|5) years|next twelve months",l,re.I)]
-                              for k in hits[:10]:pages.append({"page":j+1,"text":" ".join(lines[max(0,k-2):k+8])[:1000]})
-                      return {"url":u,"sha":h,"indices":inds,"evidence":pages[:12]}
+                              for k in hits[:20]:pages.append({"page":j+1,"text":" ".join(lines[max(0,k-2):k+8])[:1000]})
+                      return {"url":u,"sha":h,"indices":inds,"evidence":pages[-20:]}
                   from html.parser import HTMLParser
                   class P(HTMLParser):
                       def __init__(self):super().__init__();self.t=[]
@@ -54,7 +54,14 @@ jobs:
                   p=P();p.feed(b.decode("utf-8",errors="replace"));t=" ".join(p.t)
                   return {"url":u,"sha":h,"indices":inds,"evidence":[m.group(0) for m in re.finditer(r".{0,80}(?:inflation expectations|expected inflation|inflation rate).{0,400}",t,re.I)][:12]}
               except Exception as e:return {"url":u,"indices":inds,"error":str(e)[:250]}
-          need(len(urls)<=80,"bounded inventory")
-          with ThreadPoolExecutor(max_workers=4) as ex:
+          # Add official per-quarter publication candidates for missing SNB periods.
+          for year in range(2022,2027):
+              for q in range(1,5):
+                  if year==2026 and q==4:continue
+                  for kind,stem in [("business-cycle-signals",f"quartbul_{year}_{q}_konj"),("quarterly-bulletin",f"quartbul_{year}_{q}_komplett")]:
+                      u=f"https://www.snb.ch/public/asset/en/www-snb-ch/publications/{kind}/{year}/{stem}/publications0_en/{stem}.en.pdf"
+                      urls.setdefault(u,[45,46])
+          need(len(urls)<=100,"bounded inventory")
+          with ThreadPoolExecutor(max_workers=8) as ex:
               for r in ex.map(audit,sorted(urls.items())):print("SWISS_EXPECTATION_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
           PY
