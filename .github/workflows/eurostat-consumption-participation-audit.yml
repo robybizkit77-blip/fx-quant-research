@@ -1,0 +1,51 @@
+name: Audit official euro area consumption and participation
+on:
+  push:
+    branches: [research/visual28-eurostat-consumption-participation-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Verify geography and reported precision against official Eurostat
+        run: |
+          python - <<'PY'
+          import csv,io,json,os,re
+          from concurrent.futures import ThreadPoolExecutor
+          from decimal import Decimal,ROUND_HALF_UP
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          def fetch(i,dataset,selector):
+              try:
+                  a=history(d["macro"]["EUR"][i],"Q")
+                  u="https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/"+dataset+"/"+selector+"?format=TSV&startPeriod="+min(a)
+                  b,h=get(u);rr=list(csv.reader(io.StringIO(b.decode("utf-8-sig")),delimiter="\t"))
+                  head=rr[0];dims=head[0].split("\\")[0].split(",");times=[x.strip() for x in head[1:]]
+                  for row in rr[1:]:
+                      if not row or not row[0].strip():continue
+                      key=row[0].split(",");need(len(key)==len(dims) and len(row)==len(head),"shape")
+                      z={}
+                      for k,v in zip(times,row[1:]):
+                          m=re.match(r"^\s*([-+]?\d+(?:\.\d+)?)",v)
+                          if m:z[k]=Decimal(m[1])
+                      common=sorted(set(a)&set(z))
+                      if not common:continue
+                      q=Decimal(".01" if i==37 else ".1")
+                      delta=[[k,str(a[k]),str(z[k])] for k in common if a[k]!=z[k].quantize(q,rounding=ROUND_HALF_UP)]
+                      print("EUROSTAT_CONTEXT_MATCH",json.dumps({"i":i,"linked":("EUR",i) in linked,"dataset":dataset,"key":dict(zip(dims,key)),"source":u,"sha":h,"n":len(a),"overlap":len(common),"rounded_exact":len(common)-len(delta),"max_abs":str(max(abs(a[k]-z[k]) for k in common)),"examples":delta[-5:],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
+              except Exception as e:print("EUROSTAT_CONTEXT_BLOCK",i,dataset,selector,str(e)[:250],flush=True)
+          jobs=[(37,"NAMQ_10_GDP","Q.CLV_PCH_PRE.SCA.P31_S14_S15.EA19+EA20+EA21"),(38,"LFSI_ACT_Q","Q.SA.T.Y15-64.PC_POP.EA19+EA20+EA21"),(38,"LFSI_ACT_Q","Q.PC_POP.SA.T.Y15-64.EA19+EA20+EA21"),(38,"LFSQ_ARGAN","Q.PC.SA.T.Y15-64.EA19+EA20+EA21")]
+          with ThreadPoolExecutor(max_workers=4) as ex:list(ex.map(lambda t:fetch(*t),jobs))
+          PY
