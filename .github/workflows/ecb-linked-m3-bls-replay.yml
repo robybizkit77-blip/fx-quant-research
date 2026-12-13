@@ -1,0 +1,39 @@
+name: Replay atomic ECB M3 and lending standards
+on:
+  push:
+    branches: [research/visual28-ecb-monetary-residual-v1]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Verify both exact linked contracts and replay continuity
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,need,REG
+          from validation.visual28_ecb_linked_m3_bls_v1 import acquire,promote,SPECS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          a=read(raw);b=copy.deepcopy(a);linked=links(raw,a);regs=json.loads(REG.search(raw).group(1))
+          ev={"ecb_linked_m3_bls_v1":acquire(date.today())}
+          rows,r=promote(b,a,ev,linked,regs)
+          print("ECB_LINKED_M3_BLS_REPLAY",json.dumps(r),flush=True)
+          need(r["verified"]==2,"both contracts verified")
+          for p in SPECS:
+              x=a["macro"]["EUR"][p["i"]];y=b["macro"]["EUR"][p["i"]];view=b["liq"]["EUR"][p["view"]]
+              need(y["dates"][:len(x["dates"])]==x["dates"] and y["values"][:len(x["values"])]==x["values"],"old history preserved")
+              need(y["dates"]==view["dates"] and y["values"]==view["values"],"atomic view")
+          links(raw,b)
+          c=copy.deepcopy(b);rows,r=promote(c,b,ev,linked,regs)
+          need(r["verified"]==2 and r["added"]==0 and not rows and b==c,"idempotence")
+          PY
