@@ -77,4 +77,57 @@ jobs:
               covered={c["period"] for c in checks if c["status"] in ("EXACT","ROUNDED_MATCH")}
               print("ANZ_COVERAGE",json.dumps({"i":i,"site_periods":len(a[i]),"covered":len(covered),"first_covered":min(covered) if covered else None,"checks":dict(Counter(c["status"] for c in checks)),"unverified_periods":sorted(set(a[i])-covered),"review":[c for c in checks if c["status"]=="REVIEW"],"unreadable_reports":[r.get("url") for r in results if "error" in r]}),flush=True)
           need(any("checks" in r for r in results),"no validated report tables")
+          # Older history: government parliamentary reviews explicitly reproduce ANZ survey tables.
+          from calendar import month_name
+          from datetime import datetime
+          from decimal import Decimal,ROUND_HALF_UP
+          from html import unescape
+          class Tables(HTMLParser):
+              def __init__(self):super().__init__();self.tables=[];self.table=None;self.row=None;self.cell=None
+              def handle_starttag(self,tag,attrs):
+                  if tag=="table":self.table=[]
+                  elif tag=="tr" and self.table is not None:self.row=[]
+                  elif tag in ("td","th") and self.row is not None:self.cell=[]
+              def handle_data(self,data):
+                  if self.cell is not None:self.cell.append(data)
+              def handle_endtag(self,tag):
+                  if tag in ("td","th") and self.cell is not None:self.row.append(" ".join(" ".join(self.cell).split()));self.cell=None
+                  elif tag=="tr" and self.row is not None:self.table.append(self.row);self.row=None
+                  elif tag=="table" and self.table is not None:self.tables.append(self.table);self.table=None
+          def govt(ym):
+              y,m=ym;slug=f"monthly-economic-review-{month_name[m].lower()}-{y}"
+              errors=[]
+              for host in ("www.parliament.nz","www3.parliament.nz"):
+                  u=f"https://{host}/en/pb/library-research-papers/monthly-economic-review/{slug}/"
+                  try:
+                      b,h=get(u);p=Tables();p.feed(b.decode("utf-8-sig"))
+                      candidates=[]
+                      for t in p.tables:
+                          for j,row in enumerate(t):
+                              if row and "anz business outlook survey" in row[0].lower() and len(row)==3 and j+2<len(t):
+                                  r1,r2=t[j+1:j+3]
+                                  if len(r1)==len(r2)==3 and "business confidence" in r1[0].lower() and "activity outlook" in r2[0].lower():
+                                      dates=[datetime.strptime(v,"%b-%y").strftime("%Y-%m") for v in row[1:]]
+                                      vals=[[Decimal(v.replace("−","-")) for v in r[1:]] for r in (r1,r2)]
+                                      need(len(set(dates))==2 and all(v.is_finite() for r in vals for v in r),"period/value identity")
+                                      candidates.append((dates,vals))
+                      need(len(candidates)==1,"unique ANZ source table")
+                      dates,vals=candidates[0];checks=[]
+                      for i,vs in zip((42,43),vals):
+                          for k,v in zip(dates,vs):
+                              old=a[i].get(k)
+                              status="MISSING_IN_SITE" if old is None else "EXACT" if old==v else "ROUNDED_MATCH" if old==old.to_integral_value() and v.quantize(Decimal("1"),rounding=ROUND_HALF_UP)==old else "REVIEW"
+                              checks.append({"i":i,"period":k,"old":str(old),"published":str(v),"status":status})
+                      return {"url":u,"sha":h,"checks":checks,"source_type":"parliamentary_republication"}
+                  except Exception as e:errors.append(str(e)[:160])
+              return {"edition":slug,"errors":errors}
+          editions=[(y,m) for y in range(2019,2023) for m in range(1,13)]+[(2023,2)]
+          with ThreadPoolExecutor(max_workers=5) as ex:older=list(ex.map(govt,editions))
+          for r in older:print("ANZ_PARLIAMENT_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
+          for i in (42,43):
+              checks=[c for r in results+older for c in r.get("checks",[]) if c["i"]==i]
+              covered={c["period"] for c in checks if c["status"] in ("EXACT","ROUNDED_MATCH")}
+              print("ANZ_COMBINED_COVERAGE",json.dumps({"i":i,"site_periods":len(a[i]),"covered":len(covered),"unverified":sorted(set(a[i])-covered),"review":[c for c in checks if c["status"]=="REVIEW"],"readable_government_editions":sum("checks" in r for r in older)}),flush=True)
+          need(any("checks" in r for r in older),"no validated government tables")
+
           PY
