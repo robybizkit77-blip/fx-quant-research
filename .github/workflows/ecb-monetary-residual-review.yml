@@ -1,0 +1,66 @@
+name: Audit ECB residual monetary and wage series
+on:
+  push:
+    branches: [research/visual28-ecb-monetary-residual-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Compare original ECB series and scale conventions
+        run: |
+          python - <<'PY'
+          import csv,io,json,os
+          from concurrent.futures import ThreadPoolExecutor
+          from decimal import Decimal
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          # Candidate identifiers only; never infer equivalence from label alone.
+          candidates=[
+              (7,"Q","STS.Q.I9.N.INWR.000000.3.ANR"),
+              (7,"Q","STS.Q.I9.N.INWR.000000.4.ANR"),
+              (7,"Q","STS.Q.I9.N.INWR.000000.3.A"),
+              (10,"M","BSI.M.U2.Y.U.A20.A.I.U2.2250.Z01.E"),
+              (10,"M","BSI.M.U2.N.U.A20.A.I.U2.2250.Z01.E"),
+              (10,"M","BSI.M.U2.Y.U.A20.A.I.U2.2250.Z01.EUR"),
+              (11,"M","BSI.M.U2.Y.U.A20.A.I.U2.2240.Z01.E"),
+              (11,"M","BSI.M.U2.N.U.A20.A.I.U2.2240.Z01.E"),
+              (14,"M","BSI.M.U2.Y.V.M30.X.1.U2.2300.Z01.E"),
+              (14,"M","BSI.M.U2.N.V.M30.X.1.U2.2300.Z01.E"),
+              (28,"M","BSI.M.U2.Y.U.A22.A.I.U2.2250.Z01.A"),
+              (28,"M","BSI.M.U2.Y.U.A22.A.I.U2.2250.Z01.E"),
+              (34,"M","MIR.M.U2.B.A2C.A.B.A.2250.EUR.N"),
+              (34,"M","MIR.M.U2.B.A2C.A.B.A.2250.EUR.N.V")]
+          def audit(spec):
+              i,f,key=spec
+              try:
+                  a=history(d["macro"]["EUR"][i],f)
+                  u="https://data-api.ecb.europa.eu/service/data/"+key.replace(".","/",1)+"?format=csvdata&startPeriod="+min(a)
+                  b,h=get(u);z={};meta={}
+                  for r in csv.DictReader(io.StringIO(b.decode("utf-8-sig"))):
+                      need(r["KEY"]==key,"publisher key")
+                      if not r["OBS_VALUE"]:continue
+                      k=r["TIME_PERIOD"];v=Decimal(r["OBS_VALUE"]);need(k not in z and v.is_finite(),"unique period");z[k]=v
+                      meta={x:r.get(x) for x in ("KEY","TITLE","TITLE_COMPL","UNIT","UNIT_MULT","FREQ","DECIMALS")}
+                  common=sorted(set(a)&set(z))
+                  scales=[]
+                  for factor in map(Decimal,["1","0.001","1000","0.01","100"]):
+                      ds=[abs(a[k]-z[k]*factor) for k in common]
+                      if ds:scales.append({"scale":str(factor),"exact":sum(v==0 for v in ds),"max_abs":str(max(ds)),"mean_abs":str(sum(ds)/len(ds)),"last":str(ds[-1])})
+                  return {"i":i,"linked":("EUR",i) in linked,"archive":len(a),"overlap":len(common),"source":u,"sha":h,"meta":meta,"scales":scales,"latest_site":[max(a),str(a[max(a)])],"latest_publisher":[max(z),str(z[max(z)])]}
+              except Exception as e:return {"i":i,"key":key,"error":str(e)[:250]}
+          with ThreadPoolExecutor(max_workers=4) as ex:
+              for r in ex.map(audit,candidates):print("ECB_MONETARY_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
+          PY
