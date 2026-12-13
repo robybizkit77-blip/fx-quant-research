@@ -58,6 +58,9 @@ jobs:
                   return {"url":u,"sha":h,"archive_links":sorted(links),"table_lines":tables[:40]}
               except Exception as e:return {"url":u,"error":str(e)[:250]}
           with ThreadPoolExecutor(max_workers=4) as ex:results=list(ex.map(audit,sorted(p.urls)))
-          for r in results:print("BNZ_REPORT",json.dumps(r,ensure_ascii=False),flush=True)
+          readable=[r for r in results if r.get("table_lines")]
+          links=sorted({u for r in results for u in r.get("archive_links",[])})
+          print("BNZ_SUMMARY",json.dumps({"reports":len(results),"tables":len(readable),"archive_links":links[:30],"errors":[r for r in results if "error" in r][:3]}),flush=True)
+          for r in readable[-4:]:print("BNZ_SAMPLE",json.dumps({**r,"table_lines":r["table_lines"][:12]},ensure_ascii=False),flush=True)
           need(any(r.get("table_lines") for r in results),"no source tables found")
           PY
