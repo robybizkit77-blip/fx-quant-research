@@ -1,0 +1,57 @@
+name: Audit ANZ Business Outlook archive
+on:
+  push:
+    branches: [research/visual28-anz-business-outlook-review-v1]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Identify original releases and compare table structure
+        run: |
+          python - <<'PY'
+          import json,os,re,subprocess
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin,urlparse
+          from validation.visual28_continuity_v1 import read,need,sha
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          root="https://www.anz.co.nz/about-us/economic-markets-research/business-outlook/"
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);a={i:history(d["macro"]["NZD"][i],"M") for i in [42,43]}
+          class Links(HTMLParser):
+              def __init__(self):super().__init__();self.urls=set()
+              def handle_starttag(self,tag,attrs):
+                  if tag!="a":return
+                  u=urljoin(root,dict(attrs).get("href",""));p=urlparse(u)
+                  if p.scheme=="https" and p.netloc=="www.anz.co.nz" and re.fullmatch(r"/content/dam/anzconz/documents/economics-and-market-research/\d{4}/ANZ-BusinessOutlook-\d{8}\.pdf",p.path,re.I):self.urls.add(u)
+          b,h=get(root);p=Links();p.feed(b.decode("utf-8-sig"))
+          urls=sorted(p.urls,key=lambda u:re.search(r"(\d{8})\.pdf",u,re.I)[1],reverse=True)
+          print("ANZ_RELEASE_INVENTORY",json.dumps({"source":root,"sha":h,"count":len(urls),"oldest":urls[-1] if urls else None,"latest":urls[0] if urls else None}),flush=True)
+          need(urls and len(urls)<=150,"bounded release archive")
+          def audit(u):
+              try:
+                  b,h=get(u);need(0<len(b)<=8_000_000 and b.startswith(b"%PDF-") and sha(b)==h,"PDF identity")
+                  r=subprocess.run(["pdftotext","-layout","-","-"],input=b,capture_output=True,timeout=25,check=True)
+                  t=r.stdout.decode("utf-8");need(len(t)<=500000,"text bound")
+                  k=re.search(r"(\d{8})\.pdf",u,re.I)[1];m=k[:4]+"-"+k[4:6]
+                  lines=t.splitlines()
+                  out=[]
+                  for j,l in enumerate(lines):
+                      if re.search(r"business confidence|own activity|table 1",l,re.I):
+                          if len(out)<14:out.append({"line":l.strip()[:260],"before":lines[j-1].strip()[:200] if j else "","after":lines[j+1].strip()[:200] if j+1<len(lines) else ""})
+                  return {"month":m,"url":u,"sha":h,"expected":{str(i):str(a[i].get(m)) for i in a},"matches":out}
+              except Exception as e:return {"url":u,"error":str(e)[:250]}
+          with ThreadPoolExecutor(max_workers=4) as ex:
+              for r in ex.map(audit,urls[:30]):print("ANZ_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
+          PY
