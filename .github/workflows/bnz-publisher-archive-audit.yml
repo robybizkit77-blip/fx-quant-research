@@ -15,7 +15,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
-      - run: python -m pip install pypdf==5.9.0
+      - run: python -m pip install pypdf==5.9.0 xlrd==2.0.2
       - name: Discover co-publisher official releases and workbook links
         run: |
           python - <<'PY'
@@ -63,4 +63,21 @@ jobs:
           print("BNZ_SUMMARY",json.dumps({"reports":len(results),"tables":len(readable),"archive_links":links[:30],"errors":[r for r in results if "error" in r][:3]}),flush=True)
           for r in readable[-4:]:print("BNZ_SAMPLE",json.dumps({**r,"table_lines":r["table_lines"][:12]},ensure_ascii=False),flush=True)
           need(any(r.get("table_lines") for r in results),"no source tables found")
+          import xlrd
+          def workbook(u):
+              try:
+                  v=urlparse(u);need(v.scheme=="https" and v.hostname in ("businessnz.org.nz","www.businessnz.org.nz") and re.search(r"/(?:PMI|PSI|PCI)-Time-Series-Data\.xls$",v.path,re.I),"official workbook route")
+                  b,h=get(u);need(0<len(b)<=8_000_000 and sha(b)==h,"source digest")
+                  need(b[:8]==bytes.fromhex("d0cf11e0a1b11ae1"),"Excel workbook signature")
+                  book=xlrd.open_workbook(file_contents=b,on_demand=True);out=[]
+                  for sheet in book.sheets():
+                      need(sheet.nrows<=10000 and sheet.ncols<=200,"bounded workbook")
+                      out.append({"name":sheet.name,"rows":sheet.nrows,"cols":sheet.ncols,"header":[[str(v)[:120] for v in sheet.row_values(i)[:22]] for i in range(min(7,sheet.nrows))],"tail":[[str(v)[:120] for v in sheet.row_values(i)[:22]] for i in range(max(0,sheet.nrows-4),sheet.nrows)]})
+                  return {"url":u,"sha":h,"sheets":out}
+              except Exception as e:return {"url":u,"error":str(e)[:250]}
+          recent=[u for u in links if "10.26" in u or "11.26" in u]
+          with ThreadPoolExecutor(max_workers=3) as ex:books=list(ex.map(workbook,recent))
+          for r in books:print("BNZ_WORKBOOK_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
+          print("BNZ_WORKBOOK_SUMMARY",json.dumps({"attempted":len(books),"readable":sum("sheets" in r for r in books)}),flush=True)
+
           PY
