@@ -109,7 +109,7 @@ def compare_all(data,cutoff,assets=None,admit=None):
                     need("Empty dwellings" in str(rows[0][0]) and "Proportion of empty" in str(rows[3][12]) and "dwellings" in str(rows[4][12]),"vacancy definition")
                     for row in rows:
                         m=re.fullmatch(r"(\d{4})(?:\s+\d+\))?",str(row[0]).strip())
-                        if not m:continue
+                        if not m or int(m[1])<2015:continue
                         if not re.fullmatch(r"\d+(?:\.\d+)?",str(row[12]).strip()):continue
                         from decimal import ROUND_HALF_UP
                         d=m[1]+"-06-01";q=Decimal(str(row[12]).strip()).quantize(Decimal("0.01"),rounding=ROUND_HALF_UP)
