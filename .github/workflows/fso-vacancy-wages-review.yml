@@ -117,6 +117,22 @@ jobs:
                   b,h=get(u);p=P(u);p.feed(b.decode("utf-8",errors="replace"))
                   print("FSO_WAGE_CATALOGUE",json.dumps({"url":u,"sha":h,"links":sorted(p.links)[:100]}),flush=True)
               except Exception as e:print("FSO_WAGE_CATALOGUE_ERROR",u,str(e),flush=True)
+          from validation import visual28_fso_final_review_v1 as fso
+          from datetime import date
+          url,chain=fso.discover(23);b,h=get(url)
+          rr=fso.wage_records(b)
+          print("FSO_WAGE_CSV_TYPES",json.dumps(sorted(set((r["SEX"],r["WAGE_TYPE"]) for r in rr))),flush=True)
+          for typ in sorted(set(r["WAGE_TYPE"] for r in rr)):
+              z={r["YEAR"]:float(r["VALUE_P"]) for r in rr if r["SEX"]=="T" and r["WAGE_TYPE"]==typ and r["VALUE_P"]}
+              print("FSO_WAGE_CSV_COMPARE",json.dumps({"type":typ,"chain":chain,"url":url,"sha":h,"n":len(z),"differences":[[str(k),v,z.get(str(k))] for k,v in old.items() if z.get(str(k))!=v]}),flush=True)
+          # Existing official workbook may already cover the entire vacancy series.
+          result=fso.compare_all(a,date.today(),{21:fso.ASSETS[21]})[0]
+          print("FSO_VACANCY_WORKBOOK",json.dumps(result,ensure_ascii=False),flush=True)
+          u="https://statistik.admin.ch/en/asset/36841137"
+          b,h=get(u);p=fso.AssetPage();p.feed(b.decode("utf-8-sig"))
+          body=" ".join(" ".join(p.words).split())
+          print("FSO_VACANCY_ASSET_METADATA",body[body.rfind("Breadcrumb Home"):][:8000],flush=True)
+          print("FSO_VACANCY_ASSET_LINKS",json.dumps(p.links[-70:],ensure_ascii=False),flush=True)
           scripts=[v for r in results if "viz.bfs.admin.ch" in r["url"] for v in r.get("scripts",[]) if urlparse(v).hostname=="viz.bfs.admin.ch"]
           for u in scripts[:15]:
               try:
