@@ -108,9 +108,12 @@ def compare_all(data,cutoff,assets=None,admit=None):
                 else:
                     need("Empty dwellings" in str(rows[0][0]) and "Proportion of empty" in str(rows[3][12]) and "dwellings" in str(rows[4][12]),"vacancy definition")
                     for row in rows:
-                        if not re.fullmatch(r"\d{4}",str(row[0])):continue
+                        m=re.fullmatch(r"(\d{4})(?:\s+\d+\))?",str(row[0]).strip())
+                        if not m:continue
                         if not re.fullmatch(r"\d+(?:\.\d+)?",str(row[12]).strip()):continue
-                        d=str(row[0])+"-06-01";q=Decimal(str(row[12]).strip());need(d not in v and q.is_finite(),"vacancy unique year");v[d]=q
+                        from decimal import ROUND_HALF_UP
+                        d=m[1]+"-06-01";q=Decimal(str(row[12]).strip()).quantize(Decimal("0.01"),rounding=ROUND_HALF_UP)
+                        need(d not in v and q.is_finite() and 0<=q<=100 and date.fromisoformat(d)<=cutoff,"vacancy unique published year");v[d]=q
                 if i in (0,1):
                     need(len(cols)==len(set(cols.values())) and len(cols)>=100,"unique months")
                     row=found[0][1]
