@@ -1,0 +1,42 @@
+name: Replay verified Australian real wages
+on:
+  push:
+    branches: [research/visual28-final-30-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay full derived history twice and recurring
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_abs_exact_residual_v1 import acquire as abs_acquire
+          from validation.visual28_rba_residual_v1 import acquire as rba_acquire
+          from validation.visual28_au_real_wages_v1 import promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          with ThreadPoolExecutor(max_workers=2) as pool:
+              f=pool.submit(abs_acquire,date.today());g=pool.submit(rba_acquire,date.today())
+              r={"abs_exact_residual_v1":f.result(),"rba_residual_v1":g.result()}
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("AU_REAL_WAGES_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["verified"]==1 and links(raw,a)==linked
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("AU_REAL_WAGES_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["verified"]==1
+          PY
