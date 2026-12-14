@@ -1,0 +1,40 @@
+name: Replay final Canada labour indicators
+on:
+  push:
+    branches: [research/visual28-ca-final-audit-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay unemployment and hourly wages
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,count
+          from validation.visual28_ca_labour_final_v1 import acquire,promote,SPECS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          receipt={"ca_labour_final_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked);rb,pb=promote(b,d,receipt,linked)
+          print("CA_LABOUR_REPLAY",json.dumps(pa,ensure_ascii=False),flush=True)
+          assert a==b and pa==pb and ra==rb and links(raw,a)==linked
+          assert pa["verified"]==2 and pa["added"]==1 and count(a)-count(d)==1
+          assert all(a["macro"][c][i]==s for c,series in d["macro"].items() for i,s in enumerate(series) if (c,i) not in {("CAD",i) for i in SPECS})
+          assert all(a[k]==d[k] for k in d if k!="macro")
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked)
+          print("CA_LABOUR_RECURRING",json.dumps(pc,ensure_ascii=False),flush=True)
+          assert c==a and not rc and pc["verified"]==2 and pc["added"]==0
+          PY
