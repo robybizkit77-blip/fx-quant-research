@@ -133,6 +133,19 @@ jobs:
           body=" ".join(" ".join(p.words).split())
           print("FSO_VACANCY_ASSET_METADATA",body[body.rfind("Breadcrumb Home"):][:8000],flush=True)
           print("FSO_VACANCY_ASSET_LINKS",json.dumps(p.links[-70:],ensure_ascii=False),flush=True)
+          from decimal import Decimal,ROUND_HALF_UP
+          b,h=get("https://dam-api.bfs.admin.ch/hub/api/dam/assets/36841137/master")
+          w=openpyxl.load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+          sh=w["T 09.03.04.01"]
+          print("FSO_VACANCY_HEADERS",json.dumps([list(r) for r in sh.iter_rows(min_row=1,max_row=12,max_col=16,values_only=True)],default=str),flush=True)
+          for r in sh.iter_rows(max_col=16,values_only=True):
+              if any(re.search(r"\b20(?:1[5-9]|2[0-6])\b",str(x)) for x in r[:3]):
+                  print("FSO_VACANCY_ROW",json.dumps(list(r),default=str),flush=True)
+          u="https://statistik.admin.ch/en/news/2026-0221"
+          b,h=get(u);p=fso.AssetPage();p.feed(b.decode("utf-8-sig"))
+          body=" ".join(" ".join(p.words).split())
+          print("FSO_VACANCY_RELEASE",body[body.rfind("Breadcrumb Home"):][:12000],flush=True)
+          print("FSO_VACANCY_RELEASE_ASSETS",json.dumps([(u,l) for u,l in p.links if re.search(r"/asset/\d+|/assets/\d+/master",u)],ensure_ascii=False),flush=True)
           scripts=[v for r in results if "viz.bfs.admin.ch" in r["url"] for v in r.get("scripts",[]) if urlparse(v).hostname=="viz.bfs.admin.ch"]
           for u in scripts[:15]:
               try:
