@@ -1,0 +1,48 @@
+name: Audit official Japanese CPI component archives
+on:
+  push:
+    branches: [research/visual28-jp-cpi-components-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Inspect exact official CPI archive dimensions and historical overlap
+        run: |
+          python - <<'PY'
+          import csv,io,json,os,urllib.request,urllib.parse,hashlib
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          for i,fid,code in [(44,"000040482953","0178"),(45,"000040482956","0220")]:
+              s=d["macro"]["JPY"][i];a=history(s,"M")
+              url="https://www.e-stat.go.jp/en/stat-search/file-download?fileKind=1&statInfId="+fid
+              print("JP_CPI_SITE",json.dumps({"i":i,"label":s["label"],"id":s.get("source_series_id"),"n":len(a),"first":min(a),"last":max(a),"head":list(a.items())[:3],"tail":list(a.items())[-3:]},default=str,ensure_ascii=False),flush=True)
+              try:
+                  req=urllib.request.Request(url,headers={"User-Agent":"FX Quant Research validation/1.0"})
+                  with urllib.request.urlopen(req,timeout=45) as f:
+                      u=urllib.parse.urlparse(f.url)
+                      need(f.status==200 and u.scheme=="https" and u.hostname in ("www.e-stat.go.jp","e-stat.go.jp"),"publisher identity")
+                      b=f.read(40_000_001)
+                  need(0<len(b)<=40_000_000,"bounded official response")
+                  for enc in ("utf-8-sig","cp932"):
+                      try:t=b.decode(enc);break
+                      except UnicodeDecodeError:continue
+                  else:raise ValueError("unrecognized encoding")
+                  rr=list(csv.reader(io.StringIO(t)))
+                  matches=[(j,x) for j,x in enumerate(rr) if any(v.strip()==code for v in x)]
+                  print("JP_CPI_ARCHIVE",json.dumps({"i":i,"sha":hashlib.sha256(b).hexdigest(),"bytes":len(b),"rows":len(rr),"encoding":enc,"headers":rr[:9],"matched_count":len(matches),"matched_sample":matches[:6],"matched_tail":matches[-4:]},ensure_ascii=False)[:22000],flush=True)
+              except Exception as e:
+                  print("JP_CPI_BLOCKED",i,str(e)[:250],flush=True)
+          PY
