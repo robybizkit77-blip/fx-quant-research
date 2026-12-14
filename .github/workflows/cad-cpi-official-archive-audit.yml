@@ -1,0 +1,87 @@
+name: Recover Canadian CPI histories using official downloadable table
+on:
+  push:
+    branches: [research/visual28-cad-official-archive-recovery-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Compare exact historical CPI vectors from publisher bulk archive
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,zipfile,urllib.request,hashlib
+          from pathlib import Path
+          from decimal import Decimal,ROUND_HALF_EVEN,ROUND_HALF_UP
+          from urllib.parse import urlparse
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_statcan_derived_v1 import prior
+          from validation.visual28_cad_cpi_ties_v1 import SPECS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          url="https://www150.statcan.gc.ca/n1/tbl/csv/18100004-eng.zip"
+          req=urllib.request.Request(url,headers={"User-Agent":"FX Quant Research validation/1.0"})
+          with urllib.request.urlopen(req,timeout=60) as f:
+              assert f.status==200 and urlparse(f.url).scheme=="https" and urlparse(f.url).hostname=="www150.statcan.gc.ca"
+              b=f.read(100_000_001)
+          assert 0<len(b)<=100_000_000
+          h=hashlib.sha256(b).hexdigest()
+          targets={p[0]:i for i,p in SPECS.items()}
+          data={i:{} for i in [3,43,101,104,105]};meta={}
+          with zipfile.ZipFile(io.BytesIO(b)) as z:
+              members=[x for x in z.infolist() if x.filename=="18100004.csv"]
+              assert len(members)==1 and members[0].file_size<900_000_000
+              with z.open(members[0]) as f:
+                  rows=csv.DictReader(io.TextIOWrapper(f,encoding="utf-8-sig"))
+                  print("CAD_ARCHIVE_HEADER",json.dumps({"sha":h,"zip_bytes":len(b),"columns":rows.fieldnames}),flush=True)
+                  for row in rows:
+                      if row.get("GEO")!="Canada" or not row.get("VALUE"):continue
+                      i=targets.get(row.get("VECTOR"))
+                      label=row.get("Products and product groups")
+                      if label=="All-items":i=3
+                      elif label=="Services":i=43
+                      if i is None:continue
+                      info={k:row.get(k) for k in ("GEO","VECTOR","COORDINATE","Products and product groups","UOM","SCALAR_FACTOR")}
+                      if i in meta:assert meta[i]==info
+                      meta[i]=info
+                      k=row["REF_DATE"];q=Decimal(row["VALUE"]);assert k not in data[i] and q.is_finite()
+                      data[i][k]=q
+          for i,z in data.items():
+              s=d["macro"]["CAD"][i];a=history(s,"M")
+              if not z:
+                  print("CAD_ARCHIVE_MISSING",i,flush=True);continue
+              from decimal import localcontext
+              formulas={}
+              for kind in range(4):
+                  for rounding in ["raw","python1","decimal1"]:
+                      c={}
+                      for k,v in z.items():
+                          pk=prior(k,12)
+                          if pk not in z or not z[pk]:continue
+                          x,y=float(v),float(z[pk])
+                          if kind==0:r=(x/y-1)*100
+                          elif kind==1:r=(x-y)/y*100
+                          elif kind==2:r=(x-y)*100/y
+                          else:r=x/y*100-100
+                          c[k]=Decimal(str(r if rounding=="raw" else round(r,1))) if rounding!="decimal1" else ((v-z[pk])*100/z[pk]).quantize(Decimal("0.1"),rounding=ROUND_HALF_EVEN)
+                      common=set(a)&set(c);diff=[k for k in common if a[k]!=c[k]]
+                      formulas[str(kind)+":"+rounding]={"overlap":len(common),"different":len(diff),"max_abs":str(max((abs(a[k]-c[k]) for k in common),default=0)),"examples":[[k,str(a[k]),str(c[k]),str(z[k]),str(z[prior(k,12)])] for k in sorted(diff)[-8:]]}
+              print("CAD_PRECISION",json.dumps({"i":i,"best":sorted(formulas.items(),key=lambda x:x[1]["different"])[:5],"site_meta":{k:s.get(k) for k in ("source_series_id","engine_series_id","source_url","current_vintage_provenance","history_note","unit")}},ensure_ascii=False),flush=True)
+              modes=[]
+              for digits in [1,2,4,6,8,10]:
+                  for mode in [ROUND_HALF_EVEN,ROUND_HALF_UP]:
+                      c={k:((v/z[prior(k,12)]-1)*100).quantize(Decimal(1).scaleb(-digits),rounding=mode) for k,v in z.items() if prior(k,12) in z and z[prior(k,12)]}
+                      common=set(a)&set(c);diff=[k for k in common if a[k]!=c[k]]
+                      modes.append({"digits":digits,"round":mode,"overlap":len(common),"different":len(diff),"max_abs":str(max((abs(a[k]-c[k]) for k in common),default=0)),"examples":[[k,str(a[k]),str(c[k])] for k in sorted(diff)[-8:]],"missing":sorted(set(a)-set(c))[-8:],"tail":[[k,str(c[k])] for k in sorted(c) if k>max(a)][-4:]})
+              print("CAD_ARCHIVE_COMPARE",json.dumps({"i":i,"meta":meta[i],"site_n":len(a),"source_n":len(z),"latest":max(z),"sha":h,"best":sorted(modes,key=lambda x:x["different"])[:3]},ensure_ascii=False),flush=True)
+          PY
