@@ -19,7 +19,9 @@ jobs:
       - name: Inspect exact official CPI archive dimensions and historical overlap
         run: |
           python - <<'PY'
-          import csv,io,json,os,urllib.request,urllib.parse,hashlib
+          import csv,io,json,os,urllib.request,urllib.parse,hashlib,re
+          from decimal import Decimal
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
           from pathlib import Path
           from validation.visual28_continuity_v1 import read,links,need
           from validation.visual28_eurostat_direct_bulk_v1 import history
@@ -41,8 +43,18 @@ jobs:
                       except UnicodeDecodeError:continue
                   else:raise ValueError("unrecognized encoding")
                   rr=list(csv.reader(io.StringIO(t)))
-                  matches=[(j,x) for j,x in enumerate(rr) if any(v.strip()==code for v in x)]
-                  print("JP_CPI_ARCHIVE",json.dumps({"i":i,"sha":hashlib.sha256(b).hexdigest(),"bytes":len(b),"rows":len(rr),"encoding":enc,"headers":rr[:9],"matched_count":len(matches),"matched_sample":matches[:6],"matched_tail":matches[-4:]},ensure_ascii=False)[:22000],flush=True)
+                  need(rr[2].count(code)==1,"unique CPI component")
+                  col=rr[2].index(code);need(rr[1][col]=={44:"All items, less fresh food and energy",45:"Services"}[i],"published component title")
+                  z={}
+                  for row in rr[6:]:
+                      if not row or not re.fullmatch(r"[0-9]{6}",row[0]) or len(row)<=col:continue
+                      k=row[0][:4]+"-"+row[0][4:];v=row[col].strip()
+                      if not v:continue
+                      if not re.fullmatch(r"[+-]?[0-9]+(?:\\.[0-9]+)?",v):
+                          print("JP_CPI_FLAG",i,k,v,flush=True);continue
+                      need(k not in z,"unique month");z[k]=Decimal(v)
+                  common=set(a)&set(z);delta=[[k,str(a[k]),str(z[k])] for k in sorted(common) if a[k]!=z[k]]
+                  print("JP_CPI_COMPARE",json.dumps({"i":i,"col":col,"source_sha":hashlib.sha256(b).hexdigest(),"overlap":len(common),"missing":sorted(set(a)-set(z)),"different":len(delta),"delta":delta[:30],"max_abs":str(max((abs(a[k]-z[k]) for k in common),default=0)),"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old":fingerprint(a),"current":fingerprint({k:v for k,v in z.items() if k>=min(a)}),"source_first":min(z),"source_last":max(z)},ensure_ascii=False),flush=True)
               except Exception as e:
                   print("JP_CPI_BLOCKED",i,str(e)[:250],flush=True)
           PY
