@@ -96,4 +96,15 @@ jobs:
                           k=row["date"].replace(" ","-");z[k]=Decimal(row["value"])
                       compare(i,hist(d["macro"]["GBP"][i],"Q"),z,h,{"url":u,"description":j.get("description")})
                   except Exception as e:print("UK_GDP_ALT_BLOCKED",i,u,str(e)[:200],flush=True)
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin
+          class Links(HTMLParser):
+              def __init__(self):super().__init__();self.urls=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=="a" and dict(attrs).get("href"):self.urls.append(dict(attrs)["href"])
+          for u in ["https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/bulletins/earningsandemploymentfrompayasyouearnrealtimeinformationuk","https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/bulletins/earningsandemploymentfrompayasyouearnrealtimeinformationuk/november2026","https://www.ons.gov.uk/economy/grossdomesticproductgdp/datasets/gdpfirstquarterlyestimateuk/current"]:
+              try:
+                  raw,h=get(u);p=Links();p.feed(raw.decode("utf-8"))
+                  print("UK_RELEASE_LINKS",json.dumps({"url":u,"links":[urljoin(u,v) for v in p.urls if "generator?" in v or "november2026" in v or "december2026" in v or "file?uri=" in v][:40]},ensure_ascii=False),flush=True)
+              except Exception as e:print("UK_RELEASE_BLOCKED",u,str(e)[:250],flush=True)
           PY
