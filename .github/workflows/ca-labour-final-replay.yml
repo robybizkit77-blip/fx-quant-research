@@ -16,6 +16,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install xlrd==2.0.2 openpyxl==3.1.5
       - name: Replay unemployment and hourly wages
         run: |
           python - <<'PY'
@@ -37,4 +38,13 @@ jobs:
           c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked)
           print("CA_LABOUR_RECURRING",json.dumps(pc,ensure_ascii=False),flush=True)
           assert c==a and not rc and pc["verified"]==3 and pc["added"]==0
+          from validation.visual28_continuity_v1 import REG
+          from validation.visual28_jp_reserve_housing_v1 import acquire as acquire_rh,promote as promote_rh
+          regs=json.loads(REG.search(raw).group(1))
+          rh_receipt={"jp_reserve_housing_v1":acquire_rh(date.today())}
+          x=copy.deepcopy(d);y=copy.deepcopy(d)
+          rx,px=promote_rh(x,d,rh_receipt,linked,regs);ry,py=promote_rh(y,d,rh_receipt,linked,regs)
+          print("JP_HOUSING_DEPENDENCY_REPLAY",json.dumps(px,ensure_ascii=False),flush=True)
+          assert x==y and rx==ry and px==py and px["verified"]==3 and links(raw,x)==linked
+          assert x==d and not rx
           PY
