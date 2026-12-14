@@ -1309,7 +1309,7 @@ jobs:
           r["jp_machinery_orders_v1"]=acquire_jp_machinery(date.today())
           r["jp_esri_cycle_v1"]=acquire_jp_esri_cycle(date.today())
           r["cad_boc_residual_v1"]=acquire_cad_boc_residual(date.today())
-          r["uk_boe_money_v1"]=acquire_uk_boe_money(d,date.today())
+          r["uk_boe_money_v1"]=acquire_uk_boe_money(read((root/"visual28-previous-verified"/"visual28.html").read_bytes()),date.today())
           r["uk_paye_v1"]=acquire_uk_paye(date.today())
           r["swiss_kof_seco_residual_v1"]=acquire_swiss(read((root/"visual28-previous-verified"/"visual28.html").read_bytes()),date.today())
           r["abs_monthly_cpi_v1"]=acquire_abs_monthly_cpi(date.today())
