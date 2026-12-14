@@ -1,0 +1,37 @@
+name: Test current edition of all 48 Eurostat series
+on:
+  push:
+    branches: [research/visual28-eurostat-recurring-repair-v2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m unittest validation.test_visual28_eurostat_reviewed_production_v1 validation.test_visual28_eurostat_revision_crosscheck_v1 -v
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay all 48 active series independently
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_eurostat_reviewed_production_v1 import acquire_active,recurring_active
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          p=acquire_active(d,date.today())
+          x=copy.deepcopy(d);y=copy.deepcopy(d)
+          a,r=recurring_active(x,d,p,linked);b,s=recurring_active(y,d,p,linked)
+          assert x==y and a==b and r==s and links(raw,x)==linked
+          print("EUROSTAT_ACTIVE_BATCH",json.dumps(r,ensure_ascii=False),flush=True)
+          print("EUROSTAT_ACQUISITION_ERRORS",json.dumps(p["errors"]),flush=True)
+          assert r["series"]==48 and len(r["rows"])==48
+          PY

@@ -111,7 +111,10 @@ def promote(data,current,receipt,linked):
     if not payload:return [],{"status":"NO_EVIDENCE","series":0}
     try:
         existing=[(current["macro"]["EUR"][i].get("staging_update_receipt") or {}).get("status")=="EUROSTAT_REVIEWED_CURRENT_VINTAGE" for i in INDICES]
-        if all(existing):return recurring(data,current,payload,linked)
+        if all(existing):
+            active=receipt.get('eurostat_active_edition_v2')
+            if active:return recurring_active(data,current,active,linked)
+            return recurring(data,current,payload,linked)
         need(not any(existing),"partial previous migration")
         er=exact_index(payload["evidence"]);jr=exact_index(payload["second_format"])
         pending={};proof=[]
@@ -128,3 +131,79 @@ def promote(data,current,receipt,linked):
         return rows,{"status":"PROMOTED","series":48,"added":37,"revised":598,"original_archive_bytes_verified":False,"first_release_PIT_certified":False}
     except (ValueError,TypeError,KeyError,IndexError,ArithmeticError) as ex:
         return [],{"status":"BLOCKED_REVIEW","series":0,"reason":str(ex)[:250]}
+
+def acquire_active(current,cutoff):
+    """Fetch exact active cohort independently of the older immutable assembly seed."""
+    from collections import defaultdict
+    from concurrent.futures import ThreadPoolExecutor
+    from validation.visual28_eurostat_direct_bulk_v1 import fetch
+    from validation.visual28_eurostat_revision_crosscheck_v1 import review
+    groups=defaultdict(list);errors={}
+    for i in sorted(INDICES):
+        try:
+            s=current["macro"]["EUR"][i]
+            r=s["staging_update_receipt"]
+            need(r["status"]=="EUROSTAT_REVIEWED_CURRENT_VINTAGE" and history_sha(s)==r["revised_history_sha256"],"active vintage fingerprint")
+            dataset=s["source_series_id"].split(" ",1)[0]
+            key,f,factor=identity(s,"EUR",dataset);a=history(s,f)
+            groups[dataset].append((i,key,f,factor,a))
+        except Exception as ex:errors[str(i)]=str(ex)[:250]
+    def group(item):
+        dataset,entries=item
+        _,result,error=fetch((dataset,[x[1] for x in entries],min(int(min(x[4])[:4]) for x in entries)))
+        result_rows=[];errs={}
+        for i,key,f,factor,a in entries:
+            try:
+                need(result is not None,error or "TSV unavailable")
+                values,h,u,dims=result;z,flags=values[key]
+                official={d:v*factor for d,v in z.items() if d>=min(a) and ending(d,f)<=cutoff}
+                b={d:v for d,v in official.items() if d<=max(a)}
+                tail=sorted((d,v) for d,v in official.items() if d>max(a))
+                result_rows.append({"currency":"EUR","site_index":i,"dataset":dataset,"dimension_key":",".join(key),"source_series_id":current["macro"]["EUR"][i]["source_series_id"],"unit":current["macro"]["EUR"][i]["unit"],"current_source_dimensions":dims,"current_source_sha256":h,"current_source_url":u,"current_periods":sorted(b),"current_values":[str(b[d]) for d in sorted(b)],"new_values":[{"period":d,"value":str(v)} for d,v in tail],"current_flags":{d:v for d,v in flags.items() if d in official},"observed_as_of":cutoff.isoformat(),"review_class":"ACTIVE_EDITION_REPLAY","active_history_sha256":history_sha(current["macro"]["EUR"][i])})
+            except Exception as ex:errs[str(i)]=str(ex)[:250]
+        return result_rows,errs
+    evidence=[]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for rows,errs in pool.map(group,sorted(groups.items())):
+            evidence.extend(rows);errors.update(errs)
+    second=review(evidence,cutoff)
+    return {"evidence":evidence,"second_format":second["rows"],"errors":errors,"cutoff":cutoff.isoformat()}
+
+def recurring_active(data,current,payload,linked):
+    reports=[];rows=[]
+    def index(key):
+        xs=[x for x in payload.get(key,[]) if x.get("currency")=="EUR" and x.get("site_index") in INDICES]
+        need(len({x["site_index"] for x in xs})==len(xs),"duplicate active EUR receipt")
+        return {x["site_index"]:x for x in xs}
+    try:
+        er,jr=index("evidence"),index("second_format")
+        cutoff=date.fromisoformat(payload["cutoff"])
+    except Exception as ex:return [],{"status":"BLOCKED_REVIEW","series":0,"reason":str(ex)[:250]}
+    for i in sorted(INDICES):
+        try:
+            old=current["macro"]["EUR"][i];need(("EUR",i) not in linked and data["macro"]["EUR"][i]==old,"dependent or competing row")
+            r=old["staging_update_receipt"];prev=r["previous_site_history"]
+            need(r["status"]=="EUROSTAT_REVIEWED_CURRENT_VINTAGE" and history_sha(prev)==prev["history_sha256"] and history_sha(old)==r["revised_history_sha256"],"vintage integrity")
+            need(i in er and i in jr,payload.get("errors",{}).get(str(i),"active dual-format evidence unavailable"))
+            e,j=er[i],jr[i];key,f,factor=identity(old,"EUR",e["dataset"])
+            need(e["review_class"]=="ACTIVE_EDITION_REPLAY" and e["active_history_sha256"]==history_sha(old) and e["observed_as_of"]==payload["cutoff"] and e["source_series_id"]==old["source_series_id"] and e["dimension_key"]==",".join(key)==j["dimension_key"] and j["dataset"]==e["dataset"],"active source identity")
+            need(j["status"]=="CURRENT_FORMATS_MATCH" and j["different"]==j["missing_json"]==j["extra_json"]==0 and digest(j["json_sha256"]) and digest(j["tsv_sha256"]) and j["tsv_sha256"]==e["current_source_sha256"],"dual-format source match")
+            need(all(urlsplit(u).scheme=="https" and urlsplit(u).hostname=="ec.europa.eu" for u in (e["current_source_url"],j["json_url"])),"official hosts")
+            a=history(old,f);b=dict(zip(e["current_periods"],map(Decimal,e["current_values"])))
+            t={x["period"]:Decimal(x["value"]) for x in e["new_values"]}
+            need(len(b)==len(e["current_periods"])==len(e["current_values"]) and set(b)==set(a) and len(t)==len(e["new_values"]) and not(set(b)&set(t)) and j["overlap"]==len(b)+len(t) and j["new_values"]==len(t),"complete coverage")
+            tail=next_values(a,b|t)
+            ordinal=lambda d:int(d[:4])*(4 if f=="Q" else 12)+int(d[-1] if f=="Q" else d[-2:])
+            need(all(ending(d,f)<=cutoff and ordinal(d)==ordinal(prior)+1 for prior,(d,v) in zip([max(a)]+[d for d,v in tail],tail)),"tail continuity")
+            need(not any(set(e["current_flags"].get(d,"").split())&{"b","d","u"} for d,v in tail),"tail quality flag")
+            if tail:
+                out=copy.deepcopy(old);out["dates"] += [format_period(d,f,old["last_date"]) for d,v in tail];out["values"] += [float(v) for d,v in tail]
+                out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1])
+                need(history(out,f)==a|t,"append roundtrip")
+                rec=out["staging_update_receipt"];rec["revised_history_sha256"]=history_sha(out)
+                rec.setdefault("subsequent_appends",[]).append({"observed_as_of":payload["cutoff"],"previous_history_sha256":history_sha(old),"history_sha256":history_sha(out),"tsv_sha256":j["tsv_sha256"],"json_sha256":j["json_sha256"],"tsv_url":e["current_source_url"],"json_url":j["json_url"],"added":len(tail),"last_date":out["last_date"],"first_release_PIT_certified":False})
+                data["macro"]["EUR"][i]=out
+                rows.append({"currency":"EUR","site_index":i,"label":old["label"],"state":"APPENDED","reason":"EUROSTAT_CURRENT_EDITION_APPEND","added":len(tail)})
+            reports.append({"currency":"EUR","site_index":i,"status":"CURRENT_APPEND_VERIFIED" if tail else "CURRENT_MATCH_NO_TAIL","overlap":len(a),"added":len(tail)})
+        except Exception as ex:reports.append({"currency":"EUR","site_index":i,"status":"BLOCKED_CURRENT_REVIEW","reason":str(ex)[:250],"added":0})
+    return rows,{"status":"CURRENT_EDITION_REPLAY","series":48,"verified":sum(r["status"].startswith("CURRENT_") for r in reports),"added":sum(r["added"] for r in reports),"statuses":dict(Counter(r["status"] for r in reports)),"rows":reports,"first_release_PIT_certified":False}
