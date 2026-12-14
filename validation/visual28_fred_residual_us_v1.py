@@ -8,6 +8,12 @@ from validation.visual28_fred_direct_bulk_v1 import fetch,site_history,period,en
 from validation.visual28_liquidity_batch_v1 import get
 SPECS=json.loads("[[0,\"PCEC96\",\"Consumi reali\",\"Billions of Chained 2017 Dollars SAAR\",\"monthly\",\"US_PCEC96_history_value\",\"US_PCEC96_history_value\",238,\"Real Personal Consumption Expenditures\",\"U.S. Bureau of Economic Analysis\",\"Billions of Chained 2017 Dollars\",\"Seasonally Adjusted Annual Rate\",\"Monthly\"],[3,\"DSPIC96\",\"Reddito disponibile reale\",\"Billions of Chained 2017 Dollars SAAR\",\"monthly\",\"US_DSPIC96_history_DSPIC96\",null,814,\"Real Disposable Personal Income\",\"U.S. Bureau of Economic Analysis\",\"Billions of Chained 2017 Dollars\",\"Seasonally Adjusted Annual Rate\",\"Monthly\"],[19,\"ICSA\",\"Sussidi disoccupazione iniziali\",\"Persons\",\"weekly\",\"US_ICSA_history_value\",null,3126,\"Initial Claims\",\"U.S. Employment and Training Administration\",\"Number\",\"Seasonally Adjusted\",\"Weekly, Ending Saturday\"],[25,\"DRTSCILM\",\"SLOOS — standard credito imprese\",\"Percent, not seasonally adjusted\",\"quarterly\",\"US_SLOOS_CI_LARGE_MIDDLE_history_value\",null,147,\"Net Percentage of Domestic Banks Tightening Standards for Commercial and Industrial Loans to Large and Middle-Market Firms\",\"Board of Governors of the Federal Reserve System (US)\",\"Percent\",\"Not Seasonally Adjusted\",\"Quarterly\"],[39,\"UNRATE\",\"Disoccupazione\",\"%\",\"monthly\",\"US_UNRATE_history_value\",\"UNRATE\",946,\"Unemployment Rate\",\"U.S. Bureau of Labor Statistics\",\"Percent\",\"Seasonally Adjusted\",\"Monthly\"]]")
 SPECS += json.loads("[[66,\"RRPONTSYD\",\"Fed · Overnight Reverse Repo\",\"Billions of U.S. Dollars\",\"daily\",null,\"RRPONTSYD\",3387,\"Overnight Reverse Repurchase Agreements: Treasury Securities Sold by the Federal Reserve in the Temporary Open Market Operations\",\"Federal Reserve Bank of New York\",\"Billions of US Dollars\",\"Not Seasonally Adjusted\",\"Daily\"],[74,\"DRTSCIS\",\"SLOOS — standard credito piccole imprese\",\"Net percent, NSA\",\"quarterly\",null,\"DRTSCIS\",147,\"Net Percentage of Domestic Banks Tightening Standards for Commercial and Industrial Loans to Small Firms\",\"Board of Governors of the Federal Reserve System (US)\",\"Percent\",\"Not Seasonally Adjusted\",\"Quarterly\"],[75,\"DRTSCLCC\",\"SLOOS — standard carte di credito\",\"Net percent, NSA\",\"quarterly\",null,\"DRTSCLCC\",124,\"Net Percentage of Domestic Banks Tightening Standards for Credit Card Loans\",\"Board of Governors of the Federal Reserve System (US)\",\"Percent\",\"Not Seasonally Adjusted\",\"Quarterly\"],[76,\"DRSDCILM\",\"SLOOS — domanda credito grandi e medie imprese\",\"Net percent, NSA\",\"quarterly\",null,\"DRSDCILM\",141,\"Net Percentage of Domestic Banks Reporting Stronger Demand for Commercial and Industrial Loans From Large and Middle-Market Firms\",\"Board of Governors of the Federal Reserve System (US)\",\"Percent\",\"Not Seasonally Adjusted\",\"Quarterly\"],[77,\"DRSDCIS\",\"SLOOS — domanda credito piccole imprese\",\"Net percent, NSA\",\"quarterly\",null,\"DRSDCIS\",141,\"Net Percentage of Domestic Banks Reporting Stronger Demand for Commercial and Industrial Loans From Small Firms\",\"Board of Governors of the Federal Reserve System (US)\",\"Percent\",\"Not Seasonally Adjusted\",\"Quarterly\"]]")
+SPECS += json.loads("[[38,\"CFNAI\",\"CFNAI — indicatore anticipatore\",\"\",\"monthly\",\"US_CFNAI_LEAD_INDICATOR_history_CFNAI\",\"US_CFNAI_LEAD_INDICATOR_history_CFNAI\",84,\"Chicago Fed National Activity Index\",\"Federal Reserve Bank of Chicago\",\"Index\",\"Not Seasonally Adjusted\",\"Monthly\"]]")
+def cf_history(r):
+    z=copy.deepcopy(r)
+    need(all(re.fullmatch(r'\d{4}-\d{2}-01T00:00:00Z',k) for k in z['dates']),"CFNAI timestamp convention")
+    z['dates']=[k[:10] for k in z['dates']];z['last_date']=z['dates'][-1]
+    return site_history(z)
 def acquire_one(s):
     i,code,*_=s
     try:
@@ -46,12 +52,13 @@ def promote(data,current,receipt,linked,regs):
         i,code,label,unit,f,engine,source_id,n,title,publisher,live_unit,sa,live_f=spec
         try:
             r=current["macro"]["USD"][i];need(data["macro"]["USD"][i]==r,"competing row")
-            need((r["label"],r["unit"],r["frequency"],r.get("engine_series_id"),r.get("source_series_id"),r["source_url"])==(label,unit,f,engine,source_id,"https://fred.stlouisfed.org/series/"+code),"canonical identity")
+            need((r["label"],r["unit"],r["frequency"],r.get("engine_series_id"),r.get("source_series_id"),r["source_url"])==(label,unit,f,engine,source_id,("https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json" if i==38 else "https://fred.stlouisfed.org/series/"+code)),"canonical identity")
             ev=p["rows"][str(i)];need(ev["status"]=="ACQUIRED" and ev["code"]==code,"source unavailable")
             m=ev["meta"];need(tuple(m[k] for k in ("Series ID","Title","Source","Units","Seasonal Adjustment","Frequency"))==(code,title,publisher,live_unit,sa,live_f),"metadata contract")
             raw=base64.b64decode(ev["csv_b64"],validate=True)
             need(sha(raw)==ev["source_sha256"] and re.fullmatch(r"[a-f0-9]{64}",ev["table_sha256"]),"receipt digest")
-            a=site_history(r);b={period(d,f):v for d,v in csv_values(raw,code).items()}
+            hist=cf_history if i==38 else site_history
+            a=hist(r);b={period(d,f):v for d,v in csv_values(raw,code).items()}
             lo,hi=min(a),max(a);need(len(a)>=n and a=={d:v for d,v in b.items() if lo<=d<=hi},"full exact overlap")
             released=survey_date(m,cutoff)
             def available(d):return date.fromisoformat(d)<=released if i in (25,74,75,76,77) else ending(d,f)<=cutoff
@@ -60,13 +67,13 @@ def promote(data,current,receipt,linked,regs):
             ref=[x for x in regs if x["c"]=="USD" and x["label"]==label and all(r.get(k)==v for k,v in x["macro_identity"].items())]
             need(len(ref)==(1 if i==25 else 0) and (("USD",i) in linked)==(i==25),"shared identity")
             def append(old):
-                out=copy.deepcopy(old);a0=site_history(old)
+                out=copy.deepcopy(old);a0=hist(old)
                 need(max(a0)==hi and a0=={d:v for d,v in a.items() if min(a0)<=d<=hi},"shared overlap")
-                out["dates"] += [d[:7] if len(old["last_date"])==7 else d for d,v in tail]
+                out["dates"] += [d+"T00:00:00Z" if i==38 else (d[:7] if len(old["last_date"])==7 else d) for d,v in tail]
                 out["values"] += [float(v) for d,v in tail]
                 out.update(last_date=out["dates"][-1],last_value=out["values"][-1])
                 if "observation_count" in old:out["observation_count"]=len(out["dates"])
-                need(site_history(out)==a0|dict(tail),"append roundtrip")
+                need(hist(out)==a0|dict(tail),"append roundtrip")
                 return out
             if tail:
                 out=append(r);out["staging_update_receipt"]={"status":"FRED_RESIDUAL_US_VERIFIED","fred_id":code,"source_sha256":ev["source_sha256"],"table_sha256":ev["table_sha256"],"added":len(tail),"first_release_PIT_certified":False}
