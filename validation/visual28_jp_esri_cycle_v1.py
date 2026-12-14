@@ -11,6 +11,7 @@ from validation.visual28_eurostat_direct_bulk_v1 import history,ending,period,fo
 from validation.visual28_eurostat_full_revision_v1 import fingerprint
 TOP="https://www.esri.cao.go.jp/en/stat/di/di-e.html"
 SPECS={
+43:("ci1","P","ESRI_CI_L11_SMALL_BUSINESS_SALES","Sales Forecast DI of Small Businesses","85a80cc3344a6fda8d5c7b93aff66a2d14f1aa2197c599a7f64af1a6ba3f91dd","ef7f4dd54b21b55f2203734cc43468706e002c4c212143185bfeb5b6829074d0",0,1),
 40:("ci","D","ESRI_CI_LEADING_2020","Leading Index","6a5c273812f7b36d8f921c320a561ee9e1f0d1dd873f310b36557012bbe2ad4a","1a902d9e419a90f6548308df458a99537a7259f4c8eea306af117e594d3ba020",78,1),
 58:("ci","E","ESRI_CI_COINCIDENT_2020","Coincident Index","1969259a81f5801333abf055ad6537626261fdbe5f11fb5ac9637da7992616cb","35847ae687909e780e46afdcd4eea522ecd7b9ee5659f25a8bfae5d5e048a430",110,1),
 41:("ci1","G","ESRI_CI_L4_REAL_MACHINERY_MFG","Machinery Orders at Constant Prices (Manufacturing)","66f40fde5defc88f59f477143b363657a505c3da39eb95874418ce42a37f547e","731461090ca85a549fef7ca1b3746c3fba2ed92e9d264496d1c875c218b9aba9",3,0)}
