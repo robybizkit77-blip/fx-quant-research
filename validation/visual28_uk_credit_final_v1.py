@@ -60,7 +60,8 @@ def parse(ev,i,cutoff):
     finally:w.close()
 def append(s,tail,z):
     out=copy.deepcopy(s);out["dates"] += [format_period(k,"Q",s["last_date"]) for k in tail];out["values"] += [float(z[k]) for k in tail]
-    out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1])
+    out.update(last_date=out["dates"][-1],last_value=out["values"][-1])
+    if "observation_count" in s:out["observation_count"]=len(out["dates"])
     return out
 def promote(d,current,receipt,linked,regs):
     p=receipt.get("uk_credit_final_v1") or {};rows=[];reports=[]
@@ -81,7 +82,7 @@ def promote(d,current,receipt,linked,regs):
                 refs=[r for r in regs if r["c"]=="GBP" and r["label"]==label and same(s,r["macro_identity"])]
                 need(len(refs)==1,"registered credit view");ref=refs[0];old=current[ref["section"]]["GBP"][ref["k"]]
                 need(same(old,ref["view_identity"]) and d[ref["section"]]["GBP"][ref["k"]]==old,"view identity")
-                h=history(old,"Q");need(max(h)==max(a) and h=={k:v for k,v in a.items() if min(h)<=k<=max(h)},"view overlap")
+                h=history(dict(old,observation_count=len(old["dates"])),"Q");need(max(h)==max(a) and h=={k:v for k,v in a.items() if min(h)<=k<=max(h)},"view overlap")
             if tail:
                 out=append(s,tail,z);need(history(out,"Q")==z,"history roundtrip")
                 out["staging_update_receipt"]={"status":"UK_CREDIT_FINAL_VERIFIED","source_url":ev["url"],"source_sha256":ev["sha"],"as_of":p["cutoff"],"added":len(tail),"first_release_PIT_certified":False,"prior_staging_update_receipt":s.get("staging_update_receipt")}
