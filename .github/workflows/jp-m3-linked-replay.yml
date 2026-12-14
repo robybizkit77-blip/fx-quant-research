@@ -1,0 +1,44 @@
+name: Replay atomic Japanese M3 and liquidity view
+on:
+  push:
+    branches: [research/visual28-jp-financial-final-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay M3 revisions atomically across macro and liquidity
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,REG
+          from validation.visual28_boj_linked_m3_reviewed_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1))
+          receipt={"boj_linked_m3_reviewed_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked,regs);rb,pb=promote(b,d,receipt,linked,regs)
+          print("JP_M3_REPLAY",json.dumps(pa,ensure_ascii=False),flush=True)
+          assert a==b and ra==rb and pa==pb and links(raw,a)==linked
+          assert pa["verified"]==1 and pa["added"]==1 and pa["revised"]==3
+          assert all(a["macro"][c][i]==s for c,series in d["macro"].items() for i,s in enumerate(series) if (c,i)!=("JPY",14))
+          assert all(a[k]==d[k] for k in d if k not in ("macro","liq"))
+          assert all(a["liq"][c][k]==s for c,section in d["liq"].items() for k,s in section.items() if (c,k)!=("JPY","money"))
+          prior=a["macro"]["JPY"][14]["staging_update_receipt"]
+          assert all(prior["previous_site_history"][k]==d["macro"]["JPY"][14][k] for k in prior["previous_site_history"])
+          assert all(prior["previous_linked_view"][k]==d["liq"]["JPY"]["money"][k] for k in prior["previous_linked_view"])
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked,regs)
+          print("JP_M3_RECURRING",json.dumps(pc,ensure_ascii=False),flush=True)
+          assert c==a and not rc and pc["verified"]==1 and pc["added"]==0 and pc["revised"]==0
+          PY
