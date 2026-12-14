@@ -64,12 +64,14 @@ jobs:
           def tankan():
               for i,prefix in [(20,"TK99F1000601GCQ"),(22,"TK99F2000601GCQ")]:
                   s=d["macro"]["JPY"][i];a={k.replace("/","-"):Decimal(str(v)) for k,v in zip(s["dates"],s["values"])}
-                  for suffix in ["02000","01001","02001","00000"]:
+                  for suffix in ["11000"]:
                       code=prefix+suffix
                       try:
                           z,h,meta=boj("CO",code,min(a).replace("-",""))
                           print("JP_TANKAN_CANDIDATE",json.dumps({"i":i,"code":code,"meta":meta,"head":list(z.items())[:3],"tail":list(z.items())[-3:]},default=str,ensure_ascii=False),flush=True)
-                          if "forecast" in meta.get("NAME_OF_TIME_SERIES","").lower():compare(i,a,z,h,meta)
+                          if "forecast" in meta.get("NAME_OF_TIME_SERIES","").lower():
+                          compare(i,a,z,h,meta)
+                          print("JP_TANKAN_SITE",json.dumps({"i":i,"id":s.get("source_series_id"),"engine":s.get("engine_series_id"),"unit":s["unit"],"frequency":s["frequency"],"head":list(a.items())[:3],"tail":list(a.items())[-3:]},default=str),flush=True)
                       except Exception as e:print("JP_TANKAN_BLOCKED",i,code,str(e)[:180],flush=True)
           with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
               fs=[pool.submit(f) for f in (assets,loans,tankan)]
