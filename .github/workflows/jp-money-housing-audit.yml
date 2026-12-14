@@ -61,4 +61,30 @@ jobs:
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
               fs=[pool.submit(m3)]+[pool.submit(workbook,s) for s in [(11,"https://www.boj.or.jp/en/statistics/boj/other/mb/mblong.xlsx"),(24,"https://www.mlit.go.jp/sogoseisaku/jouhouka/content/jyuu4_ken3.xls"),(25,"https://www.mlit.go.jp/totikensangyo/content/002048197.xlsx")]]
               for f in fs:f.result()
+          from datetime import datetime
+          import re,unicodedata
+          from decimal import ROUND_HALF_UP
+          def compare(i,z,h):
+              a=history(d["macro"]["JPY"][i],"M");z={k:v for k,v in z.items() if k>=min(a)};common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+              print("JP_HOUSING_RESERVE_COMPARE",json.dumps({"i":i,"overlap":len(common),"n":len(a),"missing":sorted(set(a)-set(z)),"different":len(delta),"delta":[[k,str(a[k]),str(z[k])] for k in delta[:20]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old":fingerprint(a),"current":fingerprint(z),"sha":h},ensure_ascii=False),flush=True)
+          try:
+              b,h=get("https://www.boj.or.jp/en/statistics/boj/other/mb/mblong.xlsx")
+              w=load_workbook(io.BytesIO(b),read_only=True,data_only=True);s=w["平残（Average amounts outstanding）"]
+              z={r[1].strftime("%Y-%m"):Decimal(str(r[6])) for r in s.iter_rows(min_row=8,max_col=7,values_only=True) if isinstance(r[1],datetime) and isinstance(r[6],(float,int))}
+              compare(11,z,h)
+          except Exception as e:print("JP_FINAL_BLOCKED reserves compare",str(e)[:250],flush=True)
+          try:
+              b,h=get("https://www.mlit.go.jp/totikensangyo/content/002048197.xlsx")
+              w=load_workbook(io.BytesIO(b),read_only=True,data_only=True);s=w["全国"]
+              z={}
+              for k,v in s.iter_rows(min_row=9,max_col=2,values_only=True):
+                  if isinstance(k,(int,float)) and re.fullmatch(r"\d{6}",str(int(k))) and isinstance(v,(int,float)):
+                      k=str(int(k));z[k[:4]+"-"+k[4:]]=Decimal(str(v)).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP)
+              compare(25,z,h)
+          except Exception as e:print("JP_FINAL_BLOCKED sales compare",str(e)[:250],flush=True)
+          try:
+              b,h=get("https://www.mlit.go.jp/sogoseisaku/jouhouka/content/jyuu4_ken3.xls")
+              s=xlrd.open_workbook(file_contents=b).sheet_by_name("jyuu4")
+              print("JP_STARTS_DATE_SCHEMA",json.dumps([[i,s.cell_value(i,0),s.cell_value(i,1)] for i in range(s.nrows) if 2010<=i<=2030 or (isinstance(s.cell_value(i,0),str) and ("年" in s.cell_value(i,0) or "2019" in s.cell_value(i,0)))][-110:],ensure_ascii=False),flush=True)
+          except Exception as e:print("JP_FINAL_BLOCKED starts compare",str(e)[:250],flush=True)
           PY
