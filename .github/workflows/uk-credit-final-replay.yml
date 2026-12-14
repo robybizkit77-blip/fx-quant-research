@@ -45,5 +45,32 @@ jobs:
                   print("UK_CONSTRUCTION_SHEET",t.title,json.dumps(list(t.iter_rows(min_row=1,max_row=15,max_col=14,values_only=True)),default=str),flush=True)
               print("UK_CONSTRUCTION_SHA",h,flush=True)
           except Exception as e:print("UK_CONSTRUCTION_BLOCKED",str(e)[:250],flush=True)
+          from decimal import Decimal
+          import re
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          try:
+              ev=receipt["uk_credit_final_v1"]["rows"]["bls"];t=load_workbook(io.BytesIO(base64.b64decode(ev["b64"])),read_only=True,data_only=True)["Full Results Annex"]
+              h=list(t.iter_rows(min_row=24,max_row=25,max_col=100,values_only=True));ps={};y=None
+              for j,q in enumerate(h[1]):
+                  if isinstance(h[0][j],int):y=h[0][j]
+                  if re.fullmatch("Q[1-4]",str(q)):ps[j]=f"{y}-Q{q[1]}"
+              old=history(d["macro"]["GBP"][18],"Q");matches=[]
+              for n,row in enumerate(t.iter_rows(max_col=max(ps)+1,values_only=True),1):
+                  z={k:Decimal(str(row[j])) for j,k in ps.items() if isinstance(row[j],(int,float))}
+                  common=set(old)&set(z);exact=sum(old[k]==z[k] for k in common)
+                  if n in range(296,306) or exact>=30:matches.append({"row":n,"question":row[1],"horizon":row[2],"overlap":len(common),"exact":exact,"tail":[[k,str(z[k])] for k in sorted(z) if k>max(old)]})
+              print("UK_CAPITAL_CANDIDATES",json.dumps(matches,ensure_ascii=False),flush=True)
+          except Exception as e:print("UK_CAPITAL_BLOCKED",str(e),flush=True)
+          try:
+              t=w["Table 8"];old=history(d["macro"]["GBP"][38],"Q");z={}
+              for row in t.iter_rows(min_row=6,max_col=10,values_only=True):
+                  m=re.fullmatch(r"(Jan to Mar|Apr to Jun|Jul to Sep|Oct to Dec) (\d{4})",str(row[0]))
+                  if m and isinstance(row[9],(int,float)):
+                      k=f"{m[2]}-Q{['Jan to Mar','Apr to Jun','Jul to Sep','Oct to Dec'].index(m[1])+1}"
+                      if k>=min(old):z[k]=Decimal(str(row[9]))*100
+              common=set(old)&set(z);delta=[[k,str(old[k]),str(z[k])] for k in sorted(common) if old[k]!=z[k]]
+              print("UK_CONSTRUCTION_COMPARE",json.dumps({"n":len(old),"overlap":len(common),"missing":sorted(set(old)-set(z)),"delta":delta,"tail":[[k,str(z[k])] for k in sorted(z) if k>max(old)],"old":fingerprint(old),"current":fingerprint(z)},ensure_ascii=False),flush=True)
+          except Exception as e:print("UK_CONSTRUCTION_COMPARE_BLOCKED",str(e),flush=True)
           assert any(r["i"]==10 and r["status"]!="BLOCKED_REVIEW" for r in pa["rows"])
           PY
