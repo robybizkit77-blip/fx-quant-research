@@ -37,7 +37,7 @@ jobs:
               print("FINAL_SOURCE_COMPARE",json.dumps({"c":c,"i":i,"overlap":len(common),"n":len(a),"missing":sorted(set(a)-set(z))[:40],"different":len(delta),"delta":[[k,str(a[k]),str(z[k])] for k in delta[:20]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)][-20:],"old":fingerprint(a),"current":fingerprint(z),"sha":h,"meta":meta},ensure_ascii=False),flush=True)
           for i,code in [(20,"TK99F1000601GCQ11000"),(22,"TK99F2000601GCQ11000")]:
               try:
-                  s=d["macro"]["JPY"][i];a=hist(s,"Q")
+                  s=d["macro"]["JPY"][i];a=hist(dict(s,dates=[x.replace("/","-") for x in s["dates"]],last_date=s["last_date"].replace("/","-")),"Q")
                   u="https://www.stat-search.boj.or.jp/api/v1/getDataCode?"+urlencode({"format":"json","lang":"en","db":"CO","startDate":min(a)[:4]+f"{int(min(a)[-1]):02d}","endDate":f"{date.today().year}{(date.today().month-1)//3+1:02d}","code":code})
                   b,h=get(u);j=json.loads(b);print("TANKAN_STATUS",i,j.get("STATUS"),j.get("MESSAGE"),flush=True)
                   x=j["RESULTSET"][0];z={}
@@ -62,4 +62,29 @@ jobs:
               for line in s.splitlines():
                   if re.search(r"\.xlsx?|\.csv|active job openings|applicants",line,re.I):print("JP_JOB_LINK",line.strip()[:500],flush=True)
           except Exception as e:print("JP_JOB_BLOCKED",str(e)[:250],flush=True)
+          try:
+              b,h=get("https://www.bankofengland.co.uk/statistics/yield-curves");s=b.decode("utf-8",errors="replace")
+              for m in re.finditer(r'href="([^"]+)"',s):
+                  u=m.group(1)
+                  if ".zip" in u.lower() or "nominal" in u.lower():print("UK_YIELD_CATALOG",u[:500],flush=True)
+          except Exception as e:print("UK_YIELD_CATALOG_BLOCKED",str(e)[:250],flush=True)
+          try:
+              b,h=get("https://www.jil.go.jp/english/estatis/eshuyo/e0208.html")
+              from html.parser import HTMLParser
+              class T(HTMLParser):
+                  def __init__(self):super().__init__();self.tables=[];self.t=None;self.r=None;self.c=None
+                  def handle_starttag(self,tag,attrs):
+                      if tag=="table":self.t=[]
+                      elif tag=="tr" and self.t is not None:self.r=[]
+                      elif tag in ("td","th") and self.r is not None:self.c=[]
+                  def handle_data(self,data):
+                      if self.c is not None:self.c.append(data)
+                  def handle_endtag(self,tag):
+                      if tag in ("td","th") and self.c is not None:self.r.append(" ".join("".join(self.c).split()));self.c=None
+                      elif tag=="tr" and self.r is not None:self.t.append(self.r);self.r=None
+                      elif tag=="table" and self.t is not None:self.tables.append(self.t);self.t=None
+              p=T();p.feed(b.decode("utf-8",errors="replace"))
+              for t in p.tables:
+                  if any("Active job openings" in " ".join(r) for r in t):print("JP_JOB_TABLE",json.dumps(t[:12],ensure_ascii=False),json.dumps(t[-15:],ensure_ascii=False),"n",len(t),"sha",h,flush=True)
+          except Exception as e:print("JP_JOB_TABLE_BLOCKED",str(e)[:250],flush=True)
           PY
