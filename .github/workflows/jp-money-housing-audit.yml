@@ -1,0 +1,64 @@
+name: Audit remaining Japanese money reserves and housing sources
+on:
+  push:
+    branches: [research/visual28-jp-financial-final-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install xlrd==2.0.2 openpyxl==3.1.5
+      - name: Inspect official source workbooks and reconcile M3
+        run: |
+          python - <<'PY'
+          import json,os,io,concurrent.futures
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from urllib.parse import urlencode
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          from openpyxl import load_workbook
+          import xlrd
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          def m3():
+              try:
+                  s=d["macro"]["JPY"][14];a=history(s,"M")
+                  u="https://www.stat-search.boj.or.jp/api/v1/getDataCode?"+urlencode({"format":"json","lang":"en","db":"MD02","startDate":min(a).replace("-",""),"endDate":date.today().strftime("%Y%m"),"code":"MAM1XAM3M3MO"})
+                  b,h=get(u);j=json.loads(b);need(str(j["STATUS"])=="200" and j.get("NEXTPOSITION") in (None,"") and len(j["RESULTSET"])==1,"BoJ response")
+                  x=j["RESULTSET"][0];v=x["VALUES"];z={}
+                  for k,q in zip(v["SURVEY_DATES"],v["VALUES"]):
+                      if q in (None,"","NA","--"):continue
+                      k=str(k);k=k[:4]+"-"+k[4:];z[k]=Decimal(str(q))
+                  for f in (Decimal(1),Decimal("0.1"),Decimal(10)):
+                      zz={k:v*f for k,v in z.items() if k>=min(a)};common=set(a)&set(zz);delta=[k for k in sorted(common) if a[k]!=zz[k]]
+                      print("JP_M3_COMPARE",json.dumps({"factor":str(f),"meta":{k:v for k,v in x.items() if k!="VALUES"},"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(zz)),"different":len(delta),"delta":[[k,str(a[k]),str(zz[k])] for k in delta[:8]],"tail":[[k,str(zz[k])] for k in sorted(zz) if k>max(a)],"old":fingerprint(a),"current":fingerprint(zz),"sha":h},ensure_ascii=False),flush=True)
+              except Exception as e:print("JP_FINAL_BLOCKED M3",str(e)[:250],flush=True)
+          def workbook(spec):
+              i,u=spec
+              try:
+                  b,h=get(u)
+                  if b[:2]==b"PK":
+                      w=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+                      tabs=[(s.title,list(s.iter_rows(min_row=1,max_row=15,max_col=18,values_only=True)),list(s.iter_rows(min_row=max(1,s.max_row-4),max_row=s.max_row,max_col=18,values_only=True))) for s in w.worksheets[:4]]
+                  else:
+                      w=xlrd.open_workbook(file_contents=b)
+                      tabs=[(s.name,[s.row_values(r)[:18] for r in range(min(15,s.nrows))],[s.row_values(r)[:18] for r in range(max(0,s.nrows-5),s.nrows)]) for s in w.sheets()[:4]]
+                  print("JP_WORKBOOK",json.dumps({"i":i,"url":u,"sha":h,"tabs":tabs},default=str,ensure_ascii=False),flush=True)
+              except Exception as e:print("JP_FINAL_BLOCKED workbook",i,str(e)[:250],flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              fs=[pool.submit(m3)]+[pool.submit(workbook,s) for s in [(11,"https://www.boj.or.jp/en/statistics/boj/other/mb/mblong.xlsx"),(24,"https://www.mlit.go.jp/sogoseisaku/jouhouka/content/jyuu4_ken3.xls"),(25,"https://www.mlit.go.jp/totikensangyo/content/002048197.xlsx")]]
+              for f in fs:f.result()
+          PY
