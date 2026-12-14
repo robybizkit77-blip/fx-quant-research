@@ -1,4 +1,4 @@
-name: Replay final Canada labour indicators
+name: Replay final Canada labour and retail indicators
 on:
   push:
     branches: [research/visual28-ca-final-audit-v1]
@@ -31,10 +31,10 @@ jobs:
           ra,pa=promote(a,d,receipt,linked);rb,pb=promote(b,d,receipt,linked)
           print("CA_LABOUR_REPLAY",json.dumps(pa,ensure_ascii=False),flush=True)
           assert a==b and pa==pb and ra==rb and links(raw,a)==linked
-          assert pa["verified"]==2 and pa["added"]==1 and count(a)-count(d)==1
+          assert pa["verified"]==3 and pa["added"]==1 and count(a)-count(d)==1
           assert all(a["macro"][c][i]==s for c,series in d["macro"].items() for i,s in enumerate(series) if (c,i) not in {("CAD",i) for i in SPECS})
           assert all(a[k]==d[k] for k in d if k!="macro")
           c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked)
           print("CA_LABOUR_RECURRING",json.dumps(pc,ensure_ascii=False),flush=True)
-          assert c==a and not rc and pc["verified"]==2 and pc["added"]==0
+          assert c==a and not rc and pc["verified"]==3 and pc["added"]==0
           PY
