@@ -1,0 +1,114 @@
+name: Audit Japan headline CPI and ESRI cyclical series
+on:
+  push:
+    branches: [research/visual28-jp-headline-cycle-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Compare headline CPI and inspect official cyclical workbook definitions
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,re,zipfile,xml.etree.ElementTree as ET
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,need
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_jp_cpi_components_v1 import acquire,unpack,url,metadata
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_jp_activity_housing_reviewed_v1 import cells,NS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          s=d["macro"]["JPY"][3];a=history(s,"M")
+          try:
+              ev=acquire(date.today());fid="000040482953"
+              last,release=metadata(ev["catalog"],fid,"Subgroup Index; Percentage change over the year (January 1971 - the Recent Month)",date.today())
+              r=ev["rows"]["44"];rr=list(csv.reader(io.StringIO(unpack(r,url(fid)).decode("cp932"))))
+              col=rr[2].index("0001");need(rr[1][col]=="All items","headline title")
+              z={}
+              for row in rr[6:]:
+                  if not row or not re.fullmatch(r"[0-9]{6}",row[0]) or len(row)<=col:continue
+                  k=row[0][:4]+"-"+row[0][4:];v=row[col].strip()
+                  if not v:continue
+                  need(k not in z and re.fullmatch(r"[+-]?[0-9]+(?:[.][0-9]+)?",v),"numeric month")
+                  z[k]=Decimal(v)
+              common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+              print("JP_HEADLINE_COMPARE",json.dumps({"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(z)),"different":len(delta),"max_abs":str(max((abs(a[k]-z[k]) for k in common),default=0)),"different_1dp":sum(a[k].quantize(Decimal(".1"))!=z[k] for k in common),"examples":[[k,str(a[k]),str(z[k])] for k in delta[-8:]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old":fingerprint(a),"source_sha":r["sha"],"release":release,"latest":last},ensure_ascii=False),flush=True)
+          except Exception as e:print("JP_HEADLINE_BLOCKED",str(e)[:250],flush=True)
+          for indices,u in [([38,39],"https://www.esri.cao.go.jp/jp/stat/juchu/2026/2609chouki-1.xlsx"),([40,58],"https://www.esri.cao.go.jp/jp/stat/di/1207ci.xlsx"),([41,43],"https://www.esri.cao.go.jp/jp/stat/di/1207ci1.xlsx")]:
+              for i in indices:
+                  s=d["macro"]["JPY"][i];a=history(s,"M");print("JP_CYCLE_SITE",json.dumps({"i":i,"label":s["label"],"unit":s["unit"],"n":len(a),"first":min(a),"last":max(a),"head":list(a.items())[:3],"tail":list(a.items())[-3:]},default=str,ensure_ascii=False),flush=True)
+              try:
+                  b,h=get(u);z=zipfile.ZipFile(io.BytesIO(b));w=ET.fromstring(z.read("xl/workbook.xml"))
+                  sheets=[x.attrib for x in w.findall("m:sheets/m:sheet",NS)]
+                  print("JP_CYCLE_BOOK",json.dumps({"url":u,"sha":h,"sheets":sheets},ensure_ascii=False),flush=True)
+                  for j in range(1,min(12,len(sheets))+1):
+                      x=cells(b,j);head={k:v for k,v in x.items() if re.fullmatch(r"[A-Z]{1,2}(?:[1-9]|1[0-5])",k) and v}
+                      print("JP_CYCLE_SHEET",json.dumps({"url":u,"sheet":j,"header":head},ensure_ascii=False)[:8500],flush=True)
+              except Exception as e:print("JP_CYCLE_BLOCKED",u,str(e)[:250],flush=True)
+          from decimal import ROUND_HALF_UP
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin
+          try:
+              u="https://www.esri.cao.go.jp/jp/stat/juchu/2026/2609chouki-1.xlsx"
+              b,h=get(u);x=cells(b,2)
+              for i,col in [(38,"D"),(39,"J")]:
+                  s=d["macro"]["JPY"][i];a=history(s,"M");levels={}
+                  for addr,y in x.items():
+                      if not re.fullmatch(r"B\d+",addr) or not re.fullmatch(r"\d{4}",y):continue
+                      n=addr[1:];m=x.get("C"+n,"");q=x.get(col+n,"")
+                      if not m.isdigit() or not 1<=int(m)<=12 or not q:continue
+                      k=y+"-"+f"{int(m):02d}";need(k not in levels,"unique month");levels[k]=Decimal(q)
+                  z={}
+                  for k,v in levels.items():
+                      y,m=map(int,k.split("-"));prev=f"{y-1}-12" if m==1 else f"{y}-{m-1:02d}"
+                      if k>=min(a) and prev in levels:z[k]=((v/levels[prev]-1)*100).quantize(Decimal(".1"),rounding=ROUND_HALF_UP)
+                  common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+                  print("JP_MACHINERY_COMPARE",json.dumps({"i":i,"overlap":len(common),"missing":sorted(set(a)-set(z)),"different":len(delta),"delta":[[k,str(a[k]),str(z[k])] for k in delta[:20]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old":fingerprint(a),"current":fingerprint(z),"sha":h},ensure_ascii=False),flush=True)
+          except Exception as e:print("JP_MACHINERY_BLOCKED",str(e)[:250],flush=True)
+          class LinkParser(HTMLParser):
+              def __init__(self):super().__init__();self.a=None;self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=="a":self.a=[dict(attrs).get("href",""),""]
+              def handle_data(self,t):
+                  if self.a is not None:self.a[1]+=t
+              def handle_endtag(self,tag):
+                  if tag=="a" and self.a is not None:self.links.append(self.a);self.a=None
+          for u in ["https://www.esri.cao.go.jp/jp/stat/di/di.html","https://www.esri.cao.go.jp/en/stat/di/di-e.html","https://www.esri.cao.go.jp/jp/stat/juchu/juchu.html"]:
+              try:
+                  b,h=get(u);p=LinkParser()
+                  try:t=b.decode("utf-8")
+                  except UnicodeDecodeError:t=b.decode("cp932",errors="replace")
+                  p.feed(t)
+                  print("JP_CYCLE_CATALOG",json.dumps({"url":u,"links":[[urljoin(u,a),v.strip()] for a,v in p.links if re.search(r"xlsx|xls|csv|時系列|長期|historical|time.series|2026|2610|2609",a+" "+v,re.I)][:90]},ensure_ascii=False),flush=True)
+              except Exception as e:print("JP_CYCLE_CATALOG_BLOCKED",u,str(e)[:250],flush=True)
+          for indices,u,cols in [([40,58],"https://www.esri.cao.go.jp/jp/stat/di/1207ci.xlsx",["D","E"]),([41,43],"https://www.esri.cao.go.jp/jp/stat/di/1207ci1.xlsx",["G","P"])]:
+              try:
+                  b,h=get(u);x=cells(b,1)
+                  for i,col in zip(indices,cols):
+                      a=history(d["macro"]["JPY"][i],"M");z={}
+                      print("JP_CYCLE_COLUMN",i,col,[x.get(col+str(n)) for n in range(1,7)],flush=True)
+                      if i==43:print("JP_LEADING_COLUMNS",json.dumps({k:v for k,v in x.items() if re.fullmatch(r"[A-Z]{1,2}[1-5]",k)},ensure_ascii=False),flush=True)
+                      for addr,y in x.items():
+                          if not re.fullmatch(r"B\d+",addr) or not re.fullmatch(r"\d{4}",y):continue
+                          n=addr[1:];m=x.get("C"+n,"");q=x.get(col+n,"")
+                          if not m.isdigit() or not 1<=int(m)<=12 or not re.fullmatch(r"[+-]?[0-9]+(?:[.][0-9]+)?",q):continue
+                          k=y+"-"+f"{int(m):02d}"
+                          if k>=min(a):
+                              need(k not in z,"unique month");z[k]=Decimal(q).quantize(Decimal("1" if i==41 else ".1"),rounding=ROUND_HALF_UP)
+                      common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+                      print("JP_COMPOSITE_COMPARE",json.dumps({"i":i,"overlap":len(common),"missing":sorted(set(a)-set(z)),"different":len(delta),"delta":[[k,str(a[k]),str(z[k])] for k in delta[:20]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old":fingerprint(a),"current":fingerprint(z),"sha":h},ensure_ascii=False),flush=True)
+              except Exception as e:print("JP_COMPOSITE_BLOCKED",u,str(e)[:250],flush=True)
+          PY
