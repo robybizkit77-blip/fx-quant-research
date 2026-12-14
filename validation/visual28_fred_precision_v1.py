@@ -7,6 +7,14 @@ from validation.visual28_continuity_v1 import need,sha
 from validation.visual28_fred_direct_bulk_v1 import fetch,ending
 from validation.visual28_fred_residual_us_v1 import csv_values,survey_date
 from validation.visual28_liquidity_batch_v1 import get
+from validation.visual28_eurostat_full_revision_v1 import fingerprint
+# Reviewed FRED/Eurostat EA20 GDP release, 11 December 2026.
+GDP_EDITION={
+    35:("9a03e04239627a207ccf9196ef2c6826c4129d461b8971b5832b419ecd6b7b26","7830e159ee72df809f62af97ea578a4cc22cd40177533ae240809cce84a4e35f",4),
+    36:("9dd9c1d6325c75aed306b76be2305d1cf9b1fdd2ffe5b2f7619ad0065101cde7","993d1594118a40adfc22e75b46319fd7e9cbef7037a734186ecefb7f3944ee6b",87)
+}
+GDP_SHA="53b5d7a8faf520a71be18b523b9541dec0a6b661da057157e06c7a187f36ca46"
+
 SPECS=json.loads("[{\"c\":\"EUR\",\"i\":35,\"code\":\"CLV10MNACB1GQSCAEA20Q\",\"n\":87,\"label\":\"PIL reale · crescita trimestrale\",\"unit\":\"% QoQ SA\",\"engine\":null,\"source_id\":\"CLV10MNACB1GQSCAEA20Q\",\"source\":\"https://fred.stlouisfed.org/data/CLV10MNACB1GQSCAEA20Q\",\"meta\":[\"Real Gross Domestic Product for Euro Area (20 Countries)\",\"Eurostat\",\"Millions of Chained 2010 Euros\",\"Seasonally Adjusted\",\"Quarterly\"],\"mode\":\"growth\",\"tol\":\"0.05000001\",\"digits\":1},{\"c\":\"EUR\",\"i\":36,\"code\":\"CLV10MNACB1GQSCAEA20Q\",\"n\":87,\"label\":\"PIL reale · livello\",\"unit\":\"Millions of chained 2010 EUR SA / calendar adjusted\",\"engine\":null,\"source_id\":\"CLV10MNACB1GQSCAEA20Q\",\"source\":\"https://fred.stlouisfed.org/data/CLV10MNACB1GQSCAEA20Q\",\"meta\":[\"Real Gross Domestic Product for Euro Area (20 Countries)\",\"Eurostat\",\"Millions of Chained 2010 Euros\",\"Seasonally Adjusted\",\"Quarterly\"],\"mode\":\"identity\",\"tol\":\"0.00000051\",\"digits\":1},{\"c\":\"GBP\",\"i\":32,\"code\":\"NAEXKP02GBQ657S\",\"n\":87,\"label\":\"Consumi privati reali · crescita trimestrale (conti nazionali)\",\"unit\":\"% QoQ, SA\",\"engine\":null,\"source_id\":\"NAEXKP02GBQ657S\",\"source\":\"https://fred.stlouisfed.org/series/NAEXKP02GBQ657S\",\"meta\":[\"National Accounts: GDP by Expenditure: Constant Prices: Private Final Consumption Expenditure for United Kingdom\",\"Organization for Economic Co-operation and Development\",\"Growth rate previous period\",\"Seasonally Adjusted\",\"Quarterly\"],\"mode\":\"identity\",\"tol\":\"0.00000051\",\"digits\":6},{\"c\":\"GBP\",\"i\":33,\"code\":\"NAEXKP04GBQ657S\",\"n\":87,\"label\":\"Investimenti fissi lordi reali · crescita trimestrale\",\"unit\":\"% QoQ, SA\",\"engine\":null,\"source_id\":\"NAEXKP04GBQ657S\",\"source\":\"https://fred.stlouisfed.org/series/NAEXKP04GBQ657S\",\"meta\":[\"National Accounts: GDP by Expenditure: Constant Prices: Gross Fixed Capital Formation for United Kingdom\",\"Organization for Economic Co-operation and Development\",\"Growth rate previous period\",\"Seasonally Adjusted\",\"Quarterly\"],\"mode\":\"identity\",\"tol\":\"0.00000051\",\"digits\":6},{\"c\":\"JPY\",\"i\":36,\"code\":\"LCEAMN01JPQ659S\",\"n\":86,\"label\":\"Salari orari manifatturieri · crescita annua\",\"unit\":\"% YoY\",\"engine\":null,\"source_id\":\"LCEAMN01JPQ659S\",\"source\":\"https://fred.stlouisfed.org/data/LCEAMN01JPQ659S\",\"meta\":[\"Labor Compensation: Earnings: Manufacturing: Hourly for Japan\",\"Organization for Economic Co-operation and Development\",\"Growth rate same period previous year\",\"Seasonally Adjusted\",\"Quarterly\"],\"mode\":\"identity\",\"tol\":\"0.00000051\",\"digits\":10},{\"c\":\"CAD\",\"i\":31,\"code\":\"NAEXKP02CAQ657S\",\"n\":86,\"label\":\"Consumi privati reali · crescita trimestrale (conti nazionali)\",\"unit\":\"% QoQ, SA\",\"engine\":null,\"source_id\":\"NAEXKP02CAQ657S\",\"source\":\"https://fred.stlouisfed.org/series/NAEXKP02CAQ657S\",\"meta\":[\"National Accounts: GDP by Expenditure: Constant Prices: Private Final Consumption Expenditure for Canada\",\"Organization for Economic Co-operation and Development\",\"Growth rate previous period\",\"Seasonally Adjusted\",\"Quarterly\"],\"mode\":\"identity\",\"tol\":\"0.00000051\",\"digits\":6},{\"c\":\"NZD\",\"i\":8,\"code\":\"LRUNTTTTNZQ156S\",\"n\":107,\"label\":\"Disoccupazione\",\"unit\":\"%\",\"engine\":\"NZ_UNEMP_RATE_history_value\",\"source_id\":\"LRUNTTTTNZQ156S\",\"source\":\"https://fred.stlouisfed.org/data/LRUNTTTTNZQ156S\",\"meta\":[\"Infra-Annual Labor Statistics: Unemployment Rate Total: 15 Years or over for New Zealand\",\"Organization for Economic Co-operation and Development\",\"Percent\",\"Seasonally Adjusted\",\"Quarterly\"],\"mode\":\"identity\",\"tol\":\"0\",\"digits\":1},{\"c\":\"NZD\",\"i\":32,\"code\":\"NAEXKP01NZQ657S\",\"n\":86,\"label\":\"PIL reale · indice di volume derivato\",\"unit\":\"Index 2005 Q1=100\",\"engine\":null,\"source_id\":\"NAEXKP01NZQ657S\",\"source\":\"https://fred.stlouisfed.org/data/NAEXKP01NZQ657S\",\"meta\":[\"National Accounts: GDP by Expenditure: Constant Prices: Gross Domestic Product: Total for New Zealand\",\"Organization for Economic Co-operation and Development\",\"Growth rate previous period\",\"Seasonally Adjusted\",\"Quarterly\"],\"mode\":\"chain\",\"tol\":\"0.00000051\",\"digits\":12},{\"c\":\"NZD\",\"i\":36,\"code\":\"NAEXKP04NZQ657S\",\"n\":86,\"label\":\"Investimenti fissi lordi reali · crescita trimestrale\",\"unit\":\"% QoQ, SA\",\"engine\":null,\"source_id\":\"NAEXKP04NZQ657S\",\"source\":\"https://fred.stlouisfed.org/series/NAEXKP04NZQ657S\",\"meta\":[\"National Accounts: GDP by Expenditure: Constant Prices: Gross Fixed Capital Formation for New Zealand\",\"Organization for Economic Co-operation and Development\",\"Growth rate previous period\",\"Seasonally Adjusted\",\"Quarterly\"],\"mode\":\"identity\",\"tol\":\"0.00000051\",\"digits\":6}]")
 def normalize(d):
     x=date.fromisoformat(d+"-01" if len(d)==7 else d)
@@ -66,12 +74,25 @@ def promote(data,current,receipt,linked):
             lo,hi=min(a),max(a);need(len(a)>=s["n"] and set(a)=={d for d in b if lo<=d<=hi},"full period coverage")
             need(ending(hi,"quarterly")<=cutoff,"future observation")
             maxdiff=max(abs(a[d]-b[d]) for d in a)
-            need(maxdiff<=Decimal(s["tol"]),"historical revision beyond reviewed precision")
+            revised_pair=False
+            if c=="EUR" and i in GDP_EDITION and maxdiff>Decimal(s["tol"]):
+                previous,edition,different=GDP_EDITION[i]
+                need(fingerprint(a)==previous and fingerprint({k:b[k] for k in b if k>=min(a)})==edition and ev["source_sha256"]==GDP_SHA and sum(abs(a[k]-b[k])>Decimal(s["tol"]) for k in a)==different,"unreviewed GDP edition")
+                revised_pair=True
+            else:
+                need(maxdiff<=Decimal(s["tol"]),"historical revision beyond reviewed precision")
             tail=sorted((d,v) for d,v in b.items() if d>hi and ending(d,"quarterly")<=cutoff)
             d=hi
             for k,v in tail:d=qnext(d);need(d==k,"missing intervening quarter")
             out=copy.deepcopy(old)
-            if tail:
+            if revised_pair:
+                out["values"]=[float(round(b[d],s["digits"])) for d in a]
+                out.update(last_value=out["values"][-1],observation_count=len(out["dates"]))
+                need(all(abs(history(out)[d]-b[d])<=Decimal(s["tol"]) for d in a),"reviewed GDP roundtrip")
+                out["staging_update_receipt"]={"status":"FRED_GDP_PAIR_REVIEWED","fred_id":code,"source_sha256":ev["source_sha256"],"table_sha256":ev["table_sha256"],"reviewed_run":49338450548,"first_release_PIT_certified":False,"previous_site_history":{k:copy.deepcopy(old[k]) for k in ("dates","values","last_date","last_value","observation_count")},"prior_staging_update_receipt":old.get("staging_update_receipt")}
+                need(not tail,"reviewed edition excludes new periods")
+                updates.append((c,i,out,{"currency":c,"site_index":i,"label":s["label"],"state":"REVISED","reason":"FRED_GDP_PAIR_REVIEWED","added":0,"revised":sum(x!=y for x,y in zip(old["values"],out["values"]))}))
+            elif tail:
                 out["dates"] += [fmt(d,old["last_date"]) for d,v in tail]
                 out["values"] += [float(round(v,s["digits"])) for d,v in tail]
                 out.update(last_date=out["dates"][-1],last_value=out["values"][-1],observation_count=len(out["dates"]))
@@ -79,10 +100,10 @@ def promote(data,current,receipt,linked):
                 need(all(abs(history(out)[d]-v)<=Decimal(s["tol"]) for d,v in tail) and list(history(out).items())[:len(a)]==list(a.items()),"append precision and preservation")
                 out["staging_update_receipt"]={"status":"FRED_PRECISION_VERIFIED","fred_id":code,"source_sha256":ev["source_sha256"],"table_sha256":ev["table_sha256"],"tolerance":s["tol"],"transform":s["mode"],"added":len(tail),"first_release_PIT_certified":False}
                 updates.append((c,i,out,{"currency":c,"site_index":i,"label":s["label"],"state":"APPENDED","reason":"FRED_PRECISION_VERIFIED","added":len(tail)}))
-            reports.append({"c":c,"i":i,"code":code,"status":"APPEND_VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"max_abs_difference":str(maxdiff)})
+            reports.append({"c":c,"i":i,"code":code,"status":"REVISED_VERIFIED" if revised_pair else ("APPEND_VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD"),"added":len(tail),"revised":sum(x!=y for x,y in zip(old["values"],out["values"])) if revised_pair else 0,"overlap":len(a),"max_abs_difference":str(maxdiff)})
         except Exception as e:reports.append({"c":c,"i":i,"code":code,"status":"BLOCKED_REVIEW","reason":str(e)[:250],"added":0})
     pair=[r for r in reports if r["c"]=="EUR"]
-    if any(r["status"]=="BLOCKED_REVIEW" for r in pair) or len({r["added"] for r in pair})!=1:
+    if any(r["status"]=="BLOCKED_REVIEW" for r in pair) or len({r["added"] for r in pair})!=1 or len({r["status"]=="REVISED_VERIFIED" for r in pair})!=1:
         updates=[x for x in updates if x[0]!="EUR"]
         for r in pair:r.update(status="BLOCKED_REVIEW",added=0,reason="paired GDP level/growth atomic guard")
     rows=[]

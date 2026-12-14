@@ -1,0 +1,51 @@
+name: Replay reviewed ECB revisions and diagnose paired GDP
+on:
+  push:
+    branches: [research/visual28-ecb-active-vintage-v2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Validate ECB revised vintages and GDP discrepancy
+        run: |
+          python - <<'PY'
+          import json,os,copy,base64
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_ecb_financial_reviewed_v1 import acquire,promote
+          from validation.visual28_fred_precision_v1 import acquire as acquire_fred,promote as promote_fred,history,transform,csv_values
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);r={"ecb_financial_reviewed_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("ECB_ACTIVE_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and links(raw,a)==linked
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("ECB_ACTIVE_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["verified"]==2
+          assert pa["verified"]==2 and pa["revised"]==16 and pa["added"]==2
+          assert all(a["macro"]["EUR"][i]["staging_update_receipt"]["reviewed_active_vintages"][-1]["previous_site_history"]["values"]==d["macro"]["EUR"][i]["values"] for i in (15,16))
+          receipt={"fred_precision_v1":acquire_fred(date.today())}
+          x=copy.deepcopy(d);y=copy.deepcopy(d)
+          rx,px=promote_fred(x,d,receipt,linked);ry,py=promote_fred(y,d,receipt,linked)
+          print("GDP_PAIR_REPLAY",json.dumps(px),flush=True)
+          assert x==y and rx==ry and px==py and links(raw,x)==linked
+          pair=[r for r in px["rows"] if r["c"]=="EUR"]
+          assert len(pair)==2 and all(r["status"]=="REVISED_VERIFIED" for r in pair)
+          assert all(x["macro"]["EUR"][i]["staging_update_receipt"]["previous_site_history"]["values"]==d["macro"]["EUR"][i]["values"] for i in (35,36))
+          z=copy.deepcopy(x);rz,pz=promote_fred(z,x,receipt,linked)
+          print("GDP_PAIR_RECURRING",json.dumps(pz),flush=True)
+          assert z==x and not rz and all(r["status"]=="VERIFIED_NO_NEW_PERIOD" for r in pz["rows"] if r["c"]=="EUR")
+          PY
