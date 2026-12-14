@@ -1,0 +1,51 @@
+name: Replay consolidated Canada and UK macro batch
+on:
+  push:
+    branches: [research/visual28-ca-uk-consolidated-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Double replay seven series with complete historical protection
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,count
+          from validation import visual28_cad_boc_residual_v1 as ca, visual28_uk_boe_money_v1 as money, visual28_uk_paye_v1 as paye
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          receipt={"cad_boc_residual_v1":ca.acquire(date.today()),"uk_boe_money_v1":money.acquire(d,date.today()),"uk_paye_v1":paye.acquire(date.today())}
+          def apply(current):
+              a=copy.deepcopy(current)
+              reports={}
+              for module,k in [(ca,"cad"),(money,"money"),(paye,"paye")]:
+                  rows,reports[k]=module.promote(a,current,receipt,linked)
+              return a,reports
+          a,pa=apply(d);b,pb=apply(d)
+          print("CA_UK_REPLAY",json.dumps(pa,ensure_ascii=False),flush=True)
+          assert a==b and pa==pb and links(raw,a)==linked
+          assert sum(p["verified"] for p in pa.values())==7
+          assert count(a)-count(d)==sum(p["added"] for p in pa.values())==3
+          assert pa["money"]["revised"]==166
+          scope={("CAD",i) for i in ca.SPECS}|{("GBP",i) for i in money.SPECS}|{("GBP",i) for i in paye.SPECS}
+          assert all(a["macro"][c][i]==s for c,series in d["macro"].items() for i,s in enumerate(series) if (c,i) not in scope)
+          assert all(a[k]==d[k] for k in d if k!="macro")
+          for i in money.SPECS:
+              old=d["macro"]["GBP"][i];prior=a["macro"]["GBP"][i]["staging_update_receipt"]["previous_site_history"]
+              assert all(prior[k]==old[k] for k in prior)
+          c,pc=apply(a)
+          print("CA_UK_RECURRING",json.dumps(pc,ensure_ascii=False),flush=True)
+          assert c==a and sum(p["verified"] for p in pc.values())==7 and sum(p["added"] for p in pc.values())==0 and pc["money"]["revised"]==0
+          PY
