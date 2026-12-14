@@ -55,4 +55,29 @@ jobs:
               data,h=request("getCubeMetadata",[{"productId":14100063}])
               print("CA_WAGE_CUBE",json.dumps(data,default=str)[:24000],flush=True)
           except Exception as e:print("CA_FINAL_BLOCKED wage cube",str(e)[:250],flush=True)
+          try:
+              for i,pid,coordinate in [(6,14100287,"1.7.1.1.1.1.0.0.0.0"),(26,14100063,"1.2.1.1.1.1.0.0.0.0")]:
+                  data,h=request("getSeriesInfoFromCubePidCoord",[{"productId":pid,"coordinate":coordinate}])
+                  print("CA_COORD_META",i,json.dumps(data,default=str),flush=True)
+                  for item in data:
+                      if item.get("status")!="SUCCESS":continue
+                      m=item.get("object") or {};v=int(m["vectorId"])
+                      a,m,h,mh,err=fetch([(v,640 if i==6 else 150)])[v]
+                      if err or not a:print("CA_FINAL_BLOCKED",i,err,flush=True);continue
+                      z={period(x["refPer"],"M"):Decimal(str(x["value"])) for x in a["vectorDataPoint"] if x.get("value") is not None}
+                      if i==26:
+                          w={}
+                          for k,q in z.items():
+                              p=f"{int(k[:4])-1:04d}"+k[4:]
+                              if p in z and z[p]>0:w[k]=((q/z[p]-1)*100).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP)
+                          z=w
+                      compare(i,z,h,m)
+          except Exception as e:print("CA_FINAL_BLOCKED COORD",str(e)[:250],flush=True)
+          try:
+              v=1446870181;a,m,h,mh,err=fetch([(v,120)])[v]
+              print("CA_RETAIL_METADATA",json.dumps(m,default=str),err,flush=True)
+              if a:
+                  z={period(x["refPer"],"M"):Decimal(str(x["value"])) for x in a["vectorDataPoint"] if x.get("value") is not None}
+                  compare(1,z,h,m)
+          except Exception as e:print("CA_FINAL_BLOCKED retail",str(e)[:250],flush=True)
           PY
