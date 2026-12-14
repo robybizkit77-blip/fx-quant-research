@@ -1,0 +1,49 @@
+name: Replay UK corporate credit and bank liabilities and audit construction
+on:
+  push:
+    branches: [research/visual28-uk-credit-final-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install openpyxl==3.1.5
+      - name: Replay exact survey rows and inspect construction workbook
+        run: |
+          python - <<'PY'
+          import copy,json,os,io,base64
+          from pathlib import Path
+          from datetime import date
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read,links,REG
+          from validation.visual28_uk_credit_final_v1 import acquire,promote,SPECS,parse
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1))
+          receipt={"uk_credit_final_v1":acquire(date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked,regs);rb,pb=promote(b,d,receipt,linked,regs)
+          print("UK_CREDIT_REPLAY",json.dumps(pa,ensure_ascii=False),flush=True)
+          assert a==b and pa==pb and ra==rb and links(raw,a)==linked
+          assert all(a["macro"][c][i]==s for c,series in d["macro"].items() for i,s in enumerate(series) if (c,i) not in {("GBP",i) for i in SPECS})
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked,regs)
+          print("UK_CREDIT_RECURRING",json.dumps(pc,ensure_ascii=False),flush=True)
+          assert c==a and not rc and pc["verified"]==pa["verified"] and pc["added"]==0
+          try:
+              u="https://www.ons.gov.uk/file?uri=/businessindustryandtrade/constructionindustry/datasets/newordersintheconstructionindustry/current/bulletindataset7.xlsx"
+              bb,h=get(u);w=load_workbook(io.BytesIO(bb),read_only=True,data_only=True)
+              for t in w.worksheets:
+                  print("UK_CONSTRUCTION_SHEET",t.title,json.dumps(list(t.iter_rows(min_row=1,max_row=15,max_col=14,values_only=True)),default=str),flush=True)
+              print("UK_CONSTRUCTION_SHA",h,flush=True)
+          except Exception as e:print("UK_CONSTRUCTION_BLOCKED",str(e)[:250],flush=True)
+          assert any(r["i"]==10 and r["status"]!="BLOCKED_REVIEW" for r in pa["rows"])
+          PY
