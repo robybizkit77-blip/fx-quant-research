@@ -69,9 +69,7 @@ jobs:
                       try:
                           z,h,meta=boj("CO",code,min(a).replace("-",""))
                           print("JP_TANKAN_CANDIDATE",json.dumps({"i":i,"code":code,"meta":meta,"head":list(z.items())[:3],"tail":list(z.items())[-3:]},default=str,ensure_ascii=False),flush=True)
-                          if "forecast" in meta.get("NAME_OF_TIME_SERIES","").lower():
-                          compare(i,a,z,h,meta)
-                          print("JP_TANKAN_SITE",json.dumps({"i":i,"id":s.get("source_series_id"),"engine":s.get("engine_series_id"),"unit":s["unit"],"frequency":s["frequency"],"head":list(a.items())[:3],"tail":list(a.items())[-3:]},default=str),flush=True)
+                          if "forecast" in meta.get("NAME_OF_TIME_SERIES","").lower():compare(i,a,z,h,meta)
                       except Exception as e:print("JP_TANKAN_BLOCKED",i,code,str(e)[:180],flush=True)
           with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
               fs=[pool.submit(f) for f in (assets,loans,tankan)]
