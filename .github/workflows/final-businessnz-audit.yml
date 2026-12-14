@@ -1,0 +1,43 @@
+name: Audit BusinessNZ PMI and PSI downloadable source files
+on:
+  push:
+    branches: [research/visual28-final-30-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install xlrd
+      - name: Discover official workbooks and verify sheet layouts
+        run: |
+          python - <<'PY'
+          import json,re,html
+          from urllib.parse import urljoin,urlparse
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_liquidity_batch_v1 import get
+          import xlrd
+          pages=["https://businessnz.org.nz/pmi/over-the-top-for-now","https://businessnz.org.nz/psi/pre-election-drinks","https://businessnz.org.nz/pmi/","https://businessnz.org.nz/psi/"]
+          def links(u):
+              try:
+                  b,h=get(u);s=html.unescape(b.decode("utf-8","replace"))
+                  z=sorted({urljoin(u,x) for x in re.findall(r'href=["\x27]([^"\x27]+)["\x27]',s,re.I) if re.search(r'\.xlsx?(?:\?|$)',x,re.I)})
+                  print("BNZ_WORKBOOK_LINKS",json.dumps({"page":u,"links":z}),flush=True)
+                  return z
+              except Exception as e:print("BNZ_PAGE_BLOCKED",u,str(e)[:250],flush=True);return []
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              urls=sorted(set(x for r in pool.map(links,pages) for x in r))
+          for u in urls:
+              if not re.search(r'(PMI|PSI|PCI)',u,re.I) or urlparse(u).hostname not in ("businessnz.org.nz","www.businessnz.org.nz"):continue
+              try:
+                  b,h=get(u);w=xlrd.open_workbook(file_contents=b)
+                  print("BNZ_WORKBOOK_SCHEMA",json.dumps({"url":u,"sha":h,"sheets":[{"name":t.name,"rows":t.nrows,"cols":t.ncols,"head":[t.row_values(i)[:18] for i in range(min(9,t.nrows))],"tail":[t.row_values(i)[:18] for i in range(max(0,t.nrows-4),t.nrows)]} for t in w.sheets() if "adjusted" in t.name.lower()]},default=str),flush=True)
+              except Exception as e:print("BNZ_WORKBOOK_BLOCKED",u,str(e)[:250],flush=True)
+          PY
