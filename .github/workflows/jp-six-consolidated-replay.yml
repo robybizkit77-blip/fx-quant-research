@@ -1,0 +1,52 @@
+name: Replay consolidated six Japanese series
+on:
+  push:
+    branches: [research/visual28-jp-financial-consolidated-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install xlrd==2.0.2 openpyxl==3.1.5
+      - name: Replay six Japan sources together with atomic registered views
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,REG,count
+          from validation import visual28_jp_financial_final_v1 as fin, visual28_boj_linked_m3_reviewed_v1 as m3, visual28_jp_reserve_housing_v1 as rh
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1))
+          receipt={"jp_financial_final_v1":fin.acquire(d,date.today()),"boj_linked_m3_reviewed_v1":m3.acquire(d,date.today()),"jp_reserve_housing_v1":rh.acquire(date.today())}
+          def apply(current):
+              a=copy.deepcopy(current)
+              rows,p=fin.promote(a,current,receipt,linked)
+              rows2,q=m3.promote(a,current,receipt,linked,regs)
+              rows3,r=rh.promote(a,current,receipt,linked,regs)
+              return a,{"fin":p,"m3":q,"reserve_housing":r}
+          a,pa=apply(d);b,pb=apply(d)
+          print("JP_SIX_REPLAY",json.dumps(pa,ensure_ascii=False),flush=True)
+          assert a==b and pa==pb and links(raw,a)==linked
+          assert sum(p["verified"] for p in pa.values())==6
+          assert pa["fin"]["added"]==2 and pa["fin"]["revised"]==1 and pa["m3"]["added"]==1 and pa["m3"]["revised"]==3 and pa["reserve_housing"]["added"]==0
+          scope={("JPY",i) for i in [11,12,14,24,25,70]}
+          assert all(a["macro"][c][i]==s for c,series in d["macro"].items() for i,s in enumerate(series) if (c,i) not in scope)
+          assert all(a[k]==d[k] for k in d if k not in ("macro","liq"))
+          assert all(a["liq"][c][k]==s for c,section in d["liq"].items() for k,s in section.items() if (c,k)!=("JPY","money"))
+          for i in [12,14,70]:
+              old=d["macro"]["JPY"][i];prior=a["macro"]["JPY"][i]["staging_update_receipt"]["previous_site_history"]
+              assert all(prior[k]==old[k] for k in prior)
+          c,pc=apply(a)
+          print("JP_SIX_RECURRING",json.dumps(pc,ensure_ascii=False),flush=True)
+          assert c==a and sum(p["verified"] for p in pc.values())==6 and sum(p["added"] for p in pc.values())==0 and pc["fin"]["revised"]==pc["m3"]["revised"]==0
+          PY
