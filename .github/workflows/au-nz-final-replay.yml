@@ -1,0 +1,73 @@
+name: Replay Australian CLI and audit NZ CPI source
+on:
+  push:
+    branches: [research/visual28-au-nz-final-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay Australian leading indicator
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_au_cli_reviewed_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);r={"au_cli_reviewed_v1":acquire(date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("AU_CLI_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["verified"]==1 and links(raw,a)==linked
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("AU_CLI_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["verified"]==1
+          PY
+      - name: Identify exact official CPI total and historical coverage
+        if: always()
+        run: |
+          python - <<'PY'
+          import json,os,html,re,csv,io
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal,ROUND_HALF_UP
+          from urllib.parse import urljoin,urlsplit
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_statsnz_cpi_v1 import release,quarter_add
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);s=d["macro"]["NZD"][2]
+          page,_=release("2026-Q3");body=html.unescape(get(page)[0].decode("utf-8-sig")).replace("\\/","/")
+          urls=sorted({urljoin(page,x) for x in re.findall(r'"DocumentLink"\s*:\s*"([^"]+)"',body)})
+          print("NZ_CPI_ATTACHMENTS",json.dumps(urls),flush=True)
+          for u in urls:
+              if not u.lower().endswith(".csv") or urlsplit(u).netloc!="www.stats.govt.nz":continue
+              try:
+                  b,h=get(u);rd=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));hits={};meta={}
+                  for r in rd:
+                      title=r.get("Series_title_1","");t2=r.get("Series_title_2","");code=r.get("Series_reference","")
+                      if "all groups" not in title.lower() and "all groups" not in t2.lower():continue
+                      if "tradable" in title.lower() or "tradable" in t2.lower():continue
+                      v=r.get("Data_value","");k=r.get("Period","")
+                      if not re.fullmatch(r"\d{4}\.(03|06|09|12)",k) or v in ("","NA",".."):continue
+                      q=k[:4]+"-Q"+str(int(k[5:])//3);hits.setdefault(code,{})[q]=Decimal(v);meta[code]={x:r.get(x) for x in ("UNITS","Subject","Group","Series_title_1","Series_title_2","Series_title_3")}
+                  for code,z in hits.items():
+                      if len(z)<100:continue
+                      print("NZ_CPI_CANDIDATE",json.dumps({"code":code,"meta":meta[code],"n":len(z),"first":min(z),"last":max(z),"tail":[[k,str(z[k])] for k in sorted(z)[-5:]],"url":u,"sha":h}),flush=True)
+                      if meta[code]["UNITS"]!="Index":continue
+                      a={k[:4]+"-Q"+str((int(k[5:7])-1)//3+1):Decimal(str(v)) for k,v in zip(s["dates"],s["values"])}
+                      v={k:((x/z[quarter_add(k,-4)]-1)*100).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP) for k,x in z.items() if quarter_add(k,-4) in z and z[quarter_add(k,-4)]>0}
+                      common=set(a)&set(v);delta=[[k,str(a[k]),str(v[k])] for k in sorted(common) if a[k]!=v[k]]
+                      print("NZ_CPI_OVERLAP",json.dumps({"code":code,"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(v)),"different":len(delta),"delta":delta[:15],"tail":[[k,str(v[k])] for k in sorted(v) if k>max(a)]}),flush=True)
+              except Exception as e:print("NZ_CPI_SOURCE_BLOCKED",u,str(e)[:250],flush=True)
+          PY
