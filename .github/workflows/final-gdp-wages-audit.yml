@@ -22,7 +22,8 @@ jobs:
           python - <<'PY'
           import json,os,io,csv,re
           from pathlib import Path
-          from decimal import Decimal
+          from datetime import datetime
+          from decimal import Decimal,ROUND_HALF_UP
           from concurrent.futures import ThreadPoolExecutor
           from validation.visual28_continuity_v1 import read
           from validation.visual28_eurostat_direct_bulk_v1 import history
@@ -31,9 +32,9 @@ jobs:
           from openpyxl import load_workbook
           d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
           def ons(p):
-              i,cdid=p
+              i,cdid,dataset=p
               try:
-                  u="https://www.ons.gov.uk/economy/grossdomesticproductgdp/timeseries/"+cdid.lower()+"/qna/data"
+                  u="https://www.ons.gov.uk/economy/grossdomesticproductgdp/timeseries/"+cdid.lower()+"/"+dataset+"/data"
                   raw,h=get(u);j=json.loads(raw);a=history(d["macro"]["GBP"][i],"Q")
                   z={x["year"]+"-"+x["quarter"]:Decimal(x["value"]) for x in j["quarters"] if x.get("value") and x.get("quarter")}
                   z={k:v for k,v in z.items() if k>=min(a)}
@@ -45,17 +46,29 @@ jobs:
                   s=d["macro"]["AUD"][121];a=history(s,"Q")
                   b,h=get("https://www.rba.gov.au/statistics/tables/csv/g1-data.csv")
                   rr=list(csv.reader(io.StringIO(b.decode("utf-8-sig"))))
-                  for r in rr[:14]:print("RBA_WAGE_METADATA",json.dumps(r[:18]),flush=True)
+                  idx=next(x.index("GCPIAGYP") for x in rr if x and x[0]=="Series ID")
+                  cpi={}
+                  for row in rr:
+                      if len(row)<=idx or not row[idx]:continue
+                      try:k=datetime.strptime(row[0],"%d/%m/%Y");v=Decimal(row[idx])
+                      except (ValueError,ArithmeticError):continue
+                      cpi[f"{k.year}-Q{(k.month-1)//3+1}"]=v
                   u=s["current_vintage_provenance"]["wpi_source_url"];b,h=get(u);w=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
                   for t in w:
                       if "Data" not in t.title:continue
                       for r in t.iter_rows(min_row=1,max_row=15,values_only=True):
                           if "A83895396W" in r:
                               j=r.index("A83895396W")
-                              print("ABS_WAGE_COLUMN",json.dumps({"sheet":t.title,"col":j,"header":list(t.iter_rows(min_row=1,max_row=15,min_col=j+1,max_col=j+1,values_only=True)),"last":list(t.iter_rows(min_row=max(16,t.max_row-5),min_col=1,max_col=j+1,values_only=True))},default=str),flush=True)
+                              z={}
+                              for row in t.iter_rows(min_row=11,values_only=True):
+                                  if not isinstance(row[0],datetime) or not isinstance(row[j],(int,float)):continue
+                                  k=f"{row[0].year}-Q{(row[0].month-1)//3+1}"
+                                  if k in cpi:z[k]=(((100+Decimal(str(row[j])))/(100+cpi[k])-1)*100).quantize(Decimal("0.000001"),rounding=ROUND_HALF_UP)
+                              common=set(a)&set(z);delta=[[k,str(a[k]),str(z[k])] for k in sorted(common) if a[k]!=z[k]]
+                              print("AU_REAL_WAGE_COMPARE",json.dumps({"overlap":len(common),"n":len(a),"missing":sorted(set(a)-set(z)),"different":len(delta),"examples":delta[:10],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"source_sha":h}),flush=True)
               except Exception as e:print("WAGE_SOURCE_BLOCKED",str(e)[:250],flush=True)
           with ThreadPoolExecutor(max_workers=3) as pool:
               f=pool.submit(wages)
-              list(pool.map(ons,[(30,"IHYQ"),(31,"ABMI")]))
+              list(pool.map(ons,[(30,"IHYQ","pgdp"),(31,"ABMI","pgdp"),(30,"IHYQ","qna"),(31,"ABMI","qna")]))
               f.result()
           PY
