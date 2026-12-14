@@ -1,0 +1,56 @@
+name: Reconcile ECB loan stocks and housing credit histories
+on:
+  push:
+    branches: [research/visual28-ecb-loans-stock-review-v2]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Compare exact series identities and all overlapping values
+        run: |
+          python - <<'PY'
+          import csv,io,json,os
+          from concurrent.futures import ThreadPoolExecutor
+          from decimal import Decimal
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          a=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          specs=[]
+          for i,sector in [(10,"2250"),(11,"2240")]:
+              for adjustment in ["Y","N"]:
+                  for typ in ["V","U"]:
+                      for instr in ["A20","A20T"]:
+                          for coverage in ["1","I"]:
+                              specs.append((i,f"BSI.M.U2.{adjustment}.{typ}.{instr}.A.{coverage}.U2.{sector}.Z01.E",1))
+          for adjustment in ["Y","N"]:
+              for coverage in ["1","I"]:
+                  specs.append((28,f"BSI.M.U2.{adjustment}.V.A22.A.{coverage}.U2.2250.Z01.A",1))
+                  specs.append((28,f"BSI.M.U2.{adjustment}.U.A22.A.{coverage}.U2.2250.Z01.A",1))
+          for item in ["A2C","A2B","A2A"]:
+              for maturity in ["A","I","F"]:
+                  specs.append((34,f"MIR.M.U2.B.{item}.{maturity}.B.A.2250.EUR.N",1000))
+          def inspect(t):
+              i,key,div=t
+              try:
+                  s=history(a["macro"]["EUR"][i],"M")
+                  b,h=get("https://data-api.ecb.europa.eu/service/data/"+key.replace(".","/",1)+"?format=csvdata&startPeriod="+min(s))
+                  rows=list(csv.DictReader(io.StringIO(b.decode("utf-8-sig"))))
+                  z={r["TIME_PERIOD"]:Decimal(r["OBS_VALUE"])/Decimal(div) for r in rows if r.get("OBS_VALUE") and r.get("KEY")==key}
+                  common=sorted(s.keys()&z.keys())
+                  dif=[abs(s[k]-z[k]) for k in common]
+                  return {"i":i,"key":key,"title":rows[0].get("TITLE"),"description":rows[0].get("TITLE_COMPL"),"unit":rows[0].get("UNIT"),"mult":rows[0].get("UNIT_MULT"),"overlap":len(common),"site_n":len(s),"exact":sum(d==0 for d in dif),"relative_mean":float(sum(d/max(abs(s[k]),Decimal("0.01")) for k,d in zip(common,dif))/max(1,len(common))),"max_diff":str(max(dif,default=0)),"latest":max(z,default=""),"tail":[[k,str(s[k]),str(z[k])] for k in common[-3:]],"sha":h}
+              except Exception as e:return {"i":i,"key":key,"error":str(e)[:120]}
+          with ThreadPoolExecutor(max_workers=8) as ex:results=list(ex.map(inspect,specs))
+          for r in results:print("ECB_LOAN_STOCK_REVIEW",json.dumps(r),flush=True)
+          PY
