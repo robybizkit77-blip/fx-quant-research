@@ -1,0 +1,38 @@
+name: Replay three reviewed euro area series
+on:
+  push:
+    branches: [research/visual28-eur-final-four-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay complete current official edition twice and recurring
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_ecb_final_reviewed_v1 import acquire,promote,SPECS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          starts={p["i"]:min(history(d["macro"]["EUR"][p["i"]],p["f"])) for p in SPECS}
+          r={"ecb_final_reviewed_v1":acquire(date.today(),starts)}
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("ECB_FINAL_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["verified"]==3 and pa["revised"]==130 and pa["added"]==1 and links(raw,a)==linked
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("ECB_FINAL_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["verified"]==3 and pc["added"]==pc["revised"]==0
+          PY
