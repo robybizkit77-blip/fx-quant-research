@@ -21,14 +21,14 @@ jobs:
           python - <<'PY'
           import json,os,csv,io
           from pathlib import Path
-          from decimal import Decimal
+          from decimal import Decimal,ROUND_HALF_UP
           from concurrent.futures import ThreadPoolExecutor
           from validation.visual28_continuity_v1 import read
           from validation.visual28_eurostat_direct_bulk_v1 import history
           from validation.visual28_liquidity_batch_v1 import get
           from validation.visual28_eurostat_full_revision_v1 import fingerprint
           d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
-          specs=[(7,"Q",k,1) for k in ["INW.Q.U2.N.INWR.000000.4F0.GY.IX","INW.Q.I9.N.INWR.000000.4F0.GY.IX","INW.Q.I10.N.INWR.000000.4F0.GY.IX","STS.Q.I9.N.INWR.000000.3.ANR"]]+[(10,"M",k,1) for k in ["BSI.M.U2.N.U.A20.A.1.U2.2250.Z01.E","BSI.M.U2.Y.U.A20.A.1.U2.2250.Z01.E","BSI.M.U2.N.U.A20T.A.1.U2.2250.Z01.E"]]+[(31,"Q",k,1) for k in ["BLS.Q.U2.ALL.Z.H.H.B3.ZZ.D.WFNET","BLS.Q.U2.ALL.O.H.H.B3.ZZ.D.WFNET"]]+[(34,"M","MIR.M.U2.B.A2C.A.B.A.2250.EUR.N",1000)]
+          specs=[(34,"M",k,1000) for k in ["MIR.M.U2.B.A2C.A.B.A.2250.EUR.P","MIR.M.U2.B.A2C.A.B.A.2250.EUR.R","MIR.M.U2.B.A2C.A.B.A.2250.EUR.A"]]+[(7,"Q",k,1) for k in ["INW.Q.U2.N.INWR.000000.4F0.GY.IX","INW.Q.I9.N.INWR.000000.4F0.GY.IX","INW.Q.I10.N.INWR.000000.4F0.GY.IX","STS.Q.I9.N.INWR.000000.3.ANR"]]+[(10,"M",k,1) for k in ["BSI.M.U2.N.U.A20.A.1.U2.2250.Z01.E","BSI.M.U2.Y.U.A20.A.1.U2.2250.Z01.E","BSI.M.U2.N.U.A20T.A.1.U2.2250.Z01.E"]]+[(31,"Q",k,1) for k in ["BLS.Q.U2.ALL.Z.H.H.B3.ZZ.D.WFNET","BLS.Q.U2.ALL.O.H.H.B3.ZZ.D.WFNET"]]+[(34,"M","MIR.M.U2.B.A2C.A.B.A.2250.EUR.N",1000)]
           def run(p):
               i,f,key,scale=p
               try:
@@ -37,6 +37,13 @@ jobs:
                   raw,h=get(u);rr=list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
                   assert rr and all(r["KEY"]==key for r in rr)
                   z={r["TIME_PERIOD"]:Decimal(r["OBS_VALUE"])/scale for r in rr if r["OBS_VALUE"]}
+                  if i==31:
+                      for lag in (-1,0,1):
+                          def shift(k):
+                              y,q=int(k[:4]),int(k[-1]);t=y*4+q-1+lag;return f"{t//4}-Q{t%4+1}"
+                          b={shift(k):v.quantize(Decimal("1"),rounding=ROUND_HALF_UP) for k,v in z.items()}
+                          common=set(a)&set(b)
+                          print("BLS_LAG_AUDIT",json.dumps({"key":key,"lag":lag,"overlap":len(common),"exact":sum(a[k]==b[k] for k in common),"differences":[[k,str(a[k]),str(b[k])] for k in sorted(common) if a[k]!=b[k]],"tail":[[k,str(b[k])] for k in sorted(b) if k>max(a)]}),flush=True)
                   common=set(a)&set(z);delta=sorted((abs(a[k]-z[k]),k) for k in common if a[k]!=z[k])
                   print("EUR_FINAL_SOURCE",json.dumps({"i":i,"key":key,"meta":{k:rr[-1].get(k) for k in ("TITLE","TITLE_COMPL","UNIT","UNIT_MULT","FREQ","DECIMALS","COLLECTION")}, "n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(z)),"different":len(delta),"max_abs":str(delta[-1][0]) if delta else "0","examples":[[k,str(a[k]),str(z[k])] for _,k in delta[-6:]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old_pin":fingerprint(a),"source_pin":fingerprint(z),"sha":h},ensure_ascii=False),flush=True)
               except Exception as e:print("EUR_FINAL_BLOCKED",i,key,str(e)[:250],flush=True)
