@@ -94,4 +94,20 @@ jobs:
                   p.feed(t)
                   print("JP_CYCLE_CATALOG",json.dumps({"url":u,"links":[[urljoin(u,a),v.strip()] for a,v in p.links if re.search(r"xlsx|xls|csv|時系列|長期|historical|time.series|2026|2610|2609",a+" "+v,re.I)][:90]},ensure_ascii=False),flush=True)
               except Exception as e:print("JP_CYCLE_CATALOG_BLOCKED",u,str(e)[:250],flush=True)
+          for indices,u,cols in [([40,58],"https://www.esri.cao.go.jp/jp/stat/di/1207ci.xlsx",["D","E"]),([41,43],"https://www.esri.cao.go.jp/jp/stat/di/1207ci1.xlsx",["G","N"])]:
+              try:
+                  b,h=get(u);x=cells(b,1)
+                  for i,col in zip(indices,cols):
+                      a=history(d["macro"]["JPY"][i],"M");z={}
+                      print("JP_CYCLE_COLUMN",i,col,[x.get(col+str(n)) for n in range(1,7)],flush=True)
+                      for addr,y in x.items():
+                          if not re.fullmatch(r"B\d+",addr) or not re.fullmatch(r"\d{4}",y):continue
+                          n=addr[1:];m=x.get("C"+n,"");q=x.get(col+n,"")
+                          if not m.isdigit() or not 1<=int(m)<=12 or not re.fullmatch(r"[+-]?[0-9]+(?:[.][0-9]+)?",q):continue
+                          k=y+"-"+f"{int(m):02d}"
+                          if k>=min(a):
+                              need(k not in z,"unique month");z[k]=Decimal(q).quantize(Decimal("1" if i==41 else ".1"),rounding=ROUND_HALF_UP)
+                      common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+                      print("JP_COMPOSITE_COMPARE",json.dumps({"i":i,"overlap":len(common),"missing":sorted(set(a)-set(z)),"different":len(delta),"delta":[[k,str(a[k]),str(z[k])] for k in delta[:20]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old":fingerprint(a),"current":fingerprint(z),"sha":h},ensure_ascii=False),flush=True)
+              except Exception as e:print("JP_COMPOSITE_BLOCKED",u,str(e)[:250],flush=True)
           PY
