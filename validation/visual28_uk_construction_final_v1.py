@@ -26,8 +26,8 @@ def promote(d,current,receipt,linked):
         b=base64.b64decode(ev["b64"],validate=True);need(ev["url"]==URL and sha(b)==ev["sha"] and 0<len(b)<=20000000,"source digest")
         w=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
         try:
-            cover=w["Cover Sheet"];need(cover.cell(5,2).value=="Great Britain" and cover.cell(8,2).value=="Quarterly","publisher scope")
-            rd=datetime.strptime(cover.cell(6,2).value,"%d %B %Y").date();need(rd<=cutoff,"publication chronology")
+            cover=w["Cover Sheet"];need(cover.cell(4,1).value=="Coverage:" and cover.cell(4,2).value=="Great Britain" and cover.cell(7,1).value=="Frequency of release:" and cover.cell(7,2).value=="Quarterly","publisher scope")
+            rd=datetime.strptime(cover.cell(5,2).value,"%d %B %Y").date();need(rd<=cutoff,"publication chronology")
             t=w["Table 8"];need(t.cell(1,1).value=="Table 8: New Orders for construction: volume seasonally adjusted growth rates, period on period, by main contractor, by sector, constant prices" and t.cell(5,1).value=="%" and t.cell(6,10).value=="All new work","table definition")
             a=history(s,"Q");z={}
             for r in t.iter_rows(min_row=7,max_col=10,values_only=True):
