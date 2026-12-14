@@ -1,0 +1,61 @@
+name: Audit Japan headline CPI and ESRI cyclical series
+on:
+  push:
+    branches: [research/visual28-jp-headline-cycle-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Compare headline CPI and inspect official cyclical workbook definitions
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,re,zipfile,xml.etree.ElementTree as ET
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,need
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_jp_cpi_components_v1 import acquire,unpack,url,metadata
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_jp_activity_housing_reviewed_v1 import cells,NS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          s=d["macro"]["JPY"][3];a=history(s,"M")
+          try:
+              ev=acquire(date.today());fid="000040482953"
+              last,release=metadata(ev["catalog"],fid,"Subgroup Index; Percentage change over the year (January 1971 - the Recent Month)",date.today())
+              r=ev["rows"]["44"];rr=list(csv.reader(io.StringIO(unpack(r,url(fid)).decode("cp932"))))
+              col=rr[2].index("0001");need(rr[1][col]=="All items","headline title")
+              z={}
+              for row in rr[6:]:
+                  if not row or not re.fullmatch(r"[0-9]{6}",row[0]) or len(row)<=col:continue
+                  k=row[0][:4]+"-"+row[0][4:];v=row[col].strip()
+                  if not v:continue
+                  need(k not in z and re.fullmatch(r"[+-]?[0-9]+(?:[.][0-9]+)?",v),"numeric month")
+                  z[k]=Decimal(v)
+              common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+              print("JP_HEADLINE_COMPARE",json.dumps({"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(z)),"different":len(delta),"max_abs":str(max((abs(a[k]-z[k]) for k in common),default=0)),"different_1dp":sum(a[k].quantize(Decimal(".1"))!=z[k] for k in common),"examples":[[k,str(a[k]),str(z[k])] for k in delta[-8:]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old":fingerprint(a),"source_sha":r["sha"],"release":release,"latest":last},ensure_ascii=False),flush=True)
+          except Exception as e:print("JP_HEADLINE_BLOCKED",str(e)[:250],flush=True)
+          for indices,u in [([38,39],"https://www.esri.cao.go.jp/jp/stat/juchu/2026/2609chouki-1.xlsx"),([40,41,43,58],"https://www.esri.cao.go.jp/jp/stat/di/1126ci.xlsx")]:
+              for i in indices:
+                  s=d["macro"]["JPY"][i];a=history(s,"M");print("JP_CYCLE_SITE",json.dumps({"i":i,"label":s["label"],"unit":s["unit"],"n":len(a),"first":min(a),"last":max(a),"head":list(a.items())[:3],"tail":list(a.items())[-3:]},default=str,ensure_ascii=False),flush=True)
+              try:
+                  b,h=get(u);z=zipfile.ZipFile(io.BytesIO(b));w=ET.fromstring(z.read("xl/workbook.xml"))
+                  sheets=[x.attrib for x in w.findall("m:sheets/m:sheet",NS)]
+                  print("JP_CYCLE_BOOK",json.dumps({"url":u,"sha":h,"sheets":sheets},ensure_ascii=False),flush=True)
+                  for j in range(1,min(12,len(sheets))+1):
+                      x=cells(b,j);head={k:v for k,v in x.items() if re.fullmatch(r"[A-Z]{1,2}(?:[1-9]|1[0-5])",k) and v}
+                      print("JP_CYCLE_SHEET",json.dumps({"url":u,"sheet":j,"header":head},ensure_ascii=False)[:8500],flush=True)
+              except Exception as e:print("JP_CYCLE_BLOCKED",u,str(e)[:250],flush=True)
+          PY
