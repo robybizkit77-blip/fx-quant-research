@@ -1,7 +1,7 @@
 name: Replay official Japanese CPI component updates
 on:
   push:
-    branches: [research/visual28-jp-cpi-production-v1]
+    branches: [research/visual28-jp-headline-cycle-v1]
 permissions:
   contents: read
   actions: read
@@ -32,12 +32,12 @@ jobs:
           print("JP_CPI_REPLAY",json.dumps(pa,ensure_ascii=False),flush=True)
           assert a==b and ra==rb and pa==pb and links(raw,a)==linked
           assert count(a)-count(d)==pa["added"]
-          assert pa["verified"]==2
+          assert pa["verified"]==3
           assert all(a["macro"][c][i]==s for c,series in d["macro"].items() for i,s in enumerate(series) if (c,i) not in {("JPY",p) for p in SPECS})
           assert all(a[k]==d[k] for k in d if k!="macro")
           for i in SPECS:
               old=d["macro"]["JPY"][i];new=a["macro"]["JPY"][i]
               assert new["dates"][:len(old["dates"])]==old["dates"] and new["values"][:len(old["values"])]==old["values"]
           c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked)
-          assert c==a and not rc and pc["verified"]==2 and pc["added"]==0
+          assert c==a and not rc and pc["verified"]==3 and pc["added"]==0
           PY
