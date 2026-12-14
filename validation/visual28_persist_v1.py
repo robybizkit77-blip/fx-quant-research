@@ -9,7 +9,7 @@ from validation.visual28_continuity_v1 import merge, sha, need
 
 # Source evidence embeds base64 publisher archives and reviewed ABS vintages.
 # Retain a finite decompression budget independently of the checkpoint receipt.
-MAX_ACQUISITION_RECEIPT = 96_000_000
+MAX_ACQUISITION_RECEIPT = 192_000_000
 
 
 def verify_rotation(previous_zip, new_zip, lock, new_hash):
