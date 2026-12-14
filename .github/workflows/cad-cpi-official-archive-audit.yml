@@ -60,6 +60,23 @@ jobs:
               s=d["macro"]["CAD"][i];a=history(s,"M")
               if not z:
                   print("CAD_ARCHIVE_MISSING",i,flush=True);continue
+              from decimal import localcontext
+              formulas={}
+              for kind in range(4):
+                  for rounding in ["raw","python1","decimal1"]:
+                      c={}
+                      for k,v in z.items():
+                          pk=prior(k,12)
+                          if pk not in z or not z[pk]:continue
+                          x,y=float(v),float(z[pk])
+                          if kind==0:r=(x/y-1)*100
+                          elif kind==1:r=(x-y)/y*100
+                          elif kind==2:r=(x-y)*100/y
+                          else:r=x/y*100-100
+                          c[k]=Decimal(str(r if rounding=="raw" else round(r,1))) if rounding!="decimal1" else ((v-z[pk])*100/z[pk]).quantize(Decimal("0.1"),rounding=ROUND_HALF_EVEN)
+                      common=set(a)&set(c);diff=[k for k in common if a[k]!=c[k]]
+                      formulas[str(kind)+":"+rounding]={"overlap":len(common),"different":len(diff),"max_abs":str(max((abs(a[k]-c[k]) for k in common),default=0)),"examples":[[k,str(a[k]),str(c[k]),str(z[k]),str(z[prior(k,12)])] for k in sorted(diff)[-8:]]}
+              print("CAD_PRECISION",json.dumps({"i":i,"best":sorted(formulas.items(),key=lambda x:x[1]["different"])[:5],"site_meta":{k:s.get(k) for k in ("source_series_id","engine_series_id","source_url","current_vintage_provenance","history_note","unit")}},ensure_ascii=False),flush=True)
               modes=[]
               for digits in [1,2,4,6,8,10]:
                   for mode in [ROUND_HALF_EVEN,ROUND_HALF_UP]:
