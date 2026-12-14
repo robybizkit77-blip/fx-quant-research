@@ -50,3 +50,17 @@ jobs:
           print("NZ_HEADLINE_RECURRING",json.dumps(pc),flush=True)
           assert c==a and not rc and pc["verified"]==3
           PY
+      - name: Fingerprint the reviewed Australian historical overlap
+        run: |
+          python - <<'PY'
+          import json,os,base64,hashlib
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_au_cli_reviewed_v1 import acquire,CODE
+          from validation.visual28_fred_residual_us_v1 import cf_history,csv_values
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes());s=d["macro"]["AUD"][23]
+          a=cf_history(s);r=acquire(date.today())["row"];b=csv_values(base64.b64decode(r["csv_b64"]),CODE)
+          def fp(x):return hashlib.sha256(json.dumps([[k,str(x[k].normalize())] for k in sorted(x)],separators=(",",":")).encode()).hexdigest()
+          print("AU_CLI_HISTORICAL_PIN",json.dumps({"first":min(a),"last":max(a),"count":len(a),"site":fp(a),"source":fp({k:b[k] for k in a})}),flush=True)
+          PY
