@@ -104,4 +104,13 @@ jobs:
                   p=Links();p.feed(b.decode("utf-8",errors="replace"))
                   print("JP_CPI_DATASET_LINKS",json.dumps({"url":url,"links":[(urllib.parse.urljoin(final,u),v.strip()) for u,v in p.links if re.search(r"statInfId|stat_infid|datalist|historical|long.term|前年|長期|時系列",u+" "+v,re.I)][:90]},ensure_ascii=False),flush=True)
               except Exception as e:print("JP_CPI_DATASET_BLOCKED",url,str(e)[:160],flush=True)
+          # Nationwide monthly long-term series category; capture exact file identity and update date.
+          for page in (1,2):
+              url="https://www.e-stat.go.jp/en/stat-search/files?toukei=00200573&tstat=000001243876&cycle=0&tclass1=000001243880&tclass2=000001243881&tclass3=000001243883&tclass4=000001243886&layout=datalist&page="+str(page)+"&tclass5val=0"
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"FX Quant Research validation/1.0"}),timeout=30) as f:
+                      t=f.read(4_000_001).decode("utf-8")
+                  p=Links();p.feed(t)
+                  print("JP_CPI_NATIONAL_CATALOG",json.dumps({"page":page,"links":[(urllib.parse.urljoin(url,u),v.strip()) for u,v in p.links if re.search(r"statInfId|stat_infid|2025|year.on.year|previous year",u+" "+v,re.I)][:90],"target_context":{fid:[t[max(0,m.start()-1200):m.end()+1400] for m in list(re.finditer(fid,t))[:2]] for fid in ("000040482953","000040482956")}},ensure_ascii=False),flush=True)
+              except Exception as e:print("JP_CPI_NATIONAL_BLOCKED",url,str(e)[:160],flush=True)
           PY
