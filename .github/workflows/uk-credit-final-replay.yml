@@ -72,5 +72,18 @@ jobs:
               common=set(old)&set(z);delta=[[k,str(old[k]),str(z[k])] for k in sorted(common) if old[k]!=z[k]]
               print("UK_CONSTRUCTION_COMPARE",json.dumps({"n":len(old),"overlap":len(common),"missing":sorted(set(old)-set(z)),"delta":delta,"tail":[[k,str(z[k])] for k in sorted(z) if k>max(old)],"old":fingerprint(old),"current":fingerprint(z)},ensure_ascii=False),flush=True)
           except Exception as e:print("UK_CONSTRUCTION_COMPARE_BLOCKED",str(e),flush=True)
-          assert any(r["i"]==10 and r["status"]!="BLOCKED_REVIEW" for r in pa["rows"])
+          from validation.visual28_uk_construction_final_v1 import acquire as acquire_construction,promote as promote_construction
+          receipt2={"uk_construction_final_v1":acquire_construction(date.today())}
+          x=copy.deepcopy(a);y=copy.deepcopy(a)
+          rx,px=promote_construction(x,a,receipt2,linked);ry,py=promote_construction(y,a,receipt2,linked)
+          print("UK_CONSTRUCTION_REPLAY",json.dumps(px,ensure_ascii=False),flush=True)
+          assert x==y and rx==ry and px==py and px["verified"]==1 and px["revised"]==20
+          assert x["macro"]["GBP"][38]["staging_update_receipt"]["previous_site_history"]["values"]==d["macro"]["GBP"][38]["values"]
+          z=copy.deepcopy(x);rz,pz=promote_construction(z,x,receipt2,linked)
+          print("UK_CONSTRUCTION_RECURRING",json.dumps(pz,ensure_ascii=False),flush=True)
+          assert z==x and not rz and pz["verified"]==1 and pz["revised"]==0 and pz["added"]==0
+          assert pa["verified"]==3 and pa["added"]==2
+          assert all(x["macro"][c][i]==v for c,series in d["macro"].items() for i,v in enumerate(series) if (c,i) not in {("GBP",10),("GBP",18),("GBP",19),("GBP",38)})
+          assert links(raw,x)==linked
+
           PY
