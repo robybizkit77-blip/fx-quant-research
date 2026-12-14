@@ -58,7 +58,7 @@ jobs:
                   rates={}
                   for k,v in z.items():
                       p=str(int(k[:4])-1)+k[4:]
-                      if p in z and z[p]!=0:rates[k]=(v/z[p]-1)*100
+                      if p in z and z[p]!=0:rates[k]=((v/z[p]-1)*100).quantize(Decimal("0.000001"))
                   compare(70,a,rates,h,meta)
               except Exception as e:print("JP_FIN_BLOCKED loans",str(e)[:250],flush=True)
           def tankan():
@@ -74,4 +74,12 @@ jobs:
           with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
               fs=[pool.submit(f) for f in (assets,loans,tankan)]
               for f in fs:f.result()
+          try:
+              b,h=get("https://www.stat-search.boj.or.jp/ssi/mtshtml/co_q_1_en.html")
+              import re
+              from html import unescape
+              t=unescape(b.decode("utf-8",errors="replace"))
+              for m in re.finditer(r"TK99F[12]000601GCQ[0-9]{5}",t):
+                  print("JP_TANKAN_CATALOG",m.group(),re.sub(r"<[^>]*>"," ",t[max(0,m.start()-250):m.end()+350]).replace("\n"," ")[:600],flush=True)
+          except Exception as e:print("JP_TANKAN_CATALOG_BLOCKED",str(e)[:250],flush=True)
           PY
