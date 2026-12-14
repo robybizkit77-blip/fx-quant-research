@@ -63,7 +63,7 @@ def reviewed_boe_extension(row,hist,tenor,view):
             and max(hist)<=(receipt.get("as_of") or "")
             and len([k for k in hist if k<="2026-12-03"])==302):
         return False
-    h=series(view)
+    h=series(dict(view,observation_count=len(view['dates'])))
     return bool(h) and max(h)==max(hist) and h=={k:v for k,v in hist.items() if k>=min(h)}
 
 def registry_curve(c,data,registry):
