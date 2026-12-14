@@ -54,7 +54,7 @@ def compare(e,j,cutoff):
 def review(evidence,cutoff):
     groups=defaultdict(list);blocked=[]
     for e in evidence:
-        if e["review_class"]!="PARTIAL_REVISION_ORIGINAL_ARCHIVE_REQUIRED":continue
+        if e["review_class"] not in {"PARTIAL_REVISION_ORIGINAL_ARCHIVE_REQUIRED","ACTIVE_EDITION_REPLAY"}:continue
         if not (e["dataset"] in DATASETS and e["currency"]=="EUR" and digest(e["current_source_sha256"])):
             blocked.append({"currency":e["currency"],"site_index":e["site_index"],"dataset":e["dataset"],"dimension_key":e["dimension_key"],"tsv_sha256":e["current_source_sha256"],"status":"BLOCKED_UNREVIEWED_SCOPE","reason":"No approved second-format review contract; retain current history","first_release_PIT_certified":False,"original_archive_bytes_verified":False})
             continue
