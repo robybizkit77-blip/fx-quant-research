@@ -24,6 +24,17 @@ DOCS=[
 ("2023-Q1","https://kof.ethz.ch/en/news-and-events/media/press-releases/2023/02/business-tendency-surveys.html"),
 ("2025-Q4","https://kof.ethz.ch/en/news-and-events/media/press-releases/2025/11/kof-business-tendency-surveys-2025-q4.html")]
 def url(p):return p if p.startswith("https://") else ROOT+p
+INDEX="https://kof.ethz.ch/en/news-and-events/media/press-releases"
+def discover(b,u,pattern):
+    from html.parser import HTMLParser
+    from urllib.parse import urljoin,urlparse
+    class P(HTMLParser):
+        def __init__(self):super().__init__();self.links=set()
+        def handle_starttag(self,tag,attrs):
+            if tag!="a":return
+            v=urljoin(u,dict(attrs).get("href",""));p=urlparse(v)
+            if p.scheme=="https" and p.hostname in ("ethz.ch","www.ethz.ch","kof.ethz.ch") and not p.fragment and re.search(pattern,p.path,re.I):self.links.add(v)
+    p=P();p.feed(b.decode("utf-8",errors="replace"));return sorted(p.links)
 def acquire(cutoff):
     def fetch(t):
         k,p=t
@@ -31,13 +42,35 @@ def acquire(cutoff):
             b,h=get(url(p));need(0<len(b)<=8_000_000 and sha(b)==h,"source digest")
             return {"period":k,"path":p,"b64":base64.b64encode(b).decode(),"sha":h}
         except Exception as e:return {"period":k,"path":p,"error":str(e)[:250]}
+    # Discover official quarterly releases after the reviewed 2026-Q4 edition.
+    # Retain complete index/article bytes for replay of the publisher link chain.
+    discovery=[]
+    for y in range(2027,cutoff.year+1):
+        for q,m in enumerate([2,5,8,11],1):
+            if date(y,m,1)>cutoff:continue
+            k=f"{y}-Q{q}";u=INDEX+f"/{y}/{m:02d}.html"
+            r=fetch((k,u));group={"period":k,"index":r,"articles":[]}
+            try:
+                b=base64.b64decode(r["b64"],validate=True)
+                links=discover(b,u,rf"/press-releases/{y}/{m:02d}/[^/]*business.tendency[^/]*\\.html$")
+                need(len(links)<=4,"bounded release discovery")
+                for v in links:
+                    article=fetch((k,v));item={"article":article,"docs":[]}
+                    if "b64" in article:
+                        bb=base64.b64decode(article["b64"],validate=True)
+                        paths=discover(bb,v,r"/Konjunkturumfragen/20\\d{2}/[^/]*(?:detailed|detail)[^/]*\\.pdf$")
+                        need(len(paths)<=4,"bounded detailed release")
+                        item["docs"]=[fetch((k,p)) for p in paths]
+                    group["articles"].append(item)
+            except Exception as e:group["error"]=str(e)[:250]
+            discovery.append(group)
     with ThreadPoolExecutor(max_workers=6) as ex:rows=list(ex.map(fetch,DOCS))
-    return {"cutoff":cutoff.isoformat(),"rows":rows}
+    return {"cutoff":cutoff.isoformat(),"rows":rows,"discovery":discovery}
 def extract(b,k,p):
     from html.parser import HTMLParser
     from pypdf import PdfReader
     out=[]
-    if p.startswith("https://"):
+    if p.startswith("https://") and not p.lower().endswith(".pdf"):
         class P(HTMLParser):
             def __init__(self):super().__init__();self.t=[]
             def handle_data(self,t):self.t.append(t.strip())
@@ -81,6 +114,22 @@ def promote(d,current,receipt,linked):
                 # Multiple vintages remain separate; archived value must occur in a named table.
                 z[h].setdefault(k,[]).append((v,r["period"],r["sha"]))
         except Exception as e:errors[r["path"]]=r.get("error",str(e))[:250]
+    from urllib.parse import urlparse
+    def raw(r):
+        b=base64.b64decode(r["b64"],validate=True);need(0<len(b)<=8_000_000 and sha(b)==r["sha"],"source digest");return b
+    for g in ev.get("discovery",[]):
+        k=g["period"];y,q=int(k[:4]),int(k[-1]);m=[2,5,8,11][q-1]
+        try:
+            u=INDEX+f"/{y}/{m:02d}.html";need(g["index"]["path"]==u and y>=2027 and date(y,m,1)<=date.fromisoformat(ev["cutoff"]),"index period")
+            permitted=discover(raw(g["index"]),u,rf"/press-releases/{y}/{m:02d}/[^/]*business.tendency[^/]*\\.html$")
+            for item in g["articles"]:
+                ar=item["article"];v=ar["path"];need(v in permitted,"publisher article link")
+                allowed=discover(raw(ar),v,r"/Konjunkturumfragen/20\\d{2}/[^/]*(?:detailed|detail)[^/]*\\.pdf$")
+                for r in item["docs"]:
+                    need(r["path"] in allowed and r["period"]==k,"publisher detailed release link")
+                    for h,t,value in extract(raw(r),k,r["path"]):
+                        z[h].setdefault(t,[]).append((value,k,r["sha"]))
+        except Exception as e:errors[k]=str(e)[:250]
     for h,p in enumerate(SPECS):
         try:
             i=p["i"];s=current["macro"]["CHF"][i]
@@ -89,6 +138,21 @@ def promote(d,current,receipt,linked):
             a=history(s,"Q")
             missing=[(k,str(v),[str(x[0]) for x in z[h].get(k,[])]) for k,v in a.items() if not any(x[0]==v for x in z[h].get(k,[]))]
             need(not missing,"historical vintage coverage: "+str(missing))
-            reports.append({"i":i,"status":"VERIFIED_HISTORICAL_ONLY","overlap":len(a),"latest":max(a),"added":0,"future_release_discovery_required":True})
+            tail=sorted(k for k in z[h] if k>max(a))
+            # The five-year measure is explicitly partial; never bridge an absent quarter.
+            ordinal=lambda k:int(k[:4])*4+int(k[-1])
+            if tail:need(all(ordinal(v)==ordinal(u)+1 for u,v in zip([max(a)]+tail,tail)),"quarter continuity; missing survey horizon")
+            additions={}
+            for k in tail:
+                vv={v for v,edition,_ in z[h][k] if edition==k}
+                need(len(vv)==1,"unique contemporaneous release")
+                additions[k]=vv.pop()
+            if additions:
+                out=copy.deepcopy(s);out["dates"] += [f"{k[:4]}-{1+3*(int(k[-1])-1):02d}" for k in tail];out["values"] += [float(additions[k]) for k in tail]
+                out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1])
+                need(history(out,"Q")==a|additions,"roundtrip")
+                out["staging_update_receipt"]={"status":"KOF_ORIGINAL_RELEASE","as_of":ev["cutoff"],"source_sha256":{k:sorted({v[2] for v in z[h][k] if v[1]==k}) for k in tail}}
+                d["macro"]["CHF"][i]=out;rows.append({"currency":"CHF","site_index":i,"label":p["label"],"state":"APPENDED","reason":"KOF_ORIGINAL_RELEASE","added":len(tail)})
+            reports.append({"i":i,"status":"VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","overlap":len(a),"latest":max(a|additions),"added":len(tail),"coverage":"PARTIAL_HISTORICAL_HORIZON" if h else "CONTIGUOUS"})
         except Exception as e:reports.append({"i":p["i"],"status":"BLOCKED_REVIEW","reason":str(e)[:500],"added":0})
-    return rows,{"verified":sum(r["status"].startswith("VERIFIED") for r in reports),"added":0,"rows":reports,"source_errors":errors}
+    return rows,{"verified":sum(r["status"].startswith("VERIFIED") for r in reports),"added":sum(r["added"] for r in reports),"rows":reports,"source_errors":errors}
