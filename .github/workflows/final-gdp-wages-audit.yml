@@ -1,0 +1,61 @@
+name: Audit remaining GDP and Australian wage source contracts
+on:
+  push:
+    branches: [research/visual28-final-30-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Compare ONS series and RBA ABS derived real wages
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,re
+          from pathlib import Path
+          from decimal import Decimal
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from openpyxl import load_workbook
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          def ons(p):
+              i,cdid=p
+              try:
+                  u="https://www.ons.gov.uk/economy/grossdomesticproductgdp/timeseries/"+cdid.lower()+"/qna/data"
+                  raw,h=get(u);j=json.loads(raw);a=history(d["macro"]["GBP"][i],"Q")
+                  z={x["year"]+"-"+x["quarter"]:Decimal(x["value"]) for x in j["quarters"] if x.get("value") and x.get("quarter")}
+                  z={k:v for k,v in z.items() if k>=min(a)}
+                  common=set(a)&set(z);delta=sorted((abs(a[k]-z[k]),k) for k in common if a[k]!=z[k])
+                  print("ONS_FINAL_GDP",json.dumps({"i":i,"cdid":cdid,"description":j.get("description"),"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(z)),"different":len(delta),"max_abs":str(delta[-1][0]) if delta else "0","tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old_pin":fingerprint(a),"source_pin":fingerprint(z),"sha":h},default=str),flush=True)
+              except Exception as e:print("ONS_FINAL_BLOCKED",i,str(e)[:250],flush=True)
+          def wages():
+              try:
+                  s=d["macro"]["AUD"][121];a=history(s,"Q")
+                  b,h=get("https://www.rba.gov.au/statistics/tables/csv/g1-data.csv")
+                  rr=list(csv.reader(io.StringIO(b.decode("utf-8-sig"))))
+                  for r in rr[:14]:print("RBA_WAGE_METADATA",json.dumps(r[:18]),flush=True)
+                  u=s["current_vintage_provenance"]["wpi_source_url"];b,h=get(u);w=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+                  for t in w:
+                      if "Data" not in t.title:continue
+                      for r in t.iter_rows(min_row=1,max_row=15,values_only=True):
+                          if "A83895396W" in r:
+                              j=r.index("A83895396W")
+                              print("ABS_WAGE_COLUMN",json.dumps({"sheet":t.title,"col":j,"header":list(t.iter_rows(min_row=1,max_row=15,min_col=j+1,max_col=j+1,values_only=True)),"last":list(t.iter_rows(min_row=max(16,t.max_row-5),min_col=1,max_col=j+1,values_only=True))},default=str),flush=True)
+              except Exception as e:print("WAGE_SOURCE_BLOCKED",str(e)[:250],flush=True)
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              f=pool.submit(wages)
+              list(pool.map(ons,[(30,"IHYQ"),(31,"ABMI")]))
+              f.result()
+          PY
