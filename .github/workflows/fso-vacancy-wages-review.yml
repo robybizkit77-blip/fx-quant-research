@@ -15,6 +15,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install openpyxl==3.1.5
       - name: Identify official dataflow and exact wage history
         run: |
           python - <<'PY'
@@ -65,6 +66,29 @@ jobs:
               except Exception as e:return {"url":u,"error":str(e)[:200]}
           with ThreadPoolExecutor(max_workers=6) as ex:results=list(ex.map(inspect,urls))
           for r in results:print("FSO_SOURCE_DISCOVERY",json.dumps(r,ensure_ascii=False),flush=True)
+          import urllib.request,io
+          u=urls[2];b,h=get(u);meta=json.loads(b);v=meta["variables"]
+          query=[{"code":x["code"],"selection":{"filter":"item","values":vals}} for x,vals in zip(v,[["CH"],["0"],["0"],["1"],[str(y) for y in range(2015,2027)]])]
+          payload=json.dumps({"query":query,"response":{"format":"json-stat2"}}).encode()
+          try:
+              with urllib.request.urlopen(urllib.request.Request(u,data=payload,headers={"Content-Type":"application/json","User-Agent":"FX Quant Research official data verification"}),timeout=35) as res:raw=res.read(2_000_001)
+              print("FSO_VACANCY_EXACT",json.dumps(json.loads(raw),ensure_ascii=False),flush=True)
+          except Exception as e:print("FSO_VACANCY_ERROR",str(e),flush=True)
+          import openpyxl
+          assets=[x for r in results if "2026-0493" in r["url"] for x in r.get("links",[]) if x.startswith("https://dam-api.bfs.admin.ch/")]
+          def workbook(u):
+              try:
+                  b,h=get(u)
+                  if not b.startswith(b"PK"):return {"url":u,"type":b[:12].hex()}
+                  w=openpyxl.load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+                  out=[]
+                  for sh in w:
+                      rows=list(sh.iter_rows(min_row=1,max_row=min(sh.max_row or 60,60),max_col=16,values_only=True))
+                      out.append({"sheet":sh.title,"shape":[sh.max_row,sh.max_column],"preview":[list(r) for r in rows[:12]],"year_rows":[list(r) for r in rows if any(str(x) in ("1993","2025","2024") for x in r)][:5]})
+                  return {"url":u,"sha":h,"sheets":out[:12]}
+              except Exception as e:return {"url":u,"error":str(e)[:200]}
+          with ThreadPoolExecutor(max_workers=6) as ex:
+              for r in ex.map(workbook,assets):print("FSO_WAGE_WORKBOOK",json.dumps(r,default=str,ensure_ascii=False),flush=True)
           scripts=[v for r in results if "viz.bfs.admin.ch" in r["url"] for v in r.get("scripts",[]) if urlparse(v).hostname=="viz.bfs.admin.ch"]
           for u in scripts[:15]:
               try:
