@@ -1,0 +1,55 @@
+name: Reconcile current certification inventory and prioritize residual batches
+on:
+  push:
+    branches: [research/visual28-batch-inventory-dec14-v2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Inventory pending sources with explicit receipt evidence
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from collections import Counter
+          from validation.visual28_source_catalog_v1 import catalog
+          from validation.visual28_continuity_v1 import read,links,count
+          p=Path(os.environ["RUNNER_TEMP"])/"verified";raw=(p/"visual28.html").read_bytes()
+          d=read(raw);r=json.loads((p/"receipt.json").read_text())
+          base=json.loads(Path("validation/visual28_822_receipt_index_v1.json").read_text())
+          cat=catalog(d,{k:[] for k in d["macro"]},base)
+          pending={(x["currency"],x["site_index"]):x for x in cat["pending_inventory"]}
+          families={"eurostat_reviewed_vintage":"EUR","statsnz_cpi":"NZD","statsnz_retail":"NZD","statsnz_large":"NZD","rbnz_batch":"NZD","statsnz_lci":"NZD","ecfin_batch":"EUR","fred_residual_us":"USD","fred_us_revisions":"USD","boe_surveys":"GBP","ons_residual":"GBP","boj_reviewed":"JPY","rba_residual":"AUD","abs_exact_residual":"AUD","abs_vintage_residual":"AUD","fso_residual":"CHF","cad_cpi_ties":"CAD","eurostat_full_revision":"EUR","boe_credit_residual":"GBP","rba_abs_revisions":"AUD","ecb_mortgage_residual":"EUR","ecb_curve_residual":"EUR","ecb_all_ratings_residual":"EUR","bls_employment_residual":"USD","eurostat_core_residual":"EUR","jgb_direct_residual":"JPY","japan_customs_residual":"JPY","esri_growth_reviewed":"JPY","japan_bop_residual":"JPY","esri_levels_reviewed":"JPY","rba_productivity_reviewed":"AUD","nyfed_sce_residual":"USD","ecb_financial_reviewed":"EUR","boj_linked_credit_reviewed":"JPY","jp_activity_housing_reviewed":"JPY","boe_savanta_residual":"GBP","statcan_housing_labour_residual":"CAD","swiss_kof_seco_residual":"CHF","abs_monthly_cpi":"AUD","abs_spending_reviewed":"AUD","seco_consumer":"CHF","ecb_housing_standards":"EUR","ecb_enterprise_demand":"EUR","ecb_linked_m3_bls":"EUR","ea21_context":"EUR","snb_expectations":"CHF","kof_expectations":"CHF","ecb_credit_stocks":"EUR"}
+          accepted={"VERIFIED","VERIFIED_NO_NEW_PERIOD","APPEND_VERIFIED","CURRENT_MATCH_NO_TAIL","REVIEWED_VINTAGE_PROMOTED","REVIEWED_VINTAGE_APPEND_VERIFIED","DIRECT_CONTRACT_MATCH_NO_TAIL","DIRECT_APPEND_TESTED"}
+          seen={};unresolved=[];blocked=[]
+          for name,cohort in r.items():
+              if not isinstance(cohort,dict) or not isinstance(cohort.get("rows"),list):continue
+              for x in cohort["rows"]:
+                  if not isinstance(x,dict):continue
+                  c=x.get("currency") or x.get("c") or families.get(name);i=x.get("site_index",x.get("i"));status=x.get("status")
+                  if status not in accepted:
+                      if "verified" in cohort:blocked.append({"cohort":name,"c":c,"i":i,"status":status,"reason":x.get("reason")})
+                      continue
+                  if c not in d["macro"] or not isinstance(i,int) or not 0<=i<len(d["macro"][c]):
+                      unresolved.append({"cohort":name,"row":x});continue
+                  seen[(c,i)]=name
+          new=set(seen)&set(pending)
+          remainder=[v for k,v in pending.items() if k not in new]
+          assert cat["configured_currently_matching"]+len(new)+len(remainder)==1240
+          print("LEDGER_SUMMARY",json.dumps({"base":cat["configured_currently_matching"],"additional_unique_receipts":len(new),"conservative_total":1240-len(remainder),"pending":len(remainder),"pending_by_currency":dict(Counter(x["currency"] for x in remainder)),"pending_by_family":dict(Counter(x["source_family"] for x in remainder)),"observations":count(d),"registry":len(links(raw,d))}),flush=True)
+          print("LEDGER_UNMAPPED",json.dumps(unresolved,ensure_ascii=False),flush=True)
+          print("LEDGER_BLOCKED",json.dumps(blocked,ensure_ascii=False),flush=True)
+          for c in d["macro"]:
+              rows=[{**x,"source_url":d["macro"][c][x["site_index"]].get("source_url")} for x in remainder if x["currency"]==c]
+              print("LEDGER_PENDING",c,json.dumps(rows,ensure_ascii=False),flush=True)
+          PY
