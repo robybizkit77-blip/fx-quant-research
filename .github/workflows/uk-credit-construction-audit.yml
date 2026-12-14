@@ -1,0 +1,65 @@
+name: Audit remaining UK credit and construction histories
+on:
+  push:
+    branches: [research/visual28-uk-residual-final-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install openpyxl==3.1.5
+      - name: Identify official survey and national accounts rows
+        run: |
+          python - <<'PY'
+          import json,os,io,base64,re
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_boe_surveys_v1 import discover,ccs_values,urls
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          def compare(i,z,h):
+              a=history(d["macro"]["GBP"][i],"Q");z={k:v for k,v in z.items() if k>=min(a)};common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+              print("UK_FINAL_COMPARE",json.dumps({"i":i,"overlap":len(common),"n":len(a),"missing":sorted(set(a)-set(z)),"different":len(delta),"delta":[[k,str(a[k]),str(z[k])] for k in delta[:20]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old":fingerprint(a),"current":fingerprint(z),"sha":h},ensure_ascii=False),flush=True)
+          try:
+              ev=discover("ccs",date.today());w=load_workbook(io.BytesIO(base64.b64decode(ev["b64"])),read_only=True,data_only=True)
+              tab=w["Corporate annex"]
+              for j,r in enumerate(tab.iter_rows(max_col=3,values_only=True),1):
+                  if r[0] and ("availability" in str(r[0]).lower() or j==18):print("UK_CCS_ROW",j,json.dumps(r,default=str),flush=True)
+              q=str(tab.cell(18,1).value).strip();print("UK_CCS_QUESTION",q,flush=True)
+              z=ccs_values(w,{"sheet":"Corporate annex","question":q})
+              compare(10,{f"{k[:4]}-Q{(int(k[5:7])-1)//3+1}":v for k,v in z.items()},ev["sha"])
+          except Exception as e:print("UK_FINAL_BLOCKED CCS",str(e)[:250],flush=True)
+          try:
+              page="https://www.bankofengland.co.uk/bank-liabilities-survey/2026/2026-q3"
+              b,h=get(page);u=sorted(set(x for x in urls(b) if ".xlsx" in x.lower() or ".xls" in x.lower()))
+              print("UK_BLS_LINKS",json.dumps(u),flush=True)
+              for url in u[:3]:
+                  b,h=get(url);w=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+                  for tab in w.worksheets:
+                      print("UK_BLS_SHEET",tab.title,json.dumps(list(tab.iter_rows(min_row=1,max_row=15,max_col=8,values_only=True)),default=str),flush=True)
+                      for j,r in enumerate(tab.iter_rows(max_col=5,values_only=True),1):
+                          if any(re.search(r"capital|transfer price|marginal",str(x),re.I) for x in r[:2] if x):print("UK_BLS_ROW",tab.title,j,json.dumps(r,default=str),flush=True)
+          except Exception as e:print("UK_FINAL_BLOCKED BLS",str(e)[:250],flush=True)
+          try:
+              page="https://www.ons.gov.uk/businessindustryandtrade/constructionindustry/bulletins/constructionoutputingreatbritain/september2026newordersandconstructionoutputpriceindicesjulytoseptember2026"
+              b,h=get(page);s=b.decode("utf-8",errors="replace")
+              for m in re.finditer(r'href="([^"]+)"',s):
+                  u=m.group(1)
+                  if "neworders" in u.lower() and ("dataset" in u.lower() or "generator" in u.lower()):print("UK_NEW_ORDERS_LINK",u[:500],flush=True)
+          except Exception as e:print("UK_FINAL_BLOCKED construction",str(e)[:250],flush=True)
+          PY
