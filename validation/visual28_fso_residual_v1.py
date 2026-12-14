@@ -12,6 +12,8 @@ from validation.visual28_eurostat_direct_bulk_v1 import history,format_period
 CONTRACTS={**fso.CONTRACTS,1:("36970302","37063394",fso.ASSETS[1][1],"je-e-06.03.02.01.01","Monthly","XLSX")}
 SPECS={0:("Produzione industriale","CH_PRODUCTION_history_value","Index 2021=100","monthly",85),1:("Retail reale","CH_RETAIL_REAL_history_value","Index 2021=100","monthly",84),23:("Salari nominali · crescita annua (indice UST)","CH_FSO_SWI_NOMINAL_YOY_ANNUAL","% YoY","annual",33)}
 CONTRACTS[30]=CONTRACTS[23]
+CONTRACTS[21]=("36841137","36841137",fso.ASSETS[21][1],"je-e-09.03.04.01","Annual","XLSX")
+SPECS[21]=("Abitazioni vuote · quota del patrimonio",None,"% del patrimonio abitativo","annual",12)
 SPECS[30]=("Salari reali · crescita annua (indice UST)","CH_FSO_SWI_REAL_YOY_ANNUAL","% YoY","annual",33)
 PRIOR="https://dam-api.bfs.admin.ch/hub/api/dam/assets/36970302/master"
 PRIOR_SHA="9fce5eaf9ed7c66363d29f2124cfc9bf29ddbb1d12649553b9997ef363126bf4"
@@ -56,7 +58,7 @@ def replay(data,i,ev,cutoff):
         old,original,prior=collect(PRIOR)
         need(old["source_sha256"]==PRIOR_SHA and set(a)=={d for d in prior if min(a)<=d<=max(a)} and all(abs(a[d]-prior[d])<=EPS for d in a),"prior retail vintage reconciliation")
     tail=sorted((d,q) for d,q in v.items() if d>max(a))
-    if i==30:need(all(int(v[:4])==int(u[:4])+1 for u,v in zip([max(a)]+[d for d,q in tail],[d for d,q in tail])),"annual continuity")
+    if i in (21,30):need(all(int(v[:4])==int(u[:4])+1 for u,v in zip([max(a)]+[d for d,q in tail],[d for d,q in tail])),"annual continuity")
     if changes:need([d for d,q in tail]==["2026-10"],"reviewed new period")
     return r,a,window,changes,tail
 def promote(data,current,receipt,linked):
