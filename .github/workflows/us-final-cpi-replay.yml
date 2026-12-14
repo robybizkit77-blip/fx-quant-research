@@ -1,7 +1,7 @@
-name: Replay five US credit and liquidity series and Japan CPI
+name: Replay Chicago Fed activity index and existing US and Japan contracts
 on:
   push:
-    branches: [research/visual28-final-ledger-v2]
+    branches: [research/visual28-final-date-normalization-v1]
 permissions:
   contents: read
   actions: read
@@ -36,5 +36,5 @@ jobs:
           c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked,regs);rcc,pcc=promote_cpi(c,a,receipt,linked)
           print("US_FINAL_RECURRING",json.dumps(pc,ensure_ascii=False),flush=True)
           print("JP_CPI_RECURRING",json.dumps(pcc,ensure_ascii=False),flush=True)
-          assert c==a and not rc and not rcc and pc["verified"]==10 and pcc["verified"]==3 and pa["verified"]==10 and pca["verified"]==3
+          assert c==a and not rc and not rcc and pc["verified"]==11 and pcc["verified"]==3 and pa["verified"]==11 and pca["verified"]==3
           PY
