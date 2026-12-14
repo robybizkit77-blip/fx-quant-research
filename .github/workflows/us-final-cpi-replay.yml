@@ -1,0 +1,40 @@
+name: Replay five US credit and liquidity series and Japan CPI
+on:
+  push:
+    branches: [research/visual28-final-ledger-v2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,REG
+          from validation.visual28_fred_residual_us_v1 import acquire,promote
+          from validation.visual28_jp_cpi_components_v1 import acquire as acquire_cpi,promote as promote_cpi
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1))
+          receipt={"fred_residual_us_v1":acquire(date.today()),"jp_cpi_components_v1":acquire_cpi(date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked,regs);rb,pb=promote(b,d,receipt,linked,regs)
+          rca,pca=promote_cpi(a,d,receipt,linked);rcb,pcb=promote_cpi(b,d,receipt,linked)
+          print("US_FINAL_REPLAY",json.dumps(pa,ensure_ascii=False),flush=True)
+          print("JP_CPI_REPLAY",json.dumps(pca,ensure_ascii=False),flush=True)
+          assert a==b and ra==rb and pa==pb and rca==rcb and pca==pcb and links(raw,a)==linked
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked,regs);rcc,pcc=promote_cpi(c,a,receipt,linked)
+          print("US_FINAL_RECURRING",json.dumps(pc,ensure_ascii=False),flush=True)
+          print("JP_CPI_RECURRING",json.dumps(pcc,ensure_ascii=False),flush=True)
+          assert c==a and not rc and not rcc and pc["verified"]==10 and pcc["verified"]==3 and pa["verified"]==10 and pca["verified"]==3
+          PY
