@@ -30,4 +30,18 @@ jobs:
           print("KOF_EXPECTATIONS_REPLAY",json.dumps(r),flush=True)
           need(not rows and a==b,"read only")
           need(r["verified"]==2,"complete original publisher coverage")
+          # Exercise the same discovery route against the last real quarterly release.
+          from validation.visual28_kof_expectations_review_v1 import INDEX,discover,extract
+          from validation.visual28_liquidity_batch_v1 import get
+          u=INDEX+"/2026/11.html"
+          raw,h=get(u)
+          candidates=discover(raw,u,r"/press-releases/2026/11/[^/]*business.tendency[^/]*\.html$")
+          need(len(candidates)==1,"one official release")
+          ar,h=get(candidates[0])
+          docs=discover(ar,candidates[0],r"/Konjunkturumfragen/20\d{2}/[^/]*(?:detailed|detail)[^/]*\.pdf$")
+          need(len(docs)==1,"one detailed release")
+          pdf,h=get(docs[0])
+          values=extract(pdf,"2026-Q4",docs[0])
+          need(any(i==0 and k=="2026-Q4" and str(v)=="1.3" for i,k,v in values),"current quarter official value")
+          print("KOF_DISCOVERY_REPLAY",json.dumps({"article":candidates[0],"document":docs[0],"values":[[i,k,str(v)] for i,k,v in values]}),flush=True)
           PY
