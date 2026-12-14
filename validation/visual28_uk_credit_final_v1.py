@@ -48,7 +48,10 @@ def parse(ev,i,cutoff):
             if re.fullmatch("Q[1-4]",str(q)):
                 need(year is not None,"year header");periods[j]=f"{year}-Q{q[1]}"
         need(periods and list(periods.values())==sorted(set(periods.values())),"quarter header")
-        rows=[r for r in t.iter_rows(max_col=max(periods)+1,values_only=True) if str(r[1]).strip()==SPECS[i][2] and str(r[2]).strip()=="Past three months"]
+        rows=[];question=None
+        for r in t.iter_rows(max_col=max(periods)+1,values_only=True):
+            if r[1] is not None and str(r[1]).strip():question=str(r[1]).strip()
+            if question==SPECS[i][2] and str(r[2]).strip()==("Next three months" if i==18 else "Past three months"):rows.append(r)
         need(len(rows)==1,"exact question and past three months")
         z={}
         for j,k in periods.items():
@@ -85,7 +88,7 @@ def promote(d,current,receipt,linked,regs):
                 h=history(dict(old,observation_count=len(old["dates"])),"Q");need(max(h)==max(a) and h=={k:v for k,v in a.items() if min(h)<=k<=max(h)},"view overlap")
             if tail:
                 out=append(s,tail,z);need(history(out,"Q")==z,"history roundtrip")
-                out["staging_update_receipt"]={"status":"UK_CREDIT_FINAL_VERIFIED","source_url":ev["url"],"source_sha256":ev["sha"],"as_of":p["cutoff"],"added":len(tail),"first_release_PIT_certified":False,"prior_staging_update_receipt":s.get("staging_update_receipt")}
+                out["staging_update_receipt"]={"status":"UK_CREDIT_FINAL_VERIFIED","source_url":ev["url"],"source_sha256":ev["sha"],"as_of":p["cutoff"],"added":len(tail),"first_release_PIT_certified":False,"observation_semantics":"survey quarter; expected next three months" if i==18 else "observed past three months","prior_staging_update_receipt":s.get("staging_update_receipt")}
                 if old is not None:d[ref["section"]]["GBP"][ref["k"]]=append(old,tail,z)
                 d["macro"]["GBP"][i]=out;rows.append({"currency":"GBP","site_index":i,"label":label,"state":"APPENDED","reason":"UK_CREDIT_FINAL_VERIFIED","added":len(tail)})
             reports.append({"i":i,"status":"VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"latest":max(z)})
