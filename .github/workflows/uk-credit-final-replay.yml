@@ -1,0 +1,89 @@
+name: Replay UK corporate credit and bank liabilities and audit construction
+on:
+  push:
+    branches: [research/visual28-uk-credit-final-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install openpyxl==3.1.5
+      - name: Replay exact survey rows and inspect construction workbook
+        run: |
+          python - <<'PY'
+          import copy,json,os,io,base64
+          from pathlib import Path
+          from datetime import date
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read,links,REG
+          from validation.visual28_uk_credit_final_v1 import acquire,promote,SPECS,parse
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1))
+          receipt={"uk_credit_final_v1":acquire(date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked,regs);rb,pb=promote(b,d,receipt,linked,regs)
+          print("UK_CREDIT_REPLAY",json.dumps(pa,ensure_ascii=False),flush=True)
+          assert a==b and pa==pb and ra==rb and links(raw,a)==linked
+          assert all(a["macro"][c][i]==s for c,series in d["macro"].items() for i,s in enumerate(series) if (c,i) not in {("GBP",i) for i in SPECS})
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked,regs)
+          print("UK_CREDIT_RECURRING",json.dumps(pc,ensure_ascii=False),flush=True)
+          assert c==a and not rc and pc["verified"]==pa["verified"] and pc["added"]==0
+          try:
+              u="https://www.ons.gov.uk/file?uri=/businessindustryandtrade/constructionindustry/datasets/newordersintheconstructionindustry/current/bulletindataset7.xlsx"
+              bb,h=get(u);w=load_workbook(io.BytesIO(bb),read_only=True,data_only=True)
+              for t in w.worksheets:
+                  print("UK_CONSTRUCTION_SHEET",t.title,json.dumps(list(t.iter_rows(min_row=1,max_row=15,max_col=14,values_only=True)),default=str),flush=True)
+              print("UK_CONSTRUCTION_SHA",h,flush=True)
+          except Exception as e:print("UK_CONSTRUCTION_BLOCKED",str(e)[:250],flush=True)
+          from decimal import Decimal
+          import re
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          try:
+              ev=receipt["uk_credit_final_v1"]["rows"]["bls"];t=load_workbook(io.BytesIO(base64.b64decode(ev["b64"])),read_only=True,data_only=True)["Full Results Annex"]
+              h=list(t.iter_rows(min_row=24,max_row=25,max_col=100,values_only=True));ps={};y=None
+              for j,q in enumerate(h[1]):
+                  if isinstance(h[0][j],int):y=h[0][j]
+                  if re.fullmatch("Q[1-4]",str(q)):ps[j]=f"{y}-Q{q[1]}"
+              old=history(d["macro"]["GBP"][18],"Q");matches=[]
+              for n,row in enumerate(t.iter_rows(max_col=max(ps)+1,values_only=True),1):
+                  z={k:Decimal(str(row[j])) for j,k in ps.items() if isinstance(row[j],(int,float))}
+                  common=set(old)&set(z);exact=sum(old[k]==z[k] for k in common)
+                  if n in range(296,306) or exact>=30:matches.append({"row":n,"question":row[1],"horizon":row[2],"overlap":len(common),"exact":exact,"tail":[[k,str(z[k])] for k in sorted(z) if k>max(old)]})
+              print("UK_CAPITAL_CANDIDATES",json.dumps(matches,ensure_ascii=False),flush=True)
+          except Exception as e:print("UK_CAPITAL_BLOCKED",str(e),flush=True)
+          try:
+              t=w["Table 8"];old=history(d["macro"]["GBP"][38],"Q");z={}
+              for row in t.iter_rows(min_row=6,max_col=10,values_only=True):
+                  m=re.fullmatch(r"(Jan to Mar|Apr to Jun|Jul to Sep|Oct to Dec) (\d{4})",str(row[0]))
+                  if m and isinstance(row[9],(int,float)):
+                      k=f"{m[2]}-Q{['Jan to Mar','Apr to Jun','Jul to Sep','Oct to Dec'].index(m[1])+1}"
+                      if k>=min(old):z[k]=Decimal(str(row[9]))*100
+              common=set(old)&set(z);delta=[[k,str(old[k]),str(z[k])] for k in sorted(common) if old[k]!=z[k]]
+              print("UK_CONSTRUCTION_COMPARE",json.dumps({"n":len(old),"overlap":len(common),"missing":sorted(set(old)-set(z)),"delta":delta,"tail":[[k,str(z[k])] for k in sorted(z) if k>max(old)],"old":fingerprint(old),"current":fingerprint(z)},ensure_ascii=False),flush=True)
+          except Exception as e:print("UK_CONSTRUCTION_COMPARE_BLOCKED",str(e),flush=True)
+          from validation.visual28_uk_construction_final_v1 import acquire as acquire_construction,promote as promote_construction
+          receipt2={"uk_construction_final_v1":acquire_construction(date.today())}
+          x=copy.deepcopy(a);y=copy.deepcopy(a)
+          rx,px=promote_construction(x,a,receipt2,linked);ry,py=promote_construction(y,a,receipt2,linked)
+          print("UK_CONSTRUCTION_REPLAY",json.dumps(px,ensure_ascii=False),flush=True)
+          assert x==y and rx==ry and px==py and px["verified"]==1 and px["revised"]==20
+          assert x["macro"]["GBP"][38]["staging_update_receipt"]["previous_site_history"]["values"]==d["macro"]["GBP"][38]["values"]
+          z=copy.deepcopy(x);rz,pz=promote_construction(z,x,receipt2,linked)
+          print("UK_CONSTRUCTION_RECURRING",json.dumps(pz,ensure_ascii=False),flush=True)
+          assert z==x and not rz and pz["verified"]==1 and pz["revised"]==0 and pz["added"]==0
+          assert pa["verified"]==3 and pa["added"]==2
+          assert all(x["macro"][c][i]==v for c,series in d["macro"].items() for i,v in enumerate(series) if (c,i) not in {("GBP",10),("GBP",18),("GBP",19),("GBP",38)})
+          assert links(raw,x)==linked
+
+          PY
