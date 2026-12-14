@@ -26,20 +26,26 @@ jobs:
           from validation.visual28_eurostat_direct_bulk_v1 import history
           from validation.visual28_liquidity_batch_v1 import get
           a=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_guarded_append_v1 import SHARED_REGISTRY
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          regs=json.loads(SHARED_REGISTRY.search(raw).group(1))
+          for i,key in [(10,"BSI.M.U2.N.U.A20.A.1.U2.2250.Z01.E"),(11,"BSI.M.U2.N.U.A20.A.1.U2.2240.Z01.E")]:
+              s=a["macro"]["EUR"][i];old=history(s,"M")
+              url="https://data-api.ecb.europa.eu/service/data/"+key.replace(".","/",1)+"?format=csvdata&startPeriod="+min(old)
+              b,h=get(url);rr=list(csv.DictReader(io.StringIO(b.decode("utf-8-sig"))))
+              rawv={r["TIME_PERIOD"]:Decimal(r["OBS_VALUE"]) for r in rr if r["OBS_VALUE"]}
+              z={k:Decimal(str(float(v))) for k,v in rawv.items()}
+              delta=[k for k in old if old[k]!=z.get(k)]
+              refs=[r for r in regs if r["c"]=="EUR" and r["label"]==s["label"]]
+              print("ECB_REVIEW_PIN",json.dumps({"i":i,"label":s["label"],"engine":s.get("engine_series_id"),"source":s.get("source_url"),"provenance":s.get("current_vintage_provenance"),"old":fingerprint(old),"current":fingerprint(rawv),"normalized":fingerprint(z),"sha":h,"n":len(old),"overlap":len(old.keys()&z.keys()),"delta":len(delta),"max":str(max(abs(old[k]-z[k]) for k in delta if k in z)),"tail":sorted(z.keys()-old.keys()),"refs":refs,"view_comparisons":[{"section":r["section"],"key":r["k"],"same":history(a[r["section"]]["EUR"][r["k"]],"M")==old,"dates_equal":a[r["section"]]["EUR"][r["k"]]["dates"]==s["dates"]} for r in refs],"meta":{k:rr[0][k] for k in ["TITLE","TITLE_COMPL","UNIT","UNIT_MULT","FREQ"]},"start":min(old)},ensure_ascii=False),flush=True)
+          # More precise source contracts for adjusted housing lending and MIR new business volumes.
           specs=[]
-          for i,sector in [(10,"2250"),(11,"2240")]:
-              for adjustment in ["Y","N"]:
-                  for typ in ["V","U"]:
-                      for instr in ["A20","A20T"]:
-                          for coverage in ["1","I"]:
-                              specs.append((i,f"BSI.M.U2.{adjustment}.{typ}.{instr}.A.{coverage}.U2.{sector}.Z01.E",1))
-          for adjustment in ["Y","N"]:
-              for coverage in ["1","I"]:
-                  specs.append((28,f"BSI.M.U2.{adjustment}.V.A22.A.{coverage}.U2.2250.Z01.A",1))
-                  specs.append((28,f"BSI.M.U2.{adjustment}.U.A22.A.{coverage}.U2.2250.Z01.A",1))
-          for item in ["A2C","A2B","A2A"]:
-              for maturity in ["A","I","F"]:
-                  specs.append((34,f"MIR.M.U2.B.{item}.{maturity}.B.A.2250.EUR.N",1000))
+          for instr in ["A22","A22T"]:
+              for adj in ["Y","N"]:
+                  specs.append((28,f"BSI.M.U2.{adj}.U.{instr}.A.I.U2.2250.Z01.A",1))
+          for cov in ["A","P","R","N","B"]:
+              specs.append((34,f"MIR.M.U2.B.A2C.A.B.{cov}.2250.EUR.N",1000))
           def inspect(t):
               i,key,div=t
               try:
