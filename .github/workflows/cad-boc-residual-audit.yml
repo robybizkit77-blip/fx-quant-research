@@ -1,0 +1,50 @@
+name: Audit five residual Bank of Canada series
+on:
+  push:
+    branches: [research/visual28-cad-boc-residual-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Compare exact Valet series and preserve full source definitions
+        run: |
+          python - <<'PY'
+          import json,os,concurrent.futures
+          from pathlib import Path
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,need
+          from validation.visual28_eurostat_direct_bulk_v1 import history,period
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          def audit(spec):
+              i,code,f,title=spec
+              try:
+                  s=d["macro"]["CAD"][i];a=history(s,f)
+                  u="https://www.bankofcanada.ca/valet/observations/"+code+"/json"
+                  raw,h=get(u);r=json.loads(raw);meta=r["seriesDetail"][code]
+                  need(meta["label"]==title,"exact source label")
+                  z={}
+                  for row in r["observations"]:
+                      v=row.get(code,{}).get("v")
+                      if v is None or v=="":continue
+                      k=period(row["d"],f);q=Decimal(v)
+                      need(k is not None and k not in z and q.is_finite(),"unique source period")
+                      if k>=min(a):z[k]=q
+                  common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+                  print("CAD_BOC_AUDIT",json.dumps({"i":i,"code":code,"title":title,"metadata":meta,"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"site_id":s.get("source_series_id"),"engine":s.get("engine_series_id"),"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(z)),"different":len(delta),"delta":[[k,str(a[k]),str(z[k])] for k in delta[:20]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old":fingerprint(a),"current":fingerprint(z),"sha":h},ensure_ascii=False),flush=True)
+              except Exception as e:print("CAD_BOC_BLOCKED",i,code,str(e)[:250],flush=True)
+          specs=[(2,"BOS_PRICE_INDICATOR","Q","Price indicator"),(22,"PC1","Q","BOS Indicator"),(23,"BOS_ACTIVITY_INDICATOR","Q","Activity indicator"),(12,"V122667816","M","Business loans, Total"),(16,"CEER_BROADNM","M","Monthly nominal Canadian effective exchange rates")]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:list(pool.map(audit,specs))
+          PY
