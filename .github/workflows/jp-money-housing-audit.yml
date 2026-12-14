@@ -87,4 +87,23 @@ jobs:
               s=xlrd.open_workbook(file_contents=b).sheet_by_name("jyuu4")
               print("JP_STARTS_DATE_SCHEMA",json.dumps([[i,s.cell_value(i,0),s.cell_value(i,1)] for i in range(s.nrows) if 2010<=i<=2030 or (isinstance(s.cell_value(i,0),str) and ("年" in s.cell_value(i,0) or "2019" in s.cell_value(i,0)))][-110:],ensure_ascii=False),flush=True)
           except Exception as e:print("JP_FINAL_BLOCKED starts compare",str(e)[:250],flush=True)
+          try:
+              b,h=get("https://www.mlit.go.jp/sogoseisaku/jouhouka/content/jyuu4_ken3.xls")
+              s=xlrd.open_workbook(file_contents=b).sheet_by_name("jyuu4")
+              z={}
+              for i in range(s.nrows):
+                  k,v=s.cell_value(i,0),s.cell_value(i,1)
+                  if not isinstance(k,str) or not isinstance(v,(int,float)):continue
+                  m=re.fullmatch(r"\s*(元|\d+)年\s*(\d+)月\s*",unicodedata.normalize("NFKC",k))
+                  if not m:continue
+                  y,mo=m.groups();mo=int(mo)
+                  if i<837:continue
+                  if y=="31" and mo<=4:year=2019
+                  elif y=="元" and mo>=5:year=2019
+                  elif y.isdigit() and 2<=int(y)<=30:year=2018+int(y)
+                  else:continue
+                  k=f"{year:04d}-{mo:02d}";need(k not in z,"unique era period")
+                  z[k]=(Decimal(str(v))*12/1000).quantize(Decimal("1"),rounding=ROUND_HALF_UP)
+              compare(24,z,h)
+          except Exception as e:print("JP_FINAL_BLOCKED starts reconcile",str(e)[:250],flush=True)
           PY
