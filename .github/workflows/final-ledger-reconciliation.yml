@@ -48,3 +48,30 @@ jobs:
           for r in remaining:print("FINAL_LEDGER_PENDING",json.dumps(r,ensure_ascii=False),flush=True)
           for k,v in blocked.items():print("FINAL_LEDGER_BLOCKED",json.dumps({"currency":k[0],"index":k[1],**v},ensure_ascii=False),flush=True)
           PY
+      - name: Audit parallel official FRED and BLS residual sources
+        run: |
+          python - <<'PY'
+          import json,os,base64
+          from pathlib import Path
+          from datetime import date
+          from concurrent.futures import ThreadPoolExecutor
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_fred_direct_bulk_v1 import fetch,site_history,period
+          from validation.visual28_fred_residual_us_v1 import csv_values
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          specs=[("USD",38,"CFNAI","identity"),("USD",66,"RRPONTSYD","identity"),("USD",74,"DRTSCIS","identity"),("USD",75,"DRTSCLCC","identity"),("USD",76,"DRSDCILM","identity"),("USD",77,"DRSDCIS","identity"),("USD",51,"CUSR0000SACL1E","mom"),("USD",52,"CUSR0000SASLE","mom"),("NZD",2,"CPALTT01NZQ659N","identity"),("JPY",4,"LRUNTTTTJPM156S","identity"),("AUD",23,"AUSLOLITOAASTSAM","identity")]
+          def work(p):
+              c,i,code,mode=p;s=d["macro"][c][i];f=s["frequency"]
+              try:
+                  a=site_history(s);m,t,h,u=fetch(code);b,sh=get("https://fred.stlouisfed.org/graph/fredgraph.csv?id="+code+"&cosd=1900-01-01");v=csv_values(b,code)
+                  z={period(k,f):x for k,x in v.items()}
+                  if mode=="mom":
+                      keys=sorted(z);z={k:(z[k]/z[keys[j-1]]-1)*100 for j,k in enumerate(keys) if j}
+                  common=set(a)&set(z);delta=sorted((abs(a[k]-z[k]),k) for k in common if a[k]!=z[k])
+                  print("RESIDUAL_SOURCE_AUDIT",json.dumps({"c":c,"i":i,"code":code,"mode":mode,"linked":(c,i) in linked,"site":{k:s.get(k) for k in ("label","unit","frequency","source_series_id","engine_series_id","source_url","last_date")},"meta":m,"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(z))[:20],"extra_internal":len({k for k in z if min(a)<=k<=max(a)}-set(a)),"different":len(delta),"max_abs":str(delta[-1][0]) if delta else "0","examples":[[k,str(a[k]),str(z[k])] for _,k in delta[-5:]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)][-10:],"sha":sh},ensure_ascii=False),flush=True)
+              except Exception as e:print("RESIDUAL_SOURCE_BLOCKED",c,i,code,str(e)[:250],flush=True)
+          with ThreadPoolExecutor(max_workers=5) as pool:list(pool.map(work,specs))
+          PY
