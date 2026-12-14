@@ -1,0 +1,50 @@
+name: Reconcile complete macro certification ledger
+on:
+  push:
+    branches: [research/visual28-final-ledger-v2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Reconcile baseline and all production receipts by exact country and index
+        run: |
+          python - <<'PY'
+          import json,os
+          from collections import Counter
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,count,need
+          from validation.visual28_source_catalog_v1 import catalog
+          p=Path(os.environ["RUNNER_TEMP"])/"verified";raw=(p/"visual28.html").read_bytes();d=read(raw);receipt=json.loads((p/"receipt.json").read_text())
+          old=json.loads(Path("validation/visual28_822_receipt_index_v1.json").read_text())
+          c=catalog(d,{k:[] for k in d["macro"]},old)
+          pending={(r["currency"],r["site_index"]):r for r in c["pending_inventory"]}
+          families={"AUD":"abs_exact_residual abs_monthly_cpi abs_spending_reviewed abs_vintage_residual rba_abs_revisions rba_productivity_reviewed rba_residual","USD":"bls_employment_residual fred_residual_us fred_us_revisions nyfed_sce_residual","GBP":"boe_credit_residual boe_savanta_residual boe_surveys ons_residual uk_boe_money uk_construction_final uk_credit_final uk_nominal_yields uk_paye uk_prices_residual","JPY":"boj_linked_credit_reviewed boj_linked_m3 boj_reviewed esri_growth_reviewed esri_levels_reviewed japan_bop_residual japan_customs_residual jgb_direct_residual jp_activity_housing_reviewed jp_cpi_components jp_esri_cycle jp_financial_final jp_machinery_orders jp_reserve_housing jp_tankan_forecast","CAD":"ca_labour_final cad_boc_residual cad_cpi_archive cad_permit_values statcan_housing_labour_residual","EUR":"ea21_context ecb_all_ratings_residual ecb_credit_stocks ecb_curve_residual ecb_enterprise_demand ecb_financial_reviewed ecb_housing_standards ecb_linked_m3_bls ecb_mortgage_residual ecfin_batch eurostat_core_residual eurostat_full_revision eurostat_reviewed_vintage","CHF":"fso_residual kof_expectations seco_consumer snb_expectations swiss_kof_seco_residual","NZD":"rbnz_batch statsnz_cpi statsnz_large statsnz_lci statsnz_retail"}
+          defaults={name:cc for cc,names in families.items() for name in names.split()}
+          passed={};blocked={}
+          for name,r in receipt.items():
+              if not isinstance(r,dict) or not isinstance(r.get("rows"),list) or "verified" not in r:continue
+              good=0
+              for x in r["rows"]:
+                  cc=x.get("c",x.get("currency",defaults.get(name)));i=x.get("i",x.get("site_index"))
+                  need(cc in d["macro"] and type(i)==int and 0<=i<len(d["macro"][cc]),"unmapped production row "+name)
+                  key=(cc,i);status=x.get("status","")
+                  if "VERIFIED" in status or status=="CURRENT_MATCH_NO_TAIL":
+                      passed.setdefault(key,[]).append(name);good+=1
+                  else:blocked[key]={"connector":name,"status":status,"reason":x.get("reason")}
+              need(good==r["verified"],"verified status count "+name)
+          extra=set(pending)&set(passed);remaining=[dict(v,blocked=blocked.get(k)) for k,v in pending.items() if k not in extra]
+          need(c["configured_currently_matching"]+len(extra)+len(remaining)==1240,"ledger conservation")
+          print("FINAL_LEDGER_SUMMARY",json.dumps({"baseline":c["configured_currently_matching"],"additional_unique":len(extra),"ledger_certified":1240-len(remaining),"remaining":len(remaining),"by_currency":dict(Counter(r["currency"] for r in remaining)),"observations":count(d),"shared":len(links(raw,d))}),flush=True)
+          for r in remaining:print("FINAL_LEDGER_PENDING",json.dumps(r,ensure_ascii=False),flush=True)
+          for k,v in blocked.items():print("FINAL_LEDGER_BLOCKED",json.dumps({"currency":k[0],"index":k[1],**v},ensure_ascii=False),flush=True)
+          PY
