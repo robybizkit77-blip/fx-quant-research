@@ -1,0 +1,70 @@
+name: Verify seven UK producer price derivations and four house price histories
+on:
+  push:
+    branches: [research/visual28-uk-ppi-hpi-exact-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Recover archive formula and validate original mixed vintage
+        run: |
+          python - <<'PY'
+          import json,os,io,csv
+          from pathlib import Path
+          from decimal import Decimal
+          from datetime import date
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_ons_direct_bulk_v1 import fetch,FILES
+          from validation.visual28_statcan_derived_v1 import prior
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          _,res,err=fetch(("ppi.csv",FILES["ppi.csv"],[(c,"M") for c in ["GHIP","GB7S","GD74","GHIO"]]))
+          if res:
+              url,h,_,rd,table=res
+              for i,code,lag in [(50,"GHIP",1),(51,"GHIP",12),(53,"GB7S",1),(54,"GB7S",12),(56,"GD74",1),(57,"GD74",12),(140,"GHIO",12)]:
+                  s=d["macro"]["GBP"][i];a=history(s,"M");p=s.get("current_vintage_provenance") or {};title,z=table[(code,"M")]
+                  printed={k:Decimal(str(v)) for k,v in p.get("published_overlap_values",{}).items()}
+                  modes={}
+                  for digits in [3,4,5,6,8,10]:
+                      for formula in [0,1,2]:
+                          b={}
+                          for k,v in z.items():
+                              q=prior(k,lag)
+                              if q not in z or not z[q]:continue
+                              if formula==0:x=round((float(v)/float(z[q])-1)*100,digits)
+                              elif formula==1:x=round((float(v)-float(z[q]))*100/float(z[q]),digits)
+                              else:x=float(((v/z[q]-1)*100).quantize(Decimal(1).scaleb(-digits)))
+                              b[k]=Decimal(str(x))
+                          b.update(printed)
+                          common=set(a)&set(b)
+                          modes[f"{digits}:{formula}"]={"different":sum(a[k]!=b[k] for k in common),"overlap":len(common),"max_diff":str(max((abs(a[k]-b[k]) for k in common),default=0)),"examples":[[k,str(a[k]),str(b[k])] for k in sorted(common) if a[k]!=b[k]][:3]}
+                  print("UK_PPI_FORMULA",json.dumps({"i":i,"source_sha":h,"n":len(a),"published_overlays":len(printed),"source_title":title,"metadata":{k:p.get(k) for k in ["cdid","sha256","archive"]},"best":sorted(modes.items(),key=lambda x:x[1]["different"])[:4]}),flush=True)
+          else:print("UK_PPI_ERROR",err,flush=True)
+          for month in ["2026-09","2026-10"]:
+              u="https://publicdata.landregistry.gov.uk/market-trend-data/house-price-index-data/Average-prices-"+month+".csv"
+              try:
+                  raw,h=get(u);rows=list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+                  print("UKHPI_HEADER",json.dumps({"month":month,"sha":h,"columns":list(rows[0]),"uk_examples":[x for x in rows if x.get("Area_Code")=="K02000001"][-1:]}),flush=True)
+                  for i,col in [(27,"Annual_Change"),(208,"Average_Price"),(209,"Average_Price_SA"),(210,"Monthly_Change")]:
+                      a=history(d["macro"]["GBP"][i],"M");b={}
+                      for row in rows:
+                          if row.get("Area_Code")!="K02000001" or not row.get(col):continue
+                          t=row["Date"];k=t[:7] if t[4:5]=="-" else t[-4:]+"-"+t[3:5]
+                          assert k not in b
+                          b[k]=Decimal(row[col])
+                      common=set(a)&set(b);diff=[k for k in common if a[k]!=b[k]]
+                      print("UKHPI_COMPARE",json.dumps({"i":i,"month":month,"sha":h,"n":len(a),"overlap":len(common),"different":len(diff),"max_diff":str(max((abs(a[k]-b[k]) for k in common),default=0)),"latest":max(b),"examples":[[k,str(a[k]),str(b[k])] for k in sorted(diff)[-3:]]}),flush=True)
+              except Exception as e:print("UKHPI_BLOCKED",month,str(e)[:250],flush=True)
+          PY
