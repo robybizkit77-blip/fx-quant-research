@@ -1,0 +1,77 @@
+name: Audit remaining Japanese financial and Tankan series
+on:
+  push:
+    branches: [research/visual28-jp-financial-final-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Compare Japanese assets loans and discover exact Tankan forecast codes
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,concurrent.futures
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from urllib.parse import urlencode
+          from validation.visual28_continuity_v1 import read,need
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          def compare(i,a,z,h,meta):
+              z={k:v for k,v in z.items() if k>=min(a)};common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+              print("JP_FIN_COMPARE",json.dumps({"i":i,"overlap":len(common),"n":len(a),"missing":sorted(set(a)-set(z)),"different":len(delta),"max_abs":str(max((abs(a[k]-z[k]) for k in common),default=0)),"delta":[[k,str(a[k]),str(z[k])] for k in delta[:12]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old":fingerprint(a),"current":fingerprint(z),"sha":h,"meta":meta},ensure_ascii=False),flush=True)
+          def assets():
+              try:
+                  a=history(d["macro"]["JPY"][12],"M");u="https://fred.stlouisfed.org/graph/fredgraph.csv?"+urlencode({"id":"JPNASSETS","cosd":min(a)+"-01"})
+                  b,h=get(u);rr=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));z={}
+                  for r in rr:
+                      v=r["JPNASSETS"]
+                      if v not in ("","."):z[r[rr.fieldnames[0]][:7]]=Decimal(v)
+                  compare(12,a,z,h,{"url":u})
+              except Exception as e:print("JP_FIN_BLOCKED assets",str(e)[:250],flush=True)
+          def boj(db,code,start):
+              u="https://www.stat-search.boj.or.jp/api/v1/getDataCode?"+urlencode({"format":"json","lang":"en","db":db,"startDate":start,"endDate":date.today().strftime("%Y%m"),"code":code})
+              b,h=get(u);j=json.loads(b);need(str(j["STATUS"])=="200" and j.get("NEXTPOSITION") in (None,"") and len(j["RESULTSET"])==1,"BoJ response")
+              x=j["RESULTSET"][0];v=x["VALUES"];need(len(v["SURVEY_DATES"])==len(v["VALUES"]),"array length")
+              z={}
+              for k,q in zip(v["SURVEY_DATES"],v["VALUES"]):
+                  if q in (None,"","NA","--"):continue
+                  k=str(k);k=k[:4]+"-"+k[4:];need(k not in z,"unique period");z[k]=Decimal(str(q))
+              return z,h,{k:v for k,v in x.items() if k!="VALUES"}
+          def loans():
+              try:
+                  a=history(d["macro"]["JPY"][70],"M");start=str(int(min(a)[:4])-1)+min(a)[5:]
+                  z,h,meta=boj("MD11","DLCLAEDBLTPN",start)
+                  rates={}
+                  for k,v in z.items():
+                      p=str(int(k[:4])-1)+k[4:]
+                      if p in z and z[p]!=0:rates[k]=(v/z[p]-1)*100
+                  compare(70,a,rates,h,meta)
+              except Exception as e:print("JP_FIN_BLOCKED loans",str(e)[:250],flush=True)
+          def tankan():
+              for i,prefix in [(20,"TK99F1000601GCQ"),(22,"TK99F2000601GCQ")]:
+                  s=d["macro"]["JPY"][i];a={k.replace("/","-"):Decimal(str(v)) for k,v in zip(s["dates"],s["values"])}
+                  for suffix in ["02000","01001","02001","00000"]:
+                      code=prefix+suffix
+                      try:
+                          z,h,meta=boj("CO",code,min(a).replace("-",""))
+                          print("JP_TANKAN_CANDIDATE",json.dumps({"i":i,"code":code,"meta":meta,"head":list(z.items())[:3],"tail":list(z.items())[-3:]},default=str,ensure_ascii=False),flush=True)
+                          if "forecast" in meta.get("NAME_OF_TIME_SERIES","").lower():compare(i,a,z,h,meta)
+                      except Exception as e:print("JP_TANKAN_BLOCKED",i,code,str(e)[:180],flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              fs=[pool.submit(f) for f in (assets,loans,tankan)]
+              for f in fs:f.result()
+          PY
