@@ -17,6 +17,7 @@ def get(u):
         need(f.status==200 and p.scheme=="https" and p.hostname=="www.e-stat.go.jp" and 0<len(b)<=4_000_000,"official HTTP evidence")
     return {"url":u,"sha":sha(b),"b64":base64.b64encode(b).decode()}
 def unpack(r,u):
+    need("error" not in r,"source unavailable: "+str(r.get("error",""))[:180])
     need(r["url"]==u,"publisher URL")
     b=base64.b64decode(r["b64"],validate=True)
     need(0<len(b)<=4_000_000 and sha(b)==r["sha"],"source digest")
@@ -25,9 +26,18 @@ def acquire(cutoff):
     r={"cutoff":cutoff.isoformat(),"rows":{}}
     try:r["catalog"]=get(CATALOG)
     except Exception as e:r["catalog"]={"error":str(e)[:250]}
+    files={}
     for i,(fid,*_) in SPECS.items():
-        try:r["rows"][str(i)]=get(url(fid))
-        except Exception as e:r["rows"][str(i)]={"error":str(e)[:250]}
+        if fid not in files:
+            for attempt in range(3):
+                try:
+                    files[fid]=get(url(fid));break
+                except Exception as e:
+                    files[fid]={"error":str(e)[:250]}
+                    if attempt<2:
+                        import time
+                        time.sleep(attempt+1)
+        r["rows"][str(i)]=files[fid]
     return r
 def metadata(catalog,fid,title,cutoff):
     t=unpack(catalog,CATALOG).decode("utf-8")
