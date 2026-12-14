@@ -1,0 +1,48 @@
+name: Replay reviewed ECB revisions and diagnose paired GDP
+on:
+  push:
+    branches: [research/visual28-ecb-active-vintage-v2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Validate ECB revised vintages and GDP discrepancy
+        run: |
+          python - <<'PY'
+          import json,os,copy,base64
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_ecb_financial_reviewed_v1 import acquire,promote
+          from validation.visual28_fred_precision_v1 import acquire as acquire_fred,history,transform,csv_values
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);r={"ecb_financial_reviewed_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("ECB_ACTIVE_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and links(raw,a)==linked
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("ECB_ACTIVE_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["verified"]==2
+          assert pa["verified"]==2 and pa["revised"]==16 and pa["added"]==2
+          assert all(a["macro"]["EUR"][i]["staging_update_receipt"]["reviewed_active_vintages"][-1]["previous_site_history"]["values"]==d["macro"]["EUR"][i]["values"] for i in (15,16))
+          ev=acquire_fred(date.today())["rows"]["CLV10MNACB1GQSCAEA20Q"]
+          print("GDP_SOURCE_STATUS",json.dumps({k:v for k,v in ev.items() if k!="csv_b64"}),flush=True)
+          if ev["status"]=="ACQUIRED":
+              raw=base64.b64decode(ev["csv_b64"]);z=csv_values(raw,ev["code"])
+              for i,mode,tol in [(35,"growth",Decimal("0.05000001")),(36,"identity",Decimal("0.00000051"))]:
+                  a=history(d["macro"]["EUR"][i]);b=transform(z,a,mode);common=set(a)&set(b)
+                  delta=[[k,str(a[k]),str(b[k])] for k in sorted(common) if abs(a[k]-b[k])>tol]
+                  print("GDP_PAIRED_AUDIT",json.dumps({"i":i,"overlap":len(common),"missing":sorted(set(a)-set(b)),"different_beyond_tolerance":len(delta),"delta":delta[:15],"tail":[[k,str(b[k])] for k in sorted(b) if k>max(a)],"old":fingerprint(a),"current":fingerprint({k:b[k] for k in b if k>=min(a)})}),flush=True)
+          PY
