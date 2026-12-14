@@ -1,0 +1,51 @@
+name: Audit eight Canadian building permit series against latest official release
+on:
+  push:
+    branches: [research/visual28-cad-permits-revision-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Identify exact revised periods, source metadata, and current history hashes
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,links,need
+          from validation.visual28_eurostat_direct_bulk_v1 import history,period,ending
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_statcan_direct_bulk_v1 import fetch,coord
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          for group in [list(range(211,216)),list(range(216,219))]:
+              got=fetch([(1675119645+i-211,140) for i in group])
+              for i in group:
+                  s=d["macro"]["CAD"][i];v=1675119645+i-211
+                  try:
+                      a,m,h,mh,err=got[v];need(err is None,err or "source unavailable")
+                      need(int(m["productId"])==34100292 and int(m["vectorId"])==v and int(m["frequencyCode"])==6 and int(m["terminated"])==0,"metadata")
+                      old=history(s,"M");z={}
+                      for x in a["vectorDataPoint"]:
+                          if x.get("value") is None:continue
+                          k=period(x["refPer"],"M")
+                          if k<min(old) or ending(k,"M")>date.today():continue
+                          q=Decimal(str(x["value"]))*Decimal(".001")
+                          need(q.is_finite() and k not in z,"unique values")
+                          z[k]=q
+                      common=set(old)&set(z);delta=[[k,str(old[k]),str(z[k])] for k in sorted(common) if old[k]!=z[k]]
+                      tail=[[k,str(z[k])] for k in sorted(z) if k>max(old)]
+                      print("CAD_PERMITS_REVIEW",json.dumps({"i":i,"label":s["label"],"unit":s["unit"],"source_id":s.get("source_series_id"),"source":s.get("source_url"),"provenance":s.get("current_vintage_provenance"),"linked":("CAD",i) in linked,"metadata":{k:m.get(k) for k in ("vectorId","productId","coordinate","SeriesTitleEn","memberUomCode","scalarFactorCode","frequencyCode")},"sha":h,"meta_sha":mh,"old":fingerprint(old),"current":fingerprint(z),"overlap":len(common),"missing":sorted(set(old)-set(z)),"delta":delta,"tail":tail},ensure_ascii=False),flush=True)
+                  except Exception as e:print("CAD_PERMITS_BLOCKED",i,str(e)[:250],flush=True)
+          PY
