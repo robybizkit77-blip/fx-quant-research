@@ -68,7 +68,7 @@ jobs:
           for r in results:print("FSO_SOURCE_DISCOVERY",json.dumps(r,ensure_ascii=False),flush=True)
           import urllib.request,io
           u=urls[2];b,h=get(u);meta=json.loads(b);v=meta["variables"]
-          query=[{"code":x["code"],"selection":{"filter":"item","values":vals}} for x,vals in zip(v,[["CH"],["0"],["0"],["1"],[str(y) for y in range(2015,2027)]])]
+          query=[{"code":x["code"],"selection":{"filter":"item","values":vals}} for x,vals in zip(v,[["CH"],["0"],["0"],["1"],[str(y) for y in range(2015,2025)]])]
           payload=json.dumps({"query":query,"response":{"format":"json-stat2"}}).encode()
           try:
               with urllib.request.urlopen(urllib.request.Request(u,data=payload,headers={"Content-Type":"application/json","User-Agent":"FX Quant Research official data verification"}),timeout=35) as res:raw=res.read(2_000_001)
@@ -111,6 +111,12 @@ jobs:
                           z[y]=r[11]
           site=a["macro"]["CHF"][30];old={int(k[:4]):v for k,v in zip(site["dates"],site["values"])}
           print("FSO_WAGES_EXACT",json.dumps({"n":len(z),"overlap":len(old.keys()&z.keys()),"differences":[[k,v,z.get(k)] for k,v in old.items() if z.get(k)!=v],"sha":h}),flush=True)
+          # Locate durable statistical catalogue route for subsequent editions of T39.
+          for u in ["https://statistik.admin.ch/en/asset/36506614","https://www.bfs.admin.ch/bfs/en/home/statistics/work-income/wages-income-employment-labour-costs/wage-evolution.assetdetail.36506614.html","https://www.bfs.admin.ch/bfs/en/home/statistics/work-income/wages-income-employment-labour-costs/wage-evolution.html","https://statistik.admin.ch/en/statistics/work-income/wages-income-employment-labour-costs/wage-evolution"]:
+              try:
+                  b,h=get(u);p=P(u);p.feed(b.decode("utf-8",errors="replace"))
+                  print("FSO_WAGE_CATALOGUE",json.dumps({"url":u,"sha":h,"links":sorted(p.links)[:100]}),flush=True)
+              except Exception as e:print("FSO_WAGE_CATALOGUE_ERROR",u,str(e),flush=True)
           scripts=[v for r in results if "viz.bfs.admin.ch" in r["url"] for v in r.get("scripts",[]) if urlparse(v).hostname=="viz.bfs.admin.ch"]
           for u in scripts[:15]:
               try:
