@@ -74,6 +74,15 @@ jobs:
               with urllib.request.urlopen(urllib.request.Request(u,data=payload,headers={"Content-Type":"application/json","User-Agent":"FX Quant Research official data verification"}),timeout=35) as res:raw=res.read(2_000_001)
               print("FSO_VACANCY_EXACT",json.dumps(json.loads(raw),ensure_ascii=False),flush=True)
           except Exception as e:print("FSO_VACANCY_ERROR",str(e),flush=True)
+          import urllib.error
+          # Request only combinations explicitly allowed by the PXWeb dimension metadata.
+          print("FSO_VACANCY_META",json.dumps({"title":meta["title"],"codes":[{"code":x["code"],"values":x["values"] if len(x["values"])<80 else x["values"][:5]} for x in v]},ensure_ascii=False),flush=True)
+          for fmt in ["json-stat2","json-stat","csv","json"]:
+              try:
+                  payload=json.dumps({"query":query,"response":{"format":fmt}}).encode()
+                  with urllib.request.urlopen(urllib.request.Request(u,data=payload,headers={"Content-Type":"application/json","User-Agent":"FX Quant Research official data verification"}),timeout=30) as res:raw=res.read(2_000_001)
+                  print("FSO_VACANCY_RESPONSE",fmt,raw.decode("utf-8",errors="replace")[:6000],flush=True);break
+              except urllib.error.HTTPError as e:print("FSO_VACANCY_HTTP",fmt,e.code,e.read(2000).decode("utf-8",errors="replace"),flush=True)
           import openpyxl
           assets=[x for r in results if "2026-0493" in r["url"] for x in r.get("links",[]) if x.startswith("https://dam-api.bfs.admin.ch/")]
           def workbook(u):
@@ -89,6 +98,19 @@ jobs:
               except Exception as e:return {"url":u,"error":str(e)[:200]}
           with ThreadPoolExecutor(max_workers=6) as ex:
               for r in ex.map(workbook,assets):print("FSO_WAGE_WORKBOOK",json.dumps(r,default=str,ensure_ascii=False),flush=True)
+          b,h=get("https://dam-api.bfs.admin.ch/hub/api/dam/assets/36506614/master")
+          w=openpyxl.load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+          z={}
+          for sh in [w["1976-2009"],w["2010-2025"]]:
+              print("FSO_WAGE_HEADER",sh.title,json.dumps([list(r) for r in sh.iter_rows(min_row=1,max_row=13,max_col=14,values_only=True)],default=str),flush=True)
+              for r in sh.iter_rows(max_col=14,values_only=True):
+                  if re.fullmatch(r"\d{4}",str(r[0]).strip()) and isinstance(r[11],(int,float)):
+                      y=int(str(r[0]).strip())
+                      if 1993<=y<=2025:
+                          if y in z and z[y]!=r[11]:raise ValueError("ambiguous annual total")
+                          z[y]=r[11]
+          site=a["macro"]["CHF"][30];old={int(k[:4]):v for k,v in zip(site["dates"],site["values"])}
+          print("FSO_WAGES_EXACT",json.dumps({"n":len(z),"overlap":len(old.keys()&z.keys()),"differences":[[k,v,z.get(k)] for k,v in old.items() if z.get(k)!=v],"sha":h}),flush=True)
           scripts=[v for r in results if "viz.bfs.admin.ch" in r["url"] for v in r.get("scripts",[]) if urlparse(v).hostname=="viz.bfs.admin.ch"]
           for u in scripts[:15]:
               try:
