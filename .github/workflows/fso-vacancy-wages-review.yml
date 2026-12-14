@@ -1,0 +1,75 @@
+name: Audit Swiss housing vacancy and annual wage source tables
+on:
+  push:
+    branches: [research/visual28-fso-vacancy-wages-v2]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Identify official dataflow and exact wage history
+        run: |
+          python - <<'PY'
+          import json,os,re
+          from concurrent.futures import ThreadPoolExecutor
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urljoin,urlparse
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          a=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          for i in [21,30]:
+              s=a["macro"]["CHF"][i]
+              print("FSO_SITE",i,json.dumps({"label":s["label"],"dates":s["dates"],"values":s["values"],"sources":s.get("history_sources",[])}),flush=True)
+          urls=[
+              "https://viz.bfs.admin.ch/assets/09/ga-09.03.04/de/index.html",
+              "https://www.pxweb.bfs.admin.ch/api/v1/de/px-x-0902020300_101/px-x-0902020300_101.px",
+              "https://www.pxweb-admin-a.bfs.admin.ch/api/v1/de/px-x-0902020300_101/px-x-0902020300_101.px",
+              "https://data.rks.ch/data/real-wages-switzerland/",
+              "https://statistik.admin.ch/en/news/2026-0493",
+              "https://www.bfs.admin.ch/de/newnsb/kgvqAd91MYZr",
+              "https://stats.swiss/vis?df%5Bag%5D=CH1.LWZ&df%5Bds%5D=disseminate&df%5Bid%5D=DF_LWZ_1&dq=....&lc=de"
+          ]
+          class P(HTMLParser):
+              def __init__(self,u):super().__init__();self.u=u;self.links=set();self.scripts=set();self.inrow=False;self.row=[];self.rows=[]
+              def handle_starttag(self,t,attrs):
+                  attrs=dict(attrs)
+                  if t in ("a","script"):
+                      p=attrs.get("href" if t=="a" else "src")
+                      if p:
+                          v=urljoin(self.u,p)
+                          if t=="script":self.scripts.add(v)
+                          elif re.search(r"\.xlsx|\.csv|\.json|\.px|statistik.admin.ch|bfs.admin.ch|stats.swiss|sdmx",v,re.I):self.links.add(v)
+                  if t=="tr":self.inrow=True;self.row=[]
+              def handle_endtag(self,t):
+                  if t=="tr" and self.inrow:self.rows.append(" ".join(self.row));self.inrow=False
+              def handle_data(self,t):
+                  if self.inrow and t.strip():self.row.append(t.strip())
+          def inspect(u):
+              try:
+                  b,h=get(u);s=b.decode("utf-8",errors="replace")
+                  if s.lstrip().startswith("{"):
+                      j=json.loads(s)
+                      return {"url":u,"sha":h,"keys":list(j),"variables":[{"code":v.get("code"),"text":v.get("text"),"values":v.get("values",[])[:5],"valueTexts":v.get("valueTexts",[])[:5]} for v in j.get("variables",[])]}
+                  p=P(u);p.feed(s)
+                  return {"url":u,"sha":h,"links":sorted(p.links)[:80],"scripts":sorted(p.scripts),"rows":[r for r in p.rows if re.match(r"19\d\d|20\d\d",r)][:90]}
+              except Exception as e:return {"url":u,"error":str(e)[:200]}
+          with ThreadPoolExecutor(max_workers=6) as ex:results=list(ex.map(inspect,urls))
+          for r in results:print("FSO_SOURCE_DISCOVERY",json.dumps(r,ensure_ascii=False),flush=True)
+          scripts=[v for r in results if "viz.bfs.admin.ch" in r["url"] for v in r.get("scripts",[]) if urlparse(v).hostname=="viz.bfs.admin.ch"]
+          for u in scripts[:15]:
+              try:
+                  b,h=get(u);s=b.decode("utf-8",errors="replace")
+                  hits=sorted(set(re.findall(r"['\"]([^'\"]{1,160}\.(?:csv|json|tsv|xlsx))['\"]",s,re.I)))
+                  print("FSO_VIZ_DATA",json.dumps({"url":u,"sha":h,"paths":hits[:50]}),flush=True)
+              except Exception as e:print("FSO_VIZ_ERROR",str(e)[:160])
+          PY
