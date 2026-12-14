@@ -1,0 +1,86 @@
+name: Residual UK Canada Japan batch source audit
+on:
+  push:
+    branches: [research/visual28-final-three-country-batch-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        country: [GBP, CAD, JPY]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      COUNTRY: ${{ matrix.country }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Audit residual histories against official sources
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,re
+          from datetime import date
+          from pathlib import Path
+          from decimal import Decimal,ROUND_HALF_UP,ROUND_HALF_EVEN
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);c=os.environ["COUNTRY"];linked=links(raw,d)
+          ids={"GBP":[5,7,10,13,14,15,16,17,18,19,27,30,31,38,46,50,51,53,54,56,57,208,209,210],"CAD":[1,2,3,6,12,16,22,23,26,43,50,101,104,105],"JPY":[3,4,11,12,14,20,22,24,25,26,30,38,39,40,41,43,44,45,58,70]}[c]
+          for i in ids:
+              s=d["macro"][c][i]
+              print("RESIDUAL_META",json.dumps({"c":c,"i":i,"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"id":s.get("source_series_id"),"engine":s.get("engine_series_id"),"source":s.get("source_url"),"route":s.get("external_sync_route"),"provenance":s.get("current_vintage_provenance"),"receipt_status":(s.get("staging_update_receipt") or {}).get("status"),"linked":(c,i) in linked,"n":len(s["dates"]),"last":s["last_date"],"start":s["dates"][0]},ensure_ascii=False),flush=True)
+          def compare(i,b,f):
+              a=history(d["macro"][c][i],f);common=sorted(set(a)&set(b))
+              return {"i":i,"n":len(a),"overlap":len(common),"different":sum(a[k]!=b[k] for k in common),"missing":sorted(set(a)-set(b))[-8:],"max_diff":str(max((abs(a[k]-b[k]) for k in common),default=0)),"latest":max(b),"tail":[[k,str(b[k])] for k in sorted(set(b)-set(a)) if k>max(a)][-4:]}
+          if c=="GBP":
+              from validation.visual28_ons_direct_bulk_v1 import fetch,FILES
+              from urllib.parse import urlencode
+              for i,code in [(30,"IHYQ"),(31,"ABMI")]:
+                  for dataset in ["pn2","ukea","qna"]:
+                      try:
+                          u="https://api.ons.gov.uk/timeseries/"+code.lower()+"/dataset/"+dataset+"/data"
+                          b,h=get(u);j=json.loads(b);q={x["year"]+"-"+x["quarter"]:Decimal(x["value"]) for x in j.get("quarters",[]) if x.get("value") not in (None,"","..")}
+                          print("ONS_GDP_API",json.dumps({"url":u,"sha":h,"description":j.get("description"),**compare(i,q,"Q")},ensure_ascii=False),flush=True)
+                      except Exception as e:print("ONS_GDP_BLOCKED",i,dataset,str(e)[:250],flush=True)
+              _,res,error=fetch(("ppi.csv",FILES["ppi.csv"],[(x,"M") for x in ["GHIP","GB7S","GD74"]]))
+              if res:
+                  u,h,_,rd,table=res
+                  for i,code,lag in [(50,"GHIP",1),(51,"GHIP",12),(53,"GB7S",1),(54,"GB7S",12),(56,"GD74",1),(57,"GD74",12)]:
+                      from validation.visual28_statcan_derived_v1 import prior
+                      title,z=table[(code,"M")]
+                      v={k:((x/z[prior(k,lag)]-1)*100).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP) for k,x in z.items() if prior(k,lag) in z and z[prior(k,lag)]}
+                      print("ONS_PPI_DERIVED",json.dumps({"url":u,"sha":h,"title":title,**compare(i,v,"M")}),flush=True)
+              else:print("ONS_PPI_BLOCKED",error,flush=True)
+          elif c=="CAD":
+              from validation import visual28_statcan_direct_bulk_v1 as wds
+              from validation.visual28_cad_cpi_ties_v1 import SPECS
+              for i,(sid,label,title,coord,ties) in SPECS.items():
+                  try:
+                      v=int(sid[1:]);a,h=wds.request("getDataFromVectorsAndLatestNPeriods",[{"vectorId":v,"latestN":1200}]);m,mh=wds.request("getSeriesInfoFromVector",[{"vectorId":v}])
+                      obs=wds.index(a)[v];meta=wds.index(m)[v]
+                      print("CAD_SINGLE_VECTOR",json.dumps({"i":i,"n":len(obs["vectorDataPoint"]),"sha":h,"meta_sha":mh,"title":meta.get("SeriesTitleEn") or meta.get("seriesTitleEn"),"product":meta["productId"],"coordinate":meta["coordinate"]}),flush=True)
+                  except Exception as e:
+                      print("CAD_SINGLE_BLOCKED",i,str(e)[:250],flush=True)
+                      if "429" in str(e) or "cooldown" in str(e):break
+          else:
+              from validation.visual28_fred_direct_bulk_v1 import fetch
+              for i in (3,4):
+                  s=d["macro"][c][i];code=s.get("fred_series_id") or s.get("source_series_id")
+                  if not code:
+                      match=re.search(r"/(?:series|data)/([A-Z0-9_]+)",s.get("source_url",""));code=match[1] if match else None
+                  if not code:continue
+                  try:
+                      u="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+code
+                      b,h=get(u);v={x[0][:7]:Decimal(x[1]) for x in list(csv.reader(io.StringIO(b.decode("utf-8-sig"))))[1:] if len(x)==2 and x[1] not in ("",".")}
+                      print("JPY_FRED_DIRECT",json.dumps({"code":code,"sha":h,**compare(i,v,"M")}),flush=True)
+                  except Exception as e:print("JPY_FRED_BLOCKED",i,str(e)[:250],flush=True)
+          PY
