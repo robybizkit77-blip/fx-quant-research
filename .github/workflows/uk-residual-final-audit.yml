@@ -78,4 +78,22 @@ jobs:
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
               futures=[pool.submit(boe,s) for s in [(7,"LPMVTVX"),(13,"LPMAUYN")]]+[pool.submit(gdp),pool.submit(payroll)]
               for f in futures:f.result()
+          try:
+              u="https://www.ons.gov.uk/generator?uri=/employmentandlabourmarket/peopleinwork/earningsandworkinghours/bulletins/earningsandemploymentfrompayasyouearnrealtimeinformationuk/november2026/cbe55fb4&format=csv"
+              raw,h=get(u);rr=list(csv.reader(io.StringIO(raw.decode("utf-8-sig"))))
+              a=hist(d["macro"]["GBP"][5],"M");z={}
+              for row in rr:
+                  if len(row)<2 or not row[1].isdigit():continue
+                  k=datetime.strptime(row[0],"%b %Y").strftime("%Y-%m");z[k]=Decimal(row[1])
+              compare(5,a,z,h,{"url":u,"exclude_flash":True})
+          except Exception as e:print("UK_FINAL_BLOCKED PAYE compare",str(e)[:250],flush=True)
+          for i,code in [(30,"IHYQ"),(31,"ABMI")]:
+              for u in ["https://www.ons.gov.uk/economy/grossdomesticproductgdp/timeseries/"+code.lower()+"/qna/data","https://www.ons.gov.uk/economy/grossdomesticproductgdp/timeseries/"+code.lower()+"/pgdp/data"]:
+                  try:
+                      raw,h=get(u);j=json.loads(raw);z={}
+                      for row in j["quarters"]:
+                          if not row.get("value"):continue
+                          k=row["date"].replace(" ","-");z[k]=Decimal(row["value"])
+                      compare(i,hist(d["macro"]["GBP"][i],"Q"),z,h,{"url":u,"description":j.get("description")})
+                  except Exception as e:print("UK_GDP_ALT_BLOCKED",i,u,str(e)[:200],flush=True)
           PY
