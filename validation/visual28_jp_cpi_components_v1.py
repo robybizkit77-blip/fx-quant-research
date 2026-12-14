@@ -5,6 +5,7 @@ from decimal import Decimal
 from validation.visual28_continuity_v1 import need,sha
 from validation.visual28_eurostat_direct_bulk_v1 import history,ending,format_period
 SPECS={
+3:("000040482953","0001","All items","Subgroup Index; Percentage change over the year (January 1971 - the Recent Month)","CPALTT01JPM659N"),
 44:("000040482953","0178","All items, less fresh food and energy","Subgroup Index; Percentage change over the year (January 1971 - the Recent Month)","JP_STAT_CPI_EX_FRESH_FOOD_ENERGY_YOY"),
 45:("000040482956","0220","Services","Goods and Service Group Index; Percentage change over the year (January 1971 - the Recent Month)","JP_STAT_CPI_SERVICES_YOY")}
 BASE="https://www.e-stat.go.jp"
@@ -49,7 +50,7 @@ def promote(d,current,receipt,linked):
     for i,(fid,code,title,cat_title,site_id) in SPECS.items():
         try:
             s=current["macro"]["JPY"][i];need(d["macro"]["JPY"][i]==s and ("JPY",i) not in linked,"independent scope")
-            need(s["source_series_id"]==site_id and s["frequency"]=="monthly" and s["unit"]=="% YoY","site identity")
+            need(s["source_series_id"]==site_id and s["frequency"]=="monthly" and s["unit"]==("Percent YoY" if i==3 else "% YoY"),"site identity")
             last,release=metadata(ev["catalog"],fid,cat_title,cutoff)
             r=ev["rows"][str(i)];b=unpack(r,url(fid))
             rr=list(csv.reader(io.StringIO(b.decode("cp932"))))
