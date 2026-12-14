@@ -1,0 +1,81 @@
+name: Audit remaining UK payroll money and GDP series
+on:
+  push:
+    branches: [research/visual28-uk-residual-final-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Compare five UK histories and inspect payroll source
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,concurrent.futures
+          from pathlib import Path
+          from datetime import date,datetime
+          from decimal import Decimal
+          from urllib.parse import urlencode,urlparse
+          from validation.visual28_continuity_v1 import read,need
+          from validation.visual28_eurostat_direct_bulk_v1 import history,period
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_ons_direct_bulk_v1 import FILES,download_archive,archive_period
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          def hist(s,f):
+              out={}
+              for k,v in zip(s["dates"],s["values"]):
+                  try:p=period(k,f)
+                  except Exception:p=datetime.strptime(k,"%d %b %Y").strftime("%Y-%m")
+                  need(p not in out,"unique original period");out[p]=Decimal(str(v))
+              return out
+          def compare(i,a,z,h,meta):
+              z={k:v for k,v in z.items() if k>=min(a)};common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+              print("UK_FINAL_COMPARE",json.dumps({"i":i,"overlap":len(common),"n":len(a),"missing":sorted(set(a)-set(z)),"different":len(delta),"delta":[[k,str(a[k]),str(z[k])] for k in delta[:20]],"max_abs":str(max((abs(a[k]-z[k]) for k in common),default=0)),"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old":fingerprint(a),"current":fingerprint(z),"sha":h,"meta":meta},ensure_ascii=False),flush=True)
+          def boe(spec):
+              i,code=spec
+              try:
+                  s=d["macro"]["GBP"][i];a=hist(s,"M")
+                  u="https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?"+urlencode({"csv.x":"yes","Datefrom":"01/Jan/"+min(a)[:4],"Dateto":date.today().strftime("%d/%b/%Y"),"SeriesCodes":code,"CSVF":"TN","UsingCodes":"Y","VPD":"Y","VFD":"N"})
+                  raw,h=get(u);r=csv.DictReader(io.StringIO(raw.decode("utf-8-sig")));z={}
+                  need(code in r.fieldnames,"series header")
+                  for x in r:
+                      if x[code] in ("",None,".."):continue
+                      k=datetime.strptime(x[r.fieldnames[0]].strip(),"%d %b %Y").strftime("%Y-%m");need(k not in z,"unique source period");z[k]=Decimal(x[code])
+                  compare(i,a,z,h,{"code":code,"url":u,"site_label":s["label"],"unit":s["unit"]})
+              except Exception as e:print("UK_FINAL_BLOCKED",i,str(e)[:250],flush=True)
+          def gdp():
+              try:
+                  u="https://www.ons.gov.uk/file?"+urlencode({"uri":urlparse(FILES["qna.csv"]).path+"/qna.csv"})
+                  raw,h=download_archive(u);rr=list(csv.reader(io.StringIO(raw.decode("utf-8-sig"))))
+                  hd=next(x for x in rr if x and x[0].strip().lower()=="cdid")
+                  for i,code in [(30,"IHYQ"),(31,"ABMI")]:
+                      s=d["macro"]["GBP"][i];a=hist(s,"Q");col=hd.index(code);z={}
+                      for row in rr:
+                          if len(row)<=col:continue
+                          k=archive_period(row[0],"Q")
+                          if not k or not row[col].strip():continue
+                          try:v=Decimal(row[col])
+                          except Exception:continue
+                          need(k not in z,"unique GDP period");z[k]=v
+                      compare(i,a,z,h,{"code":code,"title":rr[0][col],"url":u,"unit":s["unit"]})
+              except Exception as e:print("UK_FINAL_BLOCKED GDP",str(e)[:250],flush=True)
+          def payroll():
+              try:
+                  u="https://www.ons.gov.uk/generator?uri=/employmentandlabourmarket/peopleinwork/earningsandworkinghours/bulletins/earningsandemploymentfrompayasyouearnrealtimeinformationuk/november2026/cbe55fb4&format=csv"
+                  raw,h=get(u);rr=list(csv.reader(io.StringIO(raw.decode("utf-8-sig"))))
+                  print("UK_PAYE_SCHEMA",json.dumps({"url":u,"sha":h,"head":rr[:15],"tail":rr[-5:]},ensure_ascii=False),flush=True)
+              except Exception as e:print("UK_FINAL_BLOCKED PAYE",str(e)[:250],flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              futures=[pool.submit(boe,s) for s in [(7,"LPMVTVX"),(13,"LPMAUYN")]]+[pool.submit(gdp),pool.submit(payroll)]
+              for f in futures:f.result()
+          PY
