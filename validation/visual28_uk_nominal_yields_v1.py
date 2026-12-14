@@ -67,7 +67,10 @@ def promote(data,current,receipt,linked,regs):
             need(s==data["macro"]["GBP"][i] and s["label"]==f"Rendimento {m}Y" and s["engine_series_id"]==f"GBP_RATES_2016_2026_{m}Y" and s["unit"]==unit and s["frequency"]=="daily","site identity")
             need((("GBP",i) in linked)==is_linked,"shared scope")
             a=hist(s);z=sources[m];b={k:v for k,v in z.items() if min(a)<=k<=max(a)}
-            need(len(a)>=n and set(a)==set(b) and all(abs(a[k]-b[k])<=TOL for k in a),"complete precision-matched overlap")
+            need(len(a)>=n and set(a)<=set(b) and all(abs(a[k]-b[k])<=TOL for k in a),"complete precision-matched overlap: missing="+str(sorted(set(a)-set(b)))[:200])
+            gaps=sorted(set(b)-set(a))
+            # Preserve the reviewed stored calendar; separately record additional historical source sessions.
+            need(not gaps or is_linked,"unreviewed internal source dates for unlinked maturity")
             tail=sorted((k,v) for k,v in z.items() if k>max(a));refs=[r for r in regs if r["c"]=="GBP" and r["label"]==s["label"] and same(s,r["macro_identity"])]
             need(len(refs)==int(is_linked),"registered view count");views=[]
             for ref in refs:
@@ -76,10 +79,10 @@ def promote(data,current,receipt,linked,regs):
                 h=hist(old);need(max(h)==max(a) and h=={k:v for k,v in a.items() if min(h)<=k<=max(h)},"view overlap")
                 views.append((sec,k,append(old,tail)))
             if tail:
-                out=append(s,tail);out["staging_update_receipt"]={"status":"UK_NOMINAL_YIELDS_VERIFIED","source_url":ROOT+"glcnominalddata.zip","source_sha256":ev["rows"]["glcnominalddata.zip"]["sha"],"latest_sha256":ev["rows"]["latest-yield-curve-data.zip"]["sha"],"as_of":ev["cutoff"],"added":len(tail),"overlap_tolerance":"0.00005 percentage points; preserve stored values","first_release_PIT_certified":False}
+                out=append(s,tail);out["staging_update_receipt"]={"status":"UK_NOMINAL_YIELDS_VERIFIED","source_url":ROOT+"glcnominalddata.zip","source_sha256":ev["rows"]["glcnominalddata.zip"]["sha"],"latest_sha256":ev["rows"]["latest-yield-curve-data.zip"]["sha"],"as_of":ev["cutoff"],"added":len(tail),"overlap_tolerance":"0.00005 percentage points; preserve stored values","historical_source_dates_not_in_stored_calendar":gaps,"first_release_PIT_certified":False}
                 data["macro"]["GBP"][i]=out
                 for sec,k,v in views:data[sec]["GBP"][k]=v
                 rows.append({"currency":"GBP","site_index":i,"label":s["label"],"state":"APPENDED","reason":"UK_NOMINAL_YIELDS_VERIFIED","added":len(tail)})
-            reports.append({"i":i,"status":"VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"latest":max(z)})
+            reports.append({"i":i,"status":"VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"historical_source_dates_not_in_stored_calendar":gaps,"latest":max(z)})
         except Exception as e:reports.append({"i":i,"status":"BLOCKED_REVIEW","reason":str(e)[:250],"added":0})
     return rows,{"verified":sum(r["status"]!="BLOCKED_REVIEW" for r in reports),"added":sum(r["added"] for r in reports),"rows":reports}
