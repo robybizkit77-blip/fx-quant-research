@@ -62,4 +62,21 @@ jobs:
                   u=m.group(1)
                   if "neworders" in u.lower() and ("dataset" in u.lower() or "generator" in u.lower()):print("UK_NEW_ORDERS_LINK",u[:500],flush=True)
           except Exception as e:print("UK_FINAL_BLOCKED construction",str(e)[:250],flush=True)
+          try:
+              b,h=get("https://www.bankofengland.co.uk/-/media/boe/files/bank-liabilities-survey/2026/bls-2026-q3-annex.xlsx");w=load_workbook(io.BytesIO(b),read_only=True,data_only=True);t=w["Full Results Annex"]
+              heads=list(t.iter_rows(min_row=1,max_row=35,max_col=100,values_only=True))
+              for n,row in enumerate(heads,1):
+                  if any(re.fullmatch("Q[1-4]",str(v).strip()) for v in row):print("UK_BLS_PERIOD_HEADER",n,json.dumps(row,default=str),flush=True)
+              for i,n in [(18,298),(19,399)]:
+                  row=list(t.iter_rows(min_row=n,max_row=n,max_col=100,values_only=True))[0]
+                  print("UK_BLS_VALUES",i,json.dumps(row,default=str),flush=True)
+              print("UK_BLS_HEAD_CONTEXT",json.dumps(heads[15:30],default=str),flush=True)
+          except Exception as e:print("UK_FINAL_BLOCKED BLS values",str(e)[:250],flush=True)
+          try:
+              u="https://www.ons.gov.uk/businessindustryandtrade/constructionindustry/datasets/newordersintheconstructionindustry/current"
+              b,h=get(u);s=b.decode("utf-8",errors="replace")
+              for m in re.finditer(r'href="([^"]+)"',s):
+                  v=m.group(1)
+                  if ".xlsx" in v.lower() or ".xls" in v.lower():print("UK_CONSTRUCTION_WORKBOOK",v[:500],flush=True)
+          except Exception as e:print("UK_FINAL_BLOCKED construction dataset",str(e)[:250],flush=True)
           PY
