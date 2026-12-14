@@ -1,0 +1,90 @@
+name: Audit remaining Japan Tankan and UK yields
+on:
+  push:
+    branches: [research/visual28-jp-uk-last-sources-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install openpyxl==3.1.5
+      - name: Compare exact publisher identities and histories
+        run: |
+          python - <<'PY'
+          import json,os,io,zipfile,re
+          from pathlib import Path
+          from decimal import Decimal
+          from datetime import date,datetime
+          from urllib.parse import urlencode
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_boc_boj_exact_residual_v1 import hist
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          def compare(c,i,a,z,h,meta):
+              z={k:v for k,v in z.items() if k>=min(a)};common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+              print("FINAL_SOURCE_COMPARE",json.dumps({"c":c,"i":i,"overlap":len(common),"n":len(a),"missing":sorted(set(a)-set(z))[:40],"different":len(delta),"delta":[[k,str(a[k]),str(z[k])] for k in delta[:20]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)][-20:],"old":fingerprint(a),"current":fingerprint(z),"sha":h,"meta":meta},ensure_ascii=False),flush=True)
+          for i,code in [(20,"TK99F1000601GCQ11000"),(22,"TK99F2000601GCQ11000")]:
+              try:
+                  s=d["macro"]["JPY"][i];a=hist(dict(s,dates=[x.replace("/","-") for x in s["dates"]],last_date=s["last_date"].replace("/","-")),"Q")
+                  u="https://www.stat-search.boj.or.jp/api/v1/getDataCode?"+urlencode({"format":"json","lang":"en","db":"CO","startDate":min(a)[:4]+f"{int(min(a)[-1]):02d}","endDate":f"{date.today().year}{(date.today().month-1)//3+1:02d}","code":code})
+                  b,h=get(u);j=json.loads(b);print("TANKAN_STATUS",i,j.get("STATUS"),j.get("MESSAGE"),flush=True)
+                  x=j["RESULTSET"][0];z={}
+                  for k,v in zip(x["VALUES"]["SURVEY_DATES"],x["VALUES"]["VALUES"]):
+                      if v not in (None,"","NA","--"):
+                          k=str(k);z[k[:4]+"-Q"+str(int(k[-2:]))]=Decimal(str(v))
+                  compare("JPY",i,a,z,h,{k:v for k,v in x.items() if k!="VALUES"})
+              except Exception as e:print("TANKAN_BLOCKED",i,str(e)[:250],flush=True)
+          try:
+              b,h=get("https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/uknom05.zip");z=zipfile.ZipFile(io.BytesIO(b))
+              print("UK_YIELD_FILES",z.namelist(),flush=True)
+              for n in z.namelist():
+                  if not n.lower().endswith(".xlsx"):continue
+                  w=load_workbook(io.BytesIO(z.read(n)),read_only=True,data_only=True)
+                  for t in w.worksheets:
+                      if "spot" not in t.title.lower():continue
+                      print("UK_YIELD_SHEET",n,t.title,json.dumps(list(t.iter_rows(min_row=1,max_row=7,max_col=55,values_only=True)),default=str),flush=True)
+                      print("UK_YIELD_LAST",json.dumps(list(t.iter_rows(min_row=max(1,t.max_row-2),max_col=55,values_only=True)),default=str),flush=True)
+          except Exception as e:print("UK_YIELD_BLOCKED",str(e)[:250],flush=True)
+          try:
+              b,h=get("https://www.jil.go.jp/english/estatis/eshuyo/e0208.html");s=b.decode("utf-8",errors="replace")
+              for line in s.splitlines():
+                  if re.search(r"\.xlsx?|\.csv|active job openings|applicants",line,re.I):print("JP_JOB_LINK",line.strip()[:500],flush=True)
+          except Exception as e:print("JP_JOB_BLOCKED",str(e)[:250],flush=True)
+          try:
+              b,h=get("https://www.bankofengland.co.uk/statistics/yield-curves");s=b.decode("utf-8",errors="replace")
+              for m in re.finditer(r'href="([^"]+)"',s):
+                  u=m.group(1)
+                  if ".zip" in u.lower() or "nominal" in u.lower():print("UK_YIELD_CATALOG",u[:500],flush=True)
+          except Exception as e:print("UK_YIELD_CATALOG_BLOCKED",str(e)[:250],flush=True)
+          try:
+              b,h=get("https://www.jil.go.jp/english/estatis/eshuyo/e0208.html")
+              from html.parser import HTMLParser
+              class T(HTMLParser):
+                  def __init__(self):super().__init__();self.tables=[];self.t=None;self.r=None;self.c=None
+                  def handle_starttag(self,tag,attrs):
+                      if tag=="table":self.t=[]
+                      elif tag=="tr" and self.t is not None:self.r=[]
+                      elif tag in ("td","th") and self.r is not None:self.c=[]
+                  def handle_data(self,data):
+                      if self.c is not None:self.c.append(data)
+                  def handle_endtag(self,tag):
+                      if tag in ("td","th") and self.c is not None:self.r.append(" ".join("".join(self.c).split()));self.c=None
+                      elif tag=="tr" and self.r is not None:self.t.append(self.r);self.r=None
+                      elif tag=="table" and self.t is not None:self.tables.append(self.t);self.t=None
+              p=T();p.feed(b.decode("utf-8",errors="replace"))
+              for t in p.tables:
+                  if any("Active job openings" in " ".join(r) for r in t):print("JP_JOB_TABLE",json.dumps(t[:12],ensure_ascii=False),json.dumps(t[-15:],ensure_ascii=False),"n",len(t),"sha",h,flush=True)
+          except Exception as e:print("JP_JOB_TABLE_BLOCKED",str(e)[:250],flush=True)
+          PY

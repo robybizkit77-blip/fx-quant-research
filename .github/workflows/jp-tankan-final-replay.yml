@@ -1,0 +1,81 @@
+name: Replay Tankan forecasts and audit official UK yields
+on:
+  push:
+    branches: [research/visual28-jp-uk-last-sources-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: python -m pip install openpyxl==3.1.5
+      - run: |
+          python - <<'PY'
+          import copy,json,os,io,zipfile
+          from pathlib import Path
+          from datetime import date
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_jp_tankan_forecast_v1 import acquire,promote,SPECS
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);receipt={"jp_tankan_forecast_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,receipt,linked);rb,pb=promote(b,d,receipt,linked)
+          print("JP_TANKAN_REPLAY",json.dumps(pa,ensure_ascii=False),flush=True)
+          assert a==b and ra==rb and pa==pb and links(raw,a)==linked
+          assert all(a["macro"][c][i]==s for c,series in d["macro"].items() for i,s in enumerate(series) if (c,i) not in {("JPY",i) for i in SPECS})
+          assert all(a[k]==d[k] for k in d if k!="macro")
+          c=copy.deepcopy(a);rc,pc=promote(c,a,receipt,linked)
+          print("JP_TANKAN_RECURRING",json.dumps(pc,ensure_ascii=False),flush=True)
+          assert c==a and not rc and pc["verified"]==2 and pc["added"]==0 and pa["verified"]==2 and pa["added"]==2
+          PY
+      - name: Compare all four UK maturities with full official historical archive
+        run: |
+          python - <<'PY'
+          import io,zipfile,json,os,urllib.request
+          from pathlib import Path
+          from datetime import date,datetime
+          from decimal import Decimal
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read,sha,need
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);base="https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/"
+          sources={}
+          for name in ("glcnominalddata.zip","latest-yield-curve-data.zip"):
+              try:
+                  # Historical archive exceeds the generic small-receipt limit.
+                  with urllib.request.urlopen(urllib.request.Request(base+name,headers={"User-Agent":"FX Quant Research validation/1.0"}),timeout=90) as f:
+                      from urllib.parse import urlparse
+                      need(f.status==200 and urlparse(f.url).scheme=="https" and urlparse(f.url).hostname=="www.bankofengland.co.uk","official response")
+                      blob=f.read(100_000_001)
+                  need(0<len(blob)<=100_000_000,"archive size")
+                  z=zipfile.ZipFile(io.BytesIO(blob));print("UK_ARCHIVE_OK",name,len(blob),sha(blob),z.namelist(),flush=True)
+                  for n in z.namelist():
+                      if not n.lower().endswith(".xlsx") or "nominal" not in n.lower():continue
+                      if name.startswith("glc") and not any(str(y) in n for y in range(2020,2027)):continue
+                      w=load_workbook(io.BytesIO(z.read(n)),read_only=True,data_only=True)
+                      if "4. spot curve" not in w.sheetnames:continue
+                      t=w["4. spot curve"];need(t.cell(1,2).value=="UK nominal spot curve","nominal curve identity")
+                      hdr=list(t.iter_rows(min_row=4,max_row=4,values_only=True))[0]
+                      cols={m:hdr.index(m) for m in (2,5,10,25)}
+                      for row in t.iter_rows(min_row=5,values_only=True):
+                          if not isinstance(row[0],datetime):continue
+                          k=row[0].date().isoformat()
+                          for m,j in cols.items():
+                              if isinstance(row[j],(int,float)):sources.setdefault(m,{})[k]=Decimal(str(row[j]))
+              except Exception as e:print("UK_ARCHIVE_BLOCKED",name,str(e)[:250],flush=True)
+          for i,m in [(14,10),(15,25),(16,2),(17,5)]:
+              s=d["macro"]["GBP"][i];a=dict(zip(s["dates"],map(lambda v:Decimal(str(v)),s["values"])));z=sources.get(m,{})
+              common=sorted(set(a)&set(z));delta=[(k,str(a[k]),str(z[k])) for k in common if abs(a[k]-z[k])>Decimal("0.00005")]
+              print("UK_YIELD_COMPARE",json.dumps({"i":i,"tenor":m,"n":len(a),"first":min(a),"last":max(a),"overlap":len(common),"different_above_half_4dp":len(delta),"delta":delta[:10],"max_abs":str(max((abs(a[k]-z[k]) for k in common),default=Decimal(0))),"missing":len(set(a)-set(z)),"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)][:80]},ensure_ascii=False),flush=True)
+          PY

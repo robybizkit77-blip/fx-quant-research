@@ -1,0 +1,45 @@
+name: Audit active ECB revisions and remaining quarterly GDP
+on:
+  push:
+    branches: [research/visual28-jp-uk-last-sources-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Review revisions without writing any checkpoint
+        run: |
+          python - <<'PY'
+          import json,os,base64,csv,io
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_ecb_financial_reviewed_v1 import acquire,history,SPECS
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);ev=acquire(d,date.today())
+          for p in SPECS:
+              i=p["i"]
+              try:
+                  a=history(d["macro"]["EUR"][i]);r=ev["rows"][str(i)]
+                  z={x["TIME_PERIOD"]:Decimal(x["OBS_VALUE"]) for x in csv.DictReader(io.StringIO(base64.b64decode(r["b64"]).decode("utf-8-sig"))) if x["OBS_VALUE"] and x["KEY"]==p["key"] and all(x.get(k)==q for k,q in p["meta"].items())}
+                  b={k:Decimal(str(float(v))) for k,v in z.items()};delta=[k for k in sorted(set(a)&set(b)) if a[k]!=b[k]]
+                  print("ECB_ACTIVE_REVISION_AUDIT",json.dumps({"i":i,"overlap":len(set(a)&set(b)),"missing":sorted(set(a)-set(b)),"different":len(delta),"max_abs":str(max((abs(a[k]-b[k]) for k in delta),default=Decimal(0))),"delta":[[k,str(a[k]),str(b[k])] for k in delta],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old":fingerprint(a),"current":fingerprint(z),"sha":r["sha"]}),flush=True)
+              except Exception as e:print("ECB_ACTIVE_REVISION_BLOCKED",i,str(e)[:250],flush=True)
+          from validation.visual28_fred_precision_v1 import acquire as acquire_fred
+          try:
+              r=acquire_fred(date.today())
+              print("FRED_GDP_RECEIPT_KEYS",json.dumps({k:list(v) if isinstance(v,dict) else type(v).__name__ for k,v in r.items()}),flush=True)
+          except Exception as e:print("FRED_GDP_BLOCKED",str(e)[:250],flush=True)
+          PY
