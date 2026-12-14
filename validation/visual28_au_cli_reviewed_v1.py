@@ -37,6 +37,6 @@ def promote(d,current,receipt,linked):
             need(cf_history(out)==a|{k:Decimal(str(float(z[k]))) for k in tail},"preservation")
             out["staging_update_receipt"]={"status":"AU_CLI_REVIEWED","source_sha256":r["source_sha256"],"table_sha256":r["table_sha256"],"first_release_PIT_certified":False,"added":len(tail),"reviewed_historical_precision":str(diff),"prior_receipt":s.get("staging_update_receipt")}
             d["macro"]["AUD"][23]=out;rows.append({"currency":"AUD","site_index":23,"label":s["label"],"state":"APPENDED","reason":"AU_CLI_REVIEWED","added":len(tail)})
-        reports.append({"i":23,"status":"VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"max_abs_difference":str(diff)})
-    except Exception as e:reports.append({"i":23,"status":"BLOCKED_REVIEW","added":0,"reason":str(e)[:250]})
+        reports.append({"c":"AUD","i":23,"status":"VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"max_abs_difference":str(diff)})
+    except Exception as e:reports.append({"c":"AUD","i":23,"status":"BLOCKED_REVIEW","added":0,"reason":str(e)[:250]})
     return rows,{"verified":sum(r["status"].startswith("VERIFIED") for r in reports),"added":sum(r["added"] for r in reports),"rows":reports}
