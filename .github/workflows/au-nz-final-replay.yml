@@ -1,0 +1,66 @@
+name: Replay Australian CLI and audit NZ CPI source
+on:
+  push:
+    branches: [research/visual28-au-nz-final-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Replay Australian leading indicator
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_au_cli_reviewed_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);r={"au_cli_reviewed_v1":acquire(date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("AU_CLI_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["verified"]==1 and links(raw,a)==linked
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("AU_CLI_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["verified"]==1
+          PY
+      - name: Double replay all three official Stats NZ CPI histories
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_statsnz_cpi_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);r={"statsnz_cpi_v1":acquire(date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("NZ_HEADLINE_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["verified"]==3 and links(raw,a)==linked
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("NZ_HEADLINE_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["verified"]==3
+          PY
+      - name: Fingerprint the reviewed Australian historical overlap
+        run: |
+          python - <<'PY'
+          import json,os,base64,hashlib
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_au_cli_reviewed_v1 import acquire,CODE
+          from validation.visual28_fred_residual_us_v1 import cf_history,csv_values
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes());s=d["macro"]["AUD"][23]
+          a=cf_history(s);r=acquire(date.today())["row"];b=csv_values(base64.b64decode(r["csv_b64"]),CODE)
+          def fp(x):return hashlib.sha256(json.dumps([[k,str(x[k].normalize())] for k in sorted(x)],separators=(",",":")).encode()).hexdigest()
+          print("AU_CLI_HISTORICAL_PIN",json.dumps({"first":min(a),"last":max(a),"count":len(a),"site":fp(a),"source":fp({k:b[k] for k in a})}),flush=True)
+          PY

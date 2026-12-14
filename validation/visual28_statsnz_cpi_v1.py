@@ -6,7 +6,7 @@ from urllib.parse import urljoin,urlsplit
 from validation.visual28_guarded_append_v1 import need
 from validation.visual28_liquidity_batch_v1 import get
 from validation.visual28_eurostat_direct_bulk_v1 import history,ending,format_period
-SPECS={49:("STATSNZ_CPI_TRADEABLES_YOY","CPI tradeables YoY","CPIQ.SE9NS6000","Tradable All Groups"),50:("STATSNZ_CPI_NONTRADEABLES_YOY","CPI non-tradeables YoY","CPIQ.SE9NS6500","Non-Tradable All Groups")}
+SPECS={2:("CPALTT01NZQ659N","CPI headline","CPIQ.SE9A","All groups"),49:("STATSNZ_CPI_TRADEABLES_YOY","CPI tradeables YoY","CPIQ.SE9NS6000","Tradable All Groups"),50:("STATSNZ_CPI_NONTRADEABLES_YOY","CPI non-tradeables YoY","CPIQ.SE9NS6500","Non-Tradable All Groups")}
 LIMIT=20_000_000
 PACKED_LIMIT=2_000_000
 def sha(x):return hashlib.sha256(x).hexdigest()
@@ -53,7 +53,7 @@ def parse(payload):
     for r in reader:
         i=codes.get(r["Series_reference"])
         if i is None:continue
-        need(r["UNITS"]=="Index" and r["Subject"]=="CPI" and r["Group"]=="CPI Non-standard Tradable & Non-tradable Component Series" and r["Series_title_1"]==SPECS[i][3] and r["Series_title_2"]=="NA","series identity")
+        need(r["UNITS"]=="Index" and r["Subject"]=="CPI" and r["Group"]==("CPI All Groups for New Zealand" if i==2 else "CPI Non-standard Tradable & Non-tradable Component Series") and r["Series_title_1"]==SPECS[i][3] and r["Series_title_2"]=="NA","series identity")
         if r["Data_value"] in ("","NA",".."):continue
         d=r["Period"];need(re.fullmatch(r"\d{4}\.(03|06|09|12)",d),"quarter format")
         d=d[:4]+"-Q"+str(int(d[5:])//3);v=Decimal(r["Data_value"])
@@ -69,14 +69,15 @@ def one(old,i,official_values,payload,linked):
     need(("NZD",i) not in linked,"shared dependency not approved")
     need(old["source_series_id"]==ident and old["label"]==label and old["unit"]=="% YoY" and old["frequency"]=="quarterly","canonical definition")
     need(not old.get("proxy") and not old.get("latest_only"),"canonical history type")
+    if i==2:need(old.get("engine_series_id")=="NZ_CPI_HEADLINE_YOY_history_value" and old["source_url"]=="https://fred.stlouisfed.org/data/CPALTT01NZQ659N","reviewed headline identity")
     a=history(old,"Q")
-    need(len(a)>=31 and {d:v for d,v in official_values.items() if min(a)<=d<=max(a)}==a,"historical revision or incomplete overlap")
+    need(len(a)>=(139 if i==2 else 31) and {d:v for d,v in official_values.items() if min(a)<=d<=max(a)}==a,"historical revision or incomplete overlap")
     tail=sorted((d,v) for d,v in official_values.items() if d>max(a))
     need(all(d==quarter_add(max(a),j+1) for j,(d,v) in enumerate(tail)),"missing intervening quarter")
     report={"site_index":i,"code":code,"status":"VERIFIED_NO_NEW_PERIOD" if not tail else "APPEND_VERIFIED","overlap":len(a),"added":len(tail),"first_release_PIT_certified":False}
     if not tail:return None,report
     out=copy.deepcopy(old)
-    out["dates"] += [format_period(d,"Q",old["last_date"]) for d,v in tail]
+    out["dates"] += [d[:4]+"-"+str(int(d[-1])*3).zfill(2)+"-01" if i==2 else format_period(d,"Q",old["last_date"]) for d,v in tail]
     out["values"] += [float(v) for d,v in tail]
     out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1])
     need(history(out,"Q")==a|dict(tail),"append roundtrip")
