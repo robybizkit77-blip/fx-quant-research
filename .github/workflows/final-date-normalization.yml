@@ -1,0 +1,82 @@
+name: Review remaining dated and derived macro histories
+on:
+  push:
+    branches: [research/visual28-final-date-normalization-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Reconcile baseline and all production receipts by exact country and index
+        run: |
+          python - <<'PY'
+          import json,os
+          from collections import Counter
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,count,need
+          from validation.visual28_source_catalog_v1 import catalog
+          p=Path(os.environ["RUNNER_TEMP"])/"verified";raw=(p/"visual28.html").read_bytes();d=read(raw);receipt=json.loads((p/"receipt.json").read_text())
+          old=json.loads(Path("validation/visual28_822_receipt_index_v1.json").read_text())
+          c=catalog(d,{k:[] for k in d["macro"]},old)
+          pending={(r["currency"],r["site_index"]):r for r in c["pending_inventory"]}
+          families={"AUD":"abs_exact_residual abs_monthly_cpi abs_spending_reviewed abs_vintage_residual rba_abs_revisions rba_productivity_reviewed rba_residual","USD":"bls_employment_residual fred_residual_us fred_us_revisions nyfed_sce_residual","GBP":"boe_credit_residual boe_savanta_residual boe_surveys ons_residual uk_boe_money uk_construction_final uk_credit_final uk_nominal_yields uk_paye uk_prices_residual","JPY":"boj_linked_credit_reviewed boj_linked_m3 boj_reviewed esri_growth_reviewed esri_levels_reviewed japan_bop_residual japan_customs_residual jgb_direct_residual jp_activity_housing_reviewed jp_cpi_components jp_esri_cycle jp_financial_final jp_machinery_orders jp_reserve_housing jp_tankan_forecast","CAD":"ca_labour_final cad_boc_residual cad_cpi_archive cad_permit_values statcan_housing_labour_residual","EUR":"ea21_context ecb_all_ratings_residual ecb_credit_stocks ecb_curve_residual ecb_enterprise_demand ecb_financial_reviewed ecb_housing_standards ecb_linked_m3_bls ecb_mortgage_residual ecfin_batch eurostat_core_residual eurostat_full_revision eurostat_reviewed_vintage","CHF":"fso_residual kof_expectations seco_consumer snb_expectations swiss_kof_seco_residual","NZD":"rbnz_batch statsnz_cpi statsnz_large statsnz_lci statsnz_retail"}
+          defaults={name:cc for cc,names in families.items() for name in names.split()}
+          passed={};blocked={}
+          for name,r in receipt.items():
+              if not isinstance(r,dict) or not isinstance(r.get("rows"),list) or "verified" not in r:continue
+              good=0
+              for x in r["rows"]:
+                  cc=x.get("c",x.get("currency",defaults.get(name)));i=x.get("i",x.get("site_index"))
+                  need(cc in d["macro"] and type(i)==int and 0<=i<len(d["macro"][cc]),"unmapped production row "+name)
+                  key=(cc,i);status=x.get("status","")
+                  if "VERIFIED" in status or status=="CURRENT_MATCH_NO_TAIL":
+                      passed.setdefault(key,[]).append(name);good+=1
+                  else:blocked[key]={"connector":name,"status":status,"reason":x.get("reason")}
+              need(good==r["verified"],"verified status count "+name)
+          extra=set(pending)&set(passed);remaining=[dict(v,blocked=blocked.get(k)) for k,v in pending.items() if k not in extra]
+          need(c["configured_currently_matching"]+len(extra)+len(remaining)==1240,"ledger conservation")
+          print("FINAL_LEDGER_SUMMARY",json.dumps({"baseline":c["configured_currently_matching"],"additional_unique":len(extra),"ledger_certified":1240-len(remaining),"remaining":len(remaining),"by_currency":dict(Counter(r["currency"] for r in remaining)),"observations":count(d),"shared":len(links(raw,d))}),flush=True)
+          for r in remaining:print("FINAL_LEDGER_PENDING",json.dumps(r,ensure_ascii=False),flush=True)
+          for k,v in blocked.items():print("FINAL_LEDGER_BLOCKED",json.dumps({"currency":k[0],"index":k[1],**v},ensure_ascii=False),flush=True)
+          PY
+      - name: Audit exact publisher identity and normalized dates
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from datetime import date
+          from concurrent.futures import ThreadPoolExecutor
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_fred_direct_bulk_v1 import fetch,period
+          from validation.visual28_fred_residual_us_v1 import csv_values
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          specs=[("USD",38,"CFNAI"),("AUD",23,"AUSLOLITOAASTSAM"),("NZD",2,"CPALTT01NZQ659N")]
+          def work(p):
+              c,i,code=p;s=d["macro"][c][i];f=s["frequency"]
+              try:
+                  def key(k):
+                      q=date.fromisoformat(k[:10] if len(k)>=10 else k+"-01")
+                      return date(q.year,((q.month-1)//3)*3+1 if f=="quarterly" else q.month,1).isoformat()
+                  a={key(k):Decimal(str(v)) for k,v in zip(s["dates"],s["values"])}
+                  assert len(a)==len(s["dates"])
+                  m,t,h,u=fetch(code);b,sh=get("https://fred.stlouisfed.org/graph/fredgraph.csv?id="+code+"&cosd=1900-01-01");v=csv_values(b,code)
+                  z={period(k,f):x for k,x in v.items()};common=set(a)&set(z);delta=sorted((abs(a[k]-z[k]),k) for k in common if a[k]!=z[k])
+                  print("NORMALIZED_SOURCE_AUDIT",json.dumps({"c":c,"i":i,"code":code,"linked":(c,i) in linked,"site":{k:s.get(k) for k in ("label","unit","frequency","source_series_id","engine_series_id","source_url","last_date","current_vintage_provenance")},"meta":m,"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(z))[:20],"extra_internal":len({k for k in z if min(a)<=k<=max(a)}-set(a)),"different":len(delta),"max_abs":str(delta[-1][0]) if delta else "0","examples":[[k,str(a[k]),str(z[k])] for _,k in delta[-5:]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)][-10:],"sha":sh},ensure_ascii=False),flush=True)
+              except Exception as e:print("NORMALIZED_SOURCE_BLOCKED",c,i,code,str(e)[:250],flush=True)
+          with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(work,specs))
+          for c,i in [("AUD",121),("EUR",7),("EUR",10),("EUR",31),("EUR",34),("NZD",0),("CHF",4),("CHF",5),("CHF",26),("AUD",24)]:
+              s=d["macro"][c][i]
+              print("FINAL_CANONICAL",json.dumps({"c":c,"i":i,"linked":(c,i) in linked,"metadata":{k:v for k,v in s.items() if k not in ("dates","values","external_sync_route","staging_update_receipt")},"recent":list(zip(s["dates"],s["values"]))[-4:]},ensure_ascii=False),flush=True)
+          PY
