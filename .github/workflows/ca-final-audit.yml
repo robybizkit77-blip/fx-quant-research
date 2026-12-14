@@ -1,0 +1,58 @@
+name: Audit remaining Canada labour and retail sources
+on:
+  push:
+    branches: [research/visual28-ca-final-audit-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Identify official Canadian labour and retail vectors
+        run: |
+          python - <<'PY'
+          import json,os,io,csv
+          from pathlib import Path
+          from decimal import Decimal,ROUND_HALF_UP
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history,period
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_statcan_direct_bulk_v1 import fetch,request,index
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          def compare(i,z,h,meta):
+              a=history(d["macro"]["CAD"][i],"M");z={k:v for k,v in z.items() if k>=min(a)};common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+              print("CA_FINAL_COMPARE",json.dumps({"i":i,"overlap":len(common),"n":len(a),"missing":sorted(set(a)-set(z)),"different":len(delta),"delta":[[k,str(a[k]),str(z[k])] for k in delta[:20]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"old":fingerprint(a),"current":fingerprint(z),"sha":h,"meta":meta},ensure_ascii=False),flush=True)
+          ids=list(range(2062808,2062835))+[1446870181]
+          try:
+              data,h=request("getSeriesInfoFromVector",[{"vectorId":v} for v in ids])
+              meta=index(data)
+              selected=[]
+              for v,m in meta.items():
+                  title=m.get("SeriesTitleEn","")
+                  if v==1446870181 or ("Unemployment rate" in title and "Canada;" in title and "15 years and over" in title and "Seasonally adjusted" in title and "Total - Gender" in title):
+                      print("CA_FINAL_META",v,json.dumps(m,default=str),flush=True);selected.append((v,635 if v!=1446870181 else 120))
+              for v,(a,m,h,mh,err) in fetch(selected).items():
+                  if err or not a or not m:print("CA_FINAL_BLOCKED",v,err,flush=True);continue
+                  z={period(x["refPer"],"M"):Decimal(str(x["value"])) for x in a["vectorDataPoint"] if x.get("value") is not None}
+                  compare(1 if v==1446870181 else 6,z,h,m)
+          except Exception as e:print("CA_FINAL_BLOCKED WDS",str(e)[:250],flush=True)
+          try:
+              b,h=get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=LRUNTTTTCAM156S")
+              rr=csv.DictReader(io.StringIO(b.decode("utf-8-sig")));z={r[rr.fieldnames[0]][:7]:Decimal(r["LRUNTTTTCAM156S"]) for r in rr if r["LRUNTTTTCAM156S"] not in ("",".")}
+              compare(6,z,h,{"source":"FRED OECD"})
+          except Exception as e:print("CA_FINAL_BLOCKED FRED",str(e)[:250],flush=True)
+          try:
+              data,h=request("getCubeMetadata",[{"productId":14100063}])
+              print("CA_WAGE_CUBE",json.dumps(data,default=str)[:24000],flush=True)
+          except Exception as e:print("CA_FINAL_BLOCKED wage cube",str(e)[:250],flush=True)
+          PY
