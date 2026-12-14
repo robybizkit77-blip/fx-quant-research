@@ -50,6 +50,22 @@ def select_pins(c,rows):
         chosen[k]=series(row);evidence[k]={"label":row["label"],"engine_id":eid,"source_id":sid,"unit_evidence":reason,"last_date":max(chosen[k])}
     return chosen,evidence
 
+def reviewed_boe_extension(row,hist,tenor,view):
+    # The canonical continuity checkpoint independently verifies source replay,
+    # and the macro and registered view must still agree exactly.
+    receipt=row.get("staging_update_receipt") or {}
+    if not (receipt.get("status")=="UK_NOMINAL_YIELDS_VERIFIED"
+            and receipt.get("source_url")=="https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/glcnominalddata.zip"
+            and all(re.fullmatch(r"[a-f0-9]{64}",str(receipt.get(k,""))) for k in ("source_sha256","latest_sha256"))
+            and receipt.get("overlap_tolerance")=="0.00005 percentage points; preserve stored values"
+            and receipt.get("first_release_PIT_certified") is False
+            and type(receipt.get("added")) is int and 0<receipt["added"]<=len(hist)
+            and max(hist)<=(receipt.get("as_of") or "")
+            and len([k for k in hist if k<="2026-12-03"])==302):
+        return False
+    h=series(view)
+    return bool(h) and max(h)==max(hist) and h=={k:v for k,v in hist.items() if k>=min(h)}
+
 def registry_curve(c,data,registry):
     """Use only the exact existing shared graph identities, not arbitrary labels.
     EUR is a spot curve, not a single-country benchmark. GBP legacy empty
@@ -81,9 +97,10 @@ def registry_curve(c,data,registry):
                 and review.get("overlap")==297 and review.get("rounded_or_exact")==296
                 and len(receipts)==2 and len(recent)==5
                 and [q.get("sha256") for q in receipts]==["2b39ef220f22c4e13c826098d96b8a0120fde93e1bc9ecd1781315fcac06f95c","cbe8fe71b6f6c91298c4519144454dbd6aa05c826e4eb698fdb9e5fe754ddb16"]
-                and receipts[-1].get("coverage_end")==max(hist)=="2026-12-03"
+                and receipts[-1].get("coverage_end")=="2026-12-03"
+                and (max(hist)=="2026-12-03" or reviewed_boe_extension(x,hist,tenor,data["rates"][c][r["k"]]))
                 and all(hist.get(q["date"])==q["value"] for q in recent)
-                and all(q["date"]<sorted(hist)[-6] for q in review.get("explicit_revision_review",[]))):
+                and all(q["date"]<sorted(k for k in hist if k<="2026-12-03")[-6] for q in review.get("explicit_revision_review",[]))):
                 found[tenor]=hist
                 evidence[tenor]["unit_evidence"]="ARCHIVED_BOE_NOMINAL_SPOT_REVIEW_PERCENT"
             continue
