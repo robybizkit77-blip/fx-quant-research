@@ -55,10 +55,10 @@ def asset_schema(i):
         finally:wb.close()
     except Exception as e:r.update(status="BLOCKED_SOURCE_REVIEW",reason=str(e)[:250])
     return r
-def wage(data,cutoff,url=None,admit=None):
+def wage(data,cutoff,url=None,admit=None,site_index=23):
     from decimal import Decimal
     from datetime import date
-    s=data["macro"]["CHF"][23];r={"site_index":23,"label":s["label"]}
+    need(site_index in (23,30),"wage scope");s=data["macro"]["CHF"][site_index];r={"site_index":site_index,"label":s["label"]}
     try:
         url=url or "https://dam-api.bfs.admin.ch/hub/api/dam/assets/36506632/master";raw,h=get(url)
         need(digest(h),"FSO wage hash")
@@ -66,7 +66,7 @@ def wage(data,cutoff,url=None,admit=None):
         
         v={};flags={}
         for x in reader:
-            if x["SEX"]!="T" or x["WAGE_TYPE"]!="N" or not x["VALUE_P"]:continue
+            if x["SEX"]!="T" or x["WAGE_TYPE"]!=("R" if site_index==30 else "N") or not x["VALUE_P"]:continue
             d=x["YEAR"]+"-12";q=Decimal(x["VALUE_P"]);need(re.fullmatch(r"\d{4}-12",d) and q.is_finite() and d not in v and date.fromisoformat(d+"-31")<=cutoff,"wage period and value");v[d]=q;flags[d]=x["OBS_STATUS_VALUE"]
         a=dict(zip(s["dates"],map(lambda v:Decimal(str(v)),s["values"])))
         b={d:q for d,q in v.items() if min(a)<=d<=max(a)};common=set(a)&set(b)
