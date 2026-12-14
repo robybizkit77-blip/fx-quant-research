@@ -94,7 +94,7 @@ jobs:
                   p.feed(t)
                   print("JP_CYCLE_CATALOG",json.dumps({"url":u,"links":[[urljoin(u,a),v.strip()] for a,v in p.links if re.search(r"xlsx|xls|csv|時系列|長期|historical|time.series|2026|2610|2609",a+" "+v,re.I)][:90]},ensure_ascii=False),flush=True)
               except Exception as e:print("JP_CYCLE_CATALOG_BLOCKED",u,str(e)[:250],flush=True)
-          for indices,u,cols in [([40,58],"https://www.esri.cao.go.jp/jp/stat/di/1207ci.xlsx",["D","E"]),([41,43],"https://www.esri.cao.go.jp/jp/stat/di/1207ci1.xlsx",["G","O"])]:
+          for indices,u,cols in [([40,58],"https://www.esri.cao.go.jp/jp/stat/di/1207ci.xlsx",["D","E"]),([41,43],"https://www.esri.cao.go.jp/jp/stat/di/1207ci1.xlsx",["G","P"])]:
               try:
                   b,h=get(u);x=cells(b,1)
                   for i,col in zip(indices,cols):
