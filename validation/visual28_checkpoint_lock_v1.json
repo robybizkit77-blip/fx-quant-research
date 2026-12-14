@@ -1,10 +1,10 @@
 {
   "schema": "FXQ_PRIVATE_CHECKPOINT_V1",
   "repository": "robybizkit77-blip/fx-quant-research",
-  "run": 49338144425,
-  "artifact": 16784136483,
-  "zip_sha256": "5c3f04f3b5029fc38775909b15e3da5321962810613ffb2633cfa8ceb3ada891",
-  "html_sha256": "9454bd4a586b7039882d4f3b85fd770eb6ec48c6e0fd5768fad87903408bab1f",
-  "release_tag": "visual28-checkpoint-20261214-49338144425",
-  "asset_name": "visual28-verified-shadow-49338144425.zip"
+  "run": 49372055239,
+  "artifact": 16801955635,
+  "zip_sha256": "1303b95a2ebe976e0535accc3d0e0928cb51d92131af3faeb5f277739cdf077d",
+  "html_sha256": "d24366e301da98c6854091aa7b657a0a6e4c40951fc1347b5c97db6218c1a690",
+  "release_tag": "visual28-checkpoint-20261214-49372055239",
+  "asset_name": "visual28-verified-shadow-49372055239.zip"
 }
