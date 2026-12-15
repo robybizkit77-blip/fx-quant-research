@@ -30,7 +30,9 @@ jobs:
           b,h=get(url)
           print("FILE",len(b),h,b[:360])
           lines=b.decode('utf-8-sig').splitlines()
-          print('TOTAL',sorted([l for l in lines if any(str(i) in l for i in d['macro']['CHF'][5]['values'][-5:])])[:6])
-          print("TOP",sorted([l for l in lines if "2026-Q2" in l],key=lambda l:-len(l))[:3])
-          print("SAMPLE",lines[-1])
+          for k in ['2025-Q2','2026-Q2','2026-Q3']:
+              z=sorted([l for l in lines if k in l],key=lambda l:-float(l.split(',')[6] or 0))
+              print("MAX",z[:4])
+          print('ALL',d['macro']['CHF'][5]['values'])
+          print('TABLE',[(l.split(',')[5],l.split(',')[6]) for l in lines if ',_T,_T,_T,' in l][-10:])
           PY
