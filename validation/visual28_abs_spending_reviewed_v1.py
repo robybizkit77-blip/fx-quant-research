@@ -10,7 +10,7 @@ from validation.visual28_abs_exact_residual_v1 import workbook
 from validation.visual28_eurostat_direct_bulk_v1 import history,ending,format_period
 from validation.visual28_eurostat_full_revision_v1 import fingerprint
 STATUS="ABS_SPENDING_REVIEWED_VINTAGE"
-SPECS=[{"i":38}]
+SPECS=[{"i":38},{"i":24}]
 BASE="https://www.abs.gov.au/statistics/economy/finance/monthly-household-spending-indicator/sep-2026/"
 FILES=[("5682015.xlsx","A130271111R","Household spending ;  Total (Household Spending Categories) ;  Australia ;  Chain Volume Measures ;","$ Millions","53e1dd44a8ae4b4a226e62c8c5928bd765c9a868e9f31b3ced8115a1bacb5002"),("5682016.xlsx","A130271112T","Percentage change from previous quarter ;  Total (Household Spending Categories) ;  Australia ;  Chain Volume Measures ;","Percent","e99f386089bf23037dba106f167ff2608e4f3aafd204ea326c1715ab4b187eb7")]
 OLD="1bcd9934e3703b3331fb3b9f83ed6f9d252ef7b2f65f13230638b0d23b7c2056"
@@ -31,7 +31,7 @@ def discover(raw,page,source):
             if archive(u)==(root,name) and u.rsplit("/",1)[0]==page:matches.add(u)
         except Exception:continue
     return matches
-def acquire(cutoff):
+def _acquire_spending(cutoff):
     errors=[]
     for page in quarter_pages(cutoff):
         try:
@@ -54,7 +54,7 @@ def quarter_workbook(r,source,cutoff):
     raw=base64.b64decode(r["b64"],validate=True);need(sha(raw)==r["sha"],"workbook digest")
     return load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
 def ordinal(k):return int(k[:4])*4+int(k[-1])
-def promote(d,current,receipt,linked):
+def _promote_spending(d,current,receipt,linked):
     ev=receipt.get("abs_spending_reviewed_v1") or {};rows=[]
     if not ev:return rows,{"verified":0,"added":0,"revised":0,"rows":[]}
     try:
@@ -98,3 +98,20 @@ def promote(d,current,receipt,linked):
             rows.append({"currency":"AUD","site_index":i,"label":s["label"],"state":"REVISED" if delta else "APPENDED","reason":STATUS,"added":len(tail),"revised":len(delta)})
         return rows,{"verified":1,"added":len(tail),"revised":len(delta),"rows":[{"i":i,"status":"VERIFIED" if first or tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"revised":len(delta),"overlap":len(a)}]}
     except Exception as e:return [],{"verified":0,"added":0,"revised":0,"rows":[{"i":38,"status":"BLOCKED_REVIEW","reason":str(e)[:250]}]}
+
+# Use the existing independently reviewed ABS receipt and continuity path.
+def acquire(cutoff):
+    from validation.visual28_abs_dwelling_approvals_v1 import acquire as acquire_approvals
+    r=_acquire_spending(cutoff)
+    r["dwelling_approvals"]=acquire_approvals(cutoff)
+    return r
+def promote(d,current,receipt,linked):
+    from validation.visual28_abs_dwelling_approvals_v1 import promote as promote_approvals
+    rows,report=_promote_spending(d,current,receipt,linked)
+    ev=(receipt.get("abs_spending_reviewed_v1") or {}).get("dwelling_approvals")
+    if ev is None:return rows,report
+    extra,check=promote_approvals(d,current,ev,linked)
+    report["rows"].append(check)
+    report["verified"]+=int(check["status"].startswith("VERIFIED"))
+    report["added"]+=check["added"];report["revised"]+=check["revised"]
+    return rows+extra,report
