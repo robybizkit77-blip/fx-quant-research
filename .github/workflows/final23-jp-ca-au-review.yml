@@ -113,3 +113,20 @@ jobs:
           assert a==b and ra==rb and pa==pb and pa["verified"]==5 and a["macro"]["CAD"][50]==d["macro"]["CAD"][50]
           c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked);assert c==a and not rc and pc["verified"]==5
           PY
+      - name: Double replay Japanese unemployment connector
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_jp_activity_housing_reviewed_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);r={"jp_activity_housing_reviewed_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("JP_UNEMP_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["verified"]==5 and links(raw,a)==linked
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("JP_UNEMP_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["verified"]==5
+          PY
