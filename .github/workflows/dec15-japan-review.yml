@@ -1,0 +1,49 @@
+name: Review official Japan job openings ratio
+on:
+  push:
+    branches: [research/dec15-mhlw]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python -m compileall -q validation && python -m unittest discover -s validation -p 'test_visual28*.py'
+      - run: python -m pip install openpyxl==3.1.5
+      - run: |
+          python - <<'PY'
+          import json,os,collections
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          print("LINKED",len(links(raw,d)))
+          import copy
+          from datetime import date
+          from validation.visual28_jil_ratio_v1 import acquire,promote
+          ev=acquire(date.today())
+          print("SOURCE",ev.get("error"),ev.get("code"),ev.get("sha"))
+          assert ev==acquire(date.today())
+          def replay(src,receipt):
+              out=copy.deepcopy(src)
+              rows,r=promote(out,src,receipt,links(raw,src))
+              print("RESULT",r)
+              assert links(raw,out)==links(raw,src)
+              return out,rows,r
+          a,rows,r=replay(d,ev)
+          assert r['verified']==1 and r['revised']==7 and replay(d,ev)==(a,rows,r)
+          assert replay(a,ev)[0:2]==(a,[])
+          assert a['macro']['JPY'][30]['staging_update_receipt']['previous_site_history']['values']==d['macro']['JPY'][30]['values']
+          assert replay(d,ev|{'sha':'0'*64})[2]['verified']==0
+          b=copy.deepcopy(d)
+          b['macro']['JPY'][30]['values'][5]+=1
+          assert replay(b,ev)[2]['verified']==0
+          PY
