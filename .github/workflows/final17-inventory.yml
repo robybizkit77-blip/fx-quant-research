@@ -24,15 +24,12 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          import csv,io
+          import re,html
           from validation.visual28_liquidity_batch_v1 import get
-          from concurrent.futures import ThreadPoolExecutor
-          def check(q):
-              try:
-                  url='https://disseminate.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/B-S.7._T.Q?format=csvfilewithlabels&startPeriod=2016-Q1'+q
-                  b,h=get(url)
-                  rows=list(csv.DictReader(io.StringIO(b.decode('utf-8-sig'))))
-                  print("DATA",q,h,len(rows),rows[-1],sum(int(t['OBS_VALUE'])==v for t,v in zip(rows,d['macro']['CHF'][5]['values'])))
-              except Exception as e:print("ERROR",q,e)
-          with ThreadPoolExecutor(4) as pool:list(pool.map(check,['','&asOf=2026-10-10T00:00:00Z','&includeHistory=true','&asOf=2026-11-15T00:00:00Z']))
+          url='https://www.e-stat.go.jp/stat-search/files?tstat=000001020327&layout=datalist'
+          s=get(url)[0].decode()
+          items=re.findall('href="([^"]*file-download[^"]*)"',s)
+          print('URL',len(items),items[:2])
+          print('TITLE',' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())[-3200:][:1900])
+          print('META',str(d['macro']['JPY'][30].get('external_sync_route'))[:620])
           PY
