@@ -1,0 +1,42 @@
+name: Review remaining derived and static archive series
+on:
+  push:
+    branches: [research/visual28-final28-parallel-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Review Australian real wages and NZ discontinued benchmark archives
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from decimal import Decimal,ROUND_HALF_UP
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);a=history(d["macro"]["AUD"][121],"Q")
+          w=[]
+          for i,s in enumerate(d["macro"]["AUD"]):
+              if "A83895396W" in str(s.get("source_series_id")) or "GCPIAGYP" in str(s.get("source_series_id")) or ("salari" in s["label"].lower() and s.get("frequency")=="quarterly") or i==3:
+                  print("AU_WAGE_SOURCE",json.dumps({"i":i,"label":s["label"],"id":s.get("source_series_id"),"engine":s.get("engine_series_id"),"n":len(s["dates"]),"source":s.get("source_url"),"receipt":str(s.get("staging_update_receipt",{}))[:250],"last":s["last_date"]},ensure_ascii=False),flush=True)
+                  if s.get("frequency")=="quarterly":w.append((i,history(s,"Q")))
+          for i,z in w:
+              if i in (3,121):continue
+              c=history(d["macro"]["AUD"][3],"Q");common=set(z)&set(c)&set(a)
+              v={k:((1+z[k]/100)/(1+c[k]/100)-1)*100 for k in common};delta=[k for k in sorted(common) if a[k]!=v[k].quantize(Decimal("0.000001"),rounding=ROUND_HALF_UP)]
+              print("AU_DERIVED_WAGE_COMPARE",json.dumps({"i":i,"overlap":len(common),"n":len(a),"different":len(delta),"examples":[[k,str(a[k]),str(v[k])] for k in delta[:8]]}),flush=True)
+          for i in (33,34):
+              s=d["macro"]["NZD"][i];print("NZ_ARCHIVE_INVENTORY",json.dumps({"i":i,"id":s.get("engine_series_id"),"history":list(zip(s["dates"],s["values"])),"source":s["source_url"]}),flush=True)
+          PY
