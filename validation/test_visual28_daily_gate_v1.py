@@ -31,3 +31,30 @@ class TestDaily(unittest.TestCase):
         from validation.visual28_daily_gate_v1 import scheduled_decision
         r=self.runrow(ts="2026-07-08T13:15:00Z")
         self.assertEqual(scheduled_decision(r,[],lambda _:[],99),(True,None,"ACQUIRE"))
+
+    def test_native_rome_slots_winter_and_summer(self):
+        from validation.visual28_daily_gate_v1 import scheduled_decision
+        for ts in ("2026-12-15T14:15:00Z", "2026-12-15T14:47:00Z",
+                   "2026-07-14T13:15:00Z", "2026-07-14T13:47:00Z"):
+            with self.subTest(ts=ts):
+                self.assertEqual(scheduled_decision(self.runrow(ts=ts),[],lambda _:[],99),
+                                 (True,None,"ACQUIRE"))
+
+    def test_early_scheduler_does_not_override_real_rome_clock(self):
+        from validation.visual28_daily_gate_v1 import scheduled_decision
+        for ts in ("2026-12-15T11:43:00Z","2026-12-15T14:14:59Z",
+                   "2026-07-14T13:14:59Z","2026-12-19T14:15:00Z"):
+            with self.subTest(ts=ts):
+                self.assertEqual(scheduled_decision(self.runrow(ts=ts),[],lambda _:[],99),
+                                 (False,None,"OUTSIDE_AFTERNOON_WINDOW"))
+
+    def test_late_recovery_deduplicates_verified_primary(self):
+        from validation.visual28_daily_gate_v1 import scheduled_decision
+        for first, later in (
+            ("2026-12-15T14:15:00Z","2026-12-15T19:17:00Z"),
+            ("2026-07-14T13:15:00Z","2026-07-14T18:17:00Z")):
+            with self.subTest(first=first,later=later):
+                self.assertEqual(
+                    scheduled_decision(self.runrow(id=99,ts=later),[self.runrow(ts=first)],
+                                       lambda _:[self.job()],99),
+                    (False,1,"AFTERNOON_ALREADY_VERIFIED"))

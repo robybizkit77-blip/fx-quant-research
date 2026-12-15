@@ -109,13 +109,11 @@ on:
       - 'tools/visual28_*.py'
       - '.github/workflows/visual28-pages.yml'
   schedule:
-    # Plain UTC triggers cover 15:15 Rome in both DST regimes.
-    # The existing Rome afternoon gate rejects early runs and deduplicates successful persistence.
-    - cron: '15 13 * * 1-5'
-    - cron: '15 14 * * 1-5'
-    # Recovery slots for 15:47 Rome (summer/winter).
-    - cron: '47 13 * * 1-5'
-    - cron: '47 14 * * 1-5'
+    # Fixed local times across CET/CEST; preserve the real Rome afternoon gate and deduplication.
+    - cron: '15 15 * * 1-5'
+      timezone: 'Europe/Rome'
+    - cron: '47 15 * * 1-5'
+      timezone: 'Europe/Rome'
   workflow_dispatch:
     inputs:
       mode:

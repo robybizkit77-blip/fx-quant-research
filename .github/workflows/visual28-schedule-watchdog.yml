@@ -1,11 +1,14 @@
 name: FX Quant Research - Schedule recovery watchdog
 on:
   schedule:
-    # Secondary GitHub-only recovery; the local afternoon gate rejects early slots.
-    # 16:07 Rome in summer/winter, plus a later retry.
-    - cron: '7 14 * * 1-5'
-    - cron: '7 15 * * 1-5'
-    - cron: '17 16 * * 1-5'
+    # Native local recovery times in both CET and CEST; no dispatch after successful persistence.
+    # Last safety retry allows recovery after delayed/dropped primary or earlier watchdog events.
+    - cron: '7 16 * * 1-5'
+      timezone: 'Europe/Rome'
+    - cron: '17 17 * * 1-5'
+      timezone: 'Europe/Rome'
+    - cron: '17 20 * * 1-5'
+      timezone: 'Europe/Rome'
   workflow_dispatch:
   push:
     branches: [main]
