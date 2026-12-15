@@ -1,0 +1,39 @@
+name: Review final US CPI components
+on:
+  push:
+    branches: [research/visual28-final19-us-cpi-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Double replay two BLS cross-checked components and verify recurring guard
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_bls_cpi_components_reviewed_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);r=acquire(date.today())
+          def replay(current):
+              a=copy.deepcopy(current);rows,rep=promote(a,current,r,linked);return a,rows,rep
+          a,ar,ap=replay(d);b,br,bp=replay(d)
+          print("CPI_DOUBLE",json.dumps(ap),flush=True)
+          assert a==b and ar==br and ap==bp and ap["verified"]==2 and ap["revised"]==4 and ap["added"]==2
+          assert a["macro"]["USD"][51]["last_value"]==-0.1 and a["macro"]["USD"][52]["last_value"]==0.3
+          assert links(raw,a)==linked
+          for i in (51,52):assert a["macro"]["USD"][i]["staging_update_receipt"]["previous_site_history"]["values"]==d["macro"]["USD"][i]["values"]
+          c,cr,cp=replay(a);print("CPI_RECURRING",json.dumps(cp),flush=True)
+          assert c==a and not cr and cp["verified"]==2 and cp["added"]==cp["revised"]==0
+          PY

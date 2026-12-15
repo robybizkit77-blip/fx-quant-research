@@ -10,11 +10,11 @@ SPECS=json.loads("[{\"i\":1,\"code\":\"NEWORDER\",\"label\":\"Ordini beni capita
 REVIEW_RUN=48641341134
 def history_hash(row):
     return sha(json.dumps([row["dates"],row["values"]],separators=(",",":"),allow_nan=False).encode())
-def acquire(cutoff):
+def _acquire_original(cutoff):
     with ThreadPoolExecutor(max_workers=4) as pool:
         out=list(pool.map(acquire_one,[(s["i"],s["code"]) for s in SPECS]))
     return {"status":"ACQUIRED","cutoff":cutoff.isoformat(),"rows":{str(x["i"]):x for x in out}}
-def promote(data,current,receipt,linked):
+def _promote_original(data,current,receipt,linked):
     p=receipt.get("fred_us_revisions_v1") or {}
     if p.get("status")!="ACQUIRED":return [],{"verified":0,"added":0,"revised":0,"rows":[]}
     cutoff=date.fromisoformat(p["cutoff"]);updates=[];reports=[]
@@ -59,6 +59,16 @@ def promote(data,current,receipt,linked):
     rows=[]
     for i,out,r in updates:data["macro"]["USD"][i]=out;rows.append(r)
     return rows,{"verified":sum(r["status"]!="BLOCKED_REVIEW" for r in reports),"added":sum(r["added"] for r in reports),"revised":sum(r["revised"] for r in reports),"rows":reports}
+def acquire(cutoff):
+    from validation.visual28_bls_cpi_components_reviewed_v1 import acquire as extra
+    r=_acquire_original(cutoff);r["bls_cpi_components"]=extra(cutoff);return r
+def promote(data,current,receipt,linked):
+    from validation.visual28_bls_cpi_components_reviewed_v1 import promote as extra
+    rows,rep=_promote_original(data,current,receipt,linked)
+    a,b=extra(data,current,(receipt.get("fred_us_revisions_v1") or {}).get("bls_cpi_components"),linked)
+    for k in ("verified","added","revised"):rep[k]+=b[k]
+    rep["rows"]+=b["rows"]
+    return rows+a,rep
 def main():
     import argparse
     from pathlib import Path
