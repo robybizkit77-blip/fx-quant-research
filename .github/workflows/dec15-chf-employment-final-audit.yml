@@ -1,0 +1,76 @@
+name: Audit Swiss employment official series and KOF recurring contracts
+on:
+  push:
+    branches: [research/dec15-chf-final-employment-v2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install pypdf==5.9.0
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Locate precise employment identity and compare official sources
+        run: |
+          python - <<'PY'
+          import json,os,urllib.parse,copy
+          from pathlib import Path
+          from decimal import Decimal
+          from datetime import date
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);s=d["macro"]["CHF"][5];a=history(s,"Q")
+          print("CHF_EMPLOYMENT_META",json.dumps({k:v for k,v in s.items() if k not in ["dates","values"]},ensure_ascii=False),flush=True)
+          print("CHF_EMPLOYMENT_HISTORY",json.dumps({k:str(v) for k,v in a.items()}),flush=True)
+          def fetch(item):
+              k,u=item
+              try:
+                  bytes,h=get(u)
+                  obj=json.loads(bytes)
+                  if k.startswith("ckan"):
+                      for t in obj["result"]["results"][:12]:
+                          print("FSO_DATASET",json.dumps({"name":t.get("name"),"title":t.get("title"),"modified":t.get("metadata_modified"),"resources":[{x:v for x,v in i.items() if x in ["url","format","name","description"]} for i in t.get("resources",[])]},ensure_ascii=False),flush=True)
+                  elif k.startswith("euro"):
+                      dims=obj["id"];shape=obj["size"];cats=[sorted(obj["dimension"][x]["category"]["index"],key=obj["dimension"][x]["category"]["index"].get) for x in dims]
+                      from itertools import product
+                      z={}
+                      for j,comb in enumerate(product(*cats)):
+                          if str(j) not in obj.get("value",{}):continue
+                          kv=dict(zip(dims,comb));p=kv.pop("time");z.setdefault(str(kv),{})[p]=Decimal(str(obj["value"][str(j)]))*1000
+                      for spec,b in z.items():
+                          common=set(a)&set(b)
+                          delta=sorted((abs(a[t]-b[t]),t) for t in common)
+                          print("EURO_EMPLOYMENT",json.dumps({"id":spec,"sha":h,"n":len(b),"overlap":len(common),"exact":sum(v==0 for v,t in delta),"max_abs":str(delta[-1][0]) if delta else None,"tail":[[t,str(b[t])] for t in sorted(b)[-5:]]},ensure_ascii=False),flush=True)
+                  else:
+                      print(k,h,str(obj)[:10000],flush=True)
+              except Exception as e:print("SOURCE_ERROR",k,str(e),flush=True)
+          ckan="https://opendata.swiss/api/3/action/package_search?"+urllib.parse.urlencode({"q":'"Erwerbstätige" AND "saisonbereinigte"',"rows":30})
+          euro="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/namq_10_pe?lang=en&geo=CH&unit=THS_PER&na_item=EMP_DC"
+          with ThreadPoolExecutor(4) as pool:list(pool.map(fetch,[("ckan",ckan),("euro",euro)]))
+          PY
+      - name: Double replay original survey release archives with production parser
+        run: |
+          python - <<'PY'
+          import json,os,copy
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_kof_expectations_review_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);l=links(raw,d)
+          def replay():
+              x=copy.deepcopy(d);r,t=promote(x,d,{"kof_expectations_v1":acquire(date.today())},l);return x,r,t
+          x,r,t=replay();y,s,u=replay()
+          print("KOF_DOUBLE_REPLAY",json.dumps(t),json.dumps(u),flush=True)
+          assert x==y==d and r==s==[] and t==u and t["verified"]==2
+          PY
