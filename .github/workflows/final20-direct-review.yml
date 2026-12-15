@@ -40,7 +40,7 @@ jobs:
               raw,h=get(u);j=json.loads(raw);code="V122667816";b={x["d"][:7]:Decimal(x[code]["v"]) for x in j["observations"] if x.get(code,{}).get("v")}
               result("CAD",12,b,u,h,j["seriesDetail"][code])
           def eur():
-              key="MIR.M.U2.B.A2C.A.B.A.2250.EUR.P";s=d["macro"]["EUR"][34];a=history(s,"M")
+              key="MIR.M.U2.B.A2C.A.B.A.2250.EUR.N";s=d["macro"]["EUR"][34];a=history(s,"M")
               u="https://data-api.ecb.europa.eu/service/data/"+key.replace(".","/",1)+"?format=csvdata&startPeriod="+min(a)+"&endPeriod="+cutoff.strftime("%Y-%m")
               raw,h=get(u);rr=list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
               for scale in (Decimal(1),Decimal(1000),Decimal("0.001")):
@@ -83,4 +83,27 @@ jobs:
               try:f()
               except Exception as e:print("FINAL_DIRECT_BLOCK",str(f),str(e),flush=True)
           with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(safe,[cad,eur,lambda:us(51,"CUSR0000SACL1E"),lambda:us(52,"CUSR0000SASLE"),jp,bls]))
+          PY
+      - name: Replay BoC rate connector twice and verify recurring history
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,REG
+          from validation import visual28_boc_boj_exact_residual_v1 as ca
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1));day=date.today()
+          r=ca.acquire(d,day)
+          def replay(current):
+              out=copy.deepcopy(current)
+              rows,rep=ca.promote(out,current,{"boc_boj_exact_residual_v1":r},linked,regs)
+              row=next(x for x in rep["rows"] if x.get("c")=="CAD" and x["i"]==12)
+              return out,row
+          a,ar=replay(d);b,br=replay(d)
+          print("CAD_RATE_DOUBLE",json.dumps(ar),flush=True)
+          assert a==b and ar==br and ar["status"]=="VERIFIED" and ar["overlap"]==85 and ar["added"]==1
+          assert a["macro"]["CAD"][12]["values"][-1]==4.60 and links(raw,a)==linked
+          c,cr=replay(a);print("CAD_RATE_RECURRING",json.dumps(cr),flush=True)
+          assert cr["status"]=="VERIFIED_NO_NEW_PERIOD" and c["macro"]["CAD"][12]==a["macro"]["CAD"][12]
           PY
