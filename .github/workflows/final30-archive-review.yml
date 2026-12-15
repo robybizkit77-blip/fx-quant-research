@@ -1,0 +1,191 @@
+name: Review final static archives and official source metadata
+on:
+  push:
+    branches: [research/visual28-final30-archive-review-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Reconcile baseline and all production receipts by exact country and index
+        run: |
+          python - <<'PY'
+          import json,os
+          from collections import Counter
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,count,need
+          from validation.visual28_source_catalog_v1 import catalog
+          p=Path(os.environ["RUNNER_TEMP"])/"verified";raw=(p/"visual28.html").read_bytes();d=read(raw);receipt=json.loads((p/"receipt.json").read_text())
+          old=json.loads(Path("validation/visual28_822_receipt_index_v1.json").read_text())
+          c=catalog(d,{k:[] for k in d["macro"]},old)
+          pending={(r["currency"],r["site_index"]):r for r in c["pending_inventory"]}
+          families={"AUD":"abs_exact_residual abs_monthly_cpi abs_spending_reviewed abs_vintage_residual rba_abs_revisions rba_productivity_reviewed rba_residual","USD":"bls_employment_residual fred_residual_us fred_us_revisions nyfed_sce_residual","GBP":"boe_credit_residual boe_savanta_residual boe_surveys ons_residual uk_boe_money uk_construction_final uk_credit_final uk_nominal_yields uk_paye uk_prices_residual","JPY":"boj_linked_credit_reviewed boj_linked_m3 boj_reviewed esri_growth_reviewed esri_levels_reviewed japan_bop_residual japan_customs_residual jgb_direct_residual jp_activity_housing_reviewed jp_cpi_components jp_esri_cycle jp_financial_final jp_machinery_orders jp_reserve_housing jp_tankan_forecast","CAD":"ca_labour_final cad_boc_residual cad_cpi_archive cad_permit_values statcan_housing_labour_residual","EUR":"ea21_context ecb_all_ratings_residual ecb_credit_stocks ecb_curve_residual ecb_enterprise_demand ecb_financial_reviewed ecb_housing_standards ecb_linked_m3_bls ecb_mortgage_residual ecfin_batch eurostat_core_residual eurostat_full_revision eurostat_reviewed_vintage","CHF":"fso_residual kof_expectations seco_consumer snb_expectations swiss_kof_seco_residual","NZD":"rbnz_batch statsnz_cpi statsnz_large statsnz_lci statsnz_retail"}
+          defaults={name:cc for cc,names in families.items() for name in names.split()}
+          passed={};blocked={}
+          for name,r in receipt.items():
+              if not isinstance(r,dict) or not isinstance(r.get("rows"),list) or "verified" not in r:continue
+              good=0
+              for x in r["rows"]:
+                  cc=x.get("c",x.get("currency",defaults.get(name)));i=x.get("i",x.get("site_index"))
+                  need(cc in d["macro"] and type(i)==int and 0<=i<len(d["macro"][cc]),"unmapped production row "+name)
+                  key=(cc,i);status=x.get("status","")
+                  if "VERIFIED" in status or status=="CURRENT_MATCH_NO_TAIL":
+                      passed.setdefault(key,[]).append(name);good+=1
+                  else:blocked[key]={"connector":name,"status":status,"reason":x.get("reason")}
+              need(good==r["verified"],"verified status count "+name)
+          extra=set(pending)&set(passed);remaining=[dict(v,blocked=blocked.get(k)) for k,v in pending.items() if k not in extra]
+          need(c["configured_currently_matching"]+len(extra)+len(remaining)==1240,"ledger conservation")
+          print("FINAL_LEDGER_SUMMARY",json.dumps({"baseline":c["configured_currently_matching"],"additional_unique":len(extra),"ledger_certified":1240-len(remaining),"remaining":len(remaining),"by_currency":dict(Counter(r["currency"] for r in remaining)),"observations":count(d),"shared":len(links(raw,d))}),flush=True)
+          for r in remaining:print("FINAL_LEDGER_PENDING",json.dumps(r,ensure_ascii=False),flush=True)
+          for k,v in blocked.items():print("FINAL_LEDGER_BLOCKED",json.dumps({"currency":k[0],"index":k[1],**v},ensure_ascii=False),flush=True)
+          PY
+      - name: Inspect official closed survey archives and exact historical values
+        run: |
+          python - <<'PY'
+          import json,os,re,html
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          from html.parser import HTMLParser
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          class Extract(HTMLParser):
+              def __init__(self):super().__init__();self.parts=[];self.skip=0
+              def handle_starttag(self,t,a):
+                  if t in ("script","style"):self.skip+=1
+                  if t in ("tr","p","h1","h2","h3","caption"):self.parts.append("\n")
+                  if t in ("td","th"):self.parts.append(" | ")
+              def handle_endtag(self,t):
+                  if t in ("script","style") and self.skip:self.skip-=1
+                  if t in ("tr","p","h1","h2","h3","caption"):self.parts.append("\n")
+              def handle_data(self,t):
+                  if not self.skip:self.parts.append(t)
+          def fetch(task):
+              c,i,url,period,value=task
+              try:
+                  b,h=get(url);p=Extract();p.feed(b.decode("utf-8",errors="replace"));t="".join(p.parts)
+                  lines=[" ".join(x.split()) for x in t.splitlines() if x.strip()]
+                  if c=="GBP":
+                      sel=[x for x in lines if re.search(r"median|coming year|next 12 months|next twelve months",x,re.I) and re.search(r"inflation|price",x,re.I)]
+                  else:
+                      at=[j for j,x in enumerate(lines) if re.search(r"table 11|tableau 11",x,re.I)]
+                      sel=[x for j in at for x in lines[max(0,j-2):j+45]]
+                  print("CLOSED_ARCHIVE_SOURCE",json.dumps({"c":c,"i":i,"period":period,"stored":value,"url":url,"sha":h,"evidence":sel[:60]},ensure_ascii=False),flush=True)
+              except Exception as e:print("CLOSED_ARCHIVE_BLOCKED",c,i,url,str(e)[:250],flush=True)
+          s=d["macro"]["GBP"][46]
+          tasks=[("GBP",46,u,k,v) for u,k,v in zip(s["history_source_urls"],s["dates"],s["values"])]
+          s=d["macro"]["CAD"][50];tasks.append(("CAD",50,s["source_url"],s["dates"],s["values"]))
+          with ThreadPoolExecutor(max_workers=5) as pool:list(pool.map(fetch,tasks))
+          for c,i in [("AUD",24),("AUD",121),("NZD",0),("JPY",4),("JPY",26),("JPY",30),("CHF",4),("CHF",5),("CAD",12)]:
+              s=d["macro"][c][i]
+              print("FINAL_SOURCE_META",json.dumps({"c":c,"i":i,"metadata":{k:v for k,v in s.items() if k not in ("dates","values","external_sync_route","staging_update_receipt")},"recent":list(zip(s["dates"],s["values"]))[-4:]},ensure_ascii=False),flush=True)
+          PY
+      - name: Verify all 18 closed Ipsos archive observations deterministically and inspect Japan official release
+        run: |
+          python - <<'PY'
+          import json,os,re
+          from pathlib import Path
+          from decimal import Decimal
+          from concurrent.futures import ThreadPoolExecutor
+          from html.parser import HTMLParser
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);s=d["macro"]["GBP"][46]
+          class Parser(HTMLParser):
+              def __init__(self):super().__init__();self.parts=[];self.skip=0
+              def handle_starttag(self,t,a):
+                  if t in ("script","style"):self.skip+=1
+                  if t in ("tr","p","h1","h2","h3","caption"):self.parts.append("\n")
+                  if t in ("td","th"):self.parts.append(" | ")
+              def handle_endtag(self,t):
+                  if t in ("script","style") and self.skip:self.skip-=1
+                  if t in ("tr","p","h1","h2","h3","caption"):self.parts.append("\n")
+              def handle_data(self,t):
+                  if not self.skip:self.parts.append(t)
+          def one(item):
+              k,v,u=item
+              b,h=get(u);p=Parser();p.feed(b.decode("utf-8",errors="strict"))
+              lines=[" ".join(x.split()) for x in "".join(p.parts).splitlines() if x.strip()]
+              m=[re.fullmatch(r"Question 2a:\s*Median expectations of the rate of inflation over the coming year were\s+([0-9]+(?:\.[0-9]+)?)%.*",x,re.I) for x in lines]
+              m=[x.group(1) for x in m if x]
+              assert len(m)==1 and Decimal(m[0])==Decimal(str(v)),(k,m,v)
+              return {"period":k,"value":m[0],"url":u,"sha":h}
+          assert s["context_only"] and s["last_date"]=="2026-05" and len(s["dates"])==18
+          with ThreadPoolExecutor(max_workers=5) as pool:a=list(pool.map(one,zip(s["dates"],s["values"],s["history_source_urls"])))
+          print("IP SOS_ARCHIVE_VERIFIED".replace(" ",""),json.dumps({"n":len(a),"first":a[0]["period"],"last":a[-1]["period"],"rows":a,"mode":"CLOSED_ARCHIVE_NOT_LIVE"},ensure_ascii=False),flush=True)
+          for i,u in [(26,"https://www.e-stat.go.jp/stat-search/file-download?fileKind=1&statInfId=000040270648"),(4,"https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&statInfId=000040536481"),(30,"https://www.mhlw.go.jp/stf/newpage_77601.html")]:
+              try:
+                  b,h=get(u);print("JP_FINAL_SOURCE",json.dumps({"i":i,"url":u,"sha":h,"bytes":len(b),"head":b[:1200].decode("cp932",errors="replace") if i==26 else b[:50].hex()}),flush=True)
+              except Exception as e:print("JP_FINAL_BLOCKED",i,str(e)[:200],flush=True)
+          PY
+      - name: Compare Japanese household spending archive to all 309 stored observations
+        run: |
+          python - <<'PY'
+          import json,os,csv,io,re
+          from pathlib import Path
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);a=history(d["macro"]["JPY"][26],"M")
+          u="https://www.e-stat.go.jp/stat-search/file-download?fileKind=1&statInfId=000040270648"
+          b,h=get(u);r=list(csv.reader(io.StringIO(b.decode("cp932"))))
+          print("JP_FIES_LAYOUT",json.dumps([{"i":i,"n":len(x),"head":x[:15],"tail":x[-8:]} for i,x in enumerate(r[:16])],ensure_ascii=False),flush=True)
+          assert r[0][0]=="二人以上の世帯_実質増減率[％]"
+          row=[x for x in r if len(x)>6 and x[0]=="11" and x[5]=="消費支出"];assert len(row)==1
+          z={};y=None
+          for j,v in enumerate(row[0][6:],6):
+              if r[1][j].strip():y=int(re.fullmatch(r"(\d{4})年",r[1][j].strip())[1])
+              m=int(re.fullmatch(r"(\d{1,2})月",r[3][j].strip())[1]);k=f"{y:04d}-{m:02d}"
+              if v.strip() in ("","-","..."):continue
+              assert k not in z
+              z[k]=Decimal(v)
+          common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+          print("JP_FIES_EXACT",json.dumps({"overlap":len(common),"different":len(delta),"missing":sorted(set(a)-set(z)),"examples":[[k,str(a[k]),str(z[k])] for k in delta[:20]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"sha":h}),flush=True)
+          PY
+      - name: Double and recurring replay FIES and existing Japan housing series
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_jp_activity_housing_reviewed_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);r={"jp_activity_housing_reviewed_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("JP_FIES_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["verified"]==4 and links(raw,a)==linked
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("JP_FIES_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["verified"]==4
+          PY
+      - name: Replay closed Ipsos archive and live Savanta independently
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_boe_savanta_residual_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);r={"boe_savanta_residual_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("IPSOS_PRODUCTION_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["verified"]==4 and links(raw,a)==linked and a["macro"]["GBP"][46]==d["macro"]["GBP"][46]
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("IPSOS_PRODUCTION_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["verified"]==4
+          PY
