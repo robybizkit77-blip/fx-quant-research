@@ -1,0 +1,154 @@
+name: Review final Australian dwelling approvals
+on:
+  push:
+    branches: [research/visual28-final21-au-permits-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Discover official ABS workbook and compare complete dwelling approvals history
+        run: |
+          python - <<'PY'
+          import json,os,io,re
+          from pathlib import Path
+          from decimal import Decimal
+          from datetime import date,datetime
+          from urllib.parse import urljoin
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_abs_inventory_v1 import archive,Links,norm,scan
+          from validation.visual28_liquidity_batch_v1 import get
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          s=d["macro"]["AUD"][24]
+          assert s["label"]=="Permessi per nuove abitazioni" and s["unit"]=="Number of units, SA"
+          a=history(s,"M")
+          root="/statistics/industry/building-and-construction/building-approvals-australia"
+          page="https://www.abs.gov.au"+root+"/latest-release"
+          b,ph=get(page);p=Links();p.feed(b.decode("utf-8-sig"))
+          urls=set()
+          for href in p.links:
+              u=urljoin(page,href)
+              try:
+                  r,name=archive(u)
+                  if r==root and name in ("8731006.xlsx","8731007.xlsx"):urls.add(u)
+              except Exception:
+                  pass
+          print("ABS_TABLE1_LINKS",json.dumps(sorted(urls)),flush=True)
+          assert 0<len(urls)<=2,"Expected bounded table 1 candidates"
+          matched=[]
+          from concurrent.futures import ThreadPoolExecutor
+          def check(u):
+              raw,h=get(u);wb=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+              try:
+                  for ws in wb.worksheets:
+                      head=[]
+                      for row in ws.iter_rows(max_row=20,values_only=True):
+                          head.append(row)
+                          if row and norm(row[0])=="series id":break
+                      if not head or norm(head[-1][0])!="series id":continue
+                      for i,code in enumerate(head[-1]):
+                          if not i or not isinstance(code,str) or not re.fullmatch(r"A\d+[A-Z]",code):continue
+                          meta={norm(r[0]):r[i] for r in head[:-1] if r[0] is not None and len(r)>i}
+                          title=meta.get("title") or head[0][i]
+                          if norm(meta.get("series type"))!="seasonally adjusted":continue
+                          print("ABS_NATIONAL_COLUMN",json.dumps({"id":code,"title":title,"metadata":meta},default=str),flush=True)
+                          vals=scan(wb,[(24,{"source_series_id":code})])[code]
+                          if len(vals)!=1:continue
+                          z={k.strftime("%Y-%m"):Decimal(str(v)) for k,v in vals[0]["values"] if type(v) in (float,int)}
+                          common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+                          report={"id":code,"title":title,"metadata":meta,"url":u,"source_sha":h,"release_page_sha":ph,"overlap":len(common),"exact":len(common)-len(delta),"revised":len(delta),"missing":len(set(a)-set(z)),"latest":max(z) if z else None,"latest_matches_stored":z.get(max(a))==a[max(a)],"recent_14_exact":sum(a[k]==z.get(k) for k in sorted(a)[-14:])}
+                          print("ABS_PERMIT_CANDIDATE",json.dumps(report,default=str),flush=True)
+                          matched.append(report)
+              finally:wb.close()
+          with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(check,sorted(urls)))
+          from html.parser import HTMLParser
+          class Tables(HTMLParser):
+              def __init__(self):super().__init__();self.tables=[];self.t=None;self.row=None;self.cell=None
+              def handle_starttag(self,tag,attrs):
+                  if tag=="table":self.t=[]
+                  elif tag=="tr" and self.t is not None:self.row=[]
+                  elif tag in ("td","th") and self.row is not None:self.cell=[]
+              def handle_data(self,t):
+                  if self.cell is not None:self.cell.append(t)
+              def handle_endtag(self,tag):
+                  if tag in ("td","th") and self.cell is not None:self.row.append(" ".join("".join(self.cell).split()));self.cell=None
+                  elif tag=="tr" and self.row is not None:self.t.append(self.row);self.row=None
+                  elif tag=="table" and self.t is not None:self.tables.append(self.t);self.t=None
+          t=Tables();t.feed(b.decode("utf-8-sig"))
+          for table in t.tables:
+              if not any(len(r)==3 and "seasonally adjusted" in norm(r[1]) and "trend" in norm(r[2]) for r in table[:5]):continue
+              z={}
+              for row in table:
+                  if len(row)!=3:continue
+                  try:k=datetime.strptime(row[0],"%b-%y").strftime("%Y-%m");v=Decimal(row[1].replace(",",""));z[k]=v
+                  except Exception:continue
+              common=set(a)&set(z);print("ABS_HTML_NATIONAL",json.dumps({"n":len(z),"overlap":len(common),"exact":sum(a[k]==z[k] for k in common),"missing":sorted(set(a)-set(z)),"recent_14_exact":sum(a[k]==z.get(k) for k in sorted(a)[-14:]),"last":str(z.get(max(a))),"revisions":[[k,str(a[k]),str(z[k])] for k in sorted(common) if a[k]!=z[k]]}),flush=True)
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          def source_values(url):
+              raw,h=get(url);wb=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+              try: hits=scan(wb,[(24,{"source_series_id":"A422070J"})])["A422070J"]
+              finally:wb.close()
+              assert len(hits)==1
+              x=hits[0];assert (norm(x["title"]),x["unit"],x["type"],x["frequency"])==("total number of dwelling units total (type of building) total sectors","Number","Seasonally Adjusted","Month")
+              z={}
+              for dt,v in x["values"]:
+                  k=dt.strftime("%Y-%m");assert k not in z
+                  z[k]=Decimal(str(v))
+              return z,h
+          cur_url=next(u for u in urls if u.endswith("/8731006.xlsx"))
+          cur,h=source_values(cur_url)
+          assert h=="9325ff8e640546ca80551cb45c0c048b92e13946913501671025f34c96024e1b"
+          target={k:cur[k] for k in a}
+          checks=[]
+          for table in t.tables:
+              if not any(len(r)==3 and "seasonally adjusted" in norm(r[1]) and "trend" in norm(r[2]) for r in table[:5]):continue
+              z={}
+              for row in table:
+                  if len(row)!=3:continue
+                  try:k=datetime.strptime(row[0],"%b-%y").strftime("%Y-%m");z[k]=Decimal(row[1].replace(",",""))
+                  except Exception:continue
+              common=set(a)&set(z)
+              if len(common)>=180:checks.append((len(common),sum(cur[k]!=z[k] for k in common)))
+          assert any(n==181 and delta==0 for n,delta in checks),"Workbook and official HTML disagreement"
+          delta=[k for k in a if a[k]!=target[k]]
+          assert len(a)==182 and len(delta)==154 and all(a[k]==target[k] for k in sorted(a)[-14:])
+          print("ABS_PERMIT_PINNED",json.dumps({"old":fingerprint(a),"current":fingerprint(target),"revisions":len(delta),"max_abs_revision":str(max(abs(a[k]-target[k]) for k in delta)),"crosscheck":checks,"source_sha":h,"source_url":cur_url}),flush=True)
+          old_url=cur_url.replace("/oct-2026/","/sep-2026/")
+          try:
+              old,oh=source_values(old_url)
+              common=set(a)&set(old);before=[k for k in common if k<"2025-09"]
+              print("ABS_PERMIT_PRIOR_EDITION",json.dumps({"sha":oh,"prior_overlap":len(before),"prior_exact":sum(a[k]==old[k] for k in before),"latest":max(old)}),flush=True)
+          except Exception as e:print("ABS_PERMIT_PRIOR_EDITION_BLOCKED",str(e),flush=True)
+          PY
+      - name: Double replay full ABS revision and recurring guard
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_abs_dwelling_approvals_v1 import acquire,promote,STATUS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);r=acquire(date.today())
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("ABS_APPROVALS_DOUBLE",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["status"]=="VERIFIED" and pa["revised"]==154
+          assert a["macro"]["AUD"][24]["staging_update_receipt"]["previous_site_history"]["values"]==d["macro"]["AUD"][24]["values"]
+          assert links(raw,a)==linked
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("ABS_APPROVALS_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["status"]=="VERIFIED_NO_NEW_PERIOD"
+          PY
