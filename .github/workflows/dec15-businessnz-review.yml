@@ -91,3 +91,21 @@ jobs:
           urls=["https://www.bnz.co.nz/institutional-banking/research/publications","https://www.bnz.co.nz/institutional-banking/research/publications/economy-watch","https://www.bnz.co.nz/assets/markets/research/BNZ-BusinessNZ-PSI-PCI_Nov_2026_web.pdf","https://www.bnz.co.nz/assets/markets/research/BNZ-BusinessNZ-PMI-Release_October-2026_web.pdf"]
           with ThreadPoolExecutor(4) as pool:list(pool.map(fetch,urls))
           PY
+      - name: Test direct official workbook URLs published by BNZ
+        run: |
+          python - <<'PY'
+          import urllib.request as u,urllib.parse as p,io,json,hashlib
+          from concurrent.futures import ThreadPoolExecutor
+          import xlrd
+          urls=["https://businessnz.org.nz/__data/assets/excel_doc/0003/73875/PMI-Time-Series-Data.xls?v=10.26_fixed","https://businessnz.org.nz/__data/assets/excel_doc/0008/73916/PSI-Time-Series-Data.xls?v=11.26","https://businessnz.org.nz/__data/assets/excel_doc/0009/73917/PCI-Time-Series-Data.xls?v=11.26"]
+          def fetch(url):
+              try:
+                  with u.urlopen(u.Request(url,headers={"User-Agent":"FX Quant Research validation/1.0"}),timeout=30) as f:
+                      b=f.read(8000001);assert len(b)<=8000000 and p.urlparse(f.url).hostname in ("businessnz.org.nz","www.businessnz.org.nz")
+                      print("DIRECT_XLS",url,f.url,len(b),hashlib.sha256(b).hexdigest(),flush=True)
+                      w=xlrd.open_workbook(file_contents=b)
+                      for s in w.sheets():
+                          print("DIRECT_SHEET",json.dumps({"url":url,"name":s.name,"n":s.nrows,"head":[s.row_values(i) for i in range(min(12,s.nrows))],"tail":[s.row_values(i) for i in range(max(0,s.nrows-5),s.nrows)]},default=str),flush=True)
+              except Exception as e:print("DIRECT_BLOCK",url,str(e),flush=True)
+          with ThreadPoolExecutor(3) as pool:list(pool.map(fetch,urls))
+          PY
