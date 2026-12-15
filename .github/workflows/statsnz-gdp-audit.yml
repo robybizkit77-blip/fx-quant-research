@@ -25,27 +25,18 @@ jobs:
           print("linked",("NZD",0) in links(raw,d))
           x=d['macro']['NZD'][0]
           print("GDPROW",x)
-          url='https://www.stats.govt.nz/information-releases/gross-domestic-product-june-2026-quarter/'
-          html=req.urlopen(url).read().decode()
-          import html as ht,urllib.parse
-          for u in re.findall(r'"DocumentLink"\s*:\s*"([^"]+)"',ht.unescape(html).replace("\\/","/")):
-              print('RESOURCE',u)
-              if u.endswith('.csv'):
-                          body=req.urlopen(urllib.parse.urljoin(url,u)).read()
-                          print('FIRST',body[:470])
-                          groups={}
-                          for row in csv.reader(io.TextIOWrapper(io.BytesIO(body),encoding='latin1')):
-                              try:
-                                  k,t,v=row[:3];t=int(round(float(t)*100));v=float(v)
-                              except: continue
-                              if t>=201503:
-                                  a,b=groups.setdefault(k,({},row[3:]));a[t]=v
-                          out=[]
-                          for k,(a,b) in groups.items():
-                              for mode in ('y','v'):
-                                  try:
-                                      vals=[a[t] if mode=='y' else round(100*(a[t]/a[t-100]-1),1) for t in (int(d[:7].replace('-','')) for d in x['dates'])]
-                                      out.append((sum(i!=j for i,j in zip(vals,x['values'])),k,mode,b,vals))
-                                  except:pass
-                          print('BEST',sorted(out)[:3])
+          from validation.visual28_statsnz_gdp_v1 import acquire,promote,copy
+          from datetime import date
+          ev=acquire(date.today())
+          l=links(raw,d)
+          def check():
+              a=copy.deepcopy(d)
+              result=promote(a,d,{'statsnz_gdp_v1':ev},l)
+              print("REPORT",result)
+              assert a==d
+              return result
+          one=check()
+          assert one==check() and one[1]['verified']==1
+          ev['direct']['2026-Q2']='9'
+          assert check()[1]['verified']==0
           PY
