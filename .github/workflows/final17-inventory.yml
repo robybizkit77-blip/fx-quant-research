@@ -24,18 +24,20 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          import json
+          import json,csv,io,hashlib
           from validation.visual28_liquidity_batch_v1 import get
-          from concurrent.futures import ThreadPoolExecutor
-          def check(path):
-              try:
-                  raw,h=get('https://data.snb.ch/api/'+path)
-                  print("SNB",path,h,len(raw),raw[:320])
-                  if path.endswith('en') and 'cube/' in path:
-                      s=json.loads(raw)
-                      print("KEYS",path,list(s),str(s.get("timeseries",[])[0])[:320])
-                      for t in s['timeseries']:
-                          print("SERIES",path,str(t)[:135],str(t)[-120:])
-              except Exception as e:print("ERROR",path,e)
-          with ThreadPoolExecutor(4) as pool:list(pool.map(check,['cube/amarbma/data/json/en','cube/amarbma/data/csv/en','cube/ambesch/data/json/en','cube/ambeschq/data/json/en','cube/amarbma/data/json/de','cube/amarbma/data/json/fr']))
+          root='https://data.snb.ch/api/cube/amarbma/data/'
+          a=d['macro']['CHF'][4]
+          for fmt in ['json/en','csv/en','json/de']:
+              raw,h=get(root+fmt)
+              if fmt.startswith('json'):
+                  t,=[t for t in json.loads(raw)['timeseries'] if t['metadata']['key']=='EPB@SNB.amarbma{S1}']
+                  print('META',t['metadata'],t['header'])
+                  v={p['date']:p['value'] for p in t['values'] if p.get('value')!=None}
+              else:v={r[0]:float(r[2]) for r in csv.reader(io.StringIO(raw.decode('utf-8-sig')),delimiter=';') if len(r)==3 and r[1]=='S1' and r[2]}
+              x={k[:7]:q for k,q in zip(a['dates'],a['values'])}
+              diff=[(k,q,v.get(k)) for k,q in x.items() if q!=v.get(k)]
+              z=[v[k] for k in sorted(v) if k>=min(x)]
+              fp=lambda b:hashlib.sha256(json.dumps(b,separators=(',',':')).encode()).hexdigest()
+              print('MATCH',fmt,h,len(x),min(x),max(x),max(v),len(diff),diff[:2],diff[-2:],fp(a['values']),fp(z),len(z),a['dates'][-3:])
           PY
