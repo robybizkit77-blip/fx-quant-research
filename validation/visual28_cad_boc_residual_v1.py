@@ -10,14 +10,17 @@ SPECS={
 22:("PC1","Q","BOS Indicator","CA_BOC_BOS_LEAD_INDICATORS_history_BOS_Indicator",""),
 23:("BOS_ACTIVITY_INDICATOR","Q","Activity indicator","CA_BOC_BOS_LEAD_INDICATORS_history_BOS_Activity_Indicator",""),
 16:("CEER_BROADNM","M","Monthly nominal Canadian effective exchange rates","CA_CEER_BROAD_NOMINAL_history_value","Index")}
-def url(code):return "https://www.bankofcanada.ca/valet/observations/"+code+"/json"
+ARCHIVE_CODE="CES_C1_SHORT_TERM"
+def url(code):
+    if code==ARCHIVE_CODE:return "https://www.bankofcanada.ca/valet/observations/group/CES_C1_DEMOGRAPHICS/json?start_date=2014-10-01&end_date=2020-09-30"
+    return "https://www.bankofcanada.ca/valet/observations/"+code+"/json"
 def fetch(code):
     try:
         b,h=get(url(code));need(0<len(b)<=8000000 and sha(b)==h,"source digest")
         return {"url":url(code),"sha":h,"b64":base64.b64encode(b).decode()}
     except Exception as e:return {"error":str(e)[:250]}
 def acquire(cutoff):
-    codes=[s[0] for s in SPECS.values()]
+    codes=[s[0] for s in SPECS.values()]+[ARCHIVE_CODE]
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:r=dict(zip(codes,pool.map(fetch,codes)))
     return {"cutoff":cutoff.isoformat(),"rows":r}
 def promote(d,current,receipt,linked):
@@ -51,4 +54,21 @@ def promote(d,current,receipt,linked):
                 d["macro"]["CAD"][i]=out;rows.append({"currency":"CAD","site_index":i,"label":s["label"],"state":"APPENDED","reason":"CAD_BOC_RESIDUAL_VERIFIED","added":len(tail)})
             reports.append({"i":i,"status":"VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"latest":max(z)})
         except Exception as e:reports.append({"i":i,"status":"BLOCKED_REVIEW","reason":str(e)[:250],"added":0})
+    try:
+        s=current["macro"]["CAD"][50];need(d["macro"]["CAD"][50]==s and ("CAD",50) not in linked,"archive independent")
+        need(s["source_series_id"]=="CA_BOC_CSCE_INFL_1Y_ARCHIVE_2014_2020" and s["context_only"] is True and s["frequency"]=="quarterly" and s["unit"]=="% a/a","closed archive identity")
+        a=history(s,"Q");need(len(a)==24 and min(a)=="2014-Q4" and max(a)=="2020-Q3","closed archive inventory")
+        r=ev["rows"][ARCHIVE_CODE];b=base64.b64decode(r["b64"],validate=True)
+        need(r["url"]==url(ARCHIVE_CODE) and sha(b)==r["sha"] and 0<len(b)<=8000000,"Valet evidence")
+        j=json.loads(b);m=j["seriesDetail"][ARCHIVE_CODE]
+        need(m["label"]=="1-year-ahead inflation expectations" and m["dateFormat"]=="quarterly","publisher definition")
+        z={}
+        for row in j["observations"]:
+            v=row.get(ARCHIVE_CODE,{}).get("v")
+            if v is None or v=="":continue
+            k=period(row["d"],"Q");q=Decimal(v);need(k not in z and q.is_finite(),"unique archive quarter")
+            z[k]=q
+        need(z==a,"exact closed archive")
+        reports.append({"i":50,"status":"VERIFIED_CLOSED_ARCHIVE","added":0,"overlap":len(a),"latest":max(a),"live_update":False})
+    except Exception as e:reports.append({"i":50,"status":"BLOCKED_REVIEW","reason":str(e)[:250],"added":0})
     return rows,{"verified":sum(r["status"].startswith("VERIFIED") for r in reports),"added":sum(r["added"] for r in reports),"rows":reports}
