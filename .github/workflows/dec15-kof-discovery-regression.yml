@@ -1,0 +1,63 @@
+name: Regress KOF quarterly official release discovery
+on:
+  push:
+    branches: [research/dec15-kof-discovery-fix]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install pypdf==5.9.0
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Independently replay original publisher archives and exercise future discovery offline
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from unittest.mock import patch
+          from decimal import Decimal
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links,sha
+          from validation import visual28_kof_expectations_review_v1 as k
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          def replay():
+              x=copy.deepcopy(d);r,t=k.promote(x,d,{"kof_expectations_v1":k.acquire(date.today())},linked);return x,r,t
+          x,r,t=replay();y,s,u=replay()
+          print("KOF_ORIGINAL_ARCHIVES",json.dumps(t),flush=True)
+          assert x==y==d and r==s==[] and t==u and t["verified"]==2
+          # Future HTML chain is a deliberately synthetic test fixture; never persisted or published.
+          index=k.INDEX+"/2027/02.html"
+          article=k.INDEX+"/2027/02/kof-business-tendency-surveys.html"
+          doc=k.ROOT+"2027/Detailed_results_business_tendency_surveys_2027_Q1.pdf"
+          fixture={index:(f'<a href="{article}">release</a><a href="https://example.org/en/news-and-events/media/press-releases/2027/02/business-tendency.html">invalid host</a>').encode(),article:(f'<a href="{doc}">full results</a><a href="https://ethz.ch/content/dam/elsewhere/2027/Detailed_results.pdf">invalid path</a>').encode(),doc:b"synthetic pdf payload"}
+          real_get=k.get;real_extract=k.extract
+          def get(url):
+              if url in fixture:
+                  b=fixture[url];return b,sha(b)
+              return real_get(url)
+          def extract(raw,period,path):
+              if path==doc:
+                  assert raw==fixture[doc] and period=="2027-Q1"
+                  return [(0,period,Decimal("1.4"))]
+              return real_extract(raw,period,path)
+          with patch.object(k,"get",side_effect=get),patch.object(k,"extract",side_effect=extract):
+              receipt=k.acquire(date(2027,2,20))
+              g,=receipt["discovery"]
+              item,=g["articles"]
+              picked,=item["docs"]
+              assert item["article"]["path"]==article and picked["path"]==doc
+              out=copy.deepcopy(d);rows,report=k.promote(out,d,{"kof_expectations_v1":receipt},linked)
+              assert report["verified"]==2 and report["added"]==1 and len(rows)==1
+              assert out["macro"]["CHF"][42]["dates"][:-1]==d["macro"]["CHF"][42]["dates"] and out["macro"]["CHF"][42]["values"][:-1]==d["macro"]["CHF"][42]["values"]
+              assert out["macro"]["CHF"][43]==d["macro"]["CHF"][43]
+              print("KOF_DISCOVERY_SYNTHETIC_PASS",json.dumps(report),flush=True)
+          PY
