@@ -24,17 +24,18 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          import io,zipfile,urllib.request as u,re
-          url="https://codeload.github.com/robybizkit77-blip/global-macro-fx-quant/zip/refs/heads/main"
-          with u.urlopen(url,timeout=35) as response:
-              data=response.read(70000000)
-          with zipfile.ZipFile(io.BytesIO(data)) as z:
-              names=[n for n in z.namelist() if re.search('ch_emp|ch_unemp|swiss|switzerland|bfs|seco',n,re.I)]
-              print('FILES',names[:18])
-              for n in z.namelist():
-                  if n.endswith(('.py','.json','.yaml','.yml','.csv','.js')) and z.getinfo(n).file_size<3000000:
-                      s=z.read(n).decode(errors='ignore')
-                      if 'CH_EMPLOYMENT' in s or 'CH_UNEMP_RATE' in s:
-                          for v in re.findall('.{0,55}(?:CH_EMPLOYMENT|CH_UNEMP_RATE).{0,90}',s)[:2]:
-                              print('HIT',n[:125],v)
+          import json
+          from validation.visual28_liquidity_batch_v1 import get
+          from concurrent.futures import ThreadPoolExecutor
+          def check(path):
+              try:
+                  raw,h=get('https://data.snb.ch/api/'+path)
+                  print("SNB",path,h,len(raw),raw[:320])
+                  if path.endswith('en') and 'cube/' in path:
+                      s=json.loads(raw)
+                      print("KEYS",path,list(s),str(s.get("timeseries",[])[0])[:320])
+                      for t in s['timeseries']:
+                          print("SERIES",path,str(t)[:135],str(t)[-120:])
+              except Exception as e:print("ERROR",path,e)
+          with ThreadPoolExecutor(4) as pool:list(pool.map(check,['cube/amarbma/data/json/en','cube/amarbma/data/csv/en','cube/ambesch/data/json/en','cube/ambeschq/data/json/en','cube/amarbma/data/json/de','cube/amarbma/data/json/fr']))
           PY
