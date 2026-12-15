@@ -1,0 +1,68 @@
+name: Review final Japan Canada Australia contracts
+on:
+  push:
+    branches: [research/visual28-final23-jp-ca-au-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Review Japan unemployment dual source, Canadian archived survey and ABS permits
+        run: |
+          python - <<'PY'
+          import json,os,re,io,csv
+          from pathlib import Path
+          from decimal import Decimal
+          from concurrent.futures import ThreadPoolExecutor
+          from html.parser import HTMLParser
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_abs_inventory_v1 import archive,fetch,scan
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          class Page(HTMLParser):
+              def __init__(self):super().__init__();self.t=[]
+              def handle_data(self,t):
+                  x=" ".join(t.split())
+                  if x:self.t.append(x)
+          def jp():
+              s=d["macro"]["JPY"][4];a=history(s,"M")
+              u="https://fred.stlouisfed.org/graph/fredgraph.csv?id=LRUNTTTTJPM156S"
+              b,h=get(u);r=list(csv.reader(io.StringIO(b.decode("utf-8-sig"))))
+              z={x[0][:7]:Decimal(x[1]) for x in r[1:] if len(x)==2 and x[1] not in ("",".")}
+              common=set(a)&set(z);diff=[k for k in sorted(common) if a[k]!=z[k]]
+              p="https://www.stat.go.jp/data/roudou/sokuhou/tsuki/index.html";raw,ph=get(p);pg=Page();pg.feed(raw.decode("utf-8"))
+              print("JP_UNEMP_DUAL",json.dumps({"n":len(a),"overlap":len(common),"different":len(diff),"missing":sorted(set(a)-set(z)),"examples":[[k,str(a[k]),str(z[k])] for k in diff[:5]],"source_sha":h,"official_sha":ph,"official_lines":[x for x in pg.t if "完全失業率" in x or "2026年12月1日" in x or "10月分結果" in x],"latest":max(z)},ensure_ascii=False),flush=True)
+          def ca():
+              s=d["macro"]["CAD"][50];print("CAD_ARCHIVE_METADATA",json.dumps(s,ensure_ascii=False),flush=True)
+              u="https://www.bankofcanada.ca/publications/canadian-survey-of-consumer-expectations/canadian-survey-of-consumer-expectations-survey-data/"
+              b,h=get(u);p=Page();p.feed(b.decode("utf-8"));print("CAD_SURVEY_LINKS",json.dumps({"sha":h,"links":re.findall(r'https?[^"\s<>]+(?:csv|xlsx|json)[^"\s<>]*',b.decode("utf-8"))[:40],"series_ids":sorted(set(re.findall(r'CSCE[A-Z0-9_]{3,}',b.decode("utf-8"))))[:100]}),flush=True)
+          def au():
+              s=d["macro"]["AUD"][24];a=history(s,"M")
+              u="https://www.abs.gov.au/statistics/industry/building-and-construction/building-approvals-australia/oct-2026/87310001.xlsx"
+              root,name=archive(u);url,h,ph,wb=fetch(root,name,{})
+              try:
+                  for ws in wb.worksheets:
+                      rows=list(ws.iter_rows(max_row=12,values_only=True))
+                      for i,row in enumerate(rows):
+                          if row and str(row[0]).lower().strip()=="series id":
+                              for j,code in enumerate(row):
+                                  if not j:continue
+                                  title=str(rows[0][j]) if len(rows[0])>j else ""
+                                  if "Total" in title and "Australia" in title:print("AU_PERMIT_CANDIDATE",json.dumps({"sheet":ws.title,"code":code,"title":title,"metadata":[[str(x[0]),str(x[j])] for x in rows[:i] if len(x)>j and x[0] is not None]},ensure_ascii=False),flush=True)
+              finally:wb.close()
+          def safe(f):
+              try:f()
+              except Exception as e:print("FINAL23_BLOCKED",f.__name__,str(e)[:250],flush=True)
+          with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(safe,[jp,ca,au]))
+          PY
