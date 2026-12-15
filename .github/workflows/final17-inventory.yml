@@ -24,22 +24,18 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          from validation.visual28_ecb_financial_reviewed_v1 import *
-          from concurrent.futures import ThreadPoolExecutor
-          def mir(j):
-              u='https://data-api.ecb.europa.eu/service/data/MIR/M.U2.B.A2C.'+j+'.B.A.2250.EUR.N?format=csvdata&startPeriod=2024-08'
+          import subprocess,sys,io,re
+          subprocess.run([sys.executable,"-m","pip","install","pypdf","-q"],check=True)
+          from pypdf import PdfReader
+          from validation.visual28_liquidity_batch_v1 import get
+          v=d['macro']['EUR'][34]
+          for u in [v['source_url'],v['history_sources'][1]]:
               try:
-                  raw,h=get(u)
-                  a=list(csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))))
-                  v=[Decimal(r['OBS_VALUE']) for r in a]
-                  print('MIR',h,[(a[i]['TIME_PERIOD'],str(round(sum(v[i-11:i+1])/12000,2))) for i in range(11,len(a))])
-              except Exception as e: print("ERROR",j,e)
-          pool=ThreadPoolExecutor(3)
-          tasks=[pool.submit(mir,j) for j in ('A',)]
-          
-          for i,r in acquire(d,date.today())['rows'].items():
-              a=history(d['macro']['EUR'][int(i)])
-              v={x['TIME_PERIOD']:Decimal(x['OBS_VALUE']) for x in csv.DictReader(io.StringIO(base64.b64decode(r['b64']).decode('utf-8-sig'))) if x['OBS_VALUE']}
-              print("PIN",i,r['url'],r['sha'],fingerprint(a),fingerprint(v),[(k,str(a[k]),str(v[k])) for k in a if a[k]!=Decimal(str(float(v[k])))],sorted(set(v)-set(a)))
-          for t in tasks:t.result()
+                  b,h=get(u)
+                  if b.startswith(b'%PDF'):
+                      t=' '.join(p.extract_text() for p in PdfReader(io.BytesIO(b)).pages)
+                      print('TABLE',t[t.rfind('Table 2'):][:3500].replace('\n',' '))
+                      print('OTHER',re.findall('.{0,80}(?:75.89|moving average|75,89).{0,90}',t.replace('\n',' ')))
+                  else:print('LINKS',re.findall('href="([^"]+pdf[^"]*)"',b.decode())[:10])
+              except Exception as e:print("ERROR",e)
           PY
