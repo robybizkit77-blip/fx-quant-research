@@ -74,10 +74,28 @@ jobs:
               u=[x for x in urls if official(x,"hb2-daily-close.xlsx")];assert len(u)==1
               blob=rbnz_fetch(u[0],20000000);wb=load_workbook(io.BytesIO(blob),read_only=True,data_only=True)
               try:
+                  wb["Data"].reset_dimensions()
                   print("RBNZ_ARCHIVE_LAYOUT",json.dumps({"url":u[0],"sha":sha(blob),"sheets":wb.sheetnames,"headers":[list(x) for x in wb["Data"].iter_rows(max_row=5,values_only=True)]},default=str),flush=True)
               finally:wb.close()
           def run(f):
               try:f()
               except Exception as e:print("FINAL_SOURCE_BLOCKED",f.__name__,str(e)[:250],flush=True)
           with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(run,[abs_wpi,rba,nz]))
+          PY
+      - name: Replay Australian derived wage production connector twice
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_rba_residual_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);r={"rba_residual_v1":acquire(date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("AU_REAL_WPI_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["verified"]==9 and links(raw,a)==linked
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("AU_REAL_WPI_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["verified"]==9
           PY
