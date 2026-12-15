@@ -24,16 +24,14 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          import json,urllib.request as u
-          url='https://www.pxweb.bfs.admin.ch/api/v1/en/'
-          def get(p):return json.load(u.urlopen(p,timeout=20))
-          for x in get(url):
-              if '0602' in x['dbid']:
-                  p=url+x['dbid']+'/'
-                  try:
-                      a=get(p)
-                      print("FOLDER",p,a[:2])
-                      if a[0]['type']=='l':p+=a[0]['id']+'/';a=get(p)
-                      print("TABLE",p,a[:3])
-                  except Exception as e:print("ERR",p,e)
+          import re,urllib.request as u
+          from concurrent.futures import ThreadPoolExecutor
+          urls=['https://statistik.admin.ch/en/asset/px-x-0602050000_101','https://statistik.admin.ch/en/asset/px-x-0602000000_101','https://www.pxweb.bfs.admin.ch/pxweb/en/px-x-0602050000_101/px-x-0602050000_101/px-x-0602050000_101.px/','https://www.pxweb.bfs.admin.ch/api/v1/en/px-x-0602050000_101','https://www.pxweb.bfs.admin.ch/api/v1/de/px-x-0602050000_101','https://www.pxweb.bfs.admin.ch/api/v1/en/px-x-0602000000_101/px-x-0602000000_101/px-x-0602000000_101.px']
+          def fetch(url):
+              try:
+                  with u.urlopen(url,timeout=18) as r:
+                      s=r.read().decode()
+                      print('DIR',url,r.url,len(s),re.findall('.{0,30}(?:<title>|dam-api.bfs|Jobs by|Jobs in|0602050000_101.px).{0,90}',s,re.I)[:5],s[:60])
+              except Exception as e:print('ERROR',url,e)
+          with ThreadPoolExecutor(4) as pool:list(pool.map(fetch,urls))
           PY
