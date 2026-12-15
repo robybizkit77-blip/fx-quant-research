@@ -37,7 +37,7 @@ jobs:
                   b,h=get(u);p=PdfReader(io.BytesIO(b))
                   for i,page in enumerate(p.pages):
                       t=page.extract_text(extraction_mode="layout") or ""
-                      if "Seasonally adjusted" in t or "seasonally adjusted" in t or ("New Orders" in t and "2026" in t) or "GDP-weighted" in t or "GDP weighted" in t:
+                      if True:
                           print("BNZ_TABLE",json.dumps({"file":path,"page":i+1,"sha":h,"text":t[:8500]}),flush=True)
               except Exception as e:print("BNZ_ERROR",path,str(e),flush=True)
           paths=["20261210_BNZ-BusinessNZ-PMI-release-Nov_kfn.pdf","BNZ-BusinessNZ-PMI-Release_October-2026_web.pdf","BNZ-BusinessNZ-PMI-Release_September-2026_ftjk.pdf","BNZ-BusinessNZ-PSI-PCI_Nov_2026_web.pdf","BNZ-BusinessNZ-PSI-Release_October_2026_web.pdf","BNZ-BusinessNZ-PSI-Release-September-2026_web.pdf"]
