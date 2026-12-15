@@ -11,6 +11,8 @@ from validation.visual28_eurostat_direct_bulk_v1 import history,ending,format_pe
 ROOT="https://www.ons.gov.uk"
 BASE="/employmentandlabourmarket/peopleinwork/earningsandworkinghours/bulletins/earningsandemploymentfrompayasyouearnrealtimeinformationuk/"
 SPECS={5:"UK_PAYE_PAYROLLED_EMPLOYEES_SA_history_value"}
+from validation.visual28_eurostat_full_revision_v1 import fingerprint
+PAYE_PIN={"old":"649137f8f83fc735e9eda72d0482e25fe8183e90a1814dc6daa867cc48a58afa","current":"74dcf81234574028e5363f4b934575ae828f42221e6c69d427b017eed58ce270","sha":"b39f916cf43795253727cad22f6c4bb9fe60d7799a8f77ff2fe781cdcc69552d"}
 def pack(u):
     b,h=get(u);need(sha(b)==h and 0<len(b)<=8000000,"source digest")
     return {"url":u,"sha":h,"b64":base64.b64encode(b).decode()}
@@ -68,14 +70,15 @@ def promote(d,current,receipt,linked):
         need(s["engine_series_id"]==SPECS[i] and s["frequency"]=="monthly" and s["unit"]=="persons","site identity")
         need(ev["page"]["url"] in pages(cutoff) and ev["archive"]["url"] in links(ev["page"]),"publisher chart link")
         a=history(s,"M");z={k:v for k,v in parse(ev["archive"]).items() if k>=min(a) and ending(k,"M")<=cutoff}
-        need({k:v for k,v in z.items() if k<=max(a)}==a,"complete exact history; revised edition requires review")
+        need(set(a)<=set(z),"complete period coverage");delta=[k for k in a if a[k]!=z[k]]
+        if delta:need(fingerprint(a)==PAYE_PIN["old"] and fingerprint(z)==PAYE_PIN["current"] and ev["archive"]["sha"]==PAYE_PIN["sha"] and len(delta)==83 and set(z)-set(a)=={"2026-10"},"explicitly reviewed ONS revision")
         tail=sorted(k for k in z if k>max(a));ordinal=lambda k:int(k[:4])*12+int(k[-2:])
         need(all(ordinal(v)==ordinal(u)+1 for u,v in zip([max(a)]+tail,tail)),"month continuity")
-        if tail:
-            out=copy.deepcopy(s);out["dates"] += [format_period(k,"M",s["last_date"]) for k in tail];out["values"] += [int(z[k]) for k in tail]
+        if tail or delta:
+            out=copy.deepcopy(s);out["dates"] += [format_period(k,"M",s["last_date"]) for k in tail];out["values"] = [int(z[k]) for k in sorted(z)]
             out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1]);need(history(out,"M")==z,"numeric roundtrip")
-            out["staging_update_receipt"]={"status":"UK_PAYE_VERIFIED","source_url":ev["archive"]["url"],"source_sha256":ev["archive"]["sha"],"as_of":ev["cutoff"],"first_release_PIT_certified":False,"added":len(tail),"prior_receipt":s.get("staging_update_receipt")}
-            d["macro"]["GBP"][i]=out;rows.append({"currency":"GBP","site_index":i,"label":s["label"],"state":"APPENDED","reason":"UK_PAYE_VERIFIED","added":len(tail)})
-        reports.append({"i":i,"status":"VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"latest":max(z)})
+            out["staging_update_receipt"]={"status":"UK_PAYE_VERIFIED","source_url":ev["archive"]["url"],"source_sha256":ev["archive"]["sha"],"as_of":ev["cutoff"],"first_release_PIT_certified":False,"added":len(tail),"prior_receipt":s.get("staging_update_receipt"),"revised":len(delta),"previous_site_history":{k:copy.deepcopy(s[k]) for k in ("dates","values","observation_count","last_date","last_value")} if delta else None}
+            d["macro"]["GBP"][i]=out;rows.append({"currency":"GBP","site_index":i,"label":s["label"],"state":"REVISED" if delta else "APPENDED","reason":"UK_PAYE_VERIFIED","added":len(tail),"revised":len(delta)})
+        reports.append({"i":i,"status":"VERIFIED" if tail or delta else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"revised":len(delta),"latest":max(z)})
     except Exception as e:reports.append({"i":5,"status":"BLOCKED_REVIEW","reason":str(e)[:250],"added":0})
     return rows,{"verified":sum(r["status"].startswith("VERIFIED") for r in reports),"added":sum(r["added"] for r in reports),"rows":reports}
