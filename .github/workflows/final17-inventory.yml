@@ -24,27 +24,85 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          import re,html
-          from validation.visual28_liquidity_batch_v1 import get
-          url='https://www.e-stat.go.jp/stat-search/files?tstat=000001020327&layout=dataset&cycle=1'
-          s=get(url)[0].decode()
-          import io,sys,subprocess,site
-          subprocess.run([sys.executable,'-m','pip','install','xlrd==2.0.2','openpyxl==3.1.5','-q'],check=True)
+          import sys,site,subprocess
+          subprocess.run([sys.executable,'-m','pip','install','pypdf==5.9.0','-q'],check=True)
           site.main()
-          import xlrd,openpyxl
-          t=s.split('>有効求人倍率（実数、季節調整値）</span>')[0]
-          path=re.findall('href="([^"]*file-download[^"]*)"',t)[-1]
-          b,h=get("https://www.e-stat.go.jp"+html.unescape(path))
-          print('BOOK',path,h,len(b),b[:8])
-          if b.startswith(b'PK'):
-              book=openpyxl.load_workbook(io.BytesIO(b),read_only=True,data_only=True)
-              sheets=[list(x.values) for x in book.worksheets]
-          else:
-              book=xlrd.open_workbook(file_contents=b)
-              sheets=[[x.row_values(i) for i in range(x.nrows)] for x in book.sheets()]
-          import hashlib,json
-          x=d['macro']['JPY'][30]
-          print('FP',hashlib.sha256(json.dumps(x['values'],separators=(',',':')).encode()).hexdigest())
-          print('HEADER',sheets[0][2][20:32],sheets[0][4][20:32])
-          print("ANCHOR",s.split('>有効求人倍率（実数、季節調整値）</span>')[0][-1100:].replace('\n',' ')[:1060])
+          urls=["https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2020/ANZ-BusinessOutlook-20200331.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2020/ANZ-BusinessOutlook-20201218.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2020/ANZ-BusinessOutlook-20200430.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2020/ANZ-BusinessOutlook-20200227.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2021/ANZ-BusinessOutlook-20210831.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2021/ANZ-BusinessOutlook-20210331.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2021/ANZ-BusinessOutlook-20211130.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20221130.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20220330.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20220630.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-Business-Outlook-20190430.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-Business-Outlook-20190328.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20190627.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20190829.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20190731.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20191031.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20190930.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20191128.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20191217.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20220831.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20220531.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2021/ANZ-BusinessOutlook-20210429.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2021/ANZ-BusinessOutlook-20210630.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2021/ANZ-BusinessOutlook-20211027.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20220228.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20220428.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20221026.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20221220.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2020/ANZ-BusinessOutlook-20200930.pdf"]
+          def audit(u):
+              try:
+                  b,h=get(u);need(sha(b)==h and b.startswith(b"%PDF-") and len(b)<=8_000_000,"PDF identity")
+                  pdf=PdfReader(io.BytesIO(b));need(0<len(pdf.pages)<=40,"page count")
+                  links=set();tables=[]
+                  for page in pdf.pages:
+                      for ann in page.get("/Annots",[]):
+                          a=ann.get_object().get("/A")
+                          if a and a.get("/URI"):
+                              q=str(a["/URI"]);v=urlparse(q)
+                              if v.scheme=="https" and (v.hostname in ("www.bnz.co.nz","businessnz.org.nz","www.businessnz.org.nz")) and re.search(r"\.xlsx?$|time.series|/pmi|/psi",v.path,re.I):links.add(q)
+                      t=page.extract_text(extraction_mode="layout") or ""
+                      tables.extend(l[:250] for l in t.splitlines() if re.search(r"National Indi|BusinessNZ P[MSC]I|New Orders|GDP|weighted|2026.*2026",l,re.I))
+                  return {"url":u,"sha":h,"archive_links":sorted(links),"table_lines":tables[:40]}
+              except Exception as e:return {"url":u,"error":str(e)[:250]}
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              for r in pool.map(audit,sorted(p.urls)): print("RESULT",json.dumps(r))
+          for i in range(42,49):
+              x=d["macro"]["NZD"][i];print("META",i,x.get("source_url"),x.get("history_note"),str(x.get("current_vintage_provenance"))[:450])
+          PY
+          python - <<'PY'
+          import json,os,re,io
+          from pypdf import PdfReader
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin,urlparse
+          from validation.visual28_continuity_v1 import read,need,sha
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          root="https://www.anz.co.nz/about-us/economic-markets-research/business-outlook/"
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);a={i:history(d["macro"]["NZD"][i],"M") for i in [42,43]}
+          class Links(HTMLParser):
+              def __init__(self):super().__init__();self.urls=set()
+              def handle_starttag(self,tag,attrs):
+                  if tag!="a":return
+                  u=urljoin(root,dict(attrs).get("href",""));p=urlparse(u)
+                  if p.scheme=="https" and p.netloc=="www.anz.co.nz" and re.fullmatch(r"/content/dam/anzconz/documents/economics-and-market-research/\d{4}/ANZ-BusinessOutlook-\d{8}\.pdf",p.path,re.I):self.urls.add(u)
+          b,h=get(root);p=Links();p.feed(b.decode("utf-8-sig"))
+          urls=sorted(p.urls,key=lambda u:re.search(r"(\d{8})\.pdf",u,re.I)[1],reverse=True)
+          print("ANZ_RELEASE_INVENTORY",json.dumps({"source":root,"sha":h,"count":len(urls),"oldest":urls[-1] if urls else None,"latest":urls[0] if urls else None}),flush=True)
+          need(urls and len(urls)<=150,"bounded release archive")
+          def audit(u):
+              try:
+                  b,h=get(u);need(0<len(b)<=8_000_000 and b.startswith(b"%PDF-") and sha(b)==h,"PDF identity")
+                  pdf=PdfReader(io.BytesIO(b));need(0<len(pdf.pages)<=40,"PDF page bound")
+                  t="\n".join(page.extract_text(extraction_mode="layout") or "" for page in pdf.pages);need(len(t)<=500000,"text bound")
+                  k=re.search(r"(\d{8})\.pdf",u,re.I)[1];m=k[:4]+"-"+k[4:6]
+                  from decimal import Decimal,ROUND_HALF_UP
+                  lines=t.splitlines();pairs={}
+                  if u in urls[:3]:
+                      print("ANZ_TABLE_DIAGNOSTIC",json.dumps({"url":u,"lines":[l[:350] for l in lines if re.search(r"confidence|own activity|previous month|net %",l,re.I)][:35]}),flush=True)
+                  for i,label in [(42,"Business Confidence"),(43,"Own Activity Outlook")]:
+                      pat=r"\b"+label+r"\s+([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)"
+                      hits=[tuple(map(Decimal,x.groups())) for l in lines if (x:=re.search(pat,l,re.I))]
+                      need(hits and len(set(hits))==1,"unique table values "+label)
+                      pairs[i]=hits[0]
+                  y,mo=map(int,m.split("-"));prev=f"{y-1 if mo==1 else y}-{12 if mo==1 else mo-1:02d}"
+                  checks=[]
+                  for i,(current,previous) in pairs.items():
+                      for period,value in [(m,current),(prev,previous)]:
+                          old=a[i].get(period)
+                          if old is None:status="MISSING_IN_SITE"
+                          elif old==value:status="EXACT"
+                          elif old==old.to_integral_value() and value.quantize(Decimal("1"),rounding=ROUND_HALF_UP)==old:status="ROUNDED_MATCH"
+                          else:status="REVIEW"
+                          checks.append({"i":i,"period":period,"old":str(old),"published":str(value),"status":status})
+                  return {"month":m,"url":u,"sha":h,"checks":checks}
+              except Exception as e:return {"url":u,"error":str(e)[:250]}
+          with ThreadPoolExecutor(max_workers=4) as ex:
+              results=list(ex.map(audit,urls))
+          for r in results:
+              print("READ",r['url'].split('/')[-1],r.get("error"),[(x["i"],x["period"],x["old"],x["published"]) for x in r.get("checks",[]) if x['status']=='REVIEW'])
+          for i in [42,43]:
+              covered={x['period'] for r in results for x in r.get('checks',[]) if x['i']==i and x['status'] in ['EXACT','ROUNDED_MATCH']}
+              print("GAP",i,sorted(k for k in a[i] if k<'2022-12' and k not in covered))
           PY
