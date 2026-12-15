@@ -1,0 +1,32 @@
+name: Final official series inventory
+on:
+  push:
+    branches: [research/final17-official-audit]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          python - <<'PY'
+          import json,os,collections
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          print("LINKED",len(links(raw,d)))
+          a=[(c,i,x) for c,v in d['macro'].items() for i,x in enumerate(v)]
+          print("COUNTS",len(a),collections.Counter(k for c,i,x in a for k in x))
+          for c,i,x in a:
+              if not x.get('staging_update_receipt'):
+                  print("ROW",c,i,x['label'],x['dates'][-1],len(x['values']),x.get('source',''),str(x.get('series_id',''))[:100])
+          PY
