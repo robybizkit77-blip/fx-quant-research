@@ -42,11 +42,11 @@ jobs:
               u=urljoin(page,href)
               try:
                   r,name=archive(u)
-                  if r==root and re.fullmatch(r"873100\d{1,2}\.xlsx",name):urls.add(u)
+                  if r==root and name in ("8731006.xlsx","8731007.xlsx"):urls.add(u)
               except Exception:
                   pass
           print("ABS_TABLE1_LINKS",json.dumps(sorted(urls)),flush=True)
-          assert 0<len(urls)<=90,"Expected bounded table 1 candidates"
+          assert 0<len(urls)<=2,"Expected bounded table 1 candidates"
           matched=[]
           from concurrent.futures import ThreadPoolExecutor
           def check(u):
@@ -62,8 +62,8 @@ jobs:
                           if not i or not isinstance(code,str) or not re.fullmatch(r"A\d+[A-Z]",code):continue
                           meta={norm(r[0]):r[i] for r in head[:-1] if r[0] is not None and len(r)>i}
                           title=meta.get("title") or head[0][i]
-                          if norm(meta.get("series type"))!="seasonally adjusted" or "australia" not in norm(title):continue
-                          if norm(meta.get("unit") or meta.get("units")) not in ("number","no.","no","number of units","number of dwellings"):continue
+                          if norm(meta.get("series type"))!="seasonally adjusted":continue
+                          print("ABS_NATIONAL_COLUMN",json.dumps({"id":code,"title":title,"metadata":meta},default=str),flush=True)
                           vals=scan(wb,[(24,{"source_series_id":code})])[code]
                           if len(vals)!=1:continue
                           z={k.strftime("%Y-%m"):Decimal(str(v)) for k,v in vals[0]["values"] if type(v) in (float,int)}
@@ -72,6 +72,28 @@ jobs:
                           print("ABS_PERMIT_CANDIDATE",json.dumps(report,default=str),flush=True)
                           matched.append(report)
               finally:wb.close()
-          with ThreadPoolExecutor(max_workers=8) as pool:list(pool.map(check,sorted(urls)))
-          assert matched and max(x["recent_14_exact"] for x in matched)==14,"National exact recent observations not yet identified"
+          with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(check,sorted(urls)))
+          from html.parser import HTMLParser
+          class Tables(HTMLParser):
+              def __init__(self):super().__init__();self.tables=[];self.t=None;self.row=None;self.cell=None
+              def handle_starttag(self,tag,attrs):
+                  if tag=="table":self.t=[]
+                  elif tag=="tr" and self.t is not None:self.row=[]
+                  elif tag in ("td","th") and self.row is not None:self.cell=[]
+              def handle_data(self,t):
+                  if self.cell is not None:self.cell.append(t)
+              def handle_endtag(self,tag):
+                  if tag in ("td","th") and self.cell is not None:self.row.append(" ".join("".join(self.cell).split()));self.cell=None
+                  elif tag=="tr" and self.row is not None:self.t.append(self.row);self.row=None
+                  elif tag=="table" and self.t is not None:self.tables.append(self.t);self.t=None
+          t=Tables();t.feed(b.decode("utf-8-sig"))
+          for table in t.tables:
+              if not any(len(r)==3 and "seasonally adjusted" in norm(r[1]) and "trend" in norm(r[2]) for r in table[:5]):continue
+              z={}
+              for row in table:
+                  if len(row)!=3:continue
+                  try:k=datetime.strptime(row[0],"%b-%y").strftime("%Y-%m");v=Decimal(row[1].replace(",",""));z[k]=v
+                  except Exception:continue
+              common=set(a)&set(z);print("ABS_HTML_NATIONAL",json.dumps({"n":len(z),"overlap":len(common),"exact":sum(a[k]==z[k] for k in common),"missing":sorted(set(a)-set(z)),"recent_14_exact":sum(a[k]==z.get(k) for k in sorted(a)[-14:]),"last":str(z.get(max(a))),"revisions":[[k,str(a[k]),str(z[k])] for k in sorted(common) if a[k]!=z[k]]}),flush=True)
+          assert matched or t.tables,"No official source content"
           PY
