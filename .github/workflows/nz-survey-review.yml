@@ -58,70 +58,49 @@ jobs:
                       tables.extend(l[:250] for l in t.splitlines() if re.search(r"National Indi|BusinessNZ P[MSC]I|New Orders|GDP|weighted|2026.*2026",l,re.I))
                   return {"url":u,"sha":h,"archive_links":sorted(links),"table_lines":tables[:40]}
               except Exception as e:return {"url":u,"error":str(e)[:250]}
-          with ThreadPoolExecutor(max_workers=3) as pool:
-              for r in pool.map(audit,sorted(p.urls)): print("RESULT",json.dumps(r))
-          for i in range(42,49):
-              x=d["macro"]["NZD"][i];print("META",i,x.get("source_url"),x.get("history_note"),str(x.get("current_vintage_provenance"))[:450])
-          PY
-      - name: Identify original releases and compare table structure
-        run: |
-          python - <<'PY'
-          import json,os,re,io
-          from pypdf import PdfReader
-          from concurrent.futures import ThreadPoolExecutor
-          from pathlib import Path
-          from html.parser import HTMLParser
-          from urllib.parse import urljoin,urlparse
-          from validation.visual28_continuity_v1 import read,need,sha
-          from validation.visual28_liquidity_batch_v1 import get
-          from validation.visual28_eurostat_direct_bulk_v1 import history
-          root="https://www.anz.co.nz/about-us/economic-markets-research/business-outlook/"
-          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
-          d=read(raw);a={i:history(d["macro"]["NZD"][i],"M") for i in [42,43]}
-          class Links(HTMLParser):
-              def __init__(self):super().__init__();self.urls=set()
-              def handle_starttag(self,tag,attrs):
-                  if tag!="a":return
-                  u=urljoin(root,dict(attrs).get("href",""));p=urlparse(u)
-                  if p.scheme=="https" and p.netloc=="www.anz.co.nz" and re.fullmatch(r"/content/dam/anzconz/documents/economics-and-market-research/\d{4}/ANZ-BusinessOutlook-\d{8}\.pdf",p.path,re.I):self.urls.add(u)
-          b,h=get(root);p=Links();p.feed(b.decode("utf-8-sig"))
-          urls=sorted(p.urls,key=lambda u:re.search(r"(\d{8})\.pdf",u,re.I)[1],reverse=True)
-          print("ANZ_RELEASE_INVENTORY",json.dumps({"source":root,"sha":h,"count":len(urls),"oldest":urls[-1] if urls else None,"latest":urls[0] if urls else None}),flush=True)
-          need(urls and len(urls)<=150,"bounded release archive")
-          def audit(u):
+          with ThreadPoolExecutor(max_workers=4) as ex:results=list(ex.map(audit,sorted(p.urls)))
+          readable=[r for r in results if r.get("table_lines")]
+          links=sorted({u for r in results for u in r.get("archive_links",[])})
+          print("BNZ_SUMMARY",json.dumps({"reports":len(results),"tables":len(readable),"archive_links":links[:30],"errors":[r for r in results if "error" in r][:3]}),flush=True)
+          for r in readable[-4:]:print("BNZ_SAMPLE",json.dumps({**r,"table_lines":r["table_lines"][:12]},ensure_ascii=False),flush=True)
+          need(any(r.get("table_lines") for r in results),"no source tables found")
+          import xlrd
+          def workbook(u):
               try:
-                  b,h=get(u);need(0<len(b)<=8_000_000 and b.startswith(b"%PDF-") and sha(b)==h,"PDF identity")
-                  pdf=PdfReader(io.BytesIO(b));need(0<len(pdf.pages)<=40,"PDF page bound")
-                  t="\n".join(page.extract_text(extraction_mode="layout") or "" for page in pdf.pages);need(len(t)<=500000,"text bound")
-                  k=re.search(r"(\d{8})\.pdf",u,re.I)[1];m=k[:4]+"-"+k[4:6]
-                  from decimal import Decimal,ROUND_HALF_UP
-                  lines=t.splitlines();pairs={}
-                  if u in urls[:3]:
-                      print("ANZ_TABLE_DIAGNOSTIC",json.dumps({"url":u,"lines":[l[:350] for l in lines if re.search(r"confidence|own activity|previous month|net %",l,re.I)][:35]}),flush=True)
-                  for i,label in [(42,"Business Confidence"),(43,"Own Activity Outlook")]:
-                      pat=r"\b"+label+r"\s+([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)"
-                      hits=[tuple(map(Decimal,x.groups())) for l in lines if (x:=re.search(pat,l,re.I))]
-                      need(hits and len(set(hits))==1,"unique table values "+label)
-                      pairs[i]=hits[0]
-                  y,mo=map(int,m.split("-"));prev=f"{y-1 if mo==1 else y}-{12 if mo==1 else mo-1:02d}"
-                  checks=[]
-                  for i,(current,previous) in pairs.items():
-                      for period,value in [(m,current),(prev,previous)]:
-                          old=a[i].get(period)
-                          if old is None:status="MISSING_IN_SITE"
-                          elif old==value:status="EXACT"
-                          elif old==old.to_integral_value() and value.quantize(Decimal("1"),rounding=ROUND_HALF_UP)==old:status="ROUNDED_MATCH"
-                          else:status="REVIEW"
-                          checks.append({"i":i,"period":period,"old":str(old),"published":str(value),"status":status})
-                  return {"month":m,"url":u,"sha":h,"checks":checks}
+                  v=urlparse(u);need(v.scheme=="https" and v.hostname in ("businessnz.org.nz","www.businessnz.org.nz") and re.search(r"/(?:PMI|PSI|PCI)-Time-Series-Data\.xls$",v.path,re.I),"official workbook route")
+                  b,h=get(u);need(0<len(b)<=8_000_000 and sha(b)==h,"source digest")
+                  need(b[:8]==bytes.fromhex("d0cf11e0a1b11ae1"),"Excel workbook signature")
+                  book=xlrd.open_workbook(file_contents=b,on_demand=True);out=[]
+                  for sheet in book.sheets():
+                      need(sheet.nrows<=10000 and sheet.ncols<=200,"bounded workbook")
+                      out.append({"name":sheet.name,"rows":sheet.nrows,"cols":sheet.ncols,"header":[[str(v)[:120] for v in sheet.row_values(i)[:22]] for i in range(min(7,sheet.nrows))],"tail":[[str(v)[:120] for v in sheet.row_values(i)[:22]] for i in range(max(0,sheet.nrows-4),sheet.nrows)]})
+                  return {"url":u,"sha":h,"sheets":out}
               except Exception as e:return {"url":u,"error":str(e)[:250]}
-          with ThreadPoolExecutor(max_workers=4) as ex:
-              results=list(ex.map(audit,urls))
-          for r in results:print("ANZ_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
-          from collections import Counter
-          for i in [42,43]:
-              checks=[c for r in results for c in r.get("checks",[]) if c["i"]==i]
-              covered={c["period"] for c in checks if c["status"] in ("EXACT","ROUNDED_MATCH")}
-              print("ANZ_COVERAGE",json.dumps({"i":i,"site_periods":len(a[i]),"covered":len(covered),"first_covered":min(covered) if covered else None,"checks":dict(Counter(c["status"] for c in checks)),"unverified_periods":sorted(set(a[i])-covered),"review":[c for c in checks if c["status"]=="REVIEW"],"unreadable_reports":[r.get("url") for r in results if "error" in r]}),flush=True)
-          need(any("checks" in r for r in results),"no validated report tables")
+          recent=[u for u in links if "10.26" in u or "11.26" in u]
+          with ThreadPoolExecutor(max_workers=3) as ex:books=list(ex.map(workbook,recent))
+          for r in books:print("BNZ_WORKBOOK_REVIEW",json.dumps(r,ensure_ascii=False),flush=True)
+          print("BNZ_WORKBOOK_SUMMARY",json.dumps({"attempted":len(books),"readable":sum("sheets" in r for r in books)}),flush=True)
+
+          from datetime import datetime
+          import copy
+          def verified(r):
+              out={}
+              for line in r["table_lines"]:
+                  line=" ".join(line.split())
+                  if line.startswith("National Indic"):
+                      dates=[datetime.strptime(m,"%b %Y").strftime("%Y-%m") for m in re.findall(r"[A-Z][a-z]{2} \d{4}",line)]
+                      need(len(set(dates))==6 and sorted(dates)==dates,"dates")
+                  for i,name in [(46,"BNZ – BusinessNZ PSI"),(47,"New Orders/Business"),(48,"GDP-Weighted Index")]:
+                      if line.startswith(name+" ") and re.fullmatch(r"(?:\s+\d{1,3}\.\d){6}",line[len(name):]):
+                          need(i not in out,"unique")
+                          out[i]=dict(zip(dates,map(float,line[len(name):].split())))
+              need(len(out)==3,"all indices")
+              return out
+          selected=sorted([r for r in results if "PSI" in r["url"]],key=lambda r:max(verified(r)[46]))[-2:]
+          for r in selected:
+              v=verified(r)
+              need(v==verified(copy.deepcopy(r)),"repeat")
+              for i,row in v.items():
+                  x=d["macro"]["NZD"][i];a=dict(zip(x["dates"],x["values"]))
+                  print("COMPARE",i,max(row),{t:(a.get(t),z) for t,z in row.items() if z!=a.get(t)})
           PY
