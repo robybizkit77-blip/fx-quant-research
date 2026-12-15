@@ -132,3 +132,23 @@ jobs:
               print("ABS_PERMIT_PRIOR_EDITION",json.dumps({"sha":oh,"prior_overlap":len(before),"prior_exact":sum(a[k]==old[k] for k in before),"latest":max(old)}),flush=True)
           except Exception as e:print("ABS_PERMIT_PRIOR_EDITION_BLOCKED",str(e),flush=True)
           PY
+      - name: Double replay full ABS revision and recurring guard
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_abs_dwelling_approvals_v1 import acquire,promote,STATUS
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);r=acquire(date.today())
+          a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("ABS_APPROVALS_DOUBLE",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["status"]=="VERIFIED" and pa["revised"]==154
+          assert a["macro"]["AUD"][24]["staging_update_receipt"]["previous_site_history"]["values"]==d["macro"]["AUD"][24]["values"]
+          assert links(raw,a)==linked
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("ABS_APPROVALS_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["status"]=="VERIFIED_NO_NEW_PERIOD"
+          PY
