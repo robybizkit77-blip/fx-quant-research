@@ -72,3 +72,36 @@ jobs:
               except Exception as e:print("ECB_FINAL_BLOCKED",i,key,str(e)[:250],flush=True)
           with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(work,specs))
           PY
+      - name: Review ONS GDP and recover temporarily unavailable BIS sources
+        run: |
+          python - <<'PY'
+          import json,os,copy
+          from pathlib import Path
+          from decimal import Decimal
+          from datetime import date
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_ons_direct_bulk_v1 import fetch,FILES
+          from validation.visual28_bis_vintage_v1 import acquire_one,SPECS,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          def ons():
+              name,result,error=fetch(("qna.csv",FILES["qna.csv"],[("IHYQ","Q"),("ABMI","Q")]))
+              if result is None:print("ONS_GDP_BLOCKED",error,flush=True);return
+              src,h,ph,rd,official=result
+              for i,code in [(30,"IHYQ"),(31,"ABMI")]:
+                  a=history(d["macro"]["GBP"][i],"Q");title,z=official[(code,"Q")]
+                  common=set(a)&set(z);delta=[[k,str(a[k]),str(z[k])] for k in sorted(common) if a[k]!=z[k]]
+                  print("ONS_GDP_AUDIT",json.dumps({"i":i,"title":title,"url":src,"sha":h,"release":rd.isoformat(),"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(z)),"different":len(delta),"delta":delta[:12],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
+          def bis():
+              with ThreadPoolExecutor(max_workers=2) as pool:r=list(pool.map(acquire_one,[s for s in SPECS if s["c"] in ("GBP","AUD")]))
+              print("BIS_RECOVERY",json.dumps([{k:v for k,v in x.items() if not k.endswith("b64")} for x in r]),flush=True)
+              a=copy.deepcopy(d);_,p=promote(a,d,{"bis_vintage_v1":{"status":"ACQUIRED","cutoff":date.today().isoformat(),"rows":{x["c"]:x for x in r}}},linked)
+              print("BIS_RECOVERY_REPLAY",json.dumps([x for x in p["rows"] if x["c"] in ("GBP","AUD")]),flush=True)
+          with ThreadPoolExecutor(max_workers=2) as pool:
+              list(pool.map(lambda f:f(),[ons,bis]))
+          for c,i in [("USD",51),("USD",52),("NZD",33),("NZD",34),("NZD",42),("NZD",44),("AUD",31),("CAD",50),("GBP",46)]:
+              s=d["macro"][c][i]
+              print("RESIDUAL_PROVENANCE",json.dumps({"c":c,"i":i,"meta":{k:v for k,v in s.items() if k not in ("dates","values","external_sync_route","staging_update_receipt")}},ensure_ascii=False),flush=True)
+          PY
