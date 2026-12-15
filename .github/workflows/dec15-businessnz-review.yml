@@ -1,0 +1,64 @@
+name: Compare recurring BNZ co-publisher monthly tables with preserved archive
+on:
+  push:
+    branches: [research/dec15-businessnz-final5]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install pypdf==5.9.0
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Read exact monthly seasonally adjusted data tables, never digitize charts
+        run: |
+          python - <<'PY'
+          import io,os,json
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          from pypdf import PdfReader
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          for i in range(44,49):
+              a=history(d["macro"]["NZD"][i],"M")
+              print("BNZ_TAIL",i,json.dumps({k:str(a[k]) for k in sorted(a)[-15:]}),flush=True)
+          def fetch(path):
+              u="https://www.bnz.co.nz/assets/markets/research/"+path
+              try:
+                  b,h=get(u);p=PdfReader(io.BytesIO(b))
+                  for i,page in enumerate(p.pages):
+                      t=page.extract_text(extraction_mode="layout") or ""
+                      if True:
+                          print("BNZ_TABLE",json.dumps({"file":path,"page":i+1,"sha":h,"text":t[:8500]}),flush=True)
+              except Exception as e:print("BNZ_ERROR",path,str(e),flush=True)
+          paths=["20261210_BNZ-BusinessNZ-PMI-release-Nov_kfn.pdf","BNZ-BusinessNZ-PMI-Release_October-2026_web.pdf","BNZ-BusinessNZ-PMI-Release_September-2026_ftjk.pdf","BNZ-BusinessNZ-PSI-PCI_Nov_2026_web.pdf","BNZ-BusinessNZ-PSI-Release_October_2026_web.pdf","BNZ-BusinessNZ-PSI-Release-September-2026_web.pdf"]
+          with ThreadPoolExecutor(6) as pool:list(pool.map(fetch,paths))
+          PY
+      - name: Double replay rolling service tables and verify preserved archive
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_bnz_rolling_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);ev=acquire(date.today())
+          def replay(current):
+              a=copy.deepcopy(current);rows,r=promote(a,current,ev,linked);return a,rows,r
+          a,x,r=replay(d);b,y,s=replay(d);print("BNZ_ROLLING_DOUBLE",json.dumps(r),flush=True)
+          assert a==b and x==y and r==s and r["rolling_verified"]==3 and r["verified"]==0 and r["added"]==3
+          for i,val in [(46,51.0),(47,51.5),(48,51.4)]:
+              v=a["macro"]["NZD"][i];assert v["last_value"]==val and v["staging_update_receipt"]["previous_site_history"]["values"]==d["macro"]["NZD"][i]["values"]
+          c,z,t=replay(a);print("BNZ_ROLLING_RECURRING",json.dumps(t),flush=True)
+          assert c==a and not z and t["rolling_verified"]==3 and t["added"]==t["revised"]==0
+          PY
