@@ -43,3 +43,22 @@ jobs:
           paths=["20261210_BNZ-BusinessNZ-PMI-release-Nov_kfn.pdf","BNZ-BusinessNZ-PMI-Release_October-2026_web.pdf","BNZ-BusinessNZ-PMI-Release_September-2026_ftjk.pdf","BNZ-BusinessNZ-PSI-PCI_Nov_2026_web.pdf","BNZ-BusinessNZ-PSI-Release_October_2026_web.pdf","BNZ-BusinessNZ-PSI-Release-September-2026_web.pdf"]
           with ThreadPoolExecutor(6) as pool:list(pool.map(fetch,paths))
           PY
+      - name: Double replay rolling service tables and verify preserved archive
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_bnz_rolling_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);ev=acquire(date.today())
+          def replay(current):
+              a=copy.deepcopy(current);rows,r=promote(a,current,ev,linked);return a,rows,r
+          a,x,r=replay(d);b,y,s=replay(d);print("BNZ_ROLLING_DOUBLE",json.dumps(r),flush=True)
+          assert a==b and x==y and r==s and r["rolling_verified"]==3 and r["verified"]==0 and r["added"]==3
+          for i,val in [(46,51.0),(47,51.5),(48,51.4)]:
+              v=a["macro"]["NZD"][i];assert v["last_value"]==val and v["staging_update_receipt"]["previous_site_history"]["values"]==d["macro"]["NZD"][i]["values"]
+          c,z,t=replay(a);print("BNZ_ROLLING_RECURRING",json.dumps(t),flush=True)
+          assert c==a and not z and t["rolling_verified"]==3 and t["added"]==t["revised"]==0
+          PY
