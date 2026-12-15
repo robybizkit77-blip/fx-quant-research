@@ -42,13 +42,14 @@ jobs:
               u=urljoin(page,href)
               try:
                   r,name=archive(u)
-                  if r==root and name in ("8731009.xlsx","87310010.xlsx","87310011.xlsx","87310012.xlsx","87310013.xlsx","87310014.xlsx"):urls.add(u)
+                  if r==root and re.fullmatch(r"873100\d{1,2}\.xlsx",name):urls.add(u)
               except Exception:
                   pass
           print("ABS_TABLE1_LINKS",json.dumps(sorted(urls)),flush=True)
-          assert 0<len(urls)<=6,"Expected bounded table 1 candidates"
+          assert 0<len(urls)<=90,"Expected bounded table 1 candidates"
           matched=[]
-          for u in sorted(urls, key=lambda x: (not bool(re.search(r"(?:table|[/_-])\s*0?1(?:\D|$)",x,re.I)),x)):
+          from concurrent.futures import ThreadPoolExecutor
+          def check(u):
               raw,h=get(u);wb=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
               try:
                   for ws in wb.worksheets:
@@ -71,5 +72,6 @@ jobs:
                           print("ABS_PERMIT_CANDIDATE",json.dumps(report,default=str),flush=True)
                           matched.append(report)
               finally:wb.close()
+          with ThreadPoolExecutor(max_workers=8) as pool:list(pool.map(check,sorted(urls)))
           assert matched and max(x["recent_14_exact"] for x in matched)==14,"National exact recent observations not yet identified"
           PY
