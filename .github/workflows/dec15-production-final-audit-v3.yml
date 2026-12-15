@@ -1,0 +1,117 @@
+name: Final independent production ledger and continuity audit
+on:
+  push:
+    branches: [research/dec15-production-final-audit-v3]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Pin previous checkpoint and authenticate current main
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/contents/validation/visual28_checkpoint_lock_v1.json?ref=fda26c535ac34875079273fbe50bc3f756182146" --jq .content | base64 --decode > "$RUNNER_TEMP/prior-lock.json"
+          python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Independent coverage, continuity, registry and public site replay
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from collections import Counter
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_source_catalog_v1 import catalog
+          p=Path(os.environ["RUNNER_TEMP"])/"verified"
+          d=read((p/"visual28.html").read_bytes());r=json.loads((p/"receipt.json").read_text())
+          base=json.loads(Path("validation/visual28_822_receipt_index_v1.json").read_text())
+          c=catalog(d,{k:[] for k in d["macro"]},base)
+          pending={(x["currency"],x["site_index"]) for x in c["pending_inventory"]}
+          known={(cc,i) for cc,ss in d["macro"].items() for i,s in enumerate(ss)}-pending
+          covered=set(known)
+          per={}
+          aliases={"statsnz_cpi":"NZD","statsnz_retail":"NZD","statsnz_large":"NZD","rbnz_batch":"NZD","statsnz_lci":"NZD","ecfin_batch":"EUR","fred_residual_us":"USD","fred_us_revisions":"USD","boe_surveys":"GBP","ons_residual":"GBP","boj_reviewed":"JPY","rba_residual":"AUD","abs_exact_residual":"AUD","abs_vintage_residual":"AUD","fso_residual":"CHF","cad_cpi_archive":"CAD","eurostat_full_revision":"EUR","boe_credit_residual":"GBP","rba_abs_revisions":"AUD","ecb_mortgage_residual":"EUR","ecb_curve_residual":"EUR","ecb_all_ratings_residual":"EUR","bls_employment_residual":"USD","eurostat_core_residual":"EUR","jgb_direct_residual":"JPY","japan_customs_residual":"JPY","esri_growth_reviewed":"JPY","japan_bop_residual":"JPY","esri_levels_reviewed":"JPY","rba_productivity_reviewed":"AUD","nyfed_sce_residual":"USD","ecb_financial_reviewed":"EUR","boj_linked_credit_reviewed":"JPY","jp_activity_housing_reviewed":"JPY","boe_savanta_residual":"GBP","statcan_housing_labour_residual":"CAD","cad_permit_values":"CAD","jp_cpi_components":"JPY","jp_machinery_orders":"JPY","jp_esri_cycle":"JPY","cad_boc_residual":"CAD","uk_boe_money":"GBP","uk_paye":"GBP","jp_financial_final":"JPY","boj_linked_m3":"JPY","jp_reserve_housing":"JPY","ca_labour_final":"CAD","uk_credit_final":"GBP","uk_construction_final":"GBP","jp_tankan_forecast":"JPY","uk_nominal_yields":"GBP","swiss_kof_seco_residual":"CHF","abs_monthly_cpi":"AUD","abs_spending_reviewed":"AUD","seco_consumer":"CHF","ecb_housing_standards":"EUR","ecb_enterprise_demand":"EUR","ecb_linked_m3_bls":"EUR","uk_prices_residual":"GBP","ecb_credit_stocks":"EUR","ea21_context":"EUR","snb_expectations":"CHF","kof_expectations":"CHF","au_cli_reviewed":"AUD","ecb_final_reviewed":"EUR","jil_ratio":"JPY","snb_jobs":"CHF","seco_nsa":"CHF","statsnz_gdp":"NZD","bnz_rolling":"NZD"}
+          for name,group in r.items():
+              if not isinstance(group,dict):continue
+              rr=group.get("rows",[])
+              if not isinstance(rr,list):continue
+              n=0
+              for x in rr:
+                  if not isinstance(x,dict):continue
+                  st=str(x.get("status",""))
+                  cc=x.get("currency") or x.get("c") or aliases.get(name)
+                  i=x.get("site_index",x.get("i"))
+                  if cc in d["macro"] and isinstance(i,int) and 0<=i<len(d["macro"][cc]) and (st.startswith("VERIFIED") or st in {"DIRECT_CONTRACT_MATCH_NO_TAIL","DIRECT_APPEND_TESTED","REVISION_VINTAGE_TESTED","CURRENT_MATCH_NO_TAIL","CURRENT_MATCH_APPENDED"}):
+                      covered.add((cc,i));n+=1
+              if rr:per[name]={"matched":n,"rows":len(rr),"status":dict(Counter(str(x.get("status","")) for x in rr if isinstance(x,dict)))}
+          for x in r.get("rows",[]):
+              cc=x.get("currency");i=x.get("site_index")
+              if cc in d["macro"] and isinstance(i,int) and x.get("state") in {"APPENDED","REVISED"} and ("VERIFIED" in x.get("reason","") or (cc,i) in covered):covered.add((cc,i))
+          unresolved=[{"c":cc,"i":i,"label":d["macro"][cc][i]["label"],"url":d["macro"][cc][i].get("source_url"),"id":d["macro"][cc][i].get("source_series_id"),"last":d["macro"][cc][i].get("last_date"),"n":len(d["macro"][cc][i]["dates"])} for cc,i in sorted(pending-covered)]
+          print("COVERAGE_RECONCILIATION",json.dumps({"baseline":len(known),"receipt_identified":len(covered),"unresolved":len(unresolved),"report_shapes":per}),flush=True)
+          for x in unresolved:print("COVERAGE_UNRESOLVED",json.dumps(x,ensure_ascii=False),flush=True)
+          for name,group in r.items():
+              if not isinstance(group,dict):continue
+              for x in group.get("rows",[]) or []:
+                  if not isinstance(x,dict):continue
+                  cc=x.get("currency") or x.get("c") or aliases.get(name)
+                  i=x.get("site_index",x.get("i"))
+                  if (cc,i) in pending-covered:print("REASON",cc,i,name,str(x)[:450])
+          for x in unresolved:
+              v=d["macro"][x["c"]][x["i"]]
+              print("SAMPLE",x["c"],x["i"],v['values'][-5:],v.get("unit"),str(v.get('current_vintage_provenance'))[:150])
+          from validation.visual28_continuity_v1 import count,rowcheck,sha,PAT,need
+          from validation.visual28_cot_v1 import strip_archive
+          from validation.visual28_asx_pricing_v1 import strip_history
+          from validation.visual28_checkpoint_v1 import load_lock,checkpoint,acquire
+          from tools.visual28_checkpoint_view import create
+          import urllib.request as u,time,hashlib,copy
+          raw=(p/"visual28.html").read_bytes()
+          assert len(known)==822 and len(covered)+len(unresolved)==1240
+          assert sum(len(ss) for ss in d["macro"].values())==1240
+          for ss in d["macro"].values():
+              for series in ss:rowcheck(series)
+          assert len(links(raw,d))==46 and count(d)==r["observations_after"]
+          lock=load_lock(Path("validation/visual28_checkpoint_lock_v1.json"))
+          z=acquire(lock["run"],lock["artifact"],lock["zip_sha256"],os.environ["GH_TOKEN"],lock["release_tag"],lock["asset_name"])
+          expected,build=create(z,lock)
+          url='https://robybizkit77-blip.github.io/fx-quant-research/'
+          for attempt in range(3):
+              with u.urlopen(u.Request(url+'?audit='+str(lock["run"]),headers={'Cache-Control':'no-cache','User-Agent':'FX Quant production audit'}),timeout=45) as f:
+                  public=f.read();status=f.status
+              if public==expected:break
+              time.sleep(8)
+          assert public==expected and status==200,("live canonical hash",sha(public),sha(expected))
+          v=read(public)
+          assert v['macro']==d['macro'] and links(public,v)==links(raw,d)
+          old=load_lock(Path(os.environ["RUNNER_TEMP"])/"prior-lock.json")
+          z0=acquire(old["run"],old["artifact"],old["zip_sha256"],os.environ["GH_TOKEN"],old["release_tag"],old["asset_name"])
+          before,prior_receipt=checkpoint(z0,old["zip_sha256"],old["html_sha256"])
+          prior=read(before)
+          assert links(before,prior)==links(raw,d)
+          assert strip_history(strip_archive(PAT.sub(b'',before)))==strip_history(strip_archive(PAT.sub(b'',raw))),"unexpected frontend change"
+          added=0;changes=[];lost=[]
+          for cc,ss in prior["macro"].items():
+              for i,series in enumerate(ss):
+                  current=d["macro"][cc][i];a=dict(zip(series["dates"],series["values"]));b=dict(zip(current["dates"],current["values"]))
+                  missing=set(a)-set(b)
+                  if missing:lost.append((cc,i,sorted(missing)))
+                  added+=len(set(b)-set(a))
+                  revised={k:(a[k],b[k]) for k in set(a)&set(b) if a[k]!=b[k]}
+                  if revised:changes.append((cc,i,len(revised)))
+          assert not lost,("prior periods removed",lost)
+          assert count(d)-count(prior)==added
+          print("FINAL_PRODUCTION_AUDIT",json.dumps({"canonical_run":lock["run"],"prior_run":old["run"],"site_http":status,"site_sha256":sha(public),"expected_sha256":sha(expected),"macro":1240,"full_receipt_covered":len(covered),"unresolved":len(unresolved),"shared_links":len(links(public,v)),"observations":count(d),"prior_observations":count(prior),"added":added,"historical_revisions_by_series":changes,"lost_periods":0,"frontend_unchanged":True,"rolling_only":per.get("bnz_rolling",{}),"browser_contracts":build["browser_contracts"]}),flush=True)
+          for cc,i,n in changes:
+              receipt=d["macro"][cc][i].get("staging_update_receipt")
+              assert receipt,("revised series without evidence",cc,i)
+              print("REVISION_EVIDENCE",cc,i,n,receipt.get("status"),sorted(receipt),flush=True)
+          
+          PY
