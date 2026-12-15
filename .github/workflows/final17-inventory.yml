@@ -24,23 +24,19 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
+          import re,urllib.request as u
           from concurrent.futures import ThreadPoolExecutor
-          import csv,io,re,urllib.request as u
-          def check(lang):
+          urls=['https://www.seco.admin.ch/de/arbeitsmarktstatistik-berichte-rechtsgrundlagen',d['macro']['CHF'][26]['source_url'],'https://opendata.swiss/api/3/action/package_search?q=Arbeitslosenquote','https://opendata.swiss/api/3/action/package_search?q=Besch%C3%A4ftigungsstatistik','https://www.arbeit.swiss/secoalv/de/home/menue/institutionen-medien/statistiken.html']
+          def readpage(url):
               try:
-                  with u.urlopen('https://statistik.admin.ch/'+lang+'/asset/ts-x-03.03.02.05',timeout=15) as r:
-                      asset=r.url.split('/')[-1]
-                  url='https://dam-api.bfs.admin.ch/hub/api/dam/assets/'+asset+'/master'
-                  rows=[x for x in csv.DictReader(io.StringIO(u.urlopen(url,timeout=20).read().decode('utf-8-sig'))) if x['CANTON']==x['REGION']=='Total']
-                  z={x['PERIOD']:float(x['VALUE']) for x in rows}
-                  print("ASSET",lang,asset,rows[-1],max(z),z[max(z)])
-                  for i in [4,26]:
-                      x=d['macro']['CHF'][i]
-                      diff=[(k,v,z[k[:7]]) for k,v in zip(x['dates'],x['values']) if k[:7] in z and abs(v-z[k[:7]])>1e-10]
-                      print("DIFF",lang,i,len(diff),diff[-2:])
-              except Exception as e: print("ERROR",lang,e)
-          with ThreadPoolExecutor(4) as pool:list(pool.map(check,['de','en','it','fr']))
-          for i in [4,5,26]:
-              x=d['macro']['CHF'][i]
-              print('META',i,{k:v for k,v in x.items() if k not in ('dates','values','staging_update_receipt')})
+                  with u.urlopen(url,timeout=25) as f:
+                      s=f.read()
+                      print("FETCH",url,f.url,len(s))
+                      if s.startswith(b'%PDF'):return
+                      if 'opendata' in url:
+                          a=json.loads(s)['result']['results']
+                          for x in a:print("BFS",x['title'].get('de'),x.get('identifier'),[i['url'] for i in x['resources']][:2])
+                      else:print('SWISS',url,re.findall('.{0,55}(?:2026-11|2026-10|November 2026|Arbeitsmarkt_DE|amstat.ch).{0,90}',s.decode())[:10])
+              except Exception as e: print('ERROR',url,e)
+          with ThreadPoolExecutor(5) as pool:list(pool.map(readpage,urls))
           PY
