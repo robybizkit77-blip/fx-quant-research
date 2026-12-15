@@ -16,6 +16,7 @@ jobs:
       - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
         env:
           GH_TOKEN: ${{ github.token }}
+      - run: python -m compileall -q validation && python -m unittest discover -s validation -p 'test_visual28*.py'
       - run: python -m pip install pypdf==5.9.0
       - run: |
           python - <<'PY'
@@ -45,4 +46,21 @@ jobs:
           b=copy.deepcopy(d)
           b['macro']['CHF'][26]['values'][5]+=1
           assert replay(b,e)[2]['verified']==0
+          from validation.visual28_snb_jobs_v1 import acquire,promote
+          e=acquire(date.today())
+          assert e==acquire(date.today())
+          def replay_sa(src,ev):
+              out=copy.deepcopy(src)
+              rows,r=promote(out,src,{"snb_jobs_v1":ev},links(raw,src))
+              print("SNB",r)
+              assert links(raw,out)==links(raw,src)
+              return out,rows,r
+          a,rows,r=replay_sa(d,e)
+          assert r['verified']==1 and replay_sa(d,e)==(a,rows,r)
+          assert replay_sa(a,e)[0:2]==(a,[])
+          assert a['macro']['CHF'][4]['staging_update_receipt']['previous_site_history']['values']==d['macro']['CHF'][4]['values']
+          assert replay_sa(d,e|{'sha':'0'*64})[2]['verified']==0
+          b=copy.deepcopy(d)
+          b['macro']['CHF'][4]['values'][5]+=1
+          assert replay_sa(b,e)[2]['verified']==0
           PY
