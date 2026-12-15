@@ -24,11 +24,17 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          from validation.visual28_fso_source_review_v1 import AssetPage
-          from validation.visual28_liquidity_batch_v1 import get
-          import re
-          page='https://statistik.admin.ch/de/asset/36650432'
-          p=AssetPage()
-          p.feed(get(page)[0].decode())
-          print('LINKS',[(u,t) for u,t in p.links if '/asset/' in u or 'Arbeitslos' in t][:16])
+          import re,urllib.request as u,urllib.parse,subprocess,sys,site,io
+          subprocess.run([sys.executable,'-m','pip','install','pypdf==5.9.0','-q'],check=True)
+          site.main()
+          from pypdf import PdfReader
+          url='https://www.arbeit.swiss/de/informationszentrum/arbeitsmarktstatistik-schweiz'
+          s=u.urlopen(url,timeout=25).read().decode()
+          a=re.findall(r'href="([^"]+\.pdf)"[^>]*download="(\d{4}-\d{2})_Die_Lage_auf_dem_Arbeitsmarkt_DE.pdf"',s)
+          print('LINKS',a[:2])
+          for path,k in a[:2]:
+              link=urllib.parse.urljoin(url,path)
+              b=u.urlopen(link,timeout=30).read()
+              pdf=PdfReader(io.BytesIO(b))
+              print("DETAIL",pdf.pages[17].extract_text()[550:1180].replace('\n','|'))
           PY
