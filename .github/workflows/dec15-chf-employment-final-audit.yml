@@ -15,45 +15,33 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python -m pip install pypdf==5.9.0
+      - run: python -m pip install openpyxl==3.1.5
       - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
-      - name: Query FSO Job Statistics exact seasonally adjusted totals
+      - name: Compare original and newest FSO Jobstat workbook exact seasonally adjusted totals
         run: |
           python - <<'PY'
-          import json,os,urllib.request,hashlib
+          import json,os,io,re
           from pathlib import Path
-          from decimal import Decimal
-          from validation.visual28_continuity_v1 import read,links
-          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_continuity_v1 import read
           from validation.visual28_liquidity_batch_v1 import get
-          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
-          d=read(raw);a=history(d["macro"]["CHF"][5],"Q")
-          root="https://www.pxweb.bfs.admin.ch/api/v1/en/px-x-0602000000_101/px-x-0602000000_101.px"
-          raw,h=get(root);m=json.loads(raw);print("FSO_PX_META",json.dumps(m)[:22000],flush=True)
-          q=[]
-          for v in m["variables"]:
-              c=[(k,t) for k,t in zip(v["values"],v["valueTexts"])]
-              if v.get("time"):sel=[k for k,t in c if t[:4].isdigit() and int(t[:4])>=2016]
-              elif "rate" in v["text"].lower():sel=[k for k,t in c if "total" in t.lower() or "seasonally" in t.lower()]
-              else:sel=[k for k,t in c if "total" in t.lower()][:1]
-              print("FSO_SELECTION",v["code"],sel,flush=True)
-              assert sel
-              q.append({"code":v["code"],"selection":{"filter":"item","values":sel}})
-          p=json.dumps({"query":q,"response":{"format":"json-stat2"}}).encode()
-          req=urllib.request.Request(root,data=p,headers={"Content-Type":"application/json","User-Agent":"Mozilla/5.0","Accept":"application/json"})
-          with urllib.request.urlopen(req,timeout=45) as f:raw=f.read()
-          j=json.loads(raw);h=hashlib.sha256(raw).hexdigest();print("FSO_PX_DATA",h,json.dumps(j)[:20000],flush=True)
-          from itertools import product
-          dims=j["id"];cats=[sorted(j["dimension"][x]["category"]["index"],key=j["dimension"][x]["category"]["index"].get) for x in dims]
-          z={}
-          for n,comb in enumerate(product(*cats)):
-              x=j["value"][n]
-              if x is None:continue
-              k=[t for t in comb if len(t)==6 and t[4]=="Q"]
-              assert len(k)==1
-              t=k[0];k=tuple(v for v in comb if v!=t);t=t[:4]+"-"+t[4:]
-              z.setdefault(k,{})[t]=Decimal(str(x))
-          for k,b in z.items():
-              common=set(a)&set(b);delta=[(t,a[t],b[t]) for t in sorted(common) if a[t]!=b[t]]
-              print("FSO_PX_COMPARISON",json.dumps({"dimensions":k,"overlap":len(common),"exact":len(common)-len(delta),"delta":[[t,str(x),str(y)] for t,x,y in delta],"tail":{t:str(b[t]) for t in sorted(b) if t>max(a)}},ensure_ascii=False),flush=True)
+          from validation.visual28_fso_source_review_v1 import AssetPage
+          from openpyxl import load_workbook
+          from urllib.parse import urljoin
+          root="https://statistik.admin.ch/en/asset/36829770"
+          title="Jobs per sector and gender, gross and seasonally adjusted values"
+          page=root
+          for j in range(5):
+              raw,h=get(page);ap=AssetPage();ap.feed(raw.decode("utf-8-sig"))
+              print("FSO_LINKS",page,[(k,v) for k,v in ap.links if "asset/" in k or "dam-api" in k],flush=True)
+              u="https://dam-api.bfs.admin.ch/hub/api/dam/assets/"+page.rsplit("/",1)[1]+"/master"
+              raw,h=get(u);print("WORKBOOK",u,h,len(raw),raw[:16],flush=True)
+              wb=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+              for ws in wb:
+                  print("SHEET",ws.title,ws.max_row,ws.max_column,flush=True)
+                  for row in ws.iter_rows(min_row=1,max_row=15,max_col=min(30,ws.max_column),values_only=True):print("SHEET_TOP",ws.title,json.dumps([str(i) if i is not None else None for i in row]),flush=True)
+                  for row in ws.iter_rows(min_row=max(1,ws.max_row-20),max_col=min(30,ws.max_column),values_only=True):print("SHEET_BOTTOM",ws.title,json.dumps([str(i) if i is not None else None for i in row]),flush=True)
+              nxt={urljoin(page,k) for k,v in ap.links if v==title and urljoin(page,k)!=page and re.fullmatch(r"https://statistik\.admin\.ch/en/asset/\d+",urljoin(page,k))}
+              if not nxt:break
+              assert len(nxt)==1
+              page=nxt.pop()
           PY
