@@ -34,7 +34,7 @@ jobs:
               p=PdfReader(io.BytesIO(raw))
               for n,page in enumerate(p.pages,1):
                   t=page.extract_text(extraction_mode="layout") or ""
-                  if "Composite cost-of-borrowing indicator for house purchase" in t or "Indicateur composite" in t:
+                  if n==4 or "Table 2" in t or "Tableau 2" in t or "Composite cost-of-borrowing" in t:
                       print("EUR34_PDF",json.dumps({"url":url,"sha":h,"p":n,"text":t[:8500]},ensure_ascii=False),flush=True)
           def fetch(period):
               try:
