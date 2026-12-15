@@ -1,4 +1,4 @@
-name: Audit ANZ government archive and BNZ workbook provenance
+name: Reconcile ANZ history through official NZ Treasury archives
 on:
   push:
     branches: [research/dec15-nz-government-surveys]
@@ -17,53 +17,52 @@ jobs:
           persist-credentials: false
       - run: python -m pip install pypdf==5.9.0 beautifulsoup4==4.13.4
       - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
-      - name: Compare exact government published ANZ survey archive
+      - name: Fetch all period-bearing official ANZ survey Treasury republished tables
         run: |
           python - <<'PY'
-          import json,os,calendar,re
+          import json,os,calendar,re,io,subprocess
           from concurrent.futures import ThreadPoolExecutor
           from pathlib import Path
           from decimal import Decimal
           from bs4 import BeautifulSoup
+          from pypdf import PdfReader
           from validation.visual28_continuity_v1 import read
           from validation.visual28_eurostat_direct_bulk_v1 import history
           from validation.visual28_liquidity_batch_v1 import get
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw); a={i:history(d["macro"]["NZD"][i],"M") for i in [42,43]}
           for i in a:print("ANZ_CHECKPOINT",i,json.dumps({k:str(v) for k,v in a[i].items()}),flush=True)
-          def fetch(task):
-              y,m=task
-              month=calendar.month_name[m].lower()
-              u=f"https://www3.parliament.nz/en/pb/library-research-papers/monthly-economic-review/monthly-economic-review-{month}-{y}/"
+          paths=["publications/mei/monthly-economic-indicators-august-2019","publications/mei/monthly-economic-indicators-january-2020","sites/default/files/2020-08/weu-21aug20_1.pdf","sites/default/files/2020-12/weu-18dec20_2.pdf","sites/default/files/2021-03/weu-5mar21_2.pdf","sites/default/files/2021-08/weu-6aug21.pdf","sites/default/files/2022-02/feu-04feb22_2.pdf","sites/default/files/2022-08/feu-5aug22_2.pdf","sites/default/files/2023-02/feu-17feb2023.pdf","sites/default/files/2023-06/feu-16jun23.pdf","sites/default/files/2023-12/feu-1dec23.pdf","sites/default/files/2024-01/feu-19jan24_0.pdf","sites/default/files/2024-07/feu-19jul24.pdf","sites/default/files/2024-12/feu-20dec24.pdf","sites/default/files/2025-08/feu-14aug25.pdf","sites/default/files/2025-12/feu-4dec25.pdf","sites/default/files/2026-06/feu-29may26.pdf","sites/default/files/2026-11/feu-12nov26.pdf"]
+          urls=["https://www.treasury.govt.nz/"+x for x in paths]+["https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2026/ANZ-BusinessOutlook-20261130.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2026/ANZ-BusinessOutlook-20261029.pdf"]
+          def fetch(u):
               try:
-                  b,h=get(u);s=BeautifulSoup(b,'html.parser')
-                  tables=[]
+                  b,h=get(u)
+                  if b.startswith(b"%PDF-"):
+                      p=PdfReader(io.BytesIO(b));out=[]
+                      for n,page in enumerate(p.pages,1):
+                          t=page.extract_text(extraction_mode="layout") or ""
+                          if "ANZBO - activity outlook" in t:
+                              out.append([n,[l.strip() for l in t.splitlines() if ("ANZBO -" in l or re.search(r"Monthly Indicators|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d\d\s+",l))]])
+                          if "www.anz.co.nz" in u:
+                              out.append([n,[l.strip() for l in t.splitlines() if re.search(r"Confidence|Activity Outlook|Net %|Previous",l,re.I)][:25]])
+                      return {"url":u,"sha":h,"rows":out}
+                  s=BeautifulSoup(b,'html.parser');tables=[]
                   for t in s.find_all('table'):
-                      if 'Business Confidence' not in t.get_text(' ',strip=True) or 'Activity Outlook' not in t.get_text(' ',strip=True):continue
-                      tables.append([[c.get_text(' ',strip=True) for c in r.find_all(['td','th'])] for r in t.find_all('tr')])
-                  return {"url":u,"sha":h,"tables":tables}
+                      if 'ANZ Bank - activity outlook' not in t.get_text(' ',strip=True):continue
+                      tables.append([[c.get_text(' ',strip=True) for c in r.find_all(['td','th'])] for r in t.find_all('tr') if re.search(r'ANZ Bank|2019|2020|Jun|Jul|Aug|Sep|Oct|Nov|Dec',r.get_text(' ',strip=True))])
+                  return {"url":u,"sha":h,"rows":tables}
               except Exception as e:return {"url":u,"error":str(e)[:250]}
           with ThreadPoolExecutor(max_workers=5) as pool:
-              for r in pool.map(fetch,[(y,m) for y in range(2019,2024) for m in [2,3,5,7,9,11,12]]):print("PARLIAMENT_ANZ",json.dumps(r,ensure_ascii=False),flush=True)
+              for r in pool.map(fetch,urls):print("ANZ_ARCHIVE_ROW",json.dumps(r,ensure_ascii=False),flush=True)
           PY
-      - name: Check direct newest ANZ index and exact workbook links without any bypass
+      - name: Inspect exact PMI PDF image table and text concordance
         run: |
+          command -v tesseract && command -v pdftoppm
           python - <<'PY'
-          import json,io,re
-          from bs4 import BeautifulSoup
-          from pypdf import PdfReader
-          from urllib.parse import urljoin
+          from pathlib import Path
           from validation.visual28_liquidity_batch_v1 import get
-          base="https://www.anz.co.nz/about-us/economic-markets-research/business-outlook/"
-          try:
-              b,h=get(base); s=BeautifulSoup(b,"html.parser")
-              links=[urljoin(base,x.get("href","")) for x in s.find_all('a') if re.search(r'Business.*Outlook.*\.pdf',x.get("href",""),re.I)]
-              print("ANZ_LINKS",json.dumps(links),flush=True)
-              u=links[0];b,h=get(u);pdf=PdfReader(io.BytesIO(b));text="\n".join(p.extract_text(extraction_mode="layout") or "" for p in pdf.pages)
-              print("ANZ_EXACT_TABLE",json.dumps({"url":u,"sha":h,"lines":[l for l in text.splitlines() if re.search(r"confidence|own activity|previous|net %",l,re.I)][:40]}),flush=True)
-          except Exception as e: print("ANZ_ERROR",str(e),flush=True)
-          for u in ["https://businessnz.org.nz/__data/assets/excel_doc/0003/73875/PMI-Time-Series-Data.xls?v=11.26_fixed","https://businessnz.org.nz/__data/assets/excel_doc/0008/73916/PSI-Time-Series-Data.xls?v=11.26","https://businessnz.org.nz/__data/assets/excel_doc/0009/73917/PCI-Time-Series-Data.xls?v=11.26"]:
-              try:
-                  b,h=get(u);print("BNZ_WORKBOOK",u,len(b),h,b[:8].hex(),flush=True)
-              except Exception as e:print("BNZ_WORKBOOK_BLOCK",u,str(e),flush=True)
+          u="https://www.bnz.co.nz/assets/markets/research/20261210_BNZ-BusinessNZ-PMI-release-Nov_kfn.pdf"
+          b,h=get(u);print("PMI_SHA",h);Path("/tmp/novpmi.pdf").write_bytes(b)
           PY
+          pdftoppm -f 3 -l 3 -scale-to 3000 -png -singlefile /tmp/novpmi.pdf /tmp/novpmi
+          tesseract /tmp/novpmi.png stdout --psm 6
