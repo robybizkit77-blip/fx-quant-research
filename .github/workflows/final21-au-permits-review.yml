@@ -1,0 +1,73 @@
+name: Review final Australian dwelling approvals
+on:
+  push:
+    branches: [research/visual28-final21-au-permits-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Discover official ABS workbook and compare complete dwelling approvals history
+        run: |
+          python - <<'PY'
+          import json,os,io,re
+          from pathlib import Path
+          from decimal import Decimal
+          from datetime import date,datetime
+          from urllib.parse import urljoin
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_abs_inventory_v1 import archive,Links,norm,scan
+          from validation.visual28_liquidity_batch_v1 import get
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          s=d["macro"]["AUD"][24]
+          assert s["label"]=="Permessi per nuove abitazioni" and s["unit"]=="Number of units, SA"
+          a=history(s,"M")
+          root="/statistics/industry/building-and-construction/building-approvals-australia"
+          page="https://www.abs.gov.au"+root+"/latest-release"
+          b,ph=get(page);p=Links();p.feed(b.decode("utf-8-sig"))
+          urls=set()
+          for href in p.links:
+              u=urljoin(page,href)
+              try:
+                  r,name=archive(u)
+                  if r==root and re.search(r"^(?:0?1)(?:[_. -]|$)",name):urls.add(u)
+              except Exception:continue
+          print("ABS_TABLE1_LINKS",json.dumps(sorted(urls)),flush=True)
+          assert 0<len(urls)<=8,"Expected bounded table 1 candidates"
+          matched=[]
+          for u in sorted(urls):
+              raw,h=get(u);wb=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+              try:
+                  for ws in wb.worksheets:
+                      head=[]
+                      for row in ws.iter_rows(max_row=20,values_only=True):
+                          head.append(row)
+                          if row and norm(row[0])=="series id":break
+                      if not head or norm(head[-1][0])!="series id":continue
+                      for i,code in enumerate(head[-1]):
+                          if not i or not isinstance(code,str) or not re.fullmatch(r"A\d+[A-Z]",code):continue
+                          meta={norm(r[0]):r[i] for r in head[:-1] if r[0] is not None and len(r)>i}
+                          title=meta.get("title") or head[0][i]
+                          if not ("total" in norm(title) and ("dwelling" in norm(title) or "australia" in norm(title)) and norm(meta.get("series type"))=="seasonally adjusted"):continue
+                          vals=scan(wb,[(24,{"source_series_id":code})])[code]
+                          if len(vals)!=1:continue
+                          z={k.strftime("%Y-%m"):Decimal(str(v)) for k,v in vals[0]["values"] if type(v) in (float,int)}
+                          common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+                          report={"id":code,"title":title,"metadata":meta,"url":u,"source_sha":h,"release_page_sha":ph,"overlap":len(common),"exact":len(common)-len(delta),"revised":len(delta),"missing":len(set(a)-set(z)),"latest":max(z) if z else None,"latest_matches_stored":z.get(max(a))==a[max(a)],"recent_14_exact":sum(a[k]==z.get(k) for k in sorted(a)[-14:])}
+                          print("ABS_PERMIT_CANDIDATE",json.dumps(report,default=str),flush=True)
+                          matched.append(report)
+              finally:wb.close()
+          assert matched,"No candidate matching the national seasonally adjusted dwelling definition"
+          PY
