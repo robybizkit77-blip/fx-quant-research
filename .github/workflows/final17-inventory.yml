@@ -30,9 +30,10 @@ jobs:
           b,h=get(url)
           print("FILE",len(b),h,b[:360])
           lines=b.decode('utf-8-sig').splitlines()
-          for k in ['2025-Q2','2026-Q2','2026-Q3']:
-              z=sorted([l for l in lines if k in l],key=lambda l:-float(l.split(',')[6] or 0))
-              print("MAX",z[:4])
-          print('ALL',d['macro']['CHF'][5]['values'])
-          print('TABLE',[(l.split(',')[5],l.split(',')[6]) for l in lines if ',_T,_T,_T,' in l][-10:])
+          x=d['macro']['CHF'][5]
+          for code in ['0','7']:
+              z=[int(l.split(',')[6]) for l in lines if ',B-S,'+code+',_T,Q,' in l]
+              print('COMPARE',code,[a-b for a,b in zip(x['values'],z)])
+          url='https://disseminate.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/B-S.._T.Q?format=csvfilewithlabels&startPeriod=2026-Q2'
+          print("META",get(url)[0][:1250])
           PY
