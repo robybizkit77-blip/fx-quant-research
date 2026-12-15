@@ -28,8 +28,21 @@ jobs:
           from validation.visual28_liquidity_batch_v1 import get
           url='https://www.e-stat.go.jp/stat-search/files?tstat=000001020327&layout=dataset&cycle=1'
           s=get(url)[0].decode()
-          print("DOWNLOAD",re.findall('href="([^"]*file-download[^"]*)"',s)[:3])
-          print("LINK",re.findall('href="([^"]*tclass1=[^"]*)"',s)[:2])
-          print("TITLE",re.findall('.{0,30}(?:求人倍率|職業紹介状況（実数|statInfId).{0,70}',s)[:6])
-          print("SITE",d['macro']['JPY'][30]['external_sync_route']['stored_history_validation'])
+          import io,sys,subprocess,site
+          subprocess.run([sys.executable,'-m','pip','install','xlrd==2.0.2','openpyxl==3.1.5','-q'],check=True)
+          site.main()
+          import xlrd,openpyxl
+          t=s.split('>有効求人倍率（実数、季節調整値）</span>')[1]
+          path=re.search('href="([^"]*file-download[^"]*)"',t)[1]
+          b,h=get("https://www.e-stat.go.jp"+html.unescape(path))
+          print('BOOK',path,h,len(b),b[:8])
+          if b.startswith(b'PK'):
+              book=openpyxl.load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+              sheets=[list(x.values) for x in book.worksheets]
+          else:
+              book=xlrd.open_workbook(file_contents=b)
+              sheets=[[x.row_values(i) for i in range(x.nrows)] for x in book.sheets()]
+          for a in sheets:
+              print('SHAPE',len(a),len(a[0]))
+              for row in a[:6]+a[-3:]:print('R',str(row[:10])[:150],str(row[-4:])[:70])
           PY
