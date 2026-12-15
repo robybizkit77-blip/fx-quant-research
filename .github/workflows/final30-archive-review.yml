@@ -90,3 +90,33 @@ jobs:
               s=d["macro"][c][i]
               print("FINAL_SOURCE_META",json.dumps({"c":c,"i":i,"metadata":{k:v for k,v in s.items() if k not in ("dates","values","external_sync_route","staging_update_receipt")},"recent":list(zip(s["dates"],s["values"]))[-4:]},ensure_ascii=False),flush=True)
           PY
+      - name: Verify all 18 closed Ipsos archive observations deterministically and inspect Japan official release
+        run: |
+          python - <<'PY'
+          import json,os,re
+          from pathlib import Path
+          from decimal import Decimal
+          from concurrent.futures import ThreadPoolExecutor
+          from html.parser import HTMLParser
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);s=d["macro"]["GBP"][46]
+          class Parser(HTMLParser):
+              def __init__(self):super().__init__();self.t=[]
+              def handle_data(self,t):self.t.append(t)
+          def one(item):
+              k,v,u=item
+              b,h=get(u);p=Parser();p.feed(b.decode("utf-8",errors="strict"))
+              txt=" ".join(" ".join(p.t).split())
+              m=re.findall(r"Question 2a:\s*Median expectations of the rate of inflation over the coming year were\s+([0-9]+(?:\.[0-9]+)?)%",txt,re.I)
+              assert len(m)==1 and Decimal(m[0])==Decimal(str(v)),(k,m,v)
+              return {"period":k,"value":m[0],"url":u,"sha":h}
+          assert s["context_only"] and s["last_date"]=="2026-05" and len(s["dates"])==18
+          with ThreadPoolExecutor(max_workers=5) as pool:a=list(pool.map(one,zip(s["dates"],s["values"],s["history_source_urls"])))
+          print("IP SOS_ARCHIVE_VERIFIED".replace(" ",""),json.dumps({"n":len(a),"first":a[0]["period"],"last":a[-1]["period"],"rows":a,"mode":"CLOSED_ARCHIVE_NOT_LIVE"},ensure_ascii=False),flush=True)
+          for i,u in [(26,"https://www.e-stat.go.jp/stat-search/file-download?fileKind=1&statInfId=000040270648"),(4,"https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&statInfId=000040536481"),(30,"https://www.mhlw.go.jp/stf/newpage_77601.html")]:
+              try:
+                  b,h=get(u);print("JP_FINAL_SOURCE",json.dumps({"i":i,"url":u,"sha":h,"bytes":len(b),"head":b[:1200].decode("cp932",errors="replace") if i==26 else b[:50].hex()}),flush=True)
+              except Exception as e:print("JP_FINAL_BLOCKED",i,str(e)[:200],flush=True)
+          PY
