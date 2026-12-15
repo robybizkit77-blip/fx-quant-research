@@ -24,16 +24,15 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          from validation.visual28_liquidity_batch_v1 import get
           import csv,io
-          url='https://disseminate.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/all?format=csvfile&startPeriod=2016-Q1'
-          b,h=get(url)
-          print("FILE",len(b),h,b[:360])
-          lines=b.decode('utf-8-sig').splitlines()
-          x=d['macro']['CHF'][5]
-          for code in ['0','7']:
-              z=[int(l.split(',')[6]) for l in lines if ',B-S,'+code+',_T,Q,' in l]
-              print('COMPARE',code,[a-b for a,b in zip(x['values'],z)])
-          url='https://disseminate.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/B-S.._T.Q?format=csvfilewithlabels&startPeriod=2026-Q2'
-          print("META",get(url)[0][:1250])
+          from validation.visual28_liquidity_batch_v1 import get
+          from concurrent.futures import ThreadPoolExecutor
+          def check(q):
+              try:
+                  url='https://disseminate.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/B-S.7._T.Q?format=csvfilewithlabels&startPeriod=2016-Q1'+q
+                  b,h=get(url)
+                  rows=list(csv.DictReader(io.StringIO(b.decode('utf-8-sig'))))
+                  print("DATA",q,h,len(rows),rows[-1],sum(int(t['OBS_VALUE'])==v for t,v in zip(rows,d['macro']['CHF'][5]['values'])))
+              except Exception as e:print("ERROR",q,e)
+          with ThreadPoolExecutor(4) as pool:list(pool.map(check,['','&asOf=2026-10-10T00:00:00Z','&includeHistory=true','&asOf=2026-11-15T00:00:00Z']))
           PY
