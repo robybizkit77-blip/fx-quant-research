@@ -52,13 +52,13 @@ def acquire(cutoff):
             r=fetch((k,u));group={"period":k,"index":r,"articles":[]}
             try:
                 b=base64.b64decode(r["b64"],validate=True)
-                links=discover(b,u,rf"/press-releases/{y}/{m:02d}/[^/]*business.tendency[^/]*\\.html$")
+                links=discover(b,u,rf"/press-releases/{y}/{m:02d}/[^/]*business.tendency[^/]*\.html$")
                 need(len(links)<=4,"bounded release discovery")
                 for v in links:
                     article=fetch((k,v));item={"article":article,"docs":[]}
                     if "b64" in article:
                         bb=base64.b64decode(article["b64"],validate=True)
-                        paths=discover(bb,v,r"/Konjunkturumfragen/20\\d{2}/[^/]*(?:detailed|detail)[^/]*\\.pdf$")
+                        paths=discover(bb,v,r"/Konjunkturumfragen/20\d{2}/[^/]*(?:detailed|detail)[^/]*\.pdf$")
                         need(len(paths)<=4,"bounded detailed release")
                         item["docs"]=[fetch((k,p)) for p in paths]
                     group["articles"].append(item)
@@ -121,10 +121,10 @@ def promote(d,current,receipt,linked):
         k=g["period"];y,q=int(k[:4]),int(k[-1]);m=[2,5,8,11][q-1]
         try:
             u=INDEX+f"/{y}/{m:02d}.html";need(g["index"]["path"]==u and y>=2027 and date(y,m,1)<=date.fromisoformat(ev["cutoff"]),"index period")
-            permitted=discover(raw(g["index"]),u,rf"/press-releases/{y}/{m:02d}/[^/]*business.tendency[^/]*\\.html$")
+            permitted=discover(raw(g["index"]),u,rf"/press-releases/{y}/{m:02d}/[^/]*business.tendency[^/]*\.html$")
             for item in g["articles"]:
                 ar=item["article"];v=ar["path"];need(v in permitted,"publisher article link")
-                allowed=discover(raw(ar),v,r"/Konjunkturumfragen/20\\d{2}/[^/]*(?:detailed|detail)[^/]*\\.pdf$")
+                allowed=discover(raw(ar),v,r"/Konjunkturumfragen/20\d{2}/[^/]*(?:detailed|detail)[^/]*\.pdf$")
                 for r in item["docs"]:
                     need(r["path"] in allowed and r["period"]==k,"publisher detailed release link")
                     for h,t,value in extract(raw(r),k,r["path"]):
