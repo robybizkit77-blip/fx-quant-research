@@ -1,0 +1,55 @@
+name: Reconcile final macro coverage inventory
+on:
+  push:
+    branches: [research/visual28-final20-inventory-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Reconcile last official receipt with 822-series certified baseline
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from collections import Counter
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_source_catalog_v1 import catalog
+          p=Path(os.environ["RUNNER_TEMP"])/"verified"
+          d=read((p/"visual28.html").read_bytes());r=json.loads((p/"receipt.json").read_text())
+          base=json.loads(Path("validation/visual28_822_receipt_index_v1.json").read_text())
+          c=catalog(d,{k:[] for k in d["macro"]},base)
+          pending={(x["currency"],x["site_index"]) for x in c["pending_inventory"]}
+          known={(cc,i) for cc,ss in d["macro"].items() for i,s in enumerate(ss)}-pending
+          covered=set(known)
+          per={}
+          aliases={"statsnz_cpi":"NZD","statsnz_retail":"NZD","statsnz_large":"NZD","rbnz_batch":"NZD","statsnz_lci":"NZD","ecfin_batch":"EUR","fred_residual_us":"USD","fred_us_revisions":"USD","boe_surveys":"GBP","ons_residual":"GBP","boj_reviewed":"JPY","rba_residual":"AUD","abs_exact_residual":"AUD","abs_vintage_residual":"AUD","fso_residual":"CHF","cad_cpi_archive":"CAD","eurostat_full_revision":"EUR","boe_credit_residual":"GBP","rba_abs_revisions":"AUD","ecb_mortgage_residual":"EUR","ecb_curve_residual":"EUR","ecb_all_ratings_residual":"EUR","bls_employment_residual":"USD","eurostat_core_residual":"EUR","jgb_direct_residual":"JPY","japan_customs_residual":"JPY","esri_growth_reviewed":"JPY","japan_bop_residual":"JPY","esri_levels_reviewed":"JPY","rba_productivity_reviewed":"AUD","nyfed_sce_residual":"USD","ecb_financial_reviewed":"EUR","boj_linked_credit_reviewed":"JPY","jp_activity_housing_reviewed":"JPY","boe_savanta_residual":"GBP","statcan_housing_labour_residual":"CAD","cad_permit_values":"CAD","jp_cpi_components":"JPY","jp_machinery_orders":"JPY","jp_esri_cycle":"JPY","cad_boc_residual":"CAD","uk_boe_money":"GBP","uk_paye":"GBP","jp_financial_final":"JPY","boj_linked_m3":"JPY","jp_reserve_housing":"JPY","ca_labour_final":"CAD","uk_credit_final":"GBP","uk_construction_final":"GBP","jp_tankan_forecast":"JPY","uk_nominal_yields":"GBP","swiss_kof_seco_residual":"CHF","abs_monthly_cpi":"AUD","abs_spending_reviewed":"AUD","seco_consumer":"CHF","ecb_housing_standards":"EUR","ecb_enterprise_demand":"EUR","ecb_linked_m3_bls":"EUR","uk_prices_residual":"GBP","ecb_credit_stocks":"EUR","ea21_context":"EUR","snb_expectations":"CHF","kof_expectations":"CHF","au_cli_reviewed":"AUD","ecb_final_reviewed":"EUR"}
+          for name,group in r.items():
+              if not isinstance(group,dict):continue
+              rr=group.get("rows",[])
+              if not isinstance(rr,list):continue
+              n=0
+              for x in rr:
+                  if not isinstance(x,dict):continue
+                  st=str(x.get("status",""))
+                  cc=x.get("currency") or x.get("c") or aliases.get(name)
+                  i=x.get("site_index",x.get("i"))
+                  if cc in d["macro"] and isinstance(i,int) and 0<=i<len(d["macro"][cc]) and (st.startswith("VERIFIED") or st in {"DIRECT_CONTRACT_MATCH_NO_TAIL","DIRECT_APPEND_TESTED","REVISION_VINTAGE_TESTED"}):
+                      covered.add((cc,i));n+=1
+              if rr:per[name]={"matched":n,"rows":len(rr),"status":dict(Counter(str(x.get("status","")) for x in rr if isinstance(x,dict)))}
+          for x in r.get("rows",[]):
+              cc=x.get("currency");i=x.get("site_index")
+              if cc in d["macro"] and isinstance(i,int) and x.get("state") in {"APPENDED","REVISED"}:covered.add((cc,i))
+          unresolved=[{"c":cc,"i":i,"label":d["macro"][cc][i]["label"],"url":d["macro"][cc][i].get("source_url"),"id":d["macro"][cc][i].get("source_series_id"),"last":d["macro"][cc][i].get("last_date"),"n":len(d["macro"][cc][i]["dates"])} for cc,i in sorted(pending-covered)]
+          print("COVERAGE_RECONCILIATION",json.dumps({"baseline":len(known),"receipt_identified":len(covered),"unresolved":len(unresolved),"report_shapes":per}),flush=True)
+          for x in unresolved:print("COVERAGE_UNRESOLVED",json.dumps(x,ensure_ascii=False),flush=True)
+          PY
