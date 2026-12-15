@@ -25,20 +25,37 @@ jobs:
           d=read(raw)
           from validation.visual28_liquidity_batch_v1 import get
           from validation.visual28_fso_source_review_v1 import AssetPage
-          import re,io,csv
+          import re,io,csv,hashlib
           from decimal import Decimal as D, ROUND_HALF_UP
-          from concurrent.futures import ThreadPoolExecutor
-          def test(url):
-              try:
-                  r=u.urlopen(url,timeout=12);b=r.read();s=b.decode('utf-8-sig',errors='ignore')
-                  if b.startswith(b"%PDF"):print("RES",r.url,len(b));return
-                  if 'html' in s[:200]:
-                      print("RES",r.url,re.findall(r'href="([^"]*(?:download|dam-api|/asset/)[^"]*)"',s)[:8],re.findall(r'.{0,30}neueren.{0,150}',s)[:1])
-                      return
-                  old={k[:7]:D(str(v)) for k,v in zip(d['macro']['CHF'][26]['dates'],d['macro']['CHF'][26]['values'])}
-                  z={x['PERIOD']:D(x['VALUE']).quantize(D('.1'),rounding=ROUND_HALF_UP) for x in csv.DictReader(io.StringIO(s)) if x["CANTON"]==x["REGION"]=="Total"}
-                  print("RES",url,max(z),len(old.keys()&z.keys()),[(k,float(old[k]),float(z[k])) for k in sorted(old.keys()&z.keys()) if old[k]!=z[k]][:20])
-              except Exception as e: print("ERR",url,e)
-          url=d["macro"]["CHF"][26]["source_url"]
-          list(ThreadPoolExecutor(6).map(test,[url,url.replace('www.',''),url.replace('www.seco.admin.ch','seco.admin.ch'),"https://statistik.admin.ch/fr/asset/ts-x-03.03.02.05","https://statistik.admin.ch/de/asset/je-d-03.03.02.05","https://www.seco.admin.ch/de/arbeitslosenzahlen"]))
+          from datetime import date
+          def source():
+              with u.urlopen("https://statistik.admin.ch/de/asset/ts-x-03.03.02.05",timeout=20) as r:
+                  asset=re.fullmatch(r"https://statistik\.admin\.ch/de/asset/([0-9]+)",r.url).group(1)
+                  page=r.read().decode()
+              url="https://dam-api.bfs.admin.ch/hub/api/dam/assets/"+asset+"/master"
+              assert url in page and "Arbeitslosenquote nach Kanton" in page and "ts-x-03.03.02.05" in page
+              with u.urlopen(url,timeout=20) as r:
+                  assert r.url==url
+                  b=r.read()
+              z={}
+              for x in csv.DictReader(io.StringIO(b.decode("utf-8-sig"))):
+                  if x["CANTON"]==x["REGION"]=="Total" and x["PERIOD"]>="2004-01":
+                      k=x["PERIOD"]
+                      assert k not in z and date.fromisoformat(k+"-01")<=date.today() and x["STATUS"]=="A"
+                      z[k]=D(x["VALUE"]).quantize(D(".1"),rounding=ROUND_HALF_UP)
+                      assert 0<=z[k]<=100
+              return url,hashlib.sha256(b).hexdigest(),z
+          def compare(x,z):
+              assert x["source_series_id"]=="SECO tabella 17" and x["unit"]=="% NSA"
+              old={k[:7]:D(str(v)) for k,v in zip(x["dates"],x["values"])}
+              assert len(old)==len(x["dates"])==len(x["values"])==x["observation_count"]
+              missing=old.keys()-z.keys()
+              changes=[k for k in old.keys()&z.keys() if old[k]!=z[k]]
+              print("RES",len(old),max(z),sorted(missing),sorted(changes))
+              if missing or changes:return "BLOCKED_REVIEW"
+              return "FULL_MATCH_REVIEW_TAIL"
+          x=d["macro"]["CHF"][26]
+          a=source();b=source()
+          assert a==b
+          print("RES",a[:2],compare(x,a[2]))
           PY
