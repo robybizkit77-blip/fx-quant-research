@@ -172,3 +172,20 @@ jobs:
           print("JP_FIES_RECURRING",json.dumps(pc),flush=True)
           assert c==a and not rc and pc["verified"]==4
           PY
+      - name: Replay closed Ipsos archive and live Savanta independently
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_boe_savanta_residual_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);r={"boe_savanta_residual_v1":acquire(d,date.today())}
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("IPSOS_PRODUCTION_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["verified"]==4 and links(raw,a)==linked and a["macro"]["GBP"][46]==d["macro"]["GBP"][46]
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked)
+          print("IPSOS_PRODUCTION_RECURRING",json.dumps(pc),flush=True)
+          assert c==a and not rc and pc["verified"]==4
+          PY
