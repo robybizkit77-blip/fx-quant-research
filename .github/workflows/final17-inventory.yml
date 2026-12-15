@@ -25,13 +25,13 @@ jobs:
           d=read(raw)
           print("LINKED",len(links(raw,d)))
           import re,urllib.request as u
-          from concurrent.futures import ThreadPoolExecutor
-          urls=['https://statistik.admin.ch/en/asset/px-x-0602050000_101','https://statistik.admin.ch/en/asset/px-x-0602000000_101','https://www.pxweb.bfs.admin.ch/pxweb/en/px-x-0602050000_101/px-x-0602050000_101/px-x-0602050000_101.px/','https://www.pxweb.bfs.admin.ch/api/v1/en/px-x-0602050000_101','https://www.pxweb.bfs.admin.ch/api/v1/de/px-x-0602050000_101','https://www.pxweb.bfs.admin.ch/api/v1/en/px-x-0602000000_101/px-x-0602000000_101/px-x-0602000000_101.px']
-          def fetch(url):
-              try:
-                  with u.urlopen(url,timeout=18) as r:
-                      s=r.read().decode()
-                      print('DIR',url,r.url,len(s),re.findall('.{0,30}(?:<title>|dam-api.bfs|Jobs by|Jobs in|0602050000_101.px).{0,90}',s,re.I)[:5],s[:60])
-              except Exception as e:print('ERROR',url,e)
-          with ThreadPoolExecutor(4) as pool:list(pool.map(fetch,urls))
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_fso_source_review_v1 import AssetPage
+          page="https://statistik.admin.ch/en/asset/36832589"
+          s=get(page)[0].decode()
+          p=AssetPage();p.feed(s)
+          print('LINKS',[(u,t) for u,t in p.links if '/asset/' in u or 'pxweb' in u or '/master' in u][:10])
+          b,h=get('https://dam-api.bfs.admin.ch/hub/api/dam/assets/36832589/master')
+          print('MASTER',h,len(b),b[:290],b.find(b'5702468'),b.find(b'5590638'))
+          print("PREVIEW",b[b.find(b'DATA='):][:350])
           PY
