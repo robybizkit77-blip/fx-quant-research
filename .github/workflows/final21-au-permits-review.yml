@@ -95,5 +95,40 @@ jobs:
                   try:k=datetime.strptime(row[0],"%b-%y").strftime("%Y-%m");v=Decimal(row[1].replace(",",""));z[k]=v
                   except Exception:continue
               common=set(a)&set(z);print("ABS_HTML_NATIONAL",json.dumps({"n":len(z),"overlap":len(common),"exact":sum(a[k]==z[k] for k in common),"missing":sorted(set(a)-set(z)),"recent_14_exact":sum(a[k]==z.get(k) for k in sorted(a)[-14:]),"last":str(z.get(max(a))),"revisions":[[k,str(a[k]),str(z[k])] for k in sorted(common) if a[k]!=z[k]]}),flush=True)
-          assert matched or t.tables,"No official source content"
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          def source_values(url):
+              raw,h=get(url);wb=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+              try: hits=scan(wb,[(24,{"source_series_id":"A422070J"})])["A422070J"]
+              finally:wb.close()
+              assert len(hits)==1
+              x=hits[0];assert (norm(x["title"]),x["unit"],x["type"],x["frequency"])==("total number of dwelling units total (type of building) total sectors","Number","Seasonally Adjusted","Month")
+              z={}
+              for dt,v in x["values"]:
+                  k=dt.strftime("%Y-%m");assert k not in z
+                  z[k]=Decimal(str(v))
+              return z,h
+          cur_url=next(u for u in urls if u.endswith("/8731006.xlsx"))
+          cur,h=source_values(cur_url)
+          assert h=="9325ff8e640546ca80551cb45c0c048b92e13946913501671025f34c96024e1b"
+          target={k:cur[k] for k in a}
+          checks=[]
+          for table in t.tables:
+              if not any(len(r)==3 and "seasonally adjusted" in norm(r[1]) and "trend" in norm(r[2]) for r in table[:5]):continue
+              z={}
+              for row in table:
+                  if len(row)!=3:continue
+                  try:k=datetime.strptime(row[0],"%b-%y").strftime("%Y-%m");z[k]=Decimal(row[1].replace(",",""))
+                  except Exception:continue
+              common=set(a)&set(z)
+              if len(common)>=180:checks.append((len(common),sum(cur[k]!=z[k] for k in common)))
+          assert any(n==181 and delta==0 for n,delta in checks),"Workbook and official HTML disagreement"
+          delta=[k for k in a if a[k]!=target[k]]
+          assert len(a)==182 and len(delta)==154 and all(a[k]==target[k] for k in sorted(a)[-14:])
+          print("ABS_PERMIT_PINNED",json.dumps({"old":fingerprint(a),"current":fingerprint(target),"revisions":len(delta),"max_abs_revision":str(max(abs(a[k]-target[k]) for k in delta)),"crosscheck":checks,"source_sha":h,"source_url":cur_url}),flush=True)
+          old_url=cur_url.replace("/oct-2026/","/sep-2026/")
+          try:
+              old,oh=source_values(old_url)
+              common=set(a)&set(old);before=[k for k in common if k<"2025-09"]
+              print("ABS_PERMIT_PRIOR_EDITION",json.dumps({"sha":oh,"prior_overlap":len(before),"prior_exact":sum(a[k]==old[k] for k in before),"latest":max(old)}),flush=True)
+          except Exception as e:print("ABS_PERMIT_PRIOR_EDITION_BLOCKED",str(e),flush=True)
           PY
