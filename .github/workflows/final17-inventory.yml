@@ -24,11 +24,18 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
+          import re,io,subprocess,sys,site
           from validation.visual28_liquidity_batch_v1 import get
-          import re
-          for url in ['https://www.ecb.europa.eu/press/pr/date/2026/html/index.en.html','https://www.ecb.europa.eu/press/pr/date/2026/html/index_include.en.html','https://www.ecb.europa.eu/press/stats/mfi/html/index.en.html','https://www.ecb.europa.eu/rss/press.html']:
+          subprocess.run([sys.executable,'-m','pip','install','pypdf','-q'],check=True)
+          site.main()
+          from pypdf import PdfReader
+          u='https://www.ecb.europa.eu/press/stats/mfi/html/ecb.mir2612~27f1addf40.en.html'
+          s=get(u)[0].decode()
+          print('HTML',re.findall('.{0,80}(?:76.27|75.88|Table 2|\\.xlsx|\\.pdf).{0,80}',s)[:12])
+          for lang in ['fr','en']:
               try:
-                  s=get(url)[0].decode()
-                  print('URL',url,len(s),re.findall('.{0,55}mir26(?:12|11).{0,55}',s)[:5])
+                  b,h=get(u.replace('stats','pdf').replace('/html/','/').replace('en.html',lang+'.pdf'))
+                  pdf=PdfReader(io.BytesIO(b))
+                  print('PDF',lang,h,len(pdf.pages),pdf.pages[-1].extract_text()[-2000:].replace('\n',' '))
               except Exception as e:print('ERROR',e)
           PY
