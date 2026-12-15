@@ -55,3 +55,30 @@ jobs:
               except Exception as e:print("REVISION_BLOCK",f.__name__,str(e),flush=True)
           with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(safe,[cad,eur,gbp]))
           PY
+      - name: Replay all three reviewed revisions twice and verify idempotence
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,REG
+          from validation import visual28_boc_boj_exact_residual_v1 as ca, visual28_ecb_financial_reviewed_v1 as eu, visual28_uk_paye_v1 as uk
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1));day=date.today()
+          rc=ca.acquire(d,day);re=eu.acquire(d,day);ru=uk.acquire(day)
+          def replay(current):
+              out=copy.deepcopy(current)
+              a,ar=ca.promote(out,current,{"boc_boj_exact_residual_v1":rc},linked,regs)
+              b,br=eu.promote(out,current,{"ecb_financial_reviewed_v1":re},linked)
+              c,cr=uk.promote(out,current,{"uk_paye_v1":ru},linked)
+              reports=[next(x for x in ar["rows"] if x.get("c")=="CAD" and x["i"]==8),next(x for x in br["rows"] if x["i"]==15),cr["rows"][0]]
+              return out,reports
+          a,ar=replay(d);b,br=replay(d)
+          print("REVISION_DOUBLE",json.dumps(ar),flush=True)
+          assert a==b and ar==br and all(x["status"]=="VERIFIED" for x in ar)
+          assert [x["revised"] for x in ar]==[1,2,83] and [x["added"] for x in ar]==[1,0,1]
+          assert links(raw,a)==linked
+          c,cr=replay(a);print("REVISION_RECURRING",json.dumps(cr),flush=True)
+          assert all(x["status"]=="VERIFIED_NO_NEW_PERIOD" for x in cr)
+          for currency,i in [("CAD",8),("EUR",15),("GBP",5)]:assert c["macro"][currency][i]==a["macro"][currency][i]
+          PY
