@@ -1,0 +1,61 @@
+name: Reconcile RBA published NAB conditions and household inflation expectations
+on:
+  push:
+    branches: [research/dec15-rba-nab-mi]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Reconcile official RBA statistical tables at original precision
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,re
+          from datetime import datetime
+          from decimal import Decimal
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_liquidity_batch_v1 import get
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          for i in [31,32,33,40]:
+              s=d["macro"]["AUD"][i];a=history(s,"M")
+              print("AU_SITE",i,json.dumps({k:s.get(k) for k in ("label","unit","frequency","source_series_id","source_url","last_date","last_value")}),fingerprint(a),len(a),flush=True)
+          def audit(t):
+              try:
+                  u="https://www.rba.gov.au/statistics/tables/csv/"+t+"-data.csv";b,h=get(u)
+                  rows=list(csv.reader(io.StringIO(b.decode("utf-8-sig"))))
+                  print("RBA_META",t,h,rows[:12],flush=True)
+                  r=next(i for i,x in enumerate(rows) if x and x[0]=="Series ID")
+                  for j,code in enumerate(rows[r][1:],1):
+                      if not code:continue
+                      title=" ".join(x[j] for x in rows[:r] if len(x)>j)
+                      if not re.search("business conditions|consumer.*expect|melbourne|household.*inflation",title,re.I) and code!="GICNBC":continue
+                      z={}
+                      for x in rows[r+1:]:
+                          if len(x)<=j or not x[j]:continue
+                          for fmt in ("%d-%b-%Y","%Y-%m-%d","%b-%Y","%d/%m/%Y"):
+                              try:k=datetime.strptime(x[0],fmt).strftime("%Y-%m");break
+                              except ValueError:pass
+                          else:continue
+                          try:z[k]=Decimal(x[j])
+                          except Exception:continue
+                      for i in [32,40]:
+                          a=history(d["macro"]["AUD"][i],"M")
+                          c={k:v for k,v in z.items() if k>=min(a)}
+                          diff=[(k,str(v),str(z.get(k))) for k,v in a.items() if z.get(k)!=v]
+                          print("RBA_COMPARE",t,code,i,json.dumps({"title":title,"overlap":len(set(a)&set(z)),"diff":diff,"tail":{k:str(v) for k,v in c.items() if k>max(a)},"hash":fingerprint(c)},ensure_ascii=False),flush=True)
+              except Exception as e:print("RBA_BLOCK",t,str(e),flush=True)
+          with ThreadPoolExecutor(2) as p:list(p.map(audit,["h3","g3"]))
+          PY
