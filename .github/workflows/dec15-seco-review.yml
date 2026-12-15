@@ -1,0 +1,48 @@
+name: Review SECO registered unemployment
+on:
+  push:
+    branches: [research/dec15-seco-official]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python -m pip install pypdf==5.9.0
+      - run: |
+          python - <<'PY'
+          import json,os,collections
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          print("LINKED",len(links(raw,d)))
+          from validation.visual28_seco_nsa_v1 import acquire,promote
+          from datetime import date
+          import copy
+          e=acquire(date.today())
+          print("SOURCE",e.get('error'),e.get('month'))
+          assert e==acquire(date.today())
+          def replay(src,ev):
+              out=copy.deepcopy(src)
+              rows,r=promote(out,src,{"seco_nsa_v1":ev},links(raw,src))
+              print("REPORT",r)
+              assert links(raw,out)==links(raw,src)
+              return out,rows,r
+          a,rows,r=replay(d,e)
+          assert r['verified']==1 and replay(d,e)==(a,rows,r)
+          assert replay(a,e)[0:2]==(a,[])
+          assert a['macro']['CHF'][26]['values'][:274]==d['macro']['CHF'][26]['values'][:274]
+          assert replay(d,e|{'sha':'0'*64})[2]['verified']==0
+          b=copy.deepcopy(d)
+          b['macro']['CHF'][26]['values'][5]+=1
+          assert replay(b,e)[2]['verified']==0
+          PY
