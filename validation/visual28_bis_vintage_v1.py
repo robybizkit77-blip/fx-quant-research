@@ -18,7 +18,7 @@ def parse(raw,code,prior=False):
         if v in ("",".","NA","N/A"):continue
         n=Decimal(v);need(n.is_finite() and day not in vals,"CSV observation");vals[day]=n
     return vals
-def acquire_one(s):
+def acquire_once(s):
     c,i,code=s["c"],s["i"],s["code"]
     try:
         m,t,h,u=fetch(code)
@@ -30,6 +30,13 @@ def acquire_one(s):
         need(sha(old)==hash0==s["prior_sha"],"original edition hash")
         return {"c":c,"i":i,"code":code,"status":"ACQUIRED","meta":m,"table_sha256":h,"source_sha256":digest,"csv_b64":base64.b64encode(raw).decode(),"prior_sha256":hash0,"prior_b64":base64.b64encode(old).decode()}
     except Exception as e:return {"c":c,"i":i,"code":code,"status":"SOURCE_UNAVAILABLE","reason":str(e)[:250]}
+def acquire_one(s):
+    import time
+    for attempt in range(3):
+        r=acquire_once(s)
+        if r['status']=='ACQUIRED':return r
+        if attempt<2:time.sleep(2**attempt)
+    return r
 def acquire(cutoff):
     with ThreadPoolExecutor(max_workers=4) as pool:r=list(pool.map(acquire_one,SPECS))
     return {"status":"ACQUIRED","cutoff":cutoff.isoformat(),"rows":{x["c"]:x for x in r}}

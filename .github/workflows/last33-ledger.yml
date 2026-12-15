@@ -1,0 +1,136 @@
+name: Reconcile latest checkpoint and review final ECB sources
+on:
+  push:
+    branches: [research/visual28-last33-ledger-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Reconcile baseline and all production receipts by exact country and index
+        run: |
+          python - <<'PY'
+          import json,os
+          from collections import Counter
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,count,need
+          from validation.visual28_source_catalog_v1 import catalog
+          p=Path(os.environ["RUNNER_TEMP"])/"verified";raw=(p/"visual28.html").read_bytes();d=read(raw);receipt=json.loads((p/"receipt.json").read_text())
+          old=json.loads(Path("validation/visual28_822_receipt_index_v1.json").read_text())
+          c=catalog(d,{k:[] for k in d["macro"]},old)
+          pending={(r["currency"],r["site_index"]):r for r in c["pending_inventory"]}
+          families={"AUD":"abs_exact_residual abs_monthly_cpi abs_spending_reviewed abs_vintage_residual rba_abs_revisions rba_productivity_reviewed rba_residual","USD":"bls_employment_residual fred_residual_us fred_us_revisions nyfed_sce_residual","GBP":"boe_credit_residual boe_savanta_residual boe_surveys ons_residual uk_boe_money uk_construction_final uk_credit_final uk_nominal_yields uk_paye uk_prices_residual","JPY":"boj_linked_credit_reviewed boj_linked_m3 boj_reviewed esri_growth_reviewed esri_levels_reviewed japan_bop_residual japan_customs_residual jgb_direct_residual jp_activity_housing_reviewed jp_cpi_components jp_esri_cycle jp_financial_final jp_machinery_orders jp_reserve_housing jp_tankan_forecast","CAD":"ca_labour_final cad_boc_residual cad_cpi_archive cad_permit_values statcan_housing_labour_residual","EUR":"ea21_context ecb_all_ratings_residual ecb_credit_stocks ecb_curve_residual ecb_enterprise_demand ecb_financial_reviewed ecb_housing_standards ecb_linked_m3_bls ecb_mortgage_residual ecfin_batch eurostat_core_residual eurostat_full_revision eurostat_reviewed_vintage","CHF":"fso_residual kof_expectations seco_consumer snb_expectations swiss_kof_seco_residual","NZD":"rbnz_batch statsnz_cpi statsnz_large statsnz_lci statsnz_retail"}
+          defaults={name:cc for cc,names in families.items() for name in names.split()}
+          passed={};blocked={}
+          for name,r in receipt.items():
+              if not isinstance(r,dict) or not isinstance(r.get("rows"),list) or "verified" not in r:continue
+              good=0
+              for x in r["rows"]:
+                  cc=x.get("c",x.get("currency",defaults.get(name)));i=x.get("i",x.get("site_index"))
+                  need(cc in d["macro"] and type(i)==int and 0<=i<len(d["macro"][cc]),"unmapped production row "+name)
+                  key=(cc,i);status=x.get("status","")
+                  if "VERIFIED" in status or status=="CURRENT_MATCH_NO_TAIL":
+                      passed.setdefault(key,[]).append(name);good+=1
+                  else:blocked[key]={"connector":name,"status":status,"reason":x.get("reason")}
+              need(good==r["verified"],"verified status count "+name)
+          extra=set(pending)&set(passed);remaining=[dict(v,blocked=blocked.get(k)) for k,v in pending.items() if k not in extra]
+          need(c["configured_currently_matching"]+len(extra)+len(remaining)==1240,"ledger conservation")
+          print("FINAL_LEDGER_SUMMARY",json.dumps({"baseline":c["configured_currently_matching"],"additional_unique":len(extra),"ledger_certified":1240-len(remaining),"remaining":len(remaining),"by_currency":dict(Counter(r["currency"] for r in remaining)),"observations":count(d),"shared":len(links(raw,d))}),flush=True)
+          for r in remaining:print("FINAL_LEDGER_PENDING",json.dumps(r,ensure_ascii=False),flush=True)
+          for k,v in blocked.items():print("FINAL_LEDGER_BLOCKED",json.dumps({"currency":k[0],"index":k[1],**v},ensure_ascii=False),flush=True)
+          PY
+      - name: Audit remaining ECB loan stocks, wages, mortgage demand and new contracts
+        run: |
+          python - <<'PY'
+          import json,os,csv,io
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          specs=[(7,"STS.Q.I9.N.INWR.AN", "Q",1),(10,"BSI.M.U2.N.U.A20.A.1.U2.2250.Z01.E","M",1),(10,"BSI.M.U2.Y.U.A20.A.1.U2.2250.Z01.E","M",1),(31,"BLS.Q.U2.ALL.O.E.Z.H.B3.ZZ.D.WFNET","Q",1),(34,"MIR.M.U2.B.A2C.A.B.A.2250.EUR.N","M",1000),(34,"MIR.M.U2.B.A2C.A.B.A.2250.EUR.N","M",1)]
+          def work(p):
+              i,key,f,scale=p
+              try:
+                  s=d["macro"]["EUR"][i];a=history(s,f);url="https://data-api.ecb.europa.eu/service/data/"+key.replace(".","/",1)+"?format=csvdata&startPeriod="+min(a)
+                  b,h=get(url);rr=list(csv.DictReader(io.StringIO(b.decode("utf-8-sig"))))
+                  z={r["TIME_PERIOD"]:Decimal(r["OBS_VALUE"])/Decimal(scale) for r in rr if r.get("OBS_VALUE")}
+                  common=set(a)&set(z);delta=sorted((abs(a[k]-z[k]),k) for k in common if a[k]!=z[k]);meta={k:rr[-1].get(k) for k in ("KEY","TITLE","TITLE_COMPL","UNIT","UNIT_MULT","FREQ")}
+                  print("ECB_FINAL_AUDIT",json.dumps({"i":i,"key":key,"scale":scale,"meta":meta,"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(z)),"different":len(delta),"max_abs":str(delta[-1][0]) if delta else "0","examples":[[k,str(a[k]),str(z[k])] for _,k in delta[-5:]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)][-8:],"sha":h}),flush=True)
+              except Exception as e:print("ECB_FINAL_BLOCKED",i,key,str(e)[:250],flush=True)
+          with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(work,specs))
+          PY
+      - name: Review ONS GDP and recover temporarily unavailable BIS sources
+        run: |
+          python - <<'PY'
+          import json,os,copy
+          from pathlib import Path
+          from decimal import Decimal
+          from datetime import date
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_ons_direct_bulk_v1 import fetch,FILES
+          from validation.visual28_bis_vintage_v1 import acquire_one,SPECS,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          def ons():
+              name,result,error=fetch(("qna.csv",FILES["qna.csv"],[("IHYQ","Q"),("ABMI","Q")]))
+              if result is None:print("ONS_GDP_BLOCKED",error,flush=True);return
+              src,h,ph,rd,official=result
+              for i,code in [(30,"IHYQ"),(31,"ABMI")]:
+                  a=history(d["macro"]["GBP"][i],"Q");title,z=official[(code,"Q")]
+                  common=set(a)&set(z);delta=[[k,str(a[k]),str(z[k])] for k in sorted(common) if a[k]!=z[k]]
+                  print("ONS_GDP_AUDIT",json.dumps({"i":i,"title":title,"url":src,"sha":h,"release":rd.isoformat(),"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(z)),"different":len(delta),"delta":delta[:12],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
+          def bis():
+              with ThreadPoolExecutor(max_workers=2) as pool:r=list(pool.map(acquire_one,[s for s in SPECS if s["c"] in ("GBP","AUD")]))
+              print("BIS_RECOVERY",json.dumps([{k:v for k,v in x.items() if not k.endswith("b64")} for x in r]),flush=True)
+              a=copy.deepcopy(d);_,p=promote(a,d,{"bis_vintage_v1":{"status":"ACQUIRED","cutoff":date.today().isoformat(),"rows":{x["c"]:x for x in r}}},linked)
+              print("BIS_RECOVERY_REPLAY",json.dumps([x for x in p["rows"] if x["c"] in ("GBP","AUD")]),flush=True)
+          with ThreadPoolExecutor(max_workers=2) as pool:
+              list(pool.map(lambda f:f(),[ons,bis]))
+          for c,i in [("USD",51),("USD",52),("NZD",33),("NZD",34),("NZD",42),("NZD",44),("AUD",31),("CAD",50),("GBP",46)]:
+              s=d["macro"][c][i]
+              print("RESIDUAL_PROVENANCE",json.dumps({"c":c,"i":i,"meta":{k:v for k,v in s.items() if k not in ("dates","values","external_sync_route","staging_update_receipt")}},ensure_ascii=False),flush=True)
+          PY
+      - name: Verify preliminary UK GDP directly and find BusinessNZ archive downloads
+        run: |
+          python - <<'PY'
+          import json,os,html,re,csv,io
+          from pathlib import Path
+          from urllib.parse import urljoin,urlsplit
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          def uk(code,i):
+              for dataset in ("qna","ukea","pgdp"):
+                  u="https://www.ons.gov.uk/economy/grossdomesticproductgdp/timeseries/"+code.lower()+"/"+dataset+"/data"
+                  try:
+                      b,h=get(u);j=json.loads(b);q=j.get("quarters",[]);s=d["macro"]["GBP"][i]
+                      print("ONS_DIRECT_GDP",json.dumps({"i":i,"dataset":dataset,"meta":j.get("description"),"latest":q[-5:],"site_latest":list(zip(s["dates"],s["values"]))[-4:],"sha":h}),flush=True)
+                  except Exception as e:print("ONS_DIRECT_BLOCKED",i,dataset,str(e)[:150],flush=True)
+          def bnz():
+              for u in ("https://businessnz.org.nz/pmi/","https://businessnz.org.nz/psi/","https://businessnz.org.nz/__data/assets/excel_doc/0003/73875/PMI-Time-Series-Data.xls"):
+                  try:
+                      b,h=get(u)
+                      if b[:8]==bytes.fromhex("d0cf11e0a1b11ae1"):print("BNZ_ARCHIVE_AVAILABLE",u,len(b),h,flush=True);continue
+                      t=html.unescape(b.decode("utf-8",errors="replace"));links=sorted({urljoin(u,x) for x in re.findall(r'href=["\']([^"\']+)["\']',t,re.I) if re.search(r'\.xlsx?(?:\?|$)|time.series|/pmi/|/psi/',x,re.I)})
+                      print("BNZ_DISCOVERY",json.dumps({"url":u,"links":links[:80],"sha":h}),flush=True)
+                  except Exception as e:print("BNZ_BLOCKED",u,str(e)[:150],flush=True)
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              list(pool.map(lambda f:f(),[lambda:uk("IHYQ",30),lambda:uk("ABMI",31),bnz]))
+          PY
