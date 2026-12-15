@@ -25,11 +25,15 @@ jobs:
           d=read(raw)
           print("LINKED",len(links(raw,d)))
           import json,urllib.request as u
-          key="px-x-0602050000_101"
-          url="https://www.pxweb.bfs.admin.ch/api/v1/en/"+key+"/"+key+"/"+key+".px"
-          meta=json.load(u.urlopen(url,timeout=25))
-          print("META",meta["title"],[(x['code'],x['values'][:2],x['valueTexts'][:2],x['valueTexts'][-2:]) for x in meta['variables']])
-          q={"query":[{"code":x['code'],"selection":{"filter":"item","values":x['values'] if "quarter" in x["text"].lower() or "time" in x["text"].lower() or len(x["values"])>80 else x['values'][:1]}} for x in meta["variables"]],"response":{"format":"json"}}
-          v=json.load(u.urlopen(u.Request(url,data=json.dumps(q).encode(),headers={"Content-Type":"application/json"}),timeout=30))
-          print('RESULT',v['data'][-6:])
+          url='https://www.pxweb.bfs.admin.ch/api/v1/en/'
+          def get(p):return json.load(u.urlopen(p,timeout=20))
+          for x in get(url):
+              if '0602' in x['dbid']:
+                  p=url+x['dbid']+'/'
+                  try:
+                      a=get(p)
+                      print("FOLDER",p,a[:2])
+                      if a[0]['type']=='l':p+=a[0]['id']+'/';a=get(p)
+                      print("TABLE",p,a[:3])
+                  except Exception as e:print("ERR",p,e)
           PY
