@@ -99,3 +99,35 @@ jobs:
           print("AU_REAL_WPI_RECURRING",json.dumps(pc),flush=True)
           assert c==a and not rc and pc["verified"]==9
           PY
+      - name: Compare both archived NZ yields against all official B2 columns without splicing
+        run: |
+          python - <<'PY'
+          import json,os,io,html,re
+          from pathlib import Path
+          from decimal import Decimal
+          from datetime import date,datetime
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_rbnz_batch_v1 import fetch,INDEX,official,sha
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          t=html.unescape(fetch(INDEX,2000000).decode("utf-8-sig"))
+          urls=sorted(set(re.findall(r'https://(?:www\.)?rbnz\.govt\.nz/-/media/project/sites/rbnz/files/statistics/series/[^"\'<>\s]+\.xlsx',t,re.I)))
+          u=[x for x in urls if official(x,"hb2-daily-close.xlsx")];assert len(u)==1
+          blob=fetch(u[0],20000000);wb=load_workbook(io.BytesIO(blob),read_only=True,data_only=True)
+          ws=wb["Data"];ws.reset_dimensions();it=ws.iter_rows(values_only=True);heads=[next(it) for _ in range(5)]
+          wanted={i:dict(zip(d["macro"]["NZD"][i]["dates"],map(lambda v:Decimal(str(v)),d["macro"]["NZD"][i]["values"]))) for i in (33,34)}
+          z={}
+          for row in it:
+              if not row or not isinstance(row[0],(date,datetime)):continue
+              k=row[0].isoformat()[:10]
+              if k not in wanted[33]:continue
+              for j,v in enumerate(row[1:],1):
+                  if type(v) in (float,int):z.setdefault(j,{})[k]=Decimal(str(v))
+          for i,a in wanted.items():
+              results=[]
+              for j,b in z.items():
+                  common=set(a)&set(b);diff=[k for k in common if a[k]!=b[k]]
+                  results.append({"id":heads[4][j],"name":heads[1][j],"overlap":len(common),"different":len(diff),"examples":[[k,str(a[k]),str(b[k])] for k in sorted(diff)[:3]]})
+              print("NZ_B2_ARCHIVE_COMPARE",json.dumps({"i":i,"n":len(a),"best":sorted(results,key=lambda x:(-x["overlap"]+x["different"],-x["overlap"]))[:6],"metadata":{k:v for k,v in d["macro"]["NZD"][i].items() if k not in ("dates","values")}},ensure_ascii=False),flush=True)
+          wb.close()
+          PY
