@@ -32,8 +32,8 @@ jobs:
           subprocess.run([sys.executable,'-m','pip','install','xlrd==2.0.2','openpyxl==3.1.5','-q'],check=True)
           site.main()
           import xlrd,openpyxl
-          t=s.split('>有効求人倍率（実数、季節調整値）</span>')[1]
-          path=re.search('href="([^"]*file-download[^"]*)"',t)[1]
+          t=s.split('>有効求人倍率（実数、季節調整値）</span>')[0]
+          path=re.findall('href="([^"]*file-download[^"]*)"',t)[-1]
           b,h=get("https://www.e-stat.go.jp"+html.unescape(path))
           print('BOOK',path,h,len(b),b[:8])
           if b.startswith(b'PK'):
@@ -43,6 +43,12 @@ jobs:
               book=xlrd.open_workbook(file_contents=b)
               sheets=[[x.row_values(i) for i in range(x.nrows)] for x in book.sheets()]
           for a in sheets:
-              print('SHAPE',len(a),len(a[0]))
-              for row in a[:6]+a[-3:]:print('R',str(row[:10])[:150],str(row[-4:])[:70])
+              print('SHEET',a[0][0],list(enumerate(a[3][16:33],16)),a[68][0:2])
+              if '含む' in a[0][0]:
+                  print('ROW',a[68])
+                  x=d['macro']['JPY'][30]
+                  for j in [19,20,21]:
+                      z={str(r[0])[:4]+'-%02d'%(i+1):v for r in a[5:] if str(r[0])[:4].isdigit() for i,v in enumerate(r[j:j+12]) if isinstance(v,(float,int))}
+                      diff=[(k,v,z.get(k)) for k,v in zip(x['dates'],x['values']) if z.get(k)!=v]
+                      print('DIFF',j,len(diff),diff[:5],diff[-2:])
           PY
