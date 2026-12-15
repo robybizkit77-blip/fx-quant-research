@@ -1,0 +1,61 @@
+name: Audit five official BusinessNZ historical series
+on:
+  push:
+    branches: [research/dec15-businessnz-final5]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install xlrd==2.0.2 openpyxl==3.1.5
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Retrieve publisher-linked full historical data files
+        run: |
+          python - <<'PY'
+          import json,os,io,urllib.request,urllib.parse,hashlib
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          from html.parser import HTMLParser
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          import xlrd,openpyxl
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          for i in range(44,49):
+              s=d["macro"]["NZD"][i];print("BNZ_SITE",i,json.dumps({"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"id":s.get("source_series_id"),"history":{k:str(v) for k,v in history(s,"M").items()}},ensure_ascii=False),flush=True)
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.urls=set()
+              def handle_starttag(self,t,a):
+                  if t=="a":
+                      v=dict(a).get("href","")
+                      if ".xls" in v.lower():self.urls.add(v)
+          def fetch(u):
+              with urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":"Mozilla/5.0"}),timeout=30) as f:
+                  b=f.read(8000001);assert len(b)<=8000000 and urllib.parse.urlparse(f.url).hostname in ("businessnz.org.nz","www.businessnz.org.nz")
+                  return b,f.url
+          def source(u):
+              try:
+                  b,v=fetch(u);p=P();p.feed(b.decode("utf-8",errors="replace"));print("BNZ_LINKS",v,sorted(p.urls),flush=True)
+                  return [urllib.parse.urljoin(v,x) for x in p.urls]
+              except Exception as e:print("BNZ_PAGE_BLOCK",u,str(e),flush=True);return []
+          pages=["https://businessnz.org.nz/pmi/keeping-calm-and-carrying-on","https://businessnz.org.nz/psi/services-sector-awaiting-lift-off"]
+          urls=set(x for u in pages for x in source(u))
+          def check(u):
+              try:
+                  b,v=fetch(u);h=hashlib.sha256(b).hexdigest()
+                  if b.startswith(b"PK"):
+                      w=openpyxl.load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+                      sheets=[(s.title,list(s.values)) for s in w.worksheets]
+                  else:
+                      w=xlrd.open_workbook(file_contents=b);sheets=[(s.name,[s.row_values(i) for i in range(s.nrows)]) for s in w.sheets()]
+                  for name,rows in sheets:print("BNZ_WORKBOOK",json.dumps({"url":u,"resolved":v,"sha":h,"sheet":name,"n":len(rows),"head":rows[:15],"tail":rows[-8:]},default=str),flush=True)
+              except Exception as e:print("BNZ_FILE_BLOCK",u,str(e),flush=True)
+          with ThreadPoolExecutor(max_workers=5) as pool:list(pool.map(check,sorted(urls)))
+          PY
