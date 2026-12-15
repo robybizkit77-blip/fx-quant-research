@@ -24,19 +24,20 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          import re,urllib.request as u
-          from concurrent.futures import ThreadPoolExecutor
-          urls=['https://www.seco.admin.ch/de/arbeitsmarktstatistik-berichte-rechtsgrundlagen',d['macro']['CHF'][26]['source_url'],'https://opendata.swiss/api/3/action/package_search?q=Arbeitslosenquote','https://opendata.swiss/api/3/action/package_search?q=Besch%C3%A4ftigungsstatistik','https://www.arbeit.swiss/secoalv/de/home/menue/institutionen-medien/statistiken.html']
-          def readpage(url):
-              try:
-                  with u.urlopen(url,timeout=25) as f:
-                      s=f.read()
-                      print("FETCH",url,f.url,len(s))
-                      if s.startswith(b'%PDF'):return
-                      if 'opendata' in url:
-                          a=json.loads(s)['result']['results']
-                          for x in a:print("BFS",x['title'].get('de'),x.get('identifier'),[i['url'] for i in x['resources']][:2])
-                      else:print('SWISS',url,re.findall('.{0,55}(?:2026-11|2026-10|November 2026|Arbeitsmarkt_DE|amstat.ch).{0,90}',s.decode())[:10])
-              except Exception as e: print('ERROR',url,e)
-          with ThreadPoolExecutor(5) as pool:list(pool.map(readpage,urls))
+          import re,urllib.request as u,urllib.parse,subprocess,sys,site,io
+          subprocess.run([sys.executable,'-m','pip','install','pypdf==5.9.0','-q'],check=True)
+          site.main()
+          from pypdf import PdfReader
+          url='https://www.arbeit.swiss/de/informationszentrum/arbeitsmarktstatistik-schweiz'
+          s=u.urlopen(url,timeout=25).read().decode()
+          a=re.findall(r'href="([^"]+\.pdf)"[^>]*download="(\d{4}-\d{2})_Die_Lage_auf_dem_Arbeitsmarkt_DE.pdf"',s)
+          print('LINKS',a[:2])
+          for path,k in a[:2]:
+              link=urllib.parse.urljoin(url,path)
+              b=u.urlopen(link,timeout=30).read()
+              pdf=PdfReader(io.BytesIO(b))
+              for i,p in enumerate(pdf.pages):
+                  t=p.extract_text()
+                  if '2004' in t and '2025' in t and 'Arbeitslosenquote' in t:
+                      print("TABLE",k,i,t[:480].replace('\n','|'),t[-500:].replace('\n','|'))
           PY
