@@ -40,3 +40,43 @@ jobs:
           for i in (33,34):
               s=d["macro"]["NZD"][i];print("NZ_ARCHIVE_INVENTORY",json.dumps({"i":i,"id":s.get("engine_series_id"),"history":list(zip(s["dates"],s["values"])),"source":s["source_url"]}),flush=True)
           PY
+      - name: Compare exact ABS WPI and RBA CPI inputs and identify archived RBNZ benchmark columns
+        run: |
+          python - <<'PY'
+          import json,os,io,html,re
+          from pathlib import Path
+          from decimal import Decimal
+          from concurrent.futures import ThreadPoolExecutor
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_abs_inventory_v1 import archive,fetch,scan
+          from validation.visual28_rba_residual_v1 import acquire,values,SPECS
+          from validation.visual28_rbnz_batch_v1 import fetch as rbnz_fetch,INDEX,official,sha
+          from datetime import date
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          def abs_wpi():
+              s=d["macro"]["AUD"][8];root,name=archive(s["source_url"]);u,h,ph,wb=fetch(root,name,{})
+              try:x=scan(wb,[(8,s)])[s["source_series_id"]]
+              finally:wb.close()
+              assert len(x)==1
+              x=x[0];z={f"{k.year}-Q{(k.month-1)//3+1}":Decimal(str(v)) for k,v in x["values"] if type(v) in (int,float)}
+              a=history(s,"Q");common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+              print("WPI_OFFICIAL",json.dumps({"url":u,"sha":h,"meta":{k:v for k,v in x.items() if k!="values"},"overlap":len(common),"n":len(a),"different":len(delta),"missing":sorted(set(a)-set(z)),"examples":[[k,str(a[k]),str(z[k])] for k in delta[:5]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
+          def rba():
+              s=d["macro"]["AUD"][3];p=next(x for x in SPECS if x["i"]==3);ev=acquire(date.today());z,dt=values(ev["rows"][p["source"]],p,date.today());a=history(s,"Q");common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+              print("CPI_OFFICIAL",json.dumps({"release":dt.isoformat(),"overlap":len(common),"n":len(a),"different":len(delta),"missing":sorted(set(a)-set(z)),"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)]}),flush=True)
+          def nz():
+              raw=rbnz_fetch(INDEX,2000000);t=html.unescape(raw.decode("utf-8-sig")).replace("\\/","/")
+              urls=sorted(set(re.findall(r'https://(?:www\.)?rbnz\.govt\.nz/-/media/project/sites/rbnz/files/statistics/series/[^"\'<>\s]+\.xlsx',t,re.I)))
+              u=[x for x in urls if official(x,"hb2-daily-close.xlsx")];assert len(u)==1
+              blob=rbnz_fetch(u[0],20000000);wb=load_workbook(io.BytesIO(blob),read_only=True,data_only=True)
+              try:
+                  print("RBNZ_ARCHIVE_LAYOUT",json.dumps({"url":u[0],"sha":sha(blob),"sheets":wb.sheetnames,"headers":[list(x) for x in wb["Data"].iter_rows(max_row=5,values_only=True)]},default=str),flush=True)
+              finally:wb.close()
+          def run(f):
+              try:f()
+              except Exception as e:print("FINAL_SOURCE_BLOCKED",f.__name__,str(e)[:250],flush=True)
+          with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(run,[abs_wpi,rba,nz]))
+          PY
