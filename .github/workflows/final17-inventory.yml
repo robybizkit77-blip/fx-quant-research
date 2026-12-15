@@ -27,15 +27,16 @@ jobs:
           from validation.visual28_ecb_financial_reviewed_v1 import *
           from concurrent.futures import ThreadPoolExecutor
           def mir(j):
-              u='https://data-api.ecb.europa.eu/service/data/MIR/M.U2.B.A2C.'+j+'.B.A.2250.EUR.N?format=csvdata&startPeriod=2025-07'
+              u='https://data-api.ecb.europa.eu/service/data/MIR/M.U2.B.A2C.'+j+'.B.A.2250.EUR.N?format=csvdata&startPeriod=2024-08'
               try:
                   raw,h=get(u)
                   a=list(csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))))
-                  print("MIR",j,h,a[-1],[(r['TIME_PERIOD'],r['OBS_VALUE']) for r in a])
+                  v=[Decimal(r['OBS_VALUE']) for r in a]
+                  print('MIR',h,[(a[i]['TIME_PERIOD'],str(round(sum(v[i-11:i+1])/12000,2))) for i in range(11,len(a))])
               except Exception as e: print("ERROR",j,e)
           pool=ThreadPoolExecutor(3)
-          tasks=[pool.submit(mir,j) for j in ('A','AM','')]
-          print('SITE',d['macro']['EUR'][34])
+          tasks=[pool.submit(mir,j) for j in ('A',)]
+          
           for i,r in acquire(d,date.today())['rows'].items():
               a=history(d['macro']['EUR'][int(i)])
               v={x['TIME_PERIOD']:Decimal(x['OBS_VALUE']) for x in csv.DictReader(io.StringIO(base64.b64decode(r['b64']).decode('utf-8-sig'))) if x['OBS_VALUE']}
