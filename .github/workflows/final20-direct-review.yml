@@ -1,0 +1,80 @@
+name: Audit final direct official macro series
+on:
+  push:
+    branches: [research/visual28-final20-direct-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Audit direct national sources in parallel
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,re
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal,ROUND_HALF_UP
+          from concurrent.futures import ThreadPoolExecutor
+          from html.parser import HTMLParser
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes());cutoff=date.today()
+          def result(c,i,b,u,h,meta):
+              s=d["macro"][c][i];a=history(s,"M");b={k:v for k,v in b.items() if k>=min(a) and k<=cutoff.strftime("%Y-%m")}
+              common=set(a)&set(b);delta=[k for k in sorted(common) if a[k]!=b[k]]
+              print("FINAL_DIRECT",json.dumps({"c":c,"i":i,"label":s["label"],"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(b)),"revised":len(delta),"delta":[[k,str(a[k]),str(b[k])] for k in delta][:20],"tail":[[k,str(b[k])] for k in sorted(set(b)-set(a))],"old":fingerprint(a),"current":fingerprint(b),"url":u,"sha":h,"meta":meta},default=str),flush=True)
+          def cad():
+              u="https://www.bankofcanada.ca/valet/observations/V122667816/json?start_date=2019-01-01&end_date="+cutoff.isoformat()
+              raw,h=get(u);j=json.loads(raw);code="V122667816";b={x["d"][:7]:Decimal(x[code]["v"]) for x in j["observations"] if x.get(code,{}).get("v")}
+              result("CAD",12,b,u,h,j["seriesDetail"][code])
+          def eur():
+              key="MIR.M.U2.B.A2C.A.B.A.2250.EUR.P";s=d["macro"]["EUR"][34];a=history(s,"M")
+              u="https://data-api.ecb.europa.eu/service/data/"+key.replace(".","/",1)+"?format=csvdata&startPeriod="+min(a)+"&endPeriod="+cutoff.strftime("%Y-%m")
+              raw,h=get(u);rr=list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+              for scale in (Decimal(1),Decimal(1000),Decimal("0.001")):
+                  b={x["TIME_PERIOD"]:Decimal(x["OBS_VALUE"])*scale for x in rr if x["KEY"]==key and x["OBS_VALUE"]}
+                  result("EUR",34,b,u,h,{"scale":str(scale),"title":rr[0]["TITLE"],"unit":rr[0]["UNIT"],"mult":rr[0]["UNIT_MULT"]})
+          def us(i,code):
+              # FRED is a distribution channel for the BLS seasonally adjusted index.
+              u="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+code
+              raw,h=get(u);rr=csv.DictReader(io.StringIO(raw.decode("utf-8-sig")));z={}
+              for x in rr:
+                  if x.get(code) not in ("",".",None):z[(x.get("observation_date") or x["DATE"])[:7]]=Decimal(x[code])
+              b={}
+              for k,v in z.items():
+                  y,m=map(int,k.split("-"));prev=f"{y-1 if m==1 else y:04d}-{12 if m==1 else m-1:02d}"
+                  if prev in z:b[k]=((v/z[prev]-1)*100).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP)
+              result("USD",i,b,u,h,{"transform":"SA index MoM rounded to one decimal","code":code})
+          class Tables(HTMLParser):
+              def __init__(self):super().__init__();self.tables=[];self.t=None;self.row=None;self.cell=None
+              def handle_starttag(self,tag,attrs):
+                  if tag=="table":self.t=[]
+                  elif tag=="tr" and self.t is not None:self.row=[]
+                  elif tag in ("td","th") and self.row is not None:self.cell=[]
+              def handle_data(self,t):
+                  if self.cell is not None:self.cell.append(t)
+              def handle_endtag(self,tag):
+                  if tag in ("td","th") and self.cell is not None:self.row.append(" ".join("".join(self.cell).split()));self.cell=None
+                  elif tag=="tr" and self.row is not None:self.t.append(self.row);self.row=None
+                  elif tag=="table" and self.t is not None:self.tables.append(self.t);self.t=None
+          def jp():
+              u="https://www.jil.go.jp/english/estatis/eshuyo/e0208.html";raw,h=get(u);p=Tables();p.feed(raw.decode("utf-8",errors="replace"))
+              for t in p.tables:
+                  print("JP_TABLE_LAYOUT",json.dumps({"sha":h,"count":len(t),"head":t[:12],"tail":t[-5:]},ensure_ascii=False),flush=True)
+          def safe(f):
+              try:f()
+              except Exception as e:print("FINAL_DIRECT_BLOCK",str(f),str(e),flush=True)
+          with ThreadPoolExecutor(max_workers=5) as pool:list(pool.map(safe,[cad,eur,lambda:us(51,"CUSR0000SACL1E"),lambda:us(52,"CUSR0000SASLE"),jp]))
+          PY
