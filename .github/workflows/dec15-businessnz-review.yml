@@ -1,4 +1,4 @@
-name: Audit five official BusinessNZ historical series
+name: Compare recurring BNZ co-publisher monthly tables with preserved archive
 on:
   push:
     branches: [research/dec15-businessnz-final5]
@@ -15,97 +15,31 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python -m pip install xlrd==2.0.2 openpyxl==3.1.5 pypdf==5.9.0
+      - run: python -m pip install pypdf==5.9.0
       - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
-      - name: Retrieve publisher-linked full historical data files
+      - name: Read exact monthly seasonally adjusted data tables, never digitize charts
         run: |
           python - <<'PY'
-          import json,os,io,urllib.request,urllib.parse,hashlib
+          import io,os,json
           from pathlib import Path
           from concurrent.futures import ThreadPoolExecutor
-          from html.parser import HTMLParser
+          from pypdf import PdfReader
           from validation.visual28_continuity_v1 import read
           from validation.visual28_eurostat_direct_bulk_v1 import history
-          import xlrd,openpyxl
+          from validation.visual28_liquidity_batch_v1 import get
           d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
           for i in range(44,49):
-              s=d["macro"]["NZD"][i];print("BNZ_SITE",i,json.dumps({"label":s["label"],"unit":s["unit"],"frequency":s["frequency"],"id":s.get("source_series_id"),"history":{k:str(v) for k,v in history(s,"M").items()}},ensure_ascii=False),flush=True)
-          class P(HTMLParser):
-              def __init__(self):super().__init__();self.urls=set()
-              def handle_starttag(self,t,a):
-                  if t=="a":
-                      v=dict(a).get("href","")
-                      if ".xls" in v.lower():self.urls.add(v)
-          def fetch(u):
-              with urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":"Mozilla/5.0"}),timeout=30) as f:
-                  b=f.read(8000001);assert len(b)<=8000000 and urllib.parse.urlparse(f.url).hostname in ("businessnz.org.nz","www.businessnz.org.nz")
-                  return b,f.url
-          def source(u):
+              a=history(d["macro"]["NZD"][i],"M")
+              print("BNZ_TAIL",i,json.dumps({k:str(a[k]) for k in sorted(a)[-15:]}),flush=True)
+          def fetch(path):
+              u="https://www.bnz.co.nz/assets/markets/research/"+path
               try:
-                  b,v=fetch(u);p=P();p.feed(b.decode("utf-8",errors="replace"));print("BNZ_LINKS",v,sorted(p.urls),flush=True)
-                  return [urllib.parse.urljoin(v,x) for x in p.urls]
-              except Exception as e:print("BNZ_PAGE_BLOCK",u,str(e),flush=True);return []
-          pages=["https://businessnz.org.nz/pmi/keeping-calm-and-carrying-on","https://businessnz.org.nz/psi/services-sector-awaiting-lift-off"]
-          urls=set(x for u in pages for x in source(u))
-          def check(u):
-              try:
-                  b,v=fetch(u);h=hashlib.sha256(b).hexdigest()
-                  if b.startswith(b"PK"):
-                      w=openpyxl.load_workbook(io.BytesIO(b),read_only=True,data_only=True)
-                      sheets=[(s.title,list(s.values)) for s in w.worksheets]
-                  else:
-                      w=xlrd.open_workbook(file_contents=b);sheets=[(s.name,[s.row_values(i) for i in range(s.nrows)]) for s in w.sheets()]
-                  for name,rows in sheets:print("BNZ_WORKBOOK",json.dumps({"url":u,"resolved":v,"sha":h,"sheet":name,"n":len(rows),"head":rows[:15],"tail":rows[-8:]},default=str),flush=True)
-              except Exception as e:print("BNZ_FILE_BLOCK",u,str(e),flush=True)
-          with ThreadPoolExecutor(max_workers=5) as pool:list(pool.map(check,sorted(urls)))
-          PY
-      - name: Recover co-publisher bank archives and time series links
-        run: |
-          python - <<'PY'
-          import urllib.request as u,urllib.parse as p,io,json,re
-          from concurrent.futures import ThreadPoolExecutor
-          from html.parser import HTMLParser
-          from pypdf import PdfReader
-          class Links(HTMLParser):
-              def __init__(self):super().__init__();self.urls=set()
-              def handle_starttag(self,t,a):
-                  if t=="a":
-                      v=dict(a).get("href","")
-                      if re.search(r"pmi|psi|pci|\.xlsx?",v,re.I):self.urls.add(v)
-          def fetch(url):
-              try:
-                  with u.urlopen(u.Request(url,headers={"User-Agent":"FX Quant Research validation/1.0"}),timeout=25) as f:
-                      b=f.read(8000001);assert len(b)<=8000000
-                      assert p.urlparse(f.url).hostname in ("www.bnz.co.nz","bnz.co.nz","businessnz.org.nz","www.businessnz.org.nz")
-                      print("BNZ_BANK_RESPONSE",url,f.url,len(b),flush=True)
-                      if b.startswith(b"%PDF"):
-                          pdf=PdfReader(io.BytesIO(b))
-                          for i,page in enumerate(pdf.pages):
-                              for a in page.get("/Annots",[]):
-                                  obj=a.get_object();action=obj.get("/A",{})
-                                  if action.get("/URI"):print("BNZ_PDF_LINK",url,i,str(action["/URI"]),flush=True)
-                          print("BNZ_BANK_TITLE",url,pdf.pages[0].extract_text()[:1000],flush=True)
-                      else:
-                          x=Links();x.feed(b.decode("utf-8",errors="replace"));print("BNZ_BANK_LINKS",url,json.dumps(sorted(x.urls)),flush=True)
-              except Exception as e:print("BNZ_BANK_BLOCK",url,str(e),flush=True)
-          urls=["https://www.bnz.co.nz/institutional-banking/research/publications","https://www.bnz.co.nz/institutional-banking/research/publications/economy-watch","https://www.bnz.co.nz/assets/markets/research/BNZ-BusinessNZ-PSI-PCI_Nov_2026_web.pdf","https://www.bnz.co.nz/assets/markets/research/BNZ-BusinessNZ-PMI-Release_October-2026_web.pdf"]
-          with ThreadPoolExecutor(4) as pool:list(pool.map(fetch,urls))
-          PY
-      - name: Test direct official workbook URLs published by BNZ
-        run: |
-          python - <<'PY'
-          import urllib.request as u,urllib.parse as p,io,json,hashlib
-          from concurrent.futures import ThreadPoolExecutor
-          import xlrd
-          urls=["https://businessnz.org.nz/__data/assets/excel_doc/0003/73875/PMI-Time-Series-Data.xls?v=10.26_fixed","https://businessnz.org.nz/__data/assets/excel_doc/0008/73916/PSI-Time-Series-Data.xls?v=11.26","https://businessnz.org.nz/__data/assets/excel_doc/0009/73917/PCI-Time-Series-Data.xls?v=11.26"]
-          def fetch(url):
-              try:
-                  with u.urlopen(u.Request(url,headers={"User-Agent":"FX Quant Research validation/1.0"}),timeout=30) as f:
-                      b=f.read(8000001);assert len(b)<=8000000 and p.urlparse(f.url).hostname in ("businessnz.org.nz","www.businessnz.org.nz")
-                      print("DIRECT_XLS",url,f.url,len(b),hashlib.sha256(b).hexdigest(),flush=True)
-                      w=xlrd.open_workbook(file_contents=b)
-                      for s in w.sheets():
-                          print("DIRECT_SHEET",json.dumps({"url":url,"name":s.name,"n":s.nrows,"head":[s.row_values(i) for i in range(min(12,s.nrows))],"tail":[s.row_values(i) for i in range(max(0,s.nrows-5),s.nrows)]},default=str),flush=True)
-              except Exception as e:print("DIRECT_BLOCK",url,str(e),flush=True)
-          with ThreadPoolExecutor(3) as pool:list(pool.map(fetch,urls))
+                  b,h=get(u);p=PdfReader(io.BytesIO(b))
+                  for i,page in enumerate(p.pages):
+                      t=page.extract_text(extraction_mode="layout") or ""
+                      if "Seasonally adjusted" in t or "seasonally adjusted" in t or ("New Orders" in t and "2026" in t) or "GDP-weighted" in t or "GDP weighted" in t:
+                          print("BNZ_TABLE",json.dumps({"file":path,"page":i+1,"sha":h,"text":t[:8500]}),flush=True)
+              except Exception as e:print("BNZ_ERROR",path,str(e),flush=True)
+          paths=["20261210_BNZ-BusinessNZ-PMI-release-Nov_kfn.pdf","BNZ-BusinessNZ-PMI-Release_October-2026_web.pdf","BNZ-BusinessNZ-PMI-Release_September-2026_ftjk.pdf","BNZ-BusinessNZ-PSI-PCI_Nov_2026_web.pdf","BNZ-BusinessNZ-PSI-Release_October_2026_web.pdf","BNZ-BusinessNZ-PSI-Release-September-2026_web.pdf"]
+          with ThreadPoolExecutor(6) as pool:list(pool.map(fetch,paths))
           PY
