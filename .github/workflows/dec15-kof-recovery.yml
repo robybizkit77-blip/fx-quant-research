@@ -52,3 +52,21 @@ jobs:
               except Exception as e:print("KOF_ARCHIVE_BLOCK",u,str(e),flush=True)
           with ThreadPoolExecutor(max_workers=5) as pool:list(pool.map(audit,[(y,q) for y in range(2022,2027) for q in range(1,5) if (y,q)>=(2022,3)]))
           PY
+      - name: Replay KOF guarded promotion
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_kof_expectations_review_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);ev=acquire(date.today());a=copy.deepcopy(d)
+          rows,r=promote(a,d,{"kof_expectations_v1":ev},links(raw,d))
+          print("KOF_REPLAY",json.dumps(r),flush=True)
+          b=copy.deepcopy(d);rr,s=promote(b,d,{"kof_expectations_v1":ev},links(raw,d))
+          assert a==b and rows==rr and r==s
+          c=copy.deepcopy(a);_,t=promote(c,a,{"kof_expectations_v1":ev},links(raw,a))
+          print("KOF_RECURRING",json.dumps(t),flush=True)
+          assert c==a
+          PY
