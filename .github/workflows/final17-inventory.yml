@@ -42,13 +42,9 @@ jobs:
           else:
               book=xlrd.open_workbook(file_contents=b)
               sheets=[[x.row_values(i) for i in range(x.nrows)] for x in book.sheets()]
-          for a in sheets:
-              print('SHEET',a[0][0],list(enumerate(a[3][16:33],16)),a[68][0:2])
-              if '含む' in a[0][0]:
-                  print('ROW',a[68])
-                  x=d['macro']['JPY'][30]
-                  for j in [19,20,21]:
-                      z={str(r[0])[:4]+'-%02d'%(i+1):v for r in a[5:] if str(r[0])[:4].isdigit() for i,v in enumerate(r[j:j+12]) if isinstance(v,(float,int))}
-                      diff=[(k,v,z.get(k)) for k,v in zip(x['dates'],x['values']) if z.get(k)!=v]
-                      print('DIFF',j,len(diff),diff[:5],diff[-2:])
+          import hashlib,json
+          x=d['macro']['JPY'][30]
+          print('FP',hashlib.sha256(json.dumps(x['values'],separators=(',',':')).encode()).hexdigest())
+          print('HEADER',sheets[0][2][20:32],sheets[0][4][20:32])
+          print("ANCHOR",s.split('>有効求人倍率（実数、季節調整値）</span>')[0][-1100:].replace('\n',' ')[:1060])
           PY
