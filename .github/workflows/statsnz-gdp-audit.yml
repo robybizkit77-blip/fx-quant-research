@@ -30,10 +30,22 @@ jobs:
           import html as ht,urllib.parse
           for u in re.findall(r'"DocumentLink"\s*:\s*"([^"]+)"',ht.unescape(html).replace("\\/","/")):
               print('RESOURCE',u)
-              if '.zip' in u:
-                  z=zipfile.ZipFile(io.BytesIO(req.urlopen(urllib.parse.urljoin(url,u)).read()))
-                  print("FILES",z.namelist()[:8])
-                  for n in z.namelist():
-                      if n.endswith('.csv'):
-                          print('FIRST',z.open(n).read(460))
+              if u.endswith('.csv'):
+                          body=req.urlopen(urllib.parse.urljoin(url,u)).read()
+                          print('FIRST',body[:470])
+                          groups={}
+                          for row in csv.reader(io.TextIOWrapper(io.BytesIO(body),encoding='latin1')):
+                              try:
+                                  k,t,v=row[:3];t=int(round(float(t)*100));v=float(v)
+                              except: continue
+                              if t>=201503:
+                                  a,b=groups.setdefault(k,({},row[3:]));a[t]=v
+                          out=[]
+                          for k,(a,b) in groups.items():
+                              for mode in ('y','v'):
+                                  try:
+                                      vals=[a[t] if mode=='y' else round(100*(a[t]/a[t-100]-1),1) for t in (int(d[:7].replace('-','')) for d in x['dates'])]
+                                      out.append((sum(i!=j for i,j in zip(vals,x['values'])),k,mode,b,vals))
+                                  except:pass
+                          print('BEST',sorted(out)[:3])
           PY
