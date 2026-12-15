@@ -24,18 +24,14 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          import re,io,subprocess,sys,site
+          import re,subprocess,urllib.parse
           from validation.visual28_liquidity_batch_v1 import get
-          subprocess.run([sys.executable,'-m','pip','install','pypdf','-q'],check=True)
-          site.main()
-          from pypdf import PdfReader
           u='https://www.ecb.europa.eu/press/stats/mfi/html/ecb.mir2612~27f1addf40.en.html'
-          s=get(u)[0].decode()
-          print('HTML',re.findall('.{0,80}(?:76.27|75.88|Table 2|\\.xlsx|\\.pdf).{0,80}',s)[:12])
-          for lang in ['fr','en']:
-              try:
-                  b,h=get(u.replace('stats','pdf').replace('/html/','/').replace('en.html',lang+'.pdf'))
-                  pdf=PdfReader(io.BytesIO(b))
-                  print('PDF',lang,h,len(pdf.pages),pdf.pages[-1].extract_text()[-2000:].replace('\n',' '))
-              except Exception as e:print('ERROR',e)
+          s=get(u)[0].decode().split('<h4>Table 2</h4>')[1]
+          print('HTML',s[:1200])
+          url=urllib.parse.urljoin(u,re.search('img src="([^"]+)',s)[1])
+          b,h=get(url)
+          print('IMG',url,h,len(b))
+          subprocess.run(['sudo','apt-get','install','-y','tesseract-ocr'],check=True)
+          print('OCR',subprocess.run(['tesseract','stdin','stdout','--psm','6'],input=b,stdout=subprocess.PIPE).stdout.decode())
           PY
