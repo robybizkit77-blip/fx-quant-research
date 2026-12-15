@@ -32,7 +32,7 @@ jobs:
           from validation.visual28_eurostat_full_revision_v1 import fingerprint
           d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes());cutoff=date.today()
           def result(c,i,b,u,h,meta):
-              s=d["macro"][c][i];a=history(s,"M");b={k:v for k,v in b.items() if k>=min(a) and k<=cutoff.strftime("%Y-%m")}
+              s=d["macro"][c][i];print("FINAL_SITE_IDENTITY",json.dumps({"c":c,"i":i,"metadata":{k:s.get(k) for k in ("label","unit","frequency","source_series_id","engine_series_id","source_url","current_vintage_provenance")}},default=str),flush=True);a=history(s,"M");b={k:v for k,v in b.items() if k>=min(a) and k<=cutoff.strftime("%Y-%m")}
               common=set(a)&set(b);delta=[k for k in sorted(common) if a[k]!=b[k]]
               print("FINAL_DIRECT",json.dumps({"c":c,"i":i,"label":s["label"],"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(b)),"revised":len(delta),"delta":[[k,str(a[k]),str(b[k])] for k in delta][:20],"tail":[[k,str(b[k])] for k in sorted(set(b)-set(a))],"old":fingerprint(a),"current":fingerprint(b),"url":u,"sha":h,"meta":meta},default=str),flush=True)
           def cad():
@@ -69,6 +69,12 @@ jobs:
                   if tag in ("td","th") and self.cell is not None:self.row.append(" ".join("".join(self.cell).split()));self.cell=None
                   elif tag=="tr" and self.row is not None:self.t.append(self.row);self.row=None
                   elif tag=="table" and self.t is not None:self.tables.append(self.t);self.t=None
+          def bls():
+              u="https://www.bls.gov/news.release/archives/cpi_12102026.htm";raw,h=get(u);p=Tables();p.feed(raw.decode("utf-8",errors="replace"))
+              for t in p.tables:
+                  for row in t:
+                      if row and row[0] in ("Commodities less food and energy commodities","Services less energy services"):
+                          print("BLS_PUBLISHED",json.dumps({"sha":h,"header":t[:4],"row":row},default=str),flush=True)
           def jp():
               u="https://www.jil.go.jp/english/estatis/eshuyo/e0208.html";raw,h=get(u);p=Tables();p.feed(raw.decode("utf-8",errors="replace"))
               for t in p.tables:
@@ -76,5 +82,5 @@ jobs:
           def safe(f):
               try:f()
               except Exception as e:print("FINAL_DIRECT_BLOCK",str(f),str(e),flush=True)
-          with ThreadPoolExecutor(max_workers=5) as pool:list(pool.map(safe,[cad,eur,lambda:us(51,"CUSR0000SACL1E"),lambda:us(52,"CUSR0000SASLE"),jp]))
+          with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(safe,[cad,eur,lambda:us(51,"CUSR0000SACL1E"),lambda:us(52,"CUSR0000SASLE"),jp,bls]))
           PY
