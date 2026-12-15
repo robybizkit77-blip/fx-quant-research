@@ -24,17 +24,11 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          from validation.visual28_ecb_financial_reviewed_v1 import *
-          from concurrent.futures import ThreadPoolExecutor
-          def mir(j):
-              u='https://data-api.ecb.europa.eu/service/data/MIR/M.U2.B.A2C.'+j+'.B.A.2250.EUR.N?format=csvdata&startPeriod=2023-08'
+          from validation.visual28_liquidity_batch_v1 import get
+          import re
+          for url in ['https://www.ecb.europa.eu/press/pr/date/2026/html/index.en.html','https://www.ecb.europa.eu/press/pr/date/2026/html/index_include.en.html','https://www.ecb.europa.eu/press/stats/mfi/html/index.en.html','https://www.ecb.europa.eu/rss/press.html']:
               try:
-                  raw,h=get(u)
-                  a=list(csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))))
-                  v=[Decimal(r['OBS_VALUE']) for r in a]
-                  print('MIR',h,[(r['TIME_PERIOD'],r['OBS_VALUE']) for r in a],[(a[i]['TIME_PERIOD'],str(round(sum(v[i-23:i+1])/24000,2))) for i in range(23,len(a))])
-              except Exception as e: print("ERROR",j,e)
-          pool=ThreadPoolExecutor(3)
-          tasks=[pool.submit(mir,j) for j in ('A',)]
-          pool.shutdown()
+                  s=get(url)[0].decode()
+                  print('URL',url,len(s),re.findall('.{0,55}mir26(?:12|11).{0,55}',s)[:5])
+              except Exception as e:print('ERROR',e)
           PY
