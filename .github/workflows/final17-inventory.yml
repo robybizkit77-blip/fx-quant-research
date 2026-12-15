@@ -24,19 +24,17 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          import subprocess,sys,io,re
-          subprocess.run([sys.executable,"-m","pip","install","pypdf","-q"],check=True)
-          import site;site.main()
-          from pypdf import PdfReader
-          from validation.visual28_liquidity_batch_v1 import get
-          v=d['macro']['EUR'][34]
-          for u in [v['source_url'],v['history_sources'][1]]:
+          from validation.visual28_ecb_financial_reviewed_v1 import *
+          from concurrent.futures import ThreadPoolExecutor
+          def mir(j):
+              u='https://data-api.ecb.europa.eu/service/data/MIR/M.U2.B.A2C.'+j+'.B.A.2250.EUR.N?format=csvdata&startPeriod=2023-08'
               try:
-                  b,h=get(u)
-                  if b.startswith(b'%PDF'):
-                      t=' '.join(p.extract_text() for p in PdfReader(io.BytesIO(b)).pages)
-                      print('TABLE',t[t.rfind('Table 2'):][:3500].replace('\n',' '))
-                      print('OTHER',re.findall('.{0,80}(?:75.89|moving average|75,89).{0,90}',t.replace('\n',' ')))
-                  else:print('LINKS',re.findall('href="([^"]+pdf[^"]*)"',b.decode())[:10])
-              except Exception as e:print("ERROR",e)
+                  raw,h=get(u)
+                  a=list(csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))))
+                  v=[Decimal(r['OBS_VALUE']) for r in a]
+                  print('MIR',h,[(a[i]['TIME_PERIOD'],str(round(sum(v[i-23:i+1])/24000,2))) for i in range(23,len(a))])
+              except Exception as e: print("ERROR",j,e)
+          pool=ThreadPoolExecutor(3)
+          tasks=[pool.submit(mir,j) for j in ('A',)]
+          pool.shutdown()
           PY
