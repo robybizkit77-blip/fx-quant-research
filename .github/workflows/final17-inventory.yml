@@ -24,16 +24,17 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          import re,urllib.request as u
-          from concurrent.futures import ThreadPoolExecutor
-          urls=['https://www.nab.com.au/sitemap.xml','https://www.nab.com.au/business/insights','https://www.nab.com.au/about-us/news','https://news.nab.com.au/','https://www.nabmarkets.com.au/']
-          def fetch(url):
-              try:
-                  with u.urlopen(url,timeout=18) as r:
-                      s=r.read().decode()
-                      print('NAB',url,r.url,len(s),re.findall('.{0,55}(?:business.survey|markets.research|economics|business%20survey).{0,100}',s,re.I)[:10])
-              except Exception as e:print('ERROR',url,e)
-          with ThreadPoolExecutor(5) as pool:list(pool.map(fetch,urls))
-          for i in [31,32,33,40]:
-              x=d['macro']['AUD'][i];print("SOURCE",i,x['source_url'],str(x.get('external_sync_route'))[:320])
+          import io,zipfile,urllib.request as u,re
+          url="https://codeload.github.com/robybizkit77-blip/global-macro-fx-quant/zip/refs/heads/main"
+          with u.urlopen(url,timeout=35) as response:
+              data=response.read(70000000)
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              names=[n for n in z.namelist() if re.search('ch_emp|ch_unemp|swiss|switzerland|bfs|seco',n,re.I)]
+              print('FILES',names[:18])
+              for n in z.namelist():
+                  if n.endswith(('.py','.json','.yaml','.yml','.csv','.js')) and z.getinfo(n).file_size<3000000:
+                      s=z.read(n).decode(errors='ignore')
+                      if 'CH_EMPLOYMENT' in s or 'CH_UNEMP_RATE' in s:
+                          for v in re.findall('.{0,55}(?:CH_EMPLOYMENT|CH_UNEMP_RATE).{0,90}',s)[:2]:
+                              print('HIT',n[:125],v)
           PY
