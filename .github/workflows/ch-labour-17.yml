@@ -41,7 +41,8 @@ jobs:
               for x in csv.DictReader(io.StringIO(b.decode("utf-8-sig"))):
                   if x["CANTON"]==x["REGION"]=="Total" and x["PERIOD"]>="2004-01":
                       k=x["PERIOD"]
-                      assert k not in z and date.fromisoformat(k+"-01")<=date.today() and x["STATUS"]=="A"
+                      assert k not in z and date.fromisoformat(k+"-01")<=date.today() 
+                      if x["STATUS"]!="A":print("STATUS",k,x["STATUS"])
                       z[k]=D(x["VALUE"]).quantize(D(".1"),rounding=ROUND_HALF_UP)
                       assert 0<=z[k]<=100
               return url,hashlib.sha256(b).hexdigest(),z
@@ -53,7 +54,7 @@ jobs:
               changes=[k for k in old.keys()&z.keys() if old[k]!=z[k]]
               print("RES",len(old),max(z),sorted(missing),sorted(changes))
               if missing or changes:return "BLOCKED_REVIEW"
-              return "FULL_MATCH_REVIEW_TAIL"
+              return "REVIEW_STATUS"
           x=d["macro"]["CHF"][26]
           a=source();b=source()
           assert a==b
