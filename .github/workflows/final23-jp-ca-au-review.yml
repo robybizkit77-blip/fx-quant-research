@@ -41,7 +41,7 @@ jobs:
               b,h=get(u);r=list(csv.reader(io.StringIO(b.decode("utf-8-sig"))))
               z={x[0][:7]:Decimal(x[1]) for x in r[1:] if len(x)==2 and x[1] not in ("",".")}
               common=set(a)&set(z);diff=[k for k in sorted(common) if a[k]!=z[k]]
-              p="https://www.stat.go.jp/data/roudou/sokuhou/tsuki/index.html";raw,ph=get(p);pg=Page();pg.feed(raw.decode("utf-8"))
+              p="https://www.stat.go.jp/data/roudou/sokuhou/tsuki/index.html";raw,ph=get(p);pg=Page();pg.feed(raw.decode("cp932"))
               print("JP_UNEMP_DUAL",json.dumps({"n":len(a),"overlap":len(common),"different":len(diff),"missing":sorted(set(a)-set(z)),"examples":[[k,str(a[k]),str(z[k])] for k in diff[:5]],"source_sha":h,"official_sha":ph,"official_lines":[x for x in pg.t if "完全失業率" in x or "2026年12月1日" in x or "10月分結果" in x],"latest":max(z)},ensure_ascii=False),flush=True)
           def ca():
               s=d["macro"]["CAD"][50];print("CAD_ARCHIVE_METADATA",json.dumps(s,ensure_ascii=False),flush=True)
@@ -49,7 +49,7 @@ jobs:
               b,h=get(u);p=Page();p.feed(b.decode("utf-8"));print("CAD_SURVEY_LINKS",json.dumps({"sha":h,"links":re.findall(r'https?[^"\s<>]+(?:csv|xlsx|json)[^"\s<>]*',b.decode("utf-8"))[:40],"series_ids":sorted(set(re.findall(r'CSCE[A-Z0-9_]{3,}',b.decode("utf-8"))))[:100]}),flush=True)
           def au():
               s=d["macro"]["AUD"][24];a=history(s,"M")
-              u="https://www.abs.gov.au/statistics/industry/building-and-construction/building-approvals-australia/oct-2026/87310001.xlsx"
+              u=s["source_url"];print("AU_PERMIT_METADATA",json.dumps({k:v for k,v in s.items() if k not in ("dates","values")},ensure_ascii=False),flush=True)
               root,name=archive(u);url,h,ph,wb=fetch(root,name,{})
               try:
                   for ws in wb.worksheets:
@@ -59,10 +59,40 @@ jobs:
                               for j,code in enumerate(row):
                                   if not j:continue
                                   title=str(rows[0][j]) if len(rows[0])>j else ""
-                                  if "Total" in title and "Australia" in title:print("AU_PERMIT_CANDIDATE",json.dumps({"sheet":ws.title,"code":code,"title":title,"metadata":[[str(x[0]),str(x[j])] for x in rows[:i] if len(x)>j and x[0] is not None]},ensure_ascii=False),flush=True)
+                                  if "Total" in title and ("Australia" in title or "dwelling" in title.lower()):print("AU_PERMIT_CANDIDATE",json.dumps({"sheet":ws.title,"code":code,"title":title,"metadata":[[str(x[0]),str(x[j])] for x in rows[:i] if len(x)>j and x[0] is not None]},ensure_ascii=False),flush=True)
               finally:wb.close()
           def safe(f):
               try:f()
               except Exception as e:print("FINAL23_BLOCKED",f.__name__,str(e)[:250],flush=True)
           with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(safe,[jp,ca,au]))
+          PY
+      - name: Check official Japan release and Canadian Valet survey archive
+        run: |
+          python - <<'PY'
+          import json,os,re
+          from pathlib import Path
+          from decimal import Decimal
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_liquidity_batch_v1 import get
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          def ca():
+              a=d["macro"]["CAD"][50];stored=dict(zip(a["dates"],map(lambda v:Decimal(str(v)),a["values"])))
+              for group in ("CES_C1_DEMOGRAPHICS","CES_C2_DEMOGRAPHICS","CES_C3_DEMOGRAPHICS","CES_DEMOGRAPHICS"):
+                  try:
+                      u="https://www.bankofcanada.ca/valet/observations/group/"+group+"/json?start_date=2014-10-01&end_date=2020-09-30"
+                      b,h=get(u);j=json.loads(b);print("CAD_VALET_GROUP",group,json.dumps({"series":list(j.get("seriesDetail",{}).items())[:12],"count":len(j.get("observations",[]))})[:3500],flush=True)
+                      for code,meta in j.get("seriesDetail",{}).items():
+                          z={x["d"][:7]:Decimal(x[code]["v"]) for x in j.get("observations",[]) if x.get(code,{}).get("v") not in (None,"")}
+                          common=set(stored)&set(z)
+                          if common:print("CAD_VALET_MATCH",json.dumps({"code":code,"meta":meta,"overlap":len(common),"exact":sum(stored[k]==z[k] for k in common),"sha":h}),flush=True)
+                  except Exception as e:print("CAD_VALET_BLOCKED",group,str(e)[:200],flush=True)
+          def jp():
+              from html.parser import HTMLParser
+              class P(HTMLParser):
+                  def __init__(self):super().__init__();self.t=[]
+                  def handle_data(self,t):
+                      if t.strip():self.t.append(" ".join(t.split()))
+              b,h=get("https://www.stat.go.jp/data/roudou/sokuhou/tsuki/index.html");p=P();p.feed(b.decode("cp932"));print("JP_OFFICIAL_TEXT",json.dumps({"sha":h,"text":[x for x in p.t if "失業率" in x or "10月" in x or "11月" in x or "12月" in x]},ensure_ascii=False)[:5000],flush=True)
+          with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda f:f(),[ca,jp]))
           PY
