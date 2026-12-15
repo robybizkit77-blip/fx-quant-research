@@ -1,0 +1,32 @@
+name: Stats NZ real GDP audit
+on:
+  push:
+    branches: [research/final17-statsnz-gdp]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          python - <<'PY'
+          from validation.visual28_continuity_v1 import read,links
+          import os,pathlib,urllib.request as req,re,json,io,zipfile,csv
+          raw=(pathlib.Path(os.environ['RUNNER_TEMP'])/'verified/visual28.html').read_bytes()
+          d=read(raw)
+          print("linked",("NZD",0) in links(raw,d))
+          x=d['macro']['NZD'][0]
+          print("GDPROW",x)
+          url='https://www.stats.govt.nz/information-releases/gross-domestic-product-june-2026-quarter/'
+          html=req.urlopen(url).read().decode()
+          for u in re.findall('href="([^"]+)"',html):
+              if '.zip' in u or '.csv' in u or '.xlsx' in u:print('RESOURCE',u)
+          PY
