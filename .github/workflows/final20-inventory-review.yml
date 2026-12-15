@@ -43,7 +43,7 @@ jobs:
                   st=str(x.get("status",""))
                   cc=x.get("currency") or x.get("c") or aliases.get(name)
                   i=x.get("site_index",x.get("i"))
-                  if cc in d["macro"] and isinstance(i,int) and 0<=i<len(d["macro"][cc]) and (st.startswith("VERIFIED") or st in {"DIRECT_CONTRACT_MATCH_NO_TAIL","DIRECT_APPEND_TESTED","REVISION_VINTAGE_TESTED"}):
+                  if cc in d["macro"] and isinstance(i,int) and 0<=i<len(d["macro"][cc]) and (st.startswith("VERIFIED") or st in {"DIRECT_CONTRACT_MATCH_NO_TAIL","DIRECT_APPEND_TESTED","REVISION_VINTAGE_TESTED","CURRENT_MATCH_NO_TAIL","CURRENT_MATCH_APPENDED"}):
                       covered.add((cc,i));n+=1
               if rr:per[name]={"matched":n,"rows":len(rr),"status":dict(Counter(str(x.get("status","")) for x in rr if isinstance(x,dict)))}
           for x in r.get("rows",[]):
