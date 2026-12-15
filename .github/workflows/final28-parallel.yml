@@ -131,3 +131,38 @@ jobs:
               print("NZ_B2_ARCHIVE_COMPARE",json.dumps({"i":i,"n":len(a),"best":sorted(results,key=lambda x:(-x["overlap"]+x["different"],-x["overlap"]))[:6],"metadata":{k:v for k,v in d["macro"]["NZD"][i].items() if k not in ("dates","values")}},ensure_ascii=False),flush=True)
           wb.close()
           PY
+      - name: Review pure new mortgage lending and UK first GDP estimate
+        if: always()
+        run: |
+          python - <<'PY'
+          import json,os,csv,io
+          from pathlib import Path
+          from decimal import Decimal
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          def ecb():
+              s=d["macro"]["EUR"][34];a=history(s,"M")
+              u="https://data-api.ecb.europa.eu/service/data/MIR/M.U2.B.A2C.A.B.A.2250.EUR.P?format=csvdata"
+              raw,h=get(u);r=list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+              z={x["TIME_PERIOD"]:Decimal(x["OBS_VALUE"])/1000 for x in r if x["OBS_VALUE"]}
+              common=set(a)&set(z);diff=[k for k in sorted(common) if a[k]!=z[k]]
+              print("EUR_PURE_MORTGAGE",json.dumps({"metadata":{k:v for k,v in r[-1].items() if k not in ("OBS_VALUE","TIME_PERIOD")},"n":len(a),"overlap":len(common),"different":len(diff),"examples":[[k,str(a[k]),str(z[k])] for k in diff[:10]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)],"sha":h}),flush=True)
+          def ons(i,code):
+              a=history(d["macro"]["GBP"][i],"Q")
+              for ds in ("pn2","ukea","qna"):
+                  try:
+                      u="https://www.ons.gov.uk/economy/grossdomesticproductgdp/timeseries/"+code.lower()+"/"+ds+"/data"
+                      b,h=get(u);j=json.loads(b);z={}
+                      for x in j.get("quarters",[]):
+                          if x.get("value"):z[x["date"].replace(" ","-")]=Decimal(x["value"])
+                      common=set(a)&set(z);diff=[k for k in sorted(common) if a[k]!=z[k]]
+                      print("ONS_GDP_FIRST",json.dumps({"i":i,"dataset":ds,"description":j.get("description"),"n":len(a),"overlap":len(common),"different":len(diff),"examples":[[k,str(a[k]),str(z[k])] for k in diff[:5]],"tail":[[k,str(z[k])] for k in sorted(z)[-3:]],"stored_tail":[[k,str(a[k])] for k in sorted(a)[-3:]],"sha":h}),flush=True)
+                  except Exception as e:print("ONS_GDP_BLOCKED",i,ds,str(e)[:200],flush=True)
+          def safe(f):
+              try:f()
+              except Exception as e:print("FINAL_CONTRACT_BLOCKED",str(e)[:250],flush=True)
+          with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(safe,[ecb,lambda:ons(30,"IHYQ"),lambda:ons(31,"ABMI")]))
+          PY
