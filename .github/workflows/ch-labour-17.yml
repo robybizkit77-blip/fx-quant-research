@@ -30,7 +30,8 @@ jobs:
           from concurrent.futures import ThreadPoolExecutor
           def test(url):
               try:
-                  r=u.urlopen(url,timeout=12);b=r.read();s=b.decode('utf-8-sig')
+                  r=u.urlopen(url,timeout=12);b=r.read();s=b.decode('utf-8-sig',errors='ignore')
+                  if b.startswith(b"%PDF"):print("RES",r.url,len(b));return
                   if 'html' in s[:200]:
                       print("RES",r.url,re.findall(r'href="([^"]*(?:download|dam-api|/asset/)[^"]*)"',s)[:8],re.findall(r'.{0,30}neueren.{0,150}',s)[:1])
                       return
@@ -38,5 +39,6 @@ jobs:
                   z={x['PERIOD']:D(x['VALUE']).quantize(D('.1'),rounding=ROUND_HALF_UP) for x in csv.DictReader(io.StringIO(s)) if x["CANTON"]==x["REGION"]=="Total"}
                   print("RES",url,max(z),len(old.keys()&z.keys()),[(k,float(old[k]),float(z[k])) for k in sorted(old.keys()&z.keys()) if old[k]!=z[k]][:20])
               except Exception as e: print("ERR",url,e)
-          list(ThreadPoolExecutor(5).map(test,["https://statistik.admin.ch/de/asset/ts-x-03.03.02.05","https://statistik.admin.ch/de/asset/36589280","https://dam-api.bfs.admin.ch/hub/api/dam/assets/36650432/master","https://statistik.admin.ch/de/asset/36650432","https://www.bfs.admin.ch/bfs/de/home/statistiken/kataloge-datenbanken.assetdetail.ts-x-03.03.02.05.html"]))
+          url=d["macro"]["CHF"][26]["source_url"]
+          list(ThreadPoolExecutor(6).map(test,[url,url.replace('www.',''),url.replace('www.seco.admin.ch','seco.admin.ch'),"https://statistik.admin.ch/fr/asset/ts-x-03.03.02.05","https://statistik.admin.ch/de/asset/je-d-03.03.02.05","https://www.seco.admin.ch/de/arbeitslosenzahlen"]))
           PY
