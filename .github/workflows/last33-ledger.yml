@@ -105,3 +105,32 @@ jobs:
               s=d["macro"][c][i]
               print("RESIDUAL_PROVENANCE",json.dumps({"c":c,"i":i,"meta":{k:v for k,v in s.items() if k not in ("dates","values","external_sync_route","staging_update_receipt")}},ensure_ascii=False),flush=True)
           PY
+      - name: Verify preliminary UK GDP directly and find BusinessNZ archive downloads
+        run: |
+          python - <<'PY'
+          import json,os,html,re,csv,io
+          from pathlib import Path
+          from urllib.parse import urljoin,urlsplit
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          def uk(code,i):
+              for dataset in ("qna","ukea","pgdp"):
+                  u="https://www.ons.gov.uk/economy/grossdomesticproductgdp/timeseries/"+code.lower()+"/"+dataset+"/data"
+                  try:
+                      b,h=get(u);j=json.loads(b);q=j.get("quarters",[]);s=d["macro"]["GBP"][i]
+                      print("ONS_DIRECT_GDP",json.dumps({"i":i,"dataset":dataset,"meta":j.get("description"),"latest":q[-5:],"site_latest":list(zip(s["dates"],s["values"]))[-4:],"sha":h}),flush=True)
+                  except Exception as e:print("ONS_DIRECT_BLOCKED",i,dataset,str(e)[:150],flush=True)
+          def bnz():
+              for u in ("https://businessnz.org.nz/pmi/","https://businessnz.org.nz/psi/","https://businessnz.org.nz/__data/assets/excel_doc/0003/73875/PMI-Time-Series-Data.xls"):
+                  try:
+                      b,h=get(u)
+                      if b[:8]==bytes.fromhex("d0cf11e0a1b11ae1"):print("BNZ_ARCHIVE_AVAILABLE",u,len(b),h,flush=True);continue
+                      t=html.unescape(b.decode("utf-8",errors="replace"));links=sorted({urljoin(u,x) for x in re.findall(r'href=["\']([^"\']+)["\']',t,re.I) if re.search(r'\.xlsx?(?:\?|$)|time.series|/pmi/|/psi/',x,re.I)})
+                      print("BNZ_DISCOVERY",json.dumps({"url":u,"links":links[:80],"sha":h}),flush=True)
+                  except Exception as e:print("BNZ_BLOCKED",u,str(e)[:150],flush=True)
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              list(pool.map(lambda f:f(),[lambda:uk("IHYQ",30),lambda:uk("ABMI",31),bnz]))
+          PY
