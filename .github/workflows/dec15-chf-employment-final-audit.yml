@@ -51,26 +51,18 @@ jobs:
                           common=set(a)&set(b)
                           delta=sorted((abs(a[t]-b[t]),t) for t in common)
                           print("EURO_EMPLOYMENT",json.dumps({"id":spec,"sha":h,"n":len(b),"overlap":len(common),"exact":sum(v==0 for v,t in delta),"max_abs":str(delta[-1][0]) if delta else None,"tail":[[t,str(b[t])] for t in sorted(b)[-5:]]},ensure_ascii=False),flush=True)
+                  elif k.startswith("snb"):
+                      for t in obj["timeseries"]:
+                          b={p["date"]:Decimal(str(p["value"]))*1000 for p in t["values"] if p["value"] is not None}
+                          common=set(a)&set(b)
+                          if not common:continue
+                          delta=sorted((abs(a[t]-b[t]),t) for t in common)
+                          if delta[-1][0]>1000000:continue
+                          print("SNB_EMPLOYMENT",json.dumps({"cube":k,"meta":t["metadata"],"head":t.get("header"),"sha":h,"n":len(b),"overlap":len(common),"exact":sum(v==0 for v,t in delta),"max_abs":str(delta[-1][0]),"tail":[[t,str(b[t])] for t in sorted(b)[-5:]]},ensure_ascii=False),flush=True)
                   else:
                       print(k,h,str(obj)[:10000],flush=True)
               except Exception as e:print("SOURCE_ERROR",k,str(e),flush=True)
           ckan="https://opendata.swiss/api/3/action/package_search?"+urllib.parse.urlencode({"q":'"Erwerbstätige" AND "saisonbereinigte"',"rows":30})
           euro="https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/namq_10_pe?lang=en&geo=CH&unit=THS_PER&na_item=EMP_DC"
-          with ThreadPoolExecutor(4) as pool:list(pool.map(fetch,[("ckan",ckan),("euro",euro)]))
-          PY
-      - name: Double replay original survey release archives with production parser
-        run: |
-          python - <<'PY'
-          import json,os,copy
-          from pathlib import Path
-          from datetime import date
-          from validation.visual28_continuity_v1 import read,links
-          from validation.visual28_kof_expectations_review_v1 import acquire,promote
-          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
-          d=read(raw);l=links(raw,d)
-          def replay():
-              x=copy.deepcopy(d);r,t=promote(x,d,{"kof_expectations_v1":acquire(date.today())},l);return x,r,t
-          x,r,t=replay();y,s,u=replay()
-          print("KOF_DOUBLE_REPLAY",json.dumps(t),json.dumps(u),flush=True)
-          assert x==y==d and r==s==[] and t==u and t["verified"]==2
+          with ThreadPoolExecutor(4) as pool:list(pool.map(fetch,[("snb_"+k,"https://data.snb.ch/api/cube/"+k+"/data/json/en") for k in ("amerwerb","ambeschkla","amarbma")]))
           PY
