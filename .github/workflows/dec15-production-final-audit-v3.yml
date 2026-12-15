@@ -19,7 +19,7 @@ jobs:
       - name: Pin previous checkpoint and authenticate current main
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/contents/validation/visual28_checkpoint_lock_v1.json?ref=fda26c535ac34875079273fbe50bc3f756182146" --jq .content | base64 --decode > "$RUNNER_TEMP/prior-lock.json"
+          gh api "repos/$GITHUB_REPOSITORY/contents/validation/visual28_checkpoint_lock_v1.json?ref=f2494fd99b601b8ad08a61e113219e5867c0091d" --jq .content | base64 --decode > "$RUNNER_TEMP/prior-lock.json"
           python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
       - name: Independent coverage, continuity, registry and public site replay
         run: |
@@ -77,7 +77,9 @@ jobs:
           assert len(known)==822 and len(covered)+len(unresolved)==1240
           assert sum(len(ss) for ss in d["macro"].values())==1240
           for ss in d["macro"].values():
-              for series in ss:rowcheck(series)
+              for series in ss:
+                  rowcheck(series)
+                  assert series['dates']==sorted(series['dates']),('out of order',series['label'])
           assert len(links(raw,d))==46 and count(d)==r["observations_after"]
           lock=load_lock(Path("validation/visual28_checkpoint_lock_v1.json"))
           z=acquire(lock["run"],lock["artifact"],lock["zip_sha256"],os.environ["GH_TOKEN"],lock["release_tag"],lock["asset_name"])
@@ -105,7 +107,17 @@ jobs:
                   if missing:lost.append((cc,i,sorted(missing)))
                   added+=len(set(b)-set(a))
                   revised={k:(a[k],b[k]) for k in set(a)&set(b) if a[k]!=b[k]}
-                  if revised:changes.append((cc,i,len(revised)))
+                  if revised:
+                      changes.append((cc,i,len(revised)))
+                      def archived(obj):
+                          if isinstance(obj,dict):
+                              if isinstance(obj.get("dates"),list) and isinstance(obj.get("values"),list):
+                                  hist=dict(zip(obj["dates"],obj["values"]))
+                                  if all(hist.get(k)==a[k] for k in revised):return True
+                              return any(archived(w) for w in obj.values())
+                          if isinstance(obj,list):return any(archived(w) for w in obj if isinstance(w,(dict,list)))
+                          return False
+                      assert archived(current.get("staging_update_receipt",{})),("original revised values not found in current receipt",cc,i)
           assert not lost,("prior periods removed",lost)
           assert count(d)-count(prior)==added
           print("FINAL_PRODUCTION_AUDIT",json.dumps({"canonical_run":lock["run"],"prior_run":old["run"],"site_http":status,"site_sha256":sha(public),"expected_sha256":sha(expected),"macro":1240,"full_receipt_covered":len(covered),"unresolved":len(unresolved),"shared_links":len(links(public,v)),"observations":count(d),"prior_observations":count(prior),"added":added,"historical_revisions_by_series":changes,"lost_periods":0,"frontend_unchanged":True,"rolling_only":per.get("bnz_rolling",{}),"browser_contracts":build["browser_contracts"]}),flush=True)
