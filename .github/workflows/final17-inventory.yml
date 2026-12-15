@@ -24,22 +24,12 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          import json,csv,io,hashlib
-          from validation.visual28_liquidity_batch_v1 import get
-          root='https://data.snb.ch/api/cube/amarbma/data/'
-          a=d['macro']['CHF'][4]
-          print("LINK",("CHF",4) in links(raw,d),("CHF",5) in links(raw,d))
-          for fmt in ['json/en','csv/en','json/de']:
-              raw,h=get(root+fmt)
-              if fmt.startswith('json'):
-                  t,=[t for t in json.loads(raw)['timeseries'] if t['metadata']['key']=='EPB@SNB.amarbma{S1}']
-                  print('META',t['metadata'],t['header'])
-                  v={p['date']:p['value'] for p in t['values'] if p.get('value')!=None}
-              else:v={r[0]:float(r[2]) for r in csv.reader(io.StringIO(raw.decode('utf-8-sig')),delimiter=';') if len(r)==3 and r[1]=='S1' and r[2]}
-              x={k[:7]:q for k,q in zip(a['dates'],a['values'])}
-              diff=[(k,q,v.get(k)) for k,q in x.items() if q!=v.get(k)]
-              z=[v[k] for k in sorted(v) if k>=min(x)]
-              fp=lambda b:hashlib.sha256(json.dumps(b,separators=(',',':')).encode()).hexdigest()
-              print("MAX",fmt,max(abs(q-v[k]) for k,q in x.items()),sum(abs(q-v[k])>.05 for k,q in x.items()))
-              print('MATCH',fmt,h,len(x),min(x),max(x),max(v),len(diff),diff[:2],diff[-2:],fp(a['values']),fp(z),len(z),a['dates'][-3:])
+          import json,urllib.request as u
+          key="px-x-0602000000_101"
+          url="https://www.pxweb.bfs.admin.ch/api/v1/en/"+key+"/"+key+"/"+key+".px"
+          meta=json.load(u.urlopen(url,timeout=25))
+          print("META",meta["title"],[(x['code'],x['values'][:2],x['valueTexts'][:2],x['valueTexts'][-2:]) for x in meta['variables']])
+          q={"query":[{"code":x['code'],"selection":{"filter":"item","values":x['values'] if len(x['values'])>80 else x['values'][:1]}} for x in meta["variables"]],"response":{"format":"json"}}
+          v=json.load(u.urlopen(u.Request(url,data=json.dumps(q).encode(),headers={"Content-Type":"application/json"}),timeout=30))
+          print('RESULT',v['data'][-6:])
           PY
