@@ -1,0 +1,46 @@
+name: Review remaining derived and static archive series
+on:
+  push:
+    branches: [research/visual28-uk-gdp-nz-archives-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Test PN2 and frozen B2 series independently with double replay
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read,links,REG
+          from validation.visual28_ons_residual_v1 import acquire as ons,promote as pon
+          from validation.visual28_rbnz_batch_v1 import acquire as nz,promote as pnz,S
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);regs=json.loads(REG.search(raw).group(1))
+          def uk():
+              r={"ons_residual_v1":ons(date.today())};a=copy.deepcopy(d);b=copy.deepcopy(d)
+              ra,pa=pon(a,d,r,linked);rb,pb=pon(b,d,r,linked)
+              print("UK_GDP_REPLAY",json.dumps(pa),flush=True)
+              assert a==b and ra==rb and pa==pb and pa["verified"]==5
+              c=copy.deepcopy(a);rc,pc=pon(c,a,r,linked);assert c==a and not rc and pc["verified"]==5
+          def kiwi():
+              r={"rbnz_batch_v1":nz(date.today())};a=copy.deepcopy(d);b=copy.deepcopy(d)
+              ra,pa=pnz(a,d,r,linked,regs);rb,pb=pnz(b,d,r,linked,regs)
+              print("NZ_B2_REPLAY",json.dumps(pa),flush=True)
+              assert a==b and ra==rb and pa==pb and pa["verified"]==len(S)+2
+              assert all(a["macro"]["NZD"][i]==d["macro"]["NZD"][i] for i in (33,34))
+              c=copy.deepcopy(a);rc,pc=pnz(c,a,r,linked,regs);assert c==a and not rc and pc["verified"]==len(S)+2
+          with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda f:f(),[uk,kiwi]))
+          PY
