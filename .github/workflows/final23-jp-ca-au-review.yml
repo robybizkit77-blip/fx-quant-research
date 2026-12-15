@@ -96,3 +96,20 @@ jobs:
               b,h=get("https://www.stat.go.jp/data/roudou/sokuhou/tsuki/index.html");p=P();p.feed(b.decode("cp932"));print("JP_OFFICIAL_TEXT",json.dumps({"sha":h,"text":[x for x in p.t if "失業率" in x or "10月" in x or "11月" in x or "12月" in x]},ensure_ascii=False)[:5000],flush=True)
           with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda f:f(),[ca,jp]))
           PY
+      - name: Replay closed Canadian archive and inspect Japan identity
+        run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_cad_boc_residual_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d)
+          print("JP_UNEMP_IDENTITY",json.dumps({k:v for k,v in d["macro"]["JPY"][4].items() if k not in ("dates","values")},ensure_ascii=False),flush=True)
+          r={"cad_boc_residual_v1":acquire(date.today())};a=copy.deepcopy(d);b=copy.deepcopy(d)
+          ra,pa=promote(a,d,r,linked);rb,pb=promote(b,d,r,linked)
+          print("CAD_ARCHIVE_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["verified"]==5 and a["macro"]["CAD"][50]==d["macro"]["CAD"][50]
+          c=copy.deepcopy(a);rc,pc=promote(c,a,r,linked);assert c==a and not rc and pc["verified"]==5
+          PY
