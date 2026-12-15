@@ -30,7 +30,7 @@ def parse(raw,k,cutoff):
         hits=[re.search(r"Median one-year, two-year and five-year ahead expectations were ([0-9.]+)%, ([0-9.]+)% and ([0-9.]+)% respectively in the Savanta survey",t) for t in p.words]
         hits=[x for x in hits if x];need(len(hits)==1,"parallel Savanta May survey");may=list(map(Decimal,hits[0].groups()))
     return values,may,dt
-def acquire(d,cutoff):
+def acquire_savanta(d,cutoff):
     rows={}
     for y in range(2026,cutoff.year+1):
         for m in MONTHS:
@@ -41,7 +41,7 @@ def acquire(d,cutoff):
                 rows[k]={"url":url(k),"sha":h,"b64":base64.b64encode(raw).decode()}
             except Exception as e:rows[k]={"status":"SOURCE_UNAVAILABLE","reason":str(e)[:200]}
     return {"cutoff":cutoff.isoformat(),"rows":rows}
-def promote(d,current,receipt,linked):
+def promote_savanta(d,current,receipt,linked):
     ev=receipt.get("boe_savanta_residual_v1") or {};rows=[];reports=[]
     if not ev:return rows,{"verified":0,"added":0,"rows":[]}
     try:
@@ -66,3 +66,48 @@ def promote(d,current,receipt,linked):
         for p in SPECS:d["macro"]["GBP"][p["i"]]=copy.deepcopy(current["macro"]["GBP"][p["i"]])
         return [],{"verified":0,"added":0,"rows":[{"status":"BLOCKED_REVIEW","reason":str(e)[:250]}]}
     return rows,{"verified":len(reports),"added":sum(r["added"] for r in reports),"rows":reports}
+
+# Closed Ipsos archive: revalidate, never append or splice to Savanta.
+IPSOS_PERIODS=[f"{y}-{m:02d}" for y in range(2022,2027) for m in MONTHS if (y,m)<=(2026,5)]
+class IpsosPage(HTMLParser):
+    def __init__(self):super().__init__();self.parts=[];self.skip=0
+    def handle_starttag(self,t,a):
+        if t in ("script","style"):self.skip+=1
+        if t in ("tr","p","h1","h2","h3","caption"):self.parts.append("\n")
+        if t in ("td","th"):self.parts.append(" | ")
+    def handle_endtag(self,t):
+        if t in ("script","style") and self.skip:self.skip-=1
+        if t in ("tr","p","h1","h2","h3","caption"):self.parts.append("\n")
+    def handle_data(self,t):
+        if not self.skip:self.parts.append(t)
+def acquire(d,cutoff):
+    from concurrent.futures import ThreadPoolExecutor
+    r=acquire_savanta(d,cutoff)
+    def one(k):
+        try:
+            u=url(k);b,h=get(u);need(0<len(b)<=4000000 and sha(b)==h,"Ipsos digest")
+            return k,{"url":u,"sha":h,"b64":base64.b64encode(b).decode()}
+        except Exception as e:return k,{"error":str(e)[:200]}
+    with ThreadPoolExecutor(max_workers=5) as pool:r["ipsos"]=dict(pool.map(one,IPSOS_PERIODS))
+    return r
+def promote(d,current,receipt,linked):
+    rows,rep=promote_savanta(d,current,receipt,linked)
+    ev=receipt.get("boe_savanta_residual_v1") or {}
+    if "ipsos" not in ev:return rows,rep
+    try:
+        s=current["macro"]["GBP"][46]
+        need(d["macro"]["GBP"][46]==s and ("GBP",46) not in linked,"archive independent")
+        need(s["source_series_id"]=="UK_BOE_IPSOS_IAS_INFL_1Y_ARCHIVE" and s["context_only"] is True and s["frequency"]=="quarterly" and s["unit"]=="% a/a","closed archive identity")
+        need(s["dates"]==IPSOS_PERIODS and len(s["values"])==18 and s["last_date"]=="2026-05" and s["history_source_urls"]==[url(k) for k in IPSOS_PERIODS],"closed inventory")
+        for k,v in zip(s["dates"],s["values"]):
+            e=ev["ipsos"][k];b=base64.b64decode(e["b64"],validate=True)
+            need(e["url"]==url(k) and 0<len(b)<=4000000 and sha(b)==e["sha"],"archive source receipt")
+            p=IpsosPage();p.feed(b.decode("utf-8",errors="strict"))
+            lines=[" ".join(x.split()) for x in "".join(p.parts).splitlines() if x.strip()]
+            matches=[re.fullmatch(r"Question 2a:\s*Median expectations of the rate of inflation over the coming year were\s+([0-9]+(?:\.[0-9]+)?)%.*",x,re.I) for x in lines]
+            hits=[m.group(1) for m in matches if m]
+            need(len(hits)==1 and Decimal(hits[0])==Decimal(str(v)),"exact closed archive overlap")
+        rep["rows"].append({"i":46,"status":"VERIFIED_CLOSED_ARCHIVE","added":0,"overlap":18,"latest":"2026-05","live_update":False})
+        rep["verified"]+=1
+    except Exception as e:rep["rows"].append({"i":46,"status":"BLOCKED_REVIEW","added":0,"reason":str(e)[:250]})
+    return rows,rep
