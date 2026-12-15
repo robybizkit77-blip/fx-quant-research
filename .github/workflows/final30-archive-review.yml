@@ -103,13 +103,22 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw);s=d["macro"]["GBP"][46]
           class Parser(HTMLParser):
-              def __init__(self):super().__init__();self.t=[]
-              def handle_data(self,t):self.t.append(t)
+              def __init__(self):super().__init__();self.parts=[];self.skip=0
+              def handle_starttag(self,t,a):
+                  if t in ("script","style"):self.skip+=1
+                  if t in ("tr","p","h1","h2","h3","caption"):self.parts.append("\n")
+                  if t in ("td","th"):self.parts.append(" | ")
+              def handle_endtag(self,t):
+                  if t in ("script","style") and self.skip:self.skip-=1
+                  if t in ("tr","p","h1","h2","h3","caption"):self.parts.append("\n")
+              def handle_data(self,t):
+                  if not self.skip:self.parts.append(t)
           def one(item):
               k,v,u=item
               b,h=get(u);p=Parser();p.feed(b.decode("utf-8",errors="strict"))
-              txt=" ".join(" ".join(p.t).split())
-              m=re.findall(r"Question 2a:\s*Median expectations of the rate of inflation over the coming year were\s+([0-9]+(?:\.[0-9]+)?)%",txt,re.I)
+              lines=[" ".join(x.split()) for x in "".join(p.parts).splitlines() if x.strip()]
+              m=[re.fullmatch(r"Question 2a:\s*Median expectations of the rate of inflation over the coming year were\s+([0-9]+(?:\.[0-9]+)?)%.*",x,re.I) for x in lines]
+              m=[x.group(1) for x in m if x]
               assert len(m)==1 and Decimal(m[0])==Decimal(str(v)),(k,m,v)
               return {"period":k,"value":m[0],"url":u,"sha":h}
           assert s["context_only"] and s["last_date"]=="2026-05" and len(s["dates"])==18
