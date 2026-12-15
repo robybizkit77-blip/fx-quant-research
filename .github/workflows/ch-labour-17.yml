@@ -23,12 +23,12 @@ jobs:
           from validation.visual28_continuity_v1 import read,links
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
-          for i in (4,5,26):
-              x=d["macro"]["CHF"][i]
-              print("META",i,("CHF",i) in links(raw,d),{k:v for k,v in x.items() if k not in ('dates','values')},x["values"][-10:])
-              try:
-                  r=u.urlopen(x["source_url"],timeout=10)
-                  b=r.read()
-                  print("URL",r.url,len(b),b[:100])
-              except Exception as e: print("ERR",e)
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_fso_source_review_v1 import AssetPage
+          url='https://statistik.admin.ch/de/asset/36589280'
+          for _ in range(3):
+              b,h=get(url)
+              p=AssetPage();p.feed(b.decode())
+              print("RES",vars(p).keys(),str(p.links)[-2000:])
+              break
           PY
