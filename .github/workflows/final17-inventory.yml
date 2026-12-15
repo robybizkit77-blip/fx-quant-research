@@ -26,10 +26,10 @@ jobs:
           print("LINKED",len(links(raw,d)))
           import re,html
           from validation.visual28_liquidity_batch_v1 import get
-          url='https://www.e-stat.go.jp/stat-search/files?tstat=000001020327&layout=datalist'
+          url='https://www.e-stat.go.jp/stat-search/files?tstat=000001020327&layout=dataset&cycle=1'
           s=get(url)[0].decode()
-          items=re.findall('href="([^"]*file-download[^"]*)"',s)
-          print('URL',len(items),items[:2])
-          print('TITLE',' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())[-3200:][:1900])
-          print('META',str(d['macro']['JPY'][30].get('external_sync_route'))[:620])
+          print("DOWNLOAD",re.findall('href="([^"]*file-download[^"]*)"',s)[:3])
+          print("LINK",re.findall('href="([^"]*tclass1=[^"]*)"',s)[:2])
+          print("TITLE",re.findall('.{0,30}(?:求人倍率|職業紹介状況（実数|statInfId).{0,70}',s)[:6])
+          print("SITE",d['macro']['JPY'][30]['external_sync_route']['stored_history_validation'])
           PY
