@@ -24,20 +24,14 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          import json,csv,io,hashlib
-          from validation.visual28_liquidity_batch_v1 import get
-          root='https://data.snb.ch/api/cube/amarbma/data/'
-          a=d['macro']['CHF'][4]
-          for fmt in ['json/en','csv/en','json/de']:
-              raw,h=get(root+fmt)
-              if fmt.startswith('json'):
-                  t,=[t for t in json.loads(raw)['timeseries'] if t['metadata']['key']=='EPB@SNB.amarbma{S1}']
-                  print('META',t['metadata'],t['header'])
-                  v={p['date']:p['value'] for p in t['values'] if p.get('value')!=None}
-              else:v={r[0]:float(r[2]) for r in csv.reader(io.StringIO(raw.decode('utf-8-sig')),delimiter=';') if len(r)==3 and r[1]=='S1' and r[2]}
-              x={k[:7]:q for k,q in zip(a['dates'],a['values'])}
-              diff=[(k,q,v.get(k)) for k,q in x.items() if q!=v.get(k)]
-              z=[v[k] for k in sorted(v) if k>=min(x)]
-              fp=lambda b:hashlib.sha256(json.dumps(b,separators=(',',':')).encode()).hexdigest()
-              print('MATCH',fmt,h,len(x),min(x),max(x),max(v),len(diff),diff[:2],diff[-2:],fp(a['values']),fp(z),len(z),a['dates'][-3:])
+          import re,urllib.request as u
+          from concurrent.futures import ThreadPoolExecutor
+          urls=['https://data.snb.ch/en/topics/uvo/cube/amarbma','https://data.snb.ch/sitemap.xml','https://data.snb.ch/en/topics/uvo','https://data.snb.ch/api/cubes/en','https://data.snb.ch/api/publication/en','https://data.snb.ch/en/topics/uvo/cube/amarbma?fromDate=2020-01']
+          def fetch(url):
+              try:
+                  with u.urlopen(url,timeout=18) as r:
+                      s=r.read().decode()
+                      print('DIR',url,len(s),re.findall('.{0,55}(?:amarbma|employment|/cube/am|ambes).{0,90}',s,re.I)[:12])
+              except Exception as e:print('ERROR',url,e)
+          with ThreadPoolExecutor(5) as pool:list(pool.map(fetch,urls))
           PY
