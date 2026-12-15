@@ -27,6 +27,13 @@ jobs:
           print("GDPROW",x)
           url='https://www.stats.govt.nz/information-releases/gross-domestic-product-june-2026-quarter/'
           html=req.urlopen(url).read().decode()
-          for u in re.findall('href="([^"]+)"',html):
-              if '.zip' in u or '.csv' in u or '.xlsx' in u:print('RESOURCE',u)
+          import html as ht,urllib.parse
+          for u in re.findall(r'"DocumentLink"\s*:\s*"([^"]+)"',ht.unescape(html).replace("\\/","/")):
+              print('RESOURCE',u)
+              if '.zip' in u:
+                  z=zipfile.ZipFile(io.BytesIO(req.urlopen(urllib.parse.urljoin(url,u)).read()))
+                  print("FILES",z.namelist()[:8])
+                  for n in z.namelist():
+                      if n.endswith('.csv'):
+                          print('FIRST',z.open(n).read(460))
           PY
