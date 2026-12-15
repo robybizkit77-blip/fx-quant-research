@@ -25,10 +25,13 @@ jobs:
           d=read(raw)
           from validation.visual28_liquidity_batch_v1 import get
           from validation.visual28_fso_source_review_v1 import AssetPage
-          url='https://statistik.admin.ch/de/asset/36589280'
-          for _ in range(3):
-              b,h=get(url)
-              p=AssetPage();p.feed(b.decode())
-              print("RES",vars(p).keys(),str(p.links)[-2000:])
-              break
+          from concurrent.futures import ThreadPoolExecutor
+          import re
+          def test(url):
+              try:
+                  r=u.urlopen(url,timeout=12);b=r.read()
+                  print("RES",r.url,len(b),b[:40],re.findall(r'href="([^"]*(?:download|dam-api|/asset/)[^"]*)"',b.decode(errors="ignore"))[:6])
+                  if b[:2]!=b'PK' and b'html' not in b[:200]:print("RES",b[:350],b[-200:])
+              except Exception as e: print("ERR",url,e)
+          list(ThreadPoolExecutor(5).map(test,["https://www.bfs.admin.ch/asset/de/ts-x-03.03.02.05","https://statistik.admin.ch/de/asset/36650432","https://dam-api.bfs.admin.ch/hub/api/dam/assets/36650432/master","https://dam-api.bfs.admin.ch/hub/api/dam/assets/ts-x-03.03.02.05/master","https://www.bfs.admin.ch/asset/de/je-d-03.03.02.05"]))
           PY
