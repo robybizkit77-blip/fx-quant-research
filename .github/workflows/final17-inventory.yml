@@ -37,49 +37,6 @@ jobs:
           urls=["https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2020/ANZ-BusinessOutlook-20200331.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2020/ANZ-BusinessOutlook-20201218.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2020/ANZ-BusinessOutlook-20200430.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2020/ANZ-BusinessOutlook-20200227.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2021/ANZ-BusinessOutlook-20210831.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2021/ANZ-BusinessOutlook-20210331.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2021/ANZ-BusinessOutlook-20211130.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20221130.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20220330.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20220630.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-Business-Outlook-20190430.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-Business-Outlook-20190328.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20190627.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20190829.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20190731.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20191031.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20190930.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20191128.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2019/ANZ-BusinessOutlook-20191217.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20220831.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20220531.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2021/ANZ-BusinessOutlook-20210429.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2021/ANZ-BusinessOutlook-20210630.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2021/ANZ-BusinessOutlook-20211027.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20220228.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20220428.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20221026.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2022/ANZ-BusinessOutlook-20221220.pdf","https://www.anz.co.nz/content/dam/anzconz/documents/economics-and-market-research/2020/ANZ-BusinessOutlook-20200930.pdf"]
           def audit(u):
               try:
-                  b,h=get(u);need(sha(b)==h and b.startswith(b"%PDF-") and len(b)<=8_000_000,"PDF identity")
-                  pdf=PdfReader(io.BytesIO(b));need(0<len(pdf.pages)<=40,"page count")
-                  links=set();tables=[]
-                  for page in pdf.pages:
-                      for ann in page.get("/Annots",[]):
-                          a=ann.get_object().get("/A")
-                          if a and a.get("/URI"):
-                              q=str(a["/URI"]);v=urlparse(q)
-                              if v.scheme=="https" and (v.hostname in ("www.bnz.co.nz","businessnz.org.nz","www.businessnz.org.nz")) and re.search(r"\.xlsx?$|time.series|/pmi|/psi",v.path,re.I):links.add(q)
-                      t=page.extract_text(extraction_mode="layout") or ""
-                      tables.extend(l[:250] for l in t.splitlines() if re.search(r"National Indi|BusinessNZ P[MSC]I|New Orders|GDP|weighted|2026.*2026",l,re.I))
-                  return {"url":u,"sha":h,"archive_links":sorted(links),"table_lines":tables[:40]}
-              except Exception as e:return {"url":u,"error":str(e)[:250]}
-          with ThreadPoolExecutor(max_workers=3) as pool:
-              for r in pool.map(audit,sorted(p.urls)): print("RESULT",json.dumps(r))
-          for i in range(42,49):
-              x=d["macro"]["NZD"][i];print("META",i,x.get("source_url"),x.get("history_note"),str(x.get("current_vintage_provenance"))[:450])
-          PY
-          python - <<'PY'
-          import json,os,re,io
-          from pypdf import PdfReader
-          from concurrent.futures import ThreadPoolExecutor
-          from pathlib import Path
-          from html.parser import HTMLParser
-          from urllib.parse import urljoin,urlparse
-          from validation.visual28_continuity_v1 import read,need,sha
-          from validation.visual28_liquidity_batch_v1 import get
-          from validation.visual28_eurostat_direct_bulk_v1 import history
-          root="https://www.anz.co.nz/about-us/economic-markets-research/business-outlook/"
-          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
-          d=read(raw);a={i:history(d["macro"]["NZD"][i],"M") for i in [42,43]}
-          class Links(HTMLParser):
-              def __init__(self):super().__init__();self.urls=set()
-              def handle_starttag(self,tag,attrs):
-                  if tag!="a":return
-                  u=urljoin(root,dict(attrs).get("href",""));p=urlparse(u)
-                  if p.scheme=="https" and p.netloc=="www.anz.co.nz" and re.fullmatch(r"/content/dam/anzconz/documents/economics-and-market-research/\d{4}/ANZ-BusinessOutlook-\d{8}\.pdf",p.path,re.I):self.urls.add(u)
-          b,h=get(root);p=Links();p.feed(b.decode("utf-8-sig"))
-          urls=sorted(p.urls,key=lambda u:re.search(r"(\d{8})\.pdf",u,re.I)[1],reverse=True)
-          print("ANZ_RELEASE_INVENTORY",json.dumps({"source":root,"sha":h,"count":len(urls),"oldest":urls[-1] if urls else None,"latest":urls[0] if urls else None}),flush=True)
-          need(urls and len(urls)<=150,"bounded release archive")
-          def audit(u):
-              try:
                   b,h=get(u);need(0<len(b)<=8_000_000 and b.startswith(b"%PDF-") and sha(b)==h,"PDF identity")
                   pdf=PdfReader(io.BytesIO(b));need(0<len(pdf.pages)<=40,"PDF page bound")
                   t="\n".join(page.extract_text(extraction_mode="layout") or "" for page in pdf.pages);need(len(t)<=500000,"text bound")
