@@ -129,3 +129,28 @@ jobs:
                   b,h=get(u);print("JP_FINAL_SOURCE",json.dumps({"i":i,"url":u,"sha":h,"bytes":len(b),"head":b[:1200].decode("cp932",errors="replace") if i==26 else b[:50].hex()}),flush=True)
               except Exception as e:print("JP_FINAL_BLOCKED",i,str(e)[:200],flush=True)
           PY
+      - name: Compare Japanese household spending archive to all 309 stored observations
+        run: |
+          python - <<'PY'
+          import json,os,csv,io,re
+          from pathlib import Path
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);a=history(d["macro"]["JPY"][26],"M")
+          u="https://www.e-stat.go.jp/stat-search/file-download?fileKind=1&statInfId=000040270648"
+          b,h=get(u);r=list(csv.reader(io.StringIO(b.decode("cp932"))))
+          print("JP_FIES_LAYOUT",json.dumps([{"i":i,"n":len(x),"head":x[:15],"tail":x[-8:]} for i,x in enumerate(r[:16])],ensure_ascii=False),flush=True)
+          for j in (9,10,11,12):
+              row=r[j]
+              for start in range(5,9):
+                  z={}
+                  for k,v in enumerate(row[start:]):
+                      y=2001+k//12;m=k%12+1
+                      try:z[f"{y:04d}-{m:02d}"]=Decimal(v)
+                      except:continue
+                  common=set(a)&set(z);delta=[k for k in sorted(common) if a[k]!=z[k]]
+                  if len(common)>300:print("JP_FIES_COMPARE",json.dumps({"row":j,"start":start,"overlap":len(common),"different":len(delta),"examples":[[k,str(a[k]),str(z[k])] for k in delta[:5]],"tail":[[k,str(z[k])] for k in sorted(z) if k>max(a)][-10:],"sha":h}),flush=True)
+          PY
