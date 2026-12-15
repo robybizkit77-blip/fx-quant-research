@@ -31,7 +31,14 @@ jobs:
           s=get(page)[0].decode()
           p=AssetPage();p.feed(s)
           print('LINKS',[(u,t) for u,t in p.links if '/asset/' in u or 'pxweb' in u or '/master' in u][:10])
-          b,h=get('https://dam-api.bfs.admin.ch/hub/api/dam/assets/36832589/master')
-          print('MASTER',h,len(b),b[:290],b.find(b'5702468'),b.find(b'5590638'))
-          print("PREVIEW",b[b.find(b'DATA='):][:350])
+          print("INFO",re.findall(r'.{0,55}(?:pxweb|\.px"|https://[^ "]+/master|\.csv|downloadUrl).{0,65}',s,re.I)[:12])
+          from concurrent.futures import ThreadPoolExecutor
+          def check(lang):
+              try:
+                  key='px-x-0602000000_101'
+                  url='https://www.pxweb.bfs.admin.ch/api/v1/'+lang+'/'+key
+                  print("DB",lang,get(url)[0][:200])
+                  print("META",lang,get(url+'/'+key+'.px')[0][:210])
+              except Exception as e:print("ERROR",lang,e)
+          with ThreadPoolExecutor(4) as pool:list(pool.map(check,['de','fr','it','en']))
           PY
