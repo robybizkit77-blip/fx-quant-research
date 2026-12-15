@@ -11,6 +11,7 @@ SPECS=json.loads("[{\"currency\":\"EUR\",\"i\":15,\"label\":\"CISS — stress fi
 STATUS="ECB_FINANCIAL_REVIEWED_VERIFIED"
 # Explicit second reviewed edition; no general automatic revision permission.
 ACTIVE={15:{"old":"866f689e51008fd9ceed8980036c5708b9042d409d038e2ea659751b9a466073","current":"07fc615368c6eb22f741ef3a9a51812e1f3b59b895ec53ef5176d12f870f3adf","sha":"f5309300db8a80a0ee78b8bc2cc28d149d6ed24c378651b7a3864752137b437c","revised":15,"added":1},16:{"old":"4deb3c834eb6e3a9c0130fc8428a6180bf79d863acbbeabe51e238cbc299fa87","current":"0f534a5dfe41f6bd6b936731e12545f8f00edf603a435d6d044d9e3839412a19","sha":"0fb7ee585931ebed514e5ec8e314e2c31170b7fe3000af4e2560d7a8668e76fd","revised":1,"added":1}}
+ACTIVE_NEXT={15:{"old":"07fc615368c6eb22f741ef3a9a51812e1f3b59b895ec53ef5176d12f870f3adf","current":"2e74a0b482803121a9291d88a7b46ff6362d699dee69ed078fb4e182498b7417","sha":"42539d2b1819e59fb8e7a7a7d1705e672bbd8cd44146d400ec0f1fcb7ae2151b","revised":2,"added":0}}
 def history(s):return {k:Decimal(str(v)) for k,v in daily_history(s,"D").items()}
 def route(p,a,cutoff):
     return "https://data-api.ecb.europa.eu/service/data/"+p["key"].replace(".","/",1)+"?"+urlencode({"format":"csvdata","startPeriod":min(a),"endPeriod":cutoff.isoformat()})
@@ -48,17 +49,17 @@ def promote(d,current,receipt,linked):
             else:
                 need(fingerprint(history(prior["previous_site_history"]))==p["old"],"original vintage preservation")
                 if delta:
-                    pin=ACTIVE[i]
+                    pin=ACTIVE_NEXT[i] if i in ACTIVE_NEXT and fingerprint(a)==ACTIVE_NEXT[i]["old"] else ACTIVE[i]
                     need(fingerprint(a)==pin["old"] and fingerprint(v)==pin["current"] and r["sha"]==pin["sha"] and len(delta)==pin["revised"] and len(tail)==pin["added"],"active revision requires review")
             if delta or tail:
                 out=copy.deepcopy(s);out["dates"] += [datestr(k,"D",s["last_date"]) for k in tail];out["values"]=[float(v[period(k,"D")]) for k in out["dates"]]
                 out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1]);need(history(out)==normalized,"float representation roundtrip")
                 rec=copy.deepcopy(prior) if not first else {"status":STATUS,"reviewed_run":49018595904,"original_archive_bytes_verified":False,"first_release_PIT_certified":False,"previous_site_history":{k:copy.deepcopy(s[k]) for k in ("dates","values","observation_count","last_date","last_value")},"prior_staging_update_receipt":s.get("staging_update_receipt")}
                 if delta and not first:
-                    rec.setdefault("reviewed_active_vintages",[]).append({"reviewed_run":49337845970,"previous_site_history":{k:copy.deepcopy(s[k]) for k in ("dates","values","observation_count","last_date","last_value")},"source_sha256":r["sha"]})
+                    rec.setdefault("reviewed_active_vintages",[]).append({"reviewed_run":49586425995 if pin is ACTIVE_NEXT.get(i) else 49337845970,"previous_site_history":{k:copy.deepcopy(s[k]) for k in ("dates","values","observation_count","last_date","last_value")},"source_sha256":r["sha"]})
                 rec.setdefault("events",[]).append({"as_of":cutoff.isoformat(),"source_url":r["url"],"source_sha256":r["sha"],"raw_decimal_fingerprint":fingerprint(v),"added":len(tail),"revised":len(delta)})
                 out["staging_update_receipt"]=rec;d["macro"]["EUR"][i]=out
                 rows.append({"currency":"EUR","site_index":i,"label":p["label"],"state":"REVISED" if delta else "APPENDED","reason":STATUS,"added":len(tail),"revised":len(delta)})
-            reports.append({"i":i,"status":"VERIFIED" if first or tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"revised":len(delta),"overlap":len(a),"latest":max(v)})
+            reports.append({"i":i,"status":"VERIFIED" if first or tail or delta else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"revised":len(delta),"overlap":len(a),"latest":max(v)})
         except Exception as e:reports.append({"i":i,"status":"BLOCKED_REVIEW","added":0,"revised":0,"reason":str(e)[:250]})
     return rows,{"verified":sum(r["status"]!="BLOCKED_REVIEW" for r in reports),"added":sum(r["added"] for r in reports),"revised":sum(r["revised"] for r in reports),"rows":reports}
