@@ -1,0 +1,52 @@
+name: Review official series batch
+on:
+  push:
+    branches: [research/dec15-official-batch]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python -m compileall -q validation && python -m unittest discover -s validation -p "test_visual28*.py"
+      - run: |
+          python - <<'PY'
+          import json,os,collections
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw)
+          print("LINKED",len(links(raw,d)))
+          import copy
+          from datetime import date
+          from validation import visual28_statsnz_gdp_v1 as nz, visual28_ecb_financial_reviewed_v1 as eu, visual28_jil_ratio_v1 as jp
+          today=date.today()
+          linked=links(raw,d)
+          ev={'ecb_financial_reviewed_v1':eu.acquire(d,today),'statsnz_gdp_v1':nz.acquire(today),'jil_ratio_v1':jp.acquire(today)}
+          def replay(src):
+              out=copy.deepcopy(src)
+              reports=[]
+              for mod,receipt in [(eu,ev),(nz,ev),(jp,ev['jil_ratio_v1'])]:
+                  rows,r=mod.promote(out,src,receipt,linked)
+                  print('CHECK',mod.__name__,r,flush=True)
+                  assert r['verified']==(2 if mod==eu else 1)
+                  reports.append(r)
+              assert links(raw,out)==linked and len(linked)==46
+              return out,reports
+          a,r=replay(d)
+          assert replay(d)==(a,r)
+          assert replay(a)[0]==a
+          if r[0]['revised']:
+              assert a['macro']['EUR'][16]['staging_update_receipt']['reviewed_active_vintages'][-1]['previous_site_history']['values']==d['macro']['EUR'][16]['values']
+          ev['ecb_financial_reviewed_v1']['rows']['16']['sha']='0'*64
+          b=copy.deepcopy(d)
+          assert eu.promote(b,d,ev,linked)[1]['verified']<2 and b['macro']['EUR'][16]==d['macro']['EUR'][16]
+          PY
