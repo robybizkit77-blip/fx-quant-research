@@ -25,11 +25,14 @@ jobs:
           d=read(raw)
           print("LINKED",len(links(raw,d)))
           import json,urllib.request as u
+          from concurrent.futures import ThreadPoolExecutor
           key="px-x-0602000000_101"
-          url="https://www.pxweb.bfs.admin.ch/api/v1/en/"+key+"/"+key+"/"+key+".px"
-          meta=json.load(u.urlopen(url,timeout=25))
-          print("META",meta["title"],[(x['code'],x['values'][:2],x['valueTexts'][:2],x['valueTexts'][-2:]) for x in meta['variables']])
-          q={"query":[{"code":x['code'],"selection":{"filter":"item","values":x['values'] if len(x['values'])>80 else x['values'][:1]}} for x in meta["variables"]],"response":{"format":"json"}}
-          v=json.load(u.urlopen(u.Request(url,data=json.dumps(q).encode(),headers={"Content-Type":"application/json"}),timeout=30))
-          print('RESULT',v['data'][-6:])
+          def run(suffix):
+              url="https://www.pxweb.bfs.admin.ch/api/v1/en/"+suffix
+              try:
+                  f=u.urlopen(url,timeout=22)
+                  meta=json.load(f)
+                  print("META",url,str(meta)[:300])
+              except Exception as e: print('ERR',suffix,str(e),e.read()[:180] if hasattr(e,"read") else '')
+          with ThreadPoolExecutor(5) as pool:list(pool.map(run,[key,key+'/'+key,key+'/'+key+'.px',key+'.px',key+'/'+key+'/'+key+'.px','']))
           PY
