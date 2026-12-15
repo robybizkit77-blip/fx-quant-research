@@ -1,0 +1,35 @@
+name: Official NAB and Melbourne audit
+on:
+  push:
+    branches: [research/aud-nab-mi-review]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          python - <<'PY'
+          import json,os,urllib.request as u,re,subprocess
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read
+          a=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())['macro']['AUD']
+          for i in [31,32,33,40]:
+              x=a[i];print('SRC',i,str(x.get('history_sources'))[:700],x.get('history_note'),x['values'][-6:])
+          for url in [a[40]['source_url'],a[31]['source_url'],a[31]['source_url'].replace('October','November'),'https://business.nab.com.au/']:
+              try:
+                  f=u.urlopen(url,timeout=12);b=f.read();print('URL',url,len(b))
+                  if b.startswith(b'%PDF'):
+                      t=subprocess.run(['pdftotext','-layout','-','-'],input=b,capture_output=True).stdout.decode();print('PDF',t[:150], [l for l in t.splitlines() if re.search('Forward orders|Business confidence|Business conditions',l,re.I)][:12])
+                  else:
+                      t=b.decode(errors='replace');print('HTML',[l.strip()[:400] for l in t.splitlines() if re.search('trimmed|business-survey|inflation expectations|\.xls|\.pdf',l,re.I)][:16])
+              except Exception as e:print('ERR',str(e))
+          PY
