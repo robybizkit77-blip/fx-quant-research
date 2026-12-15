@@ -24,17 +24,14 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          import re,urllib.request as u,urllib.parse,subprocess,sys,site,io
-          subprocess.run([sys.executable,'-m','pip','install','pypdf==5.9.0','-q'],check=True)
-          site.main()
-          from pypdf import PdfReader
-          url='https://www.arbeit.swiss/de/informationszentrum/arbeitsmarktstatistik-schweiz'
-          s=u.urlopen(url,timeout=25).read().decode()
-          a=re.findall(r'href="([^"]+\.pdf)"[^>]*download="(\d{4}-\d{2})_Die_Lage_auf_dem_Arbeitsmarkt_DE.pdf"',s)
-          print('LINKS',a[:2])
-          for path,k in a[:2]:
-              link=urllib.parse.urljoin(url,path)
-              b=u.urlopen(link,timeout=30).read()
-              pdf=PdfReader(io.BytesIO(b))
-              print("DETAIL",pdf.pages[17].extract_text()[550:1180].replace('\n','|'))
+          import re,urllib.request as u
+          from concurrent.futures import ThreadPoolExecutor
+          urls=['https://business.nab.com.au/nab-monthly-business-survey-november-2026/','https://business.nab.com.au/tag/business-survey/','https://www.nab.com.au/about-us/economics','https://business.nab.com.au/','https://www.nab.com.au/about-us/economics/business-survey']
+          def fetch(url):
+              try:
+                  with u.urlopen(url,timeout=18) as r:
+                      s=r.read().decode()
+                      print('NAB',url,r.url,len(s),re.findall('href="([^"]*(?:business-survey|Business%20Survey|Business-Survey|Monthly%20Business)[^"]*)"',s,re.I)[:6])
+              except Exception as e:print('ERROR',url,e)
+          with ThreadPoolExecutor(5) as pool:list(pool.map(fetch,urls))
           PY
