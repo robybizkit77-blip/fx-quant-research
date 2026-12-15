@@ -23,7 +23,8 @@ jobs:
           from validation.visual28_continuity_v1 import read
           a=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())['macro']['AUD']
           import sys,io
-          subprocess.check_call([sys.executable,'-m','pip','install','pypdf','openpyxl'])
+          subprocess.check_call([sys.executable,'-m','pip','install','--target','deps','pypdf','openpyxl'])
+          sys.path.insert(0,'deps')
           import pypdf,openpyxl
           print('SRC',a[31]['history_note'],[a[i]['values'][-6:] for i in [31,32,33]])
           for url in ['https://www.nab.com.au/content/dam/nab-email-composer/nabmarketsresearchembargo/economics/pdf/2026m11%20NAB%20Monthly%20Business%20Survey%20sdf.pdf','https://www.rba.gov.au/statistics/tables/xls/g03hist.xlsx','https://www.rba.gov.au/statistics/tables/xls/g03hist.xlsx?v=1','https://business.nab.com.au/']:
@@ -33,7 +34,7 @@ jobs:
                       t=pypdf.PdfReader(io.BytesIO(b)).pages[0].extract_text(extraction_mode='layout');print('PDF',repr(t[-3100:]))
                   elif b.startswith(b'PK'):
                       for sh in openpyxl.load_workbook(io.BytesIO(b),read_only=True):
-                          rows=list(sh.values);print('OBS',sh.title,rows[0][:5],rows[1][:5],rows[-2][:5],rows[-1][:5])
+                          rows=list(sh.values);print('OBS',sh.title,rows[:11],rows[-25:])
                   else: print('HTML',re.findall('.{50}survey.{100}',b.decode(errors='replace'),re.I)[:5])
               except Exception as e:print('ERR',str(e))
           PY
