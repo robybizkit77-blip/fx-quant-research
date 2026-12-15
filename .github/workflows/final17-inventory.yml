@@ -26,6 +26,7 @@ jobs:
           print("LINKED",len(links(raw,d)))
           import subprocess,sys,io,re
           subprocess.run([sys.executable,"-m","pip","install","pypdf","-q"],check=True)
+          import site;site.main()
           from pypdf import PdfReader
           from validation.visual28_liquidity_batch_v1 import get
           v=d['macro']['EUR'][34]
