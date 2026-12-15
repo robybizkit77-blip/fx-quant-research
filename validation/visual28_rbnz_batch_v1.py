@@ -208,7 +208,20 @@ def promote(data,current,receipt,linked,regs):
                 rows.append({"currency":"NZD","site_index":i,"label":s[2],"state":"APPENDED","reason":"RBNZ_GUARDED_APPEND","added":n})
             reports.append({"site_index":i,"code":s[1],"status":"APPEND_VERIFIED" if n else "VERIFIED_NO_NEW_PERIOD","added":n,"overlap":overlap,"shared":bool(ref),"last_date":new["last_date"],"last_value":new["last_value"],"first_release_PIT_certified":False})
         except Exception as ex:reports.append({"site_index":i,"status":"BLOCKED_REVIEW","reason":str(ex)[:250],"added":0})
-    return rows,{"status":"SOURCE_REPLAY","verified":sum(r["status"] in ("APPEND_VERIFIED","VERIFIED_NO_NEW_PERIOD") for r in reports),"added":sum(r["added"] for r in reports),"rows":reports}
+    # Frozen pre-roll snapshots: compare with official B2 observations, never append.
+    for i,active,tenor in ((33,15,"2Y"),(34,14,"10Y")):
+        try:
+            old=current["macro"]["NZD"][i]
+            need(data["macro"]["NZD"][i]==old and ("NZD",i) not in linked,"archive independent")
+            need(old["label"]==f"Rendimento {tenor} · benchmark precedente (archivio)" and old["context_only"] is True and old["frequency"]=="daily" and old["engine_series_id"]=="NZD_RATES_2016_2026_RBNZ_B2_"+tenor,"archive identity")
+            need(old["engine_reconciliation"]["policy"]=="archive_only; never splice current benchmark; automatic sync blocked","archive policy")
+            a=hist(old,"daily")
+            need(len(a)==38 and min(a)=="2026-07-29" and max(a)=="2026-09-28","frozen archive inventory")
+            p=payloads[str(active)];need(p["status"]=="ACQUIRED","B2 source unavailable")
+            v=parse(active,p);need(all(v.get(k)==q for k,q in a.items()),"full exact B2 archive overlap")
+            reports.append({"site_index":i,"status":"VERIFIED_CLOSED_ARCHIVE","added":0,"overlap":len(a),"last_date":max(a),"live_update":False,"code":S[active][1]})
+        except Exception as ex:reports.append({"site_index":i,"status":"BLOCKED_REVIEW","reason":str(ex)[:250],"added":0})
+    return rows,{"status":"SOURCE_REPLAY","verified":sum(r["status"] in ("APPEND_VERIFIED","VERIFIED_NO_NEW_PERIOD","VERIFIED_CLOSED_ARCHIVE") for r in reports),"added":sum(r["added"] for r in reports),"rows":reports}
 def main():
     import argparse
     from pathlib import Path
