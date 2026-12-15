@@ -1,0 +1,57 @@
+name: Review three blocked current official series
+on:
+  push:
+    branches: [research/visual28-current-revision-recovery-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install openpyxl==3.1.5
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Compare three current publisher editions independently without writes
+        run: |
+          python - <<'PY'
+          import json,os,base64,csv,io
+          from pathlib import Path
+          from decimal import Decimal
+          from datetime import date
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+          from validation import visual28_boc_boj_exact_residual_v1 as ca, visual28_ecb_financial_reviewed_v1 as eu, visual28_uk_paye_v1 as uk
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes());cutoff=date.today()
+          def report(name,a,b,url,sha,extra=None):
+              b={k:v for k,v in b.items() if k>=min(a)}
+              delta=[k for k in sorted(set(a)&set(b)) if a[k]!=b[k]]
+              print("REVISION_REVIEW",json.dumps({"series":name,"old":fingerprint(a),"current":fingerprint(b),"source_url":url,"source_sha":sha,"overlap":len(set(a)&set(b)),"missing":sorted(set(a)-set(b)),"revised":len(delta),"revisions":[[k,str(a[k]),str(b[k])] for k in delta],"tail":[[k,str(b[k])] for k in sorted(set(b)-set(a))],"extra":extra},default=str),flush=True)
+          def cad():
+              p=next(x for x in ca.SPECS if x["c"]=="CAD" and x["i"]==8);s=d["macro"]["CAD"][8];a=ca.hist(s,"M")
+              u=ca.url(s,p,cutoff);raw,h=ca.get(u);b=ca.parse(p,{"status":"ACQUIRED","url":u,"sha":h,"b64":base64.b64encode(raw).decode()},u,cutoff)
+              report("CAD uninsured mortgage",a,b,u,h)
+          def eur():
+              p=next(x for x in eu.SPECS if x["i"]==15);s=d["macro"]["EUR"][15];a=eu.history(s)
+              u=eu.route(p,a,cutoff);raw,h=eu.get(u);b={}
+              for x in csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))):
+                  assert x["KEY"]==p["key"] and all(x.get(k)==q for k,q in p["meta"].items())
+                  if x["OBS_VALUE"]:b[x["TIME_PERIOD"]]=Decimal(x["OBS_VALUE"])
+              report("EUR CISS",a,{k:Decimal(str(float(v))) for k,v in b.items()},u,h,{"raw_fingerprint":fingerprint(b)})
+          def gbp():
+              s=d["macro"]["GBP"][5];a=history(s,"M");r=uk.acquire(cutoff)
+              assert "archive" in r,r.get("error")
+              b={k:v for k,v in uk.parse(r["archive"]).items() if ending(k,"M")<=cutoff}
+              report("GBP PAYE",a,b,r["archive"]["url"],r["archive"]["sha"],{"page":r["page"]["url"]})
+          def safe(f):
+              try:f()
+              except Exception as e:print("REVISION_BLOCK",f.__name__,str(e),flush=True)
+          with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(safe,[cad,eur,gbp]))
+          PY
