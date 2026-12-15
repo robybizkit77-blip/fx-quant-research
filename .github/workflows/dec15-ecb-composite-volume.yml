@@ -1,0 +1,53 @@
+name: Audit ECB composite mortgage volumes from official release tables
+on:
+  push:
+    branches: [research/dec15-ecb-composite-volume]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Compare original ECB release table and explicit 24-month volume weighting
+        run: |
+          python - <<'PY'
+          import json,os,io,csv,re
+          from pathlib import Path
+          from decimal import Decimal, ROUND_HALF_UP
+          from concurrent.futures import ThreadPoolExecutor
+          from urllib.parse import urljoin
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          s=d["macro"]["EUR"][34]; a=history(s,"M")
+          print("EUR34_SITE",json.dumps(s,ensure_ascii=False),flush=True)
+          def fetch(k):
+              try:
+                  u="https://data-api.ecb.europa.eu/service/data/MIR/"+k+"?format=csvdata&startPeriod=2022-01"
+                  raw,h=get(u); rr=list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+                  z={r["TIME_PERIOD"]:Decimal(r["OBS_VALUE"])/1000 for r in rr if r["OBS_VALUE"]}
+                  print("EUR34_METADATA", k, h, json.dumps({x:rr[-1].get(x) for x in ("KEY","TITLE","TITLE_COMPL","UNIT","UNIT_MULT","FREQ","DECIMALS","COLLECTION")}),flush=True)
+                  for window in (1,24):
+                      kk=sorted(z); b={p:(sum(z[v] for v in kk[j-window+1:j+1])/window).quantize(Decimal("0.01"),rounding=ROUND_HALF_UP) for j,p in enumerate(kk) if j>=window-1}
+                      print("EUR34_COMPARISON",k,window,json.dumps({p:[str(a.get(p)),str(b.get(p))] for p in sorted(set(a)|{k for k in b if k>max(a)})}),flush=True)
+              except Exception as e:print("EUR34_API_BLOCKED",k,str(e),flush=True)
+          keys=["M.U2.B.A2C.A.B.A.2250.EUR.N","M.U2.B.A2C.AM.B.A.2250.EUR.N","M.U2.B.A2C.AM.R.A.2250.EUR.N"]
+          with ThreadPoolExecutor(4) as pool:list(pool.map(fetch,keys))
+          for u in ["https://www.ecb.europa.eu/press/stats/mfi/html/ecb.mir2612~27f1addf40.en.html","https://www.ecb.europa.eu/press/stats/mfi/html/ecb.mir2611~2502265512.en.html"]:
+              try:
+                  raw,h=get(u); t=raw.decode("utf-8","replace")
+                  print("EUR34_RELEASE",u,h,flush=True)
+                  for m in re.finditer(r"Data for bank interest rates for households|Table 2|\.pdf",t,re.I):
+                      part=t[max(0,m.start()-250):m.end()+200]
+                      print("EUR34_RELEASE_FRAGMENT",part[:500].replace("\n"," "),flush=True)
+              except Exception as e:print("EUR34_RELEASE_BLOCKED",str(e),flush=True)
+          PY
