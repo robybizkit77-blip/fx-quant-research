@@ -42,11 +42,11 @@ jobs:
               u=urljoin(page,href)
               try:
                   r,name=archive(u)
-                  if r==root and name in ("8731001.xlsx","8731002.xlsx","8731003.xlsx","8731004.xlsx"):urls.add(u)
+                  if r==root and name in ("8731009.xlsx","87310010.xlsx","87310011.xlsx","87310012.xlsx","87310013.xlsx","87310014.xlsx"):urls.add(u)
               except Exception:
                   pass
           print("ABS_TABLE1_LINKS",json.dumps(sorted(urls)),flush=True)
-          assert 0<len(urls)<=4,"Expected bounded table 1 candidates"
+          assert 0<len(urls)<=6,"Expected bounded table 1 candidates"
           matched=[]
           for u in sorted(urls, key=lambda x: (not bool(re.search(r"(?:table|[/_-])\s*0?1(?:\D|$)",x,re.I)),x)):
               raw,h=get(u);wb=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
@@ -61,7 +61,7 @@ jobs:
                           if not i or not isinstance(code,str) or not re.fullmatch(r"A\d+[A-Z]",code):continue
                           meta={norm(r[0]):r[i] for r in head[:-1] if r[0] is not None and len(r)>i}
                           title=meta.get("title") or head[0][i]
-                          if norm(meta.get("series type"))!="seasonally adjusted":continue
+                          if norm(meta.get("series type"))!="seasonally adjusted" or "australia" not in norm(title):continue
                           if norm(meta.get("unit") or meta.get("units")) not in ("number","no.","no","number of units","number of dwellings"):continue
                           vals=scan(wb,[(24,{"source_series_id":code})])[code]
                           if len(vals)!=1:continue
@@ -71,5 +71,5 @@ jobs:
                           print("ABS_PERMIT_CANDIDATE",json.dumps(report,default=str),flush=True)
                           matched.append(report)
               finally:wb.close()
-          assert matched,"No candidate matching the national seasonally adjusted dwelling definition"
+          assert matched and max(x["recent_14_exact"] for x in matched)==14,"National exact recent observations not yet identified"
           PY
