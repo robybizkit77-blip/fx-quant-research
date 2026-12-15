@@ -24,13 +24,14 @@ jobs:
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw)
           print("LINKED",len(links(raw,d)))
-          import re,urllib.request as u
-          from validation.visual28_liquidity_batch_v1 import get
-          from validation.visual28_fso_source_review_v1 import AssetPage
-          page="https://statistik.admin.ch/en/asset/36832589"
-          s=get(page)[0].decode()
-          p=AssetPage();p.feed(s)
-          print('LINKS',[(u,t) for u,t in p.links if '/asset/' in u or 'pxweb' in u or '/master' in u][:10])
-          print("REF",[(u[:240],t[:85]) for u,t in p.links if 'http' in u and not 'statistik.admin.ch' in u][-18:])
-          print("REF2",re.findall(r'.{0,80}(?:0602000000_101|assetDownload|stat-tab|STAT-TAB|.swiss/).{0,130}',s,re.I)[:12])
+          import urllib.request as u,re
+          from concurrent.futures import ThreadPoolExecutor
+          urls=['https://stats.swiss/vis?lc=en&df%5bds%5d=disseminate&df%5bid%5d=DF_BESTA_EMPL1&df%5bag%5d=CH1.BESTA&df%5bvs%5d=1.0.0','https://stats.swiss/config.json','https://stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/all?format=csvfile','https://api.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/all?format=csvfile']
+          def fetch(url):
+              try:
+                  with u.urlopen(url,timeout=22) as r:
+                      s=r.read().decode()
+                      print('STAT',url,r.url,len(s),s[:110],re.findall('.{0,55}(?:disseminate|/rest|sdmx|\.json|config.js).{0,70}',s,re.I)[:8])
+              except Exception as e: print('ERROR',url,e)
+          with ThreadPoolExecutor(4) as pool:list(pool.map(fetch,urls))
           PY
