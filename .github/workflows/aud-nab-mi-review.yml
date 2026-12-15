@@ -23,16 +23,44 @@ jobs:
           from validation.visual28_continuity_v1 import read
           a=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())['macro']['AUD']
           import sys,io
-          subprocess.check_call([sys.executable,'-m','pip','install','--target','deps','pypdf','openpyxl'])
+          subprocess.check_call([sys.executable,'-m','pip','install','--target','deps','pypdf==7.4.0','openpyxl==3.1.5'])
           sys.path.insert(0,'deps')
           import pypdf,openpyxl
           print('SRC',a[31]['history_note'],[a[i]['values'][-6:] for i in [31,32,33]])
           url='https://www.nab.com.au/content/dam/nab-email-composer/nabmarketsresearchembargo/economics/pdf/2026m11%20NAB%20Monthly%20Business%20Survey%20sdf.pdf'
           b=u.urlopen(url,timeout=12).read()
-          for page in pypdf.PdfReader(io.BytesIO(b)).pages:
-              t=page.extract_text(extraction_mode='layout')
-              print('PDF',[l for l in t.splitlines() if re.search('Table 1|Sep|forward orders|business confidence|business conditions',l,re.I)][:10])
+          import copy,hashlib
+          def parse(blob):
+              pages=pypdf.PdfReader(io.BytesIO(blob)).pages
+              t=[' '.join(p.extract_text(extraction_mode='layout').split()) for p in (pages[0],pages[2],pages[3])]
+              assert t[0].startswith("November 2026 NAB Monthly Business Survey")
+              matches=re.findall(r'Fell (\d+)pts to (-?\d+) index points',t[0])
+              assert len(matches)==2 and 'Business Confidence Business Conditions' in t[0]
+              m=re.findall(r'Forward orders rose (\d+)pts to (-?\d+) index points',t[2])
+              assert len(m)==1
+              return [(int(v),int(v)+int(d)) for d,v in matches]+[(int(v),int(v)-int(d)) for d,v in m]
+          def replay(old,blob):
+              out=copy.deepcopy(old)
+              for i,(v,prior),sid in zip([31,32,33],parse(blob),['NAB_BUSINESS_CONFIDENCE','NAB_BUSINESS_CONDITIONS','NAB_FORWARD_ORDERS']):
+                  x=out[i]
+                  assert x['source_series_id']==sid and len(x['values'])==len(x['dates'])==x['observation_count']
+                  assert sorted(set(x['dates']))==x['dates'] and x['values'][x['dates'].index('2026-10')]==prior
+                  if x['dates'][-1]=='2026-11':
+                      assert x['values'][-1]==v
+                      continue
+                  assert x['dates'][-1]=='2026-10'
+                  x['dates'].append('2026-11');x['values'].append(v)
+                  x.update(last_value=v,last_date='2026-11',observation_count=len(x['dates']),source_url=url)
+                  x['review_only_nab']={'sha256':hashlib.sha256(blob).hexdigest(),'prior_url':old[i]['source_url'],'historical_certification':False}
+                  assert x['values'][:-1]==old[i]['values'] and x['dates'][:-1]==old[i]['dates']
+              return out
+          d=replay(a,b)
+          assert d==replay(a,b)==replay(d,b)
+          print('CHECK NAB REPLAY',parse(b),hashlib.sha256(b).hexdigest())
           rows=openpyxl.load_workbook(io.BytesIO(u.urlopen('https://www.rba.gov.au/statistics/tables/xls/g03hist.xlsx',timeout=15).read()),read_only=True,data_only=True)['Data'].values
           z={r[0].strftime('%Y-%m'):r[1] for r in rows if hasattr(r[0],'strftime') and r[1]!=None}
           print('CHECK',[(k,v,z[k]) for k,v in zip(a[40]['dates'],a[40]['values']) if k in z])
+          pairs=[(v,z[k]) for k,v in zip(a[40]['dates'],a[40]['values']) if k in z]
+          assert len(pairs)==8 and all(round(v,1)==x for x,v in pairs)
+          print('CHECK RBA partial only',len(pairs))
           PY
