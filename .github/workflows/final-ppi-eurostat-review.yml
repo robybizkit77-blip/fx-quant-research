@@ -1,0 +1,72 @@
+name: Final PPI published rate and Eurostat source retry
+on:
+  push:
+    branches: [research/final-ppi-and-eurostat]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        family: [ppi, eurostat]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+          python - <<'PY'
+          import json,os,base64,csv,io,time
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_eurostat_direct_bulk_v1 import history,ending
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);assert len(links(raw,d))==46
+          cutoff=date.today()
+          if os.environ["FAMILY"]=="ppi":
+              from validation.visual28_uk_prices_residual_v1 import PPI,acquire,parse_ppi,archive_period,prior
+              ev=acquire(cutoff);ppi,rd=parse_ppi(ev["ppi"],cutoff)
+              table=list(csv.reader(io.StringIO(base64.b64decode(ev["ppi"]["b64"]).decode("utf-8-sig"))))
+              codes=next(x for x in table if x and x[0].strip().lower()=="cdid")
+              titles=table[0];print("PPI_RELEASE",rd,ev["ppi"]["sha"])
+              for i,(code,lag,n) in PPI.items():
+                  if i==140:continue
+                  s=d["macro"]["GBP"][i];a=history(s,"M");p=s["current_vintage_provenance"]
+                  old={k:Decimal(str(v)) for k,v in p["published_overlap_values"].items()}
+                  z=ppi[code];derived={k:Decimal(str(round((float(v)/float(z[prior(k,lag)])-1)*100,4))) for k,v in z.items() if prior(k,lag) in z and z[prior(k,lag)]}
+                  print("PPI_SITE",i,json.dumps({k:v for k,v in p.items() if k not in ("published_overlap_values","overlap_audit")},default=str)[:2000])
+                  stem={"GHIP":"Inputs into production of Manufactured products","GB7S":"Manufactured products, excluding Duty","GD74":"IMPORT - ATC Total"}[code]
+                  for j,t in enumerate(titles):
+                      if not j or stem.lower() not in t.lower() or j>=len(codes):continue
+                      if "index" in t.lower() and "rate" not in t.lower() and "%" not in t:continue
+                      b={}
+                      for row in table:
+                          if len(row)<=j:continue
+                          k=archive_period(row[0],"M")
+                          if not k or ending(k,"M")>cutoff:continue
+                          try:num=Decimal(row[j].strip().replace(",",""))
+                          except:continue
+                          if num.is_finite():b[k]=num
+                      if not b:continue
+                      common=set(old)&set(b)
+                      print("PPI_CANDIDATE",i,codes[j],t,json.dumps({"n":len(b),"overlap":len(common),"old_equals":sum(old[k]==b[k] for k in common),"derived_close":sum(abs(derived[k]-b[k])<=Decimal("0.15") for k in set(b)&set(derived)),"derived_overlap":len(set(b)&set(derived)),"last":{k:str(b[k]) for k in sorted(b)[-15:]},"pin":fingerprint(b)},ensure_ascii=False))
+          else:
+              from validation.visual28_eurostat_core_residual_v1 import source,SPECS
+              for i in [6,46]:
+                  for retry in range(3):
+                      try:
+                          s=d["macro"]["EUR"][i];ev=source(s,i)
+                          a,v,flags,jv,url,h,ju,jh=source(s,i,ev)
+                          f=SPECS[i]["key"][0]
+                          v={k:q for k,q in v.items() if k>=min(a) and ending(k,f)<=cutoff};jv={k:q for k,q in jv.items() if k>=min(a) and ending(k,f)<=cutoff}
+                          print("EU_FINAL",i,json.dumps({"dual":v==jv,"n":len(a),"coverage":set(a)<=set(v),"revisions":sum(a[k]!=v[k] for k in a if k in v),"tail":{k:str(v[k]) for k in v if k>max(a)},"flags":flags},default=str),flush=True);break
+                      except Exception as e: print("EU_FINAL_BLOCK",i,retry,str(e)[:300],flush=True);time.sleep(2)
+          PY
