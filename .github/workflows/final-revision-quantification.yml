@@ -1,0 +1,55 @@
+name: Quantify held UK and OECD official revisions before admission
+on:
+  push:
+    branches: [research/final-revision-quantification]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [uk, oecd]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: |
+          python - <<'PY'
+          import json,os,base64
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);assert len(links(raw,d))==46
+          cutoff=date.today()
+          def compare(c,i,a,b,sha,tol=Decimal(0),extra=None):
+              b={k:v for k,v in b.items() if k>=min(a)};common=set(a)&set(b)
+              dif=[[k,str(a[k]),str(b[k])] for k in sorted(common) if abs(a[k]-b[k])>tol]
+              print("REVISION_REVIEW",json.dumps({"c":c,"i":i,"n":len(a),"overlap":len(common),"missing":sorted(set(a)-set(b)),"different":len(dif),"max_diff":str(max((abs(a[k]-b[k]) for k in common),default=0)),"sample":dif[-12:],"tail":{k:str(b[k]) for k in sorted(b) if k>max(a)},"old_pin":fingerprint(a),"new_pin":fingerprint(b),"source_sha":sha,"extra":extra},ensure_ascii=False),flush=True)
+          if os.environ["FAMILY"]=="uk":
+              from validation.visual28_uk_prices_residual_v1 import acquire,parse_hpi,parse_ppi,PPI,HPI,prior
+              ev=acquire(cutoff);ppi,rd=parse_ppi(ev["ppi"],cutoff);hpi=parse_hpi(ev["hpi"],cutoff)
+              for i,(code,lag,n) in PPI.items():
+                  s=d["macro"]["GBP"][i];a=history(s,"M");z=ppi[code]
+                  b={k:Decimal(str(round((float(v)/float(z[prior(k,lag)])-1)*100,4))) for k,v in z.items() if prior(k,lag) in z and z[prior(k,lag)]}
+                  compare("GBP",i,a,b,ev["ppi"]["sha"],extra={"release":rd,"old_published_overlay":s["current_vintage_provenance"].get("published_overlap_values",{})})
+              for i,(col,unit) in HPI.items():
+                  compare("GBP",i,history(d["macro"]["GBP"][i],"M"),hpi[col],ev["hpi"]["sha"],extra={"edition":ev["hpi"]["month"]})
+          else:
+              from validation.visual28_fred_precision_v1 import acquire_one,history as qhistory,csv_values
+              code,ev=acquire_one("NAEXKP02CAQ657S")
+              compare("CAD",31,qhistory(d["macro"]["CAD"][31]),csv_values(base64.b64decode(ev["csv_b64"]),code),ev["source_sha256"],Decimal("0.00000051"),extra=ev["meta"])
+              from validation.visual28_au_cli_reviewed_v1 import acquire as au,cf_history,CODE
+              ev=au(cutoff)["row"];compare("AUD",23,cf_history(d["macro"]["AUD"][23]),csv_values(base64.b64decode(ev["csv_b64"]),CODE),ev["source_sha256"],extra=ev["meta"])
+          PY
