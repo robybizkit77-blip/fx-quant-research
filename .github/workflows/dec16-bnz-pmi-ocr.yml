@@ -1,0 +1,38 @@
+name: Replay two official BNZ PMI series with preserved archive
+on:
+  push:
+    branches: [research/dec16-bnz-pmi-ocr]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: pip install pypdf==5.9.0
+      - run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_bnz_pmi_rolling_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);ev=acquire(date.today());assert len(linked)==46
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,ev,linked);rb,pb=promote(b,d,ev,linked)
+          print("PMI_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["rolling_verified"]==2 and pa["verified"]==0 and pa["added"]==2 and pa["revised"]==7 and links(raw,a)==linked
+          for i,x in [(44,54.1),(45,55.9)]:
+              assert a["macro"]["NZD"][i]["last_value"]==x
+              assert a["macro"]["NZD"][i]["staging_update_receipt"]["previous_site_history"]["values"]==d["macro"]["NZD"][i]["values"]
+          c=copy.deepcopy(a);rc,pc=promote(c,a,ev,linked);assert c==a and not rc and pc["rolling_verified"]==2
+          ev["docs"][0]["sha"]="0"*64
+          c=copy.deepcopy(d);rc,pc=promote(c,d,ev,linked);assert c==d and not rc and pc["rolling_verified"]==0
+          PY
