@@ -1,0 +1,63 @@
+name: Private Control Room editorial preview
+on:
+  push:
+    branches: [control-room-narrative-v1]
+    paths: ['.github/workflows/control-room-narrative-preview.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0
+      - name: Build canonical candidate without acquisition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/editorial"
+          lock=validation/visual28_checkpoint_lock_v1.json
+          python -m tools.visual28_checkpoint_view --lock "$lock" --output "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_dark_desk_browser_v1 --html "$RUNNER_TEMP/editorial/index.html"
+      - name: Render Control Room on desktop and mobile
+        run: |
+          python - <<'PY'
+          import os, shutil, pathlib, threading, functools
+          from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+          from playwright.sync_api import sync_playwright
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'editorial'
+          server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(SimpleHTTPRequestHandler,directory=str(root)))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path=shutil.which('google-chrome'),args=['--no-sandbox'])
+              for width,height in [(1440,1000),(390,844)]:
+                  page=browser.new_page(viewport={'width':width,'height':height})
+                  page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(('http://127.0.0.1:','data:','blob:')) else r.abort())
+                  page.goto(f'http://127.0.0.1:{server.server_port}/index.html',wait_until='load')
+                  page.locator('.c2-open').wait_for()
+                  intro=page.locator('.c2-open').inner_text()
+                  evolution=page.locator('.c5-evolution').inner_text()
+                  assert 'WANT/CAN' in intro or 'mandato' in intro, intro
+                  assert 'governativo a due anni' in intro or 'copertura sufficiente' in intro, intro
+                  assert 'Azioni in calo, volatilità e spread del credito in aumento' in evolution, evolution
+                  assert 'recupero sulle date comuni' not in evolution
+                  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+                  page.locator('.c2-open').screenshot(path=root/f'control-room-{width}.png')
+                  (root/f'control-room-{width}.txt').write_text(intro+'\n\n'+evolution,encoding='utf-8')
+                  print(width, intro, evolution)
+                  page.close()
+              browser.close()
+          server.shutdown()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: control-room-editorial-evidence
+          path: |
+            ${{ runner.temp }}/editorial/control-room-*.png
+            ${{ runner.temp }}/editorial/control-room-*.txt
+          retention-days: 7
