@@ -32,6 +32,8 @@ def create(raw_zip, lock):
     out = integrate_dark_desk(out)
     from tools.visual28_control_room_narrative_v1 import integrate_control_room
     out = integrate_control_room(out)
+    from tools.visual28_macro_narrative_v1 import integrate_macro_narrative
+    out = integrate_macro_narrative(out)
     return out, {'status':'PRIVATE_DOWNLOADABLE_VIEW','publication':False,'checkpoint':lock['release_tag'],'observations':receipt['observations_after'],'browser_contracts':len(config),'rates_desk':rates_report,'pricing_desk':pricing_report,'sha256':sha(out)}
 
 def main():
