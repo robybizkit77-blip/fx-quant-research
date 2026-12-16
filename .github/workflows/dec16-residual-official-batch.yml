@@ -1,0 +1,43 @@
+name: Replay two official ANZ rolling connectors
+on:
+  push:
+    branches: [research/dec16-residual-official-batch]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: pip install pypdf==5.9.0
+      - run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_anz_rolling_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);ev=acquire(date.today());assert len(linked)==46
+          a=copy.deepcopy(d);r,p=promote(a,d,ev,linked);print("ANZ_CURRENT",json.dumps(p),flush=True)
+          assert p["rolling_verified"]==2 and p["verified"]==0 and a==d and not r
+          prior=copy.deepcopy(d)
+          for i in (42,43):
+              s=prior["macro"]["NZD"][i];s["dates"].pop();s["values"].pop();s.update(last_date=s["dates"][-1],last_value=s["values"][-1],observation_count=len(s["dates"]))
+          a=copy.deepcopy(prior);b=copy.deepcopy(prior)
+          ra,pa=promote(a,prior,ev,linked);rb,pb=promote(b,prior,ev,linked)
+          print("ANZ_APPEND",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["added"]==2 and links(raw,a)==linked
+          for i in (42,43):
+              assert a["macro"]["NZD"][i]["values"]==d["macro"]["NZD"][i]["values"]
+          c=copy.deepcopy(a);rc,pc=promote(c,a,ev,linked);assert c==a and not rc and pc["rolling_verified"]==2
+          ev["docs"][-1]["sha"]="0"*64
+          c=copy.deepcopy(prior);rc,pc=promote(c,prior,ev,linked);assert c==prior and not rc and pc["rolling_verified"]==0
+          PY
