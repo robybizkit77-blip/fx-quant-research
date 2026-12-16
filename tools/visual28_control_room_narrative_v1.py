@@ -7,7 +7,7 @@ function crNarrativeRisk(risk,later){
  const [eq,vol,credit]=[1,2,3].map(i=>Math.sign(risk.last[i]-risk.first[i]));
  const adverse=eq<0&&vol>0&&credit>0, favorable=eq>0&&vol<0&&credit<0;
  let base=adverse?'Azioni in calo, volatilità e spread del credito in aumento: le tre evidenze indicano un deterioramento concorde del rischio sulle date comuni.':favorable?'Azioni in recupero, volatilità e spread del credito in calo: le tre evidenze indicano condizioni di rischio più favorevoli sulle date comuni.':'Azioni, volatilità e credito non danno una conferma univoca sulle date comuni: il regime di rischio resta misto.';
- if(later.stress)base+=' Nella seduta successiva azioni e volatilità segnalano pressione; manca la conferma del credito sulla stessa seduta.';
+ if(later.stress)base+=' Nella seduta successiva azioni e volatilità segnalano pressione; la conferma del credito va verificata sulla stessa seduta.';
  return base+' I prezzi non identificano i flussi effettivi degli operatori.';
 }
 function crNarrativeMacro(pos,neg,models){
