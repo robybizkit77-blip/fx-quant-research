@@ -75,10 +75,14 @@ def promote(data,current,receipt,linked):
             need(ending(hi,"quarterly")<=cutoff,"future observation")
             maxdiff=max(abs(a[d]-b[d]) for d in a)
             revised_pair=False
+            revised_cad=False
             if c=="EUR" and i in GDP_EDITION and maxdiff>Decimal(s["tol"]):
                 previous,edition,different=GDP_EDITION[i]
                 need(fingerprint(a)==previous and fingerprint({k:b[k] for k in b if k>=min(a)})==edition and ev["source_sha256"]==GDP_SHA and sum(abs(a[k]-b[k])>Decimal(s["tol"]) for k in a)==different,"unreviewed GDP edition")
                 revised_pair=True
+            elif c=="CAD" and i==31 and maxdiff>Decimal(s["tol"]):
+                need(fingerprint(a)=="b26da37fe805cbbaa0cfbb59a6fc98b6b4901f26a1ef80a902f5eb7366637044" and fingerprint({k:b[k] for k in b if k>=min(a)})=="43e5c539e390f5402ca54c9b7b79c2530571e4d66fc79ece5d0e9d6b99ad262a" and ev["source_sha256"]=="64a369ad8b391f25570bafd16284d9afa25185b7a11ef0804f17988fa849296d" and sum(abs(a[k]-b[k])>Decimal(s["tol"]) for k in a)==14,"unreviewed Canadian consumption edition")
+                revised_cad=True
             else:
                 need(maxdiff<=Decimal(s["tol"]),"historical revision beyond reviewed precision")
             tail=sorted((d,v) for d,v in b.items() if d>hi and ending(d,"quarterly")<=cutoff)
@@ -92,15 +96,22 @@ def promote(data,current,receipt,linked):
                 out["staging_update_receipt"]={"status":"FRED_GDP_PAIR_REVIEWED","fred_id":code,"source_sha256":ev["source_sha256"],"table_sha256":ev["table_sha256"],"reviewed_run":49338450548,"first_release_PIT_certified":False,"previous_site_history":{k:copy.deepcopy(old[k]) for k in ("dates","values","last_date","last_value","observation_count")},"prior_staging_update_receipt":old.get("staging_update_receipt")}
                 need(not tail,"reviewed edition excludes new periods")
                 updates.append((c,i,out,{"currency":c,"site_index":i,"label":s["label"],"state":"REVISED","reason":"FRED_GDP_PAIR_REVIEWED","added":0,"revised":sum(x!=y for x,y in zip(old["values"],out["values"]))}))
+            elif revised_cad:
+                out["values"]=[float(round(b[d],s["digits"])) for d in a]+[float(round(v,s["digits"])) for d,v in tail]
+                out["dates"] += [fmt(d,old["last_date"]) for d,v in tail]
+                out.update(last_value=out["values"][-1],last_date=out["dates"][-1],observation_count=len(out["dates"]))
+                need(all(abs(v-b[d])<=Decimal(s["tol"]) for d,v in history(out).items()),"reviewed Canada roundtrip")
+                out["staging_update_receipt"]={"status":"FRED_CAD_CONSUMPTION_REVIEWED","fred_id":code,"source_sha256":ev["source_sha256"],"table_sha256":ev["table_sha256"],"reviewed_run":49800207060,"first_release_PIT_certified":False,"previous_site_history":{k:copy.deepcopy(old[k]) for k in ("dates","values","last_date","last_value","observation_count")},"prior_staging_update_receipt":old.get("staging_update_receipt")}
+                updates.append((c,i,out,{"currency":c,"site_index":i,"label":s["label"],"state":"REVISED","reason":"FRED_CAD_CONSUMPTION_REVIEWED","added":len(tail),"revised":sum(x!=y for x,y in zip(old["values"],out["values"]))}))
             elif tail:
                 out["dates"] += [fmt(d,old["last_date"]) for d,v in tail]
                 out["values"] += [float(round(v,s["digits"])) for d,v in tail]
                 out.update(last_date=out["dates"][-1],last_value=out["values"][-1],observation_count=len(out["dates"]))
                 # NZ unemployment is exact at its published one decimal; retain exact source if not rounded.
                 need(all(abs(history(out)[d]-v)<=Decimal(s["tol"]) for d,v in tail) and list(history(out).items())[:len(a)]==list(a.items()),"append precision and preservation")
-                out["staging_update_receipt"]={"status":"FRED_PRECISION_VERIFIED","fred_id":code,"source_sha256":ev["source_sha256"],"table_sha256":ev["table_sha256"],"tolerance":s["tol"],"transform":s["mode"],"added":len(tail),"first_release_PIT_certified":False}
+                out["staging_update_receipt"]={"status":"FRED_PRECISION_VERIFIED","fred_id":code,"source_sha256":ev["source_sha256"],"table_sha256":ev["table_sha256"],"tolerance":s["tol"],"transform":s["mode"],"added":len(tail),"first_release_PIT_certified":False,"prior_staging_update_receipt":old.get("staging_update_receipt")}
                 updates.append((c,i,out,{"currency":c,"site_index":i,"label":s["label"],"state":"APPENDED","reason":"FRED_PRECISION_VERIFIED","added":len(tail)}))
-            reports.append({"c":c,"i":i,"code":code,"status":"REVISED_VERIFIED" if revised_pair else ("APPEND_VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD"),"added":len(tail),"revised":sum(x!=y for x,y in zip(old["values"],out["values"])) if revised_pair else 0,"overlap":len(a),"max_abs_difference":str(maxdiff)})
+            reports.append({"c":c,"i":i,"code":code,"status":"REVISED_VERIFIED" if revised_pair or revised_cad else ("APPEND_VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD"),"added":len(tail),"revised":sum(x!=y for x,y in zip(old["values"],out["values"])) if revised_pair or revised_cad else 0,"overlap":len(a),"max_abs_difference":str(maxdiff)})
         except Exception as e:reports.append({"c":c,"i":i,"code":code,"status":"BLOCKED_REVIEW","reason":str(e)[:250],"added":0})
     pair=[r for r in reports if r["c"]=="EUR"]
     if any(r["status"]=="BLOCKED_REVIEW" for r in pair) or len({r["added"] for r in pair})!=1 or len({r["status"]=="REVISED_VERIFIED" for r in pair})!=1:

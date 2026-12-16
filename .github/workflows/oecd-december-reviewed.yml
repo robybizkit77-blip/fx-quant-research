@@ -1,0 +1,38 @@
+name: Reconfirm OECD Canada consumption and Australian CLI
+on:
+  push:
+    branches: [fix/oecd-december-reviewed]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_fred_precision_v1 import acquire_one,promote as pc
+          from validation.visual28_au_cli_reviewed_v1 import acquire,promote as pa
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);assert len(links(raw,d))==46
+          for c,i,fn,ev in [("CAD",31,pc,{"fred_precision_v1":{"status":"ACQUIRED","cutoff":date.today().isoformat(),"rows":dict([acquire_one("NAEXKP02CAQ657S")])}}),("AUD",23,pa,{"au_cli_reviewed_v1":acquire(date.today())})]:
+              out=copy.deepcopy(d);rows,report=fn(out,d,ev,set())
+              print("OECD_REVIEW",c,json.dumps(report),flush=True)
+              assert len(rows)==1 and rows[0]["state"]=="REVISED" and rows[0]["added"]==1
+              old=d["macro"][c][i];new=out["macro"][c][i]
+              assert new["dates"][:len(old["dates"])]==old["dates"]
+              assert new["staging_update_receipt"]["previous_site_history"]["values"]==old["values"]
+              replay=copy.deepcopy(out);rows,report=fn(replay,out,ev,set())
+              print("OECD_REPLAY",c,json.dumps(report),flush=True)
+              assert not rows and replay==out and any(r["i"]==i and r["c"]==c and r["status"]=="VERIFIED_NO_NEW_PERIOD" for r in report["rows"])
+          PY
