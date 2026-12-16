@@ -64,7 +64,7 @@ def acquire(cutoff):
     try:
         try:out["release"]=pack(RELEASE);published(out["release"],SPECS[0])
         except Exception:
-            need(cutoff==date(2026,12,15),"current BLS table unavailable");out["release"]=pack(INITIAL)
+            need(cutoff>=date(2026,12,10),"archive release not yet eligible");out["release"]=pack(INITIAL);published(out["release"],SPECS[0])
     except Exception as e:out["error"]=str(e)[:250];return out
     for p in SPECS:
         try:out["rows"][str(p["i"])]=pack(url(p))
