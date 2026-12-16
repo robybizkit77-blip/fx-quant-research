@@ -1,0 +1,50 @@
+name: Extract and compare official BNZ PMI table images
+on:
+  push:
+    branches: [research/dec16-bnz-pmi-ocr]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          if ! command -v tesseract >/dev/null || ! command -v pdftoppm >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq tesseract-ocr poppler-utils
+          fi
+          python -m pip install pypdf==5.9.0
+      - run: |
+          python - <<'PY'
+          import re,os,base64,subprocess
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin,urlparse
+          from validation.visual28_bnz_rolling_v1 import pack,unpack,INDEX
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.urls=set()
+              def handle_starttag(self,t,a):
+                  if t!="a":return
+                  u=urljoin(INDEX,dict(a).get("href",""));p=urlparse(u)
+                  if p.scheme=="https" and p.hostname=="www.bnz.co.nz" and re.fullmatch(r"/assets/markets/research/[^/]*BNZ-BusinessNZ-PMI[^/]*\.pdf",p.path,re.I):self.urls.add(u)
+          p=P();p.feed(unpack(pack(INDEX)).decode("utf-8",errors="replace"))
+          print("PMI_URLS",sorted(p.urls),flush=True)
+          from pypdf import PdfReader
+          for n,u in enumerate(sorted(p.urls)):
+              r=pack(u);f=Path(os.environ["RUNNER_TEMP"])/f"pmi-{n}.pdf";f.write_bytes(unpack(r))
+              pdf=PdfReader(f);print("PMI_SOURCE",u,r["sha"],len(pdf.pages),flush=True)
+              for i,page in enumerate(pdf.pages):
+                  t=page.extract_text(extraction_mode="layout") or ""
+                  print("PAGE",n,i+1,"TEXT",t[:9000],flush=True)
+                  if i in (2,3,4) and len(t)<300:
+                      pref=str(f.with_suffix(""))+f"-p{i+1}"
+                      subprocess.run(["pdftoppm","-f",str(i+1),"-l",str(i+1),"-r","300","-png","-singlefile",str(f),pref],check=True)
+                      for mode in ("6","11"):
+                          out=subprocess.check_output(["tesseract",pref+".png","stdout","--psm",mode],stderr=subprocess.DEVNULL,text=True)
+                          print("OCR",n,i+1,mode,out[:12000],flush=True)
+          PY
