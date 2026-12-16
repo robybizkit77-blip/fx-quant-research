@@ -1,0 +1,72 @@
+name: Reconcile official ANZ and BusinessNZ historical archives
+on:
+  push:
+    branches: [research/final-survey-archive-recheck]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [anz, businessnz]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install pypdf==5.9.0 xlrd==2.0.2
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: |
+          python - <<'PY'
+          import json,os,io,copy
+          from pathlib import Path
+          from datetime import date
+          from html.parser import HTMLParser
+          from concurrent.futures import ThreadPoolExecutor
+          from urllib.parse import urljoin
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);assert len(links(raw,d))==46
+          f=os.environ["FAMILY"]
+          if f=="anz":
+              from validation.visual28_anz_rolling_v1 import INDEX,month,table,pack,unpack
+              class P(HTMLParser):
+                  def __init__(self):super().__init__();self.urls=set()
+                  def handle_starttag(self,t,a):
+                      if t!="a":return
+                      u=urljoin(INDEX,dict(a).get("href",""))
+                      try:
+                          if month(u)<=date.today():self.urls.add(u)
+                      except Exception:pass
+              p=P();p.feed(unpack(pack(INDEX)).decode("utf-8",errors="replace"));assert len(p.urls)<=120
+              site={i:history(d["macro"]["NZD"][i],"M") for i in (42,43)}
+              def fetch(u):
+                  try:
+                      r=pack(u);v=table(r);return (u,r["sha"],v)
+                  except Exception as e:print("ANZ_ARCHIVE_BLOCK",u,str(e)[:150],flush=True);return None
+              with ThreadPoolExecutor(5) as pool:docs=[r for r in pool.map(fetch,sorted(p.urls)) if r]
+              for i,a in site.items():
+                  z={}
+                  for u,h,v in sorted(docs,key=lambda r:month(r[0])):
+                      for k,q in v[i].items():z.setdefault(k,[]).append((str(q),u,h))
+                  common=set(a)&set(z);exact=[k for k in common if any(str(a[k])==q for q,_,_ in z[k])]
+                  print("ANZ_FULL_ARCHIVE",json.dumps({"i":i,"site":len(a),"urls":len(p.urls),"parsed":len(docs),"overlap":len(common),"exact":len(exact),"missing":sorted(set(a)-set(z)),"different":[[k,str(a[k]),z[k]] for k in sorted(common-set(exact))],"evidence":{k:z[k] for k in sorted(common)}},ensure_ascii=False),flush=True)
+          else:
+              import xlrd
+              urls=["https://businessnz.org.nz/__data/assets/excel_doc/0003/73875/PMI-Time-Series-Data.xls?v=10.26_fixed","https://businessnz.org.nz/__data/assets/excel_doc/0008/73916/PSI-Time-Series-Data.xls?v=10.26","https://businessnz.org.nz/__data/assets/excel_doc/0009/73917/PCI-Time-Series-Data.xls?v=10.26"]
+              def check(u):
+                  try:
+                      b,h=get(u);assert b.startswith(bytes.fromhex("d0cf11e0")), "not an XLS workbook"
+                      w=xlrd.open_workbook(file_contents=b)
+                      print("BNZ_WORKBOOK",json.dumps({"u":u,"sha":h,"sheets":[{"name":s.name,"n":s.nrows,"cols":s.ncols,"head":[s.row_values(i)[:25] for i in range(min(s.nrows,12))],"tail":[s.row_values(i)[:25] for i in range(max(0,s.nrows-4),s.nrows)]} for s in w.sheets()]},default=str),flush=True)
+                  except Exception as e:print("BNZ_WORKBOOK_BLOCK",u,str(e)[:250],flush=True)
+              with ThreadPoolExecutor(3) as pool:list(pool.map(check,urls))
+          PY
