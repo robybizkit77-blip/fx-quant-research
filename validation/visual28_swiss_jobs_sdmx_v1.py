@@ -56,7 +56,16 @@ def promote(data,current,ev,linked):
     i=5;rows=[]
     try:
         s=current["macro"]["CHF"][i]
-        need(data["macro"]["CHF"][i]==s and ("CHF",i) not in linked and not s.get("engine_series_id"),"independent site row")
+        need(data["macro"]["CHF"][i]==s and ("CHF",i) not in linked,"independent site row")
+        sid="CH_EMPLOYMENT_history_value"
+        need(s["source_series_id"]==s["engine_series_id"]==sid and s["label"]=="Occupazione" and s["frequency"]=="quarterly" and s["unit"] in ("Persons","Posti di lavoro"),"exact site row identity")
+        def duplicate(obj):
+            if isinstance(obj,dict):
+                if "dates" in obj and sid in (obj.get("source_series_id"),obj.get("engine_series_id")):return True
+                return any(duplicate(v) for v in obj.values())
+            if isinstance(obj,list):return any(duplicate(v) for v in obj)
+            return False
+        need(not any(duplicate(v) for k,v in current.items() if k!="macro"),"separate engine view requires coordinated migration")
         a=history(s,"Q");prior=s.get("staging_update_receipt") or {}
         first=prior.get("status")!=STATUS
         old=a if first else history(prior["previous_site_history"],"Q")
