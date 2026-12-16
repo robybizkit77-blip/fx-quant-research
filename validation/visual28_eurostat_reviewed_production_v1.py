@@ -150,7 +150,12 @@ def acquire_active(current,cutoff):
         except Exception as ex:errors[str(i)]=str(ex)[:250]
     def group(item):
         dataset,entries=item
-        _,result,error=fetch((dataset,[x[1] for x in entries],min(int(min(x[4])[:4]) for x in entries)))
+        task=(dataset,[x[1] for x in entries],min(int(min(x[4])[:4]) for x in entries))
+        _,result,error=fetch(task)
+        if error and any('HTTP Error '+str(code) in error for code in (500,502,503,504)):
+            import time
+            time.sleep(3)
+            _,result,error=fetch(task)
         result_rows=[];errs={}
         for i,key,f,factor,a in entries:
             try:

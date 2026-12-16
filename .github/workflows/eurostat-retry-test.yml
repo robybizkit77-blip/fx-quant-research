@@ -1,0 +1,15 @@
+name: Eurostat active acquisition retry regression
+on:
+  push:
+    branches: [maintenance/eurostat-retry-20261216]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v validation.test_visual28_eurostat_reviewed_production_v1
