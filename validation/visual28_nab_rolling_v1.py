@@ -34,7 +34,7 @@ def table(r,cutoff):
     need(approved(r["url"]),"official news URL");t=visible(unpack(r))
     m=re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})\b",t)
     need(m,"publication date");pub=datetime.strptime(" ".join(m.groups()),"%d %B %Y").date()
-    need(pub<=cutoff and "nab monthly business survey" in t.lower(),"eligible publication")
+    need(pub<=cutoff and "nab monthly business survey" in t.lower(),"eligible publication "+str(pub)+" cutoff "+str(cutoff)+" title "+str("nab monthly business survey" in t.lower())+" sample "+t[:120])
     ref=date(pub.year-1,12,1) if pub.month==1 else date(pub.year,pub.month-1,1)
     prev=date(ref.year-1,12,1) if ref.month==1 else date(ref.year,ref.month-1,1)
     body=t[m.end():].split("Related Articles")[0];need(re.search(r"\b"+ref.strftime("%B")+r"\b",body,re.I),"survey reference month")
