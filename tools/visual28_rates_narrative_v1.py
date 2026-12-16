@@ -13,7 +13,7 @@ function fxqRatesCurveReadV1(g,r){
    long='Sulle stesse date: reale 10Y '+bp(real)+', breakeven '+bp(be)+'. '+(Math.abs(real)>Math.abs(be)+.5?'La componente reale si muove di più.':Math.abs(be)>Math.abs(real)+.5?'La compensazione per l’inflazione si muove di più.':'Movimenti di ampiezza simile.')+' Il breakeven include premi di rischio e liquidità, non solo inflazione attesa.';
  }
  if(v(tp))long+=' Stima del term premium: '+bp(tp)+' sulla stessa finestra; non è una terza componente da sommare al reale e al breakeven.';
- return {text:'Governativi · '+day(g.from)+'–'+day(g.to)+' ('+g.intervals+' intervalli comuni): 2Y '+bp(a)+', 10Y '+bp(b)+'. Pendenza 10Y meno 2Y: '+bp(g.spread_bp)+' ('+(g.spread_bp<0?'curva invertita':g.spread_bp>0?'curva positiva':'curva piatta')+'), variazione '+bp(d)+': '+shape+', '+mode+'. '+lens+' '+long,
+ return {text:'Governativi: '+day(g.from)+'–'+day(g.to)+' ('+g.intervals+' intervalli comuni): 2Y '+bp(a)+', 10Y '+bp(b)+'. Pendenza 10Y meno 2Y: '+bp(g.spread_bp)+' ('+(g.spread_bp<0?'curva invertita':g.spread_bp>0?'curva positiva':'curva piatta')+'), variazione '+bp(d)+': '+shape+', '+mode+'. '+lens+' '+long,
  watch:'Un’inversione o una variazione della pendenza non dimostra una recessione. Controllare crescita, inflazione, premio a termine e domanda/offerta di duration, senza attribuire il movimento a un driver non misurato.'};
 }
 function fxqRatesPricingReadV1(q,g){
@@ -46,7 +46,7 @@ function fxqRatesGlobalReadV1(evidence,curves){
   return k+': '+[down.length?'2Y in calo '+down.join(', '):'',up.length?'2Y in rialzo '+up.join(', '):'',flat.length?'2Y stabile '+flat.join(', '):''].filter(Boolean).join('; ')+'.';
  });
  const q=Object.entries(evidence).filter(([,x])=>x.weekly_comparison_verified),primary=q.filter(([,x])=>['OIS','FUTURES'].includes(x.kind)),other=q.filter(([,x])=>!['OIS','FUTURES'].includes(x.kind));
- return {title:'Il breve e il lungo vanno letti su date omogenee',text:'Governativi, finestre archiviate: '+list.join(' ')+' Le finestre diverse non permettono una graduatoria G8 unica.',pricing:'Pricing settimanale omogeneo: '+(primary.map(([c])=>c).join(', ')||'nessun OIS/futures verificato')+'. '+(other.length?'Riferimenti proxy o secondari, separati: '+other.map(([c])=>c).join(', ')+'. ':'')+'Le date e gli strumenti non coincidono necessariamente: nessuna conclusione relativa senza confronto comune.'};
+ return {title:'Il breve e il lungo vanno letti su date omogenee',text:'Governativi, finestre archiviate: '+(list.length?list.join(' '):'nessuna curva comparabile.')+' Le finestre diverse non permettono una graduatoria G8 unica.',pricing:'Pricing, confronto settimanale omogeneo: '+(primary.map(([c])=>c).join(', ')||'nessun OIS/futures verificato')+'. '+(other.length?'Riferimenti proxy o secondari, separati: '+other.map(([c])=>c).join(', ')+'. ':'')+'Le date e gli strumenti non coincidono necessariamente: nessuna conclusione relativa senza confronto comune.'};
 }
 function fxqRatesPairReadV1(pair,rows,stale){
  const a=pair.slice(0,3),b=pair.slice(3),last=rows.at(-1),first=last?rows.filter(p=>Date.parse(p[0])<=Date.parse(last[0])-7*864e5).at(-1):null;
@@ -55,7 +55,7 @@ function fxqRatesPairReadV1(pair,rows,stale){
  if(!Number.isFinite(d)||!Number.isFinite(fx)||first[2]<=0||last[2]<=0)return 'Confronto relativo non validato.';
  const facts='Dal '+day(first[0])+' al '+day(last[0])+' (finestra settimanale comune): spread 2Y '+a+' meno '+b+' '+signed(d,1)+' pb; '+a+'/'+b+' '+signed(fx,2)+'%.';
  if(stale)return facts+' Confronto storico, non conferma corrente del cambio.';
- if(Math.abs(d)<.5||Math.abs(fx)<.05)return facts+' Movimento contenuto: conferma direzionale insufficiente.';
+ if(Math.abs(d)<.1||Math.abs(fx)<.05)return facts+' Movimento contenuto: conferma direzionale insufficiente.';
  return facts+' '+(Math.sign(d)===Math.sign(fx)?'Il cambio conferma la direzione del differenziale a favore di '+(d>0?a:b)+', senza dimostrarne la causalità.':'Il cambio diverge dal differenziale: verificare rischio globale, flussi e posizionamento senza presumere quale driver domini.')+' Una conferma dei tassi non equivale a un trade.';
 }
 const fxqPriorRatesPairV1=rv03Pair;
