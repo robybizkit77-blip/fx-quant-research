@@ -8,9 +8,10 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 6
     env:
       GH_TOKEN: ${{ github.token }}
+      OMP_THREAD_LIMIT: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,19 +42,27 @@ jobs:
           def fetch(k):
               try:
                   u=pages[k];raw,h=get(u)
-                  q=re.search(r'<h4>Table 2</h4>\s*<p class="title">Bank interest rates for households</p>\s*<figure>\s*<img src="([^"]+)"',raw.decode())
-                  assert q
+                  q=re.search(r'<h4[^>]*>\s*Table 2\s*</h4>(.*?)<h4',raw.decode(),re.S|re.I)
+                  if not q:
+                      print("EUR34_NO_TABLE2",k,raw.decode().find("Table 2"),flush=True);return
+                  seg=q.group(1)
+                  if "Bank interest rates for households" not in seg:
+                      print("EUR34_SCOPE",k,seg[:800],flush=True);return
+                  q=re.search(r'<img\b[^>]*\bsrc=["\x27]([^"\x27]+)["\x27]',seg,re.I)
+                  if not q:
+                      print("EUR34_TEXT_TABLE",k,seg[:13000],flush=True);return
                   v=urljoin(u,html.unescape(q.group(1)));b,sha=get(v)
-                  im=Image.open(io.BytesIO(b)).convert("L");w,h=im.size
+                  rgba=Image.open(io.BytesIO(b)).convert("RGBA");im=Image.new("RGBA",rgba.size,"white");im.alpha_composite(rgba);im=im.convert("L");w,h=im.size
+                  target=max(2200,min(3200,w));factor=target/w
                   # Preserve the title, headers and first data row; enlarge before OCR.
-                  crop=ImageOps.autocontrast(im.crop((0,0,w,int(h*.43))).resize((w*3,int(h*.43)*3)))
-                  digits=ImageOps.autocontrast(im.crop((int(w*.68),0,w,int(h*.43))).resize((int(w*.32)*5,int(h*.43)*5)))
+                  crop=ImageOps.autocontrast(im.crop((0,0,w,int(h*.43))).resize((target,max(1,int(h*.43*factor)))))
+                  digits=ImageOps.autocontrast(im.crop((int(w*.68),0,w,int(h*.43))).resize((max(1,int(target*.45)),max(1,int(h*.43*factor*1.4)))))
                   with tempfile.TemporaryDirectory() as td:
                       p=Path(td)/"crop.png";crop.save(p)
-                      t=subprocess.run(["tesseract",str(p),"stdout","--psm","6"],capture_output=True,text=True,check=True).stdout
+                      t=subprocess.run(["tesseract",str(p),"stdout","--psm","6"],capture_output=True,text=True,check=True,timeout=25).stdout
                       p=Path(td)/"digits.png";digits.save(p)
-                      tt=subprocess.run(["tesseract",str(p),"stdout","--psm","6"],capture_output=True,text=True,check=True).stdout
+                      tt=subprocess.run(["tesseract",str(p),"stdout","--psm","6"],capture_output=True,text=True,check=True,timeout=25).stdout
                   print("EUR34_TABLE",json.dumps({"period":k,"url":v,"sha":sha,"size":[w,h],"site":str(a.get(k)),"full":t,"digits":tt},ensure_ascii=False),flush=True)
               except Exception as e:print("EUR34_BLOCK",k,str(e),flush=True)
-          with ThreadPoolExecutor(max_workers=5) as pool:list(pool.map(fetch,sorted(set(a)|{"2026-10"})))
+          with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(fetch,sorted(set(a)|{"2026-10"})))
           PY
