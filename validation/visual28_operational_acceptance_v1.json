@@ -1,0 +1,131 @@
+{
+  "schema": "FXQ_OPERATIONAL_ACCEPTANCE_V1",
+  "decision_date": "2026-12-16",
+  "owner_decision": "Retain the ten rolling-window verified indicators as active; operational closure distinct from full historical certification.",
+  "inventory_count": 1240,
+  "active_target_count": 1239,
+  "archive_only_count": 1,
+  "full_historical_certification_target": 1239,
+  "rolling_window_exceptions": [
+    {
+      "currency": "AUD",
+      "site_index": 31,
+      "series": "NAB_BUSINESS_CONFIDENCE",
+      "status": "ROLLING_WINDOW_ONLY",
+      "active": true,
+      "full_history_certified": false,
+      "preserve_history": true
+    },
+    {
+      "currency": "AUD",
+      "site_index": 32,
+      "series": "NAB_BUSINESS_CONDITIONS",
+      "status": "ROLLING_WINDOW_ONLY",
+      "active": true,
+      "full_history_certified": false,
+      "preserve_history": true
+    },
+    {
+      "currency": "AUD",
+      "site_index": 33,
+      "series": "NAB_FORWARD_ORDERS",
+      "status": "ROLLING_WINDOW_ONLY",
+      "active": true,
+      "full_history_certified": false,
+      "preserve_history": true
+    },
+    {
+      "currency": "NZD",
+      "site_index": 42,
+      "series": "ANZ_NZ_BUSINESS_CONFIDENCE",
+      "status": "ROLLING_WINDOW_ONLY",
+      "active": true,
+      "full_history_certified": false,
+      "preserve_history": true
+    },
+    {
+      "currency": "NZD",
+      "site_index": 43,
+      "series": "ANZ_NZ_OWN_ACTIVITY_OUTLOOK",
+      "status": "ROLLING_WINDOW_ONLY",
+      "active": true,
+      "full_history_certified": false,
+      "preserve_history": true
+    },
+    {
+      "currency": "NZD",
+      "site_index": 44,
+      "series": "BNZ_PMI_SA",
+      "status": "ROLLING_WINDOW_ONLY",
+      "active": true,
+      "full_history_certified": false,
+      "preserve_history": true
+    },
+    {
+      "currency": "NZD",
+      "site_index": 45,
+      "series": "BNZ_PMI_ORDERS_SA",
+      "status": "ROLLING_WINDOW_ONLY",
+      "active": true,
+      "full_history_certified": false,
+      "preserve_history": true
+    },
+    {
+      "currency": "NZD",
+      "site_index": 46,
+      "series": "BNZ_PSI_SA",
+      "status": "ROLLING_WINDOW_ONLY",
+      "active": true,
+      "full_history_certified": false,
+      "preserve_history": true
+    },
+    {
+      "currency": "NZD",
+      "site_index": 47,
+      "series": "BNZ_PSI_ORDERS_SA",
+      "status": "ROLLING_WINDOW_ONLY",
+      "active": true,
+      "full_history_certified": false,
+      "preserve_history": true
+    },
+    {
+      "currency": "NZD",
+      "site_index": 48,
+      "series": "BNZ_PCI_GDP_SA",
+      "status": "ROLLING_WINDOW_ONLY",
+      "active": true,
+      "full_history_certified": false,
+      "preserve_history": true
+    }
+  ],
+  "full_history_certified_count_before_final_production": 1229,
+  "full_history_certification_percent": 99.2,
+  "production_verification": {
+    "run": 49808863994,
+    "status": "PENDING",
+    "required": [
+      "canonical checkpoint persistence success",
+      "46 shared links",
+      "no lost historical observations",
+      "latest rolling and full-coverage source status audit",
+      "successful Pages deployment"
+    ]
+  },
+  "evidence": {
+    "uk_replay": 49804031029,
+    "uk_pr": 114,
+    "us_pr": 111,
+    "oecd_pr": 113,
+    "anz_archive_audit": 49799993959,
+    "businessnz_workbook_and_archive_audits": [
+      49799993959,
+      49809274332
+    ],
+    "source_limits": {
+      "NAB": "Full historical time series offered to subscribers; current official releases used for rolling comparisons.",
+      "ANZ": "Available PDF archive has incomplete period coverage and differing historical precision; preserve current stored history.",
+      "BusinessNZ": "Workbook and public archive returned HTTP 403 to acquisition runner. Existing official rolling release connectors retained."
+    }
+  },
+  "policy": "No new exclusions and no claims of full historical certification for the ten active indicators. Further full-history review only when original publisher data becomes available."
+}
