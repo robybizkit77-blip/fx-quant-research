@@ -23,7 +23,8 @@ def unpack(r,u):
 def pages(raw):
     out={}
     for u,p in re.findall(r'<a href="([^"]+)"[^>]*>Euro area bank interest rate statistics: ([A-Za-z]+ \d{4})</a>',raw.decode()):
-        u=urljoin(INDEX,u);need(u.startswith("https://www.ecb.europa.eu/press/stats/mfi/html/ecb.mir") and u.endswith(".en.html"),"release URL")
+        u=urljoin(INDEX,u)
+        if not (u.startswith("https://www.ecb.europa.eu/press/stats/mfi/html/ecb.mir") and u.endswith(".en.html")):continue
         k=datetime.strptime(p,"%B %Y").strftime("%Y-%m")
         need(k not in out or out[k]==u,"duplicate edition");out[k]=u
     need(out,"release index");return out

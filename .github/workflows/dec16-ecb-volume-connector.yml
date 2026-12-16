@@ -25,7 +25,7 @@ jobs:
           from validation.visual28_ecb_volume_archive_v1 import acquire,promote
           raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
           d=read(raw);linked=links(raw,d);ev=acquire(d,date.today());assert len(linked)==46
-          print("ECB_EVIDENCE_BYTES",len(json.dumps(ev)),flush=True)
+          print("ECB_EVIDENCE_BYTES",len(json.dumps(ev)),ev.get("error"),flush=True)
           a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,ev,linked);rb,pb=promote(b,d,ev,linked)
           print("ECB_VOLUME_REPLAY",json.dumps(pa),flush=True)
           assert a==b and ra==rb and pa==pb and pa["verified"]==1 and pa["added"]==1 and pa["revised"]==3 and links(raw,a)==linked
