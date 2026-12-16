@@ -1,0 +1,95 @@
+name: Audit BusinessNZ historical public release tables without workbook
+on:
+  push:
+    branches: [research/bnz-public-release-tables]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      matrix:
+        family: [pmi, psi]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+          python - <<'PY'
+          import json,os,re
+          from pathlib import Path
+          from datetime import datetime
+          from decimal import Decimal
+          from collections import defaultdict
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin,urlparse
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes())
+          family=os.environ["FAMILY"];root="https://businessnz.org.nz/"+family
+          ids=[44,45] if family=="pmi" else [46,47,48]
+          labels={44:"BNZ – BusinessNZ PMI",45:"New Orders",46:"BNZ – BusinessNZ PSI",47:"New Orders/Business",48:"GDP-Weighted Index"}
+          class Parser(HTMLParser):
+              def __init__(self):super().__init__();self.urls=set();self.tables=[];self.tab=None;self.row=None;self.cell=None
+              def handle_starttag(self,t,a):
+                  if t=="a":
+                      u=urljoin(root,dict(a).get("href",""));p=urlparse(u)
+                      if p.scheme=="https" and p.hostname=="businessnz.org.nz" and p.path.startswith("/"+family+"/") and not p.query and not p.fragment:self.urls.add(u.rstrip("/"))
+                  if t=="table":self.tab=[]
+                  elif t=="tr" and self.tab is not None:self.row=[]
+                  elif t in ("td","th") and self.row is not None:self.cell=[]
+              def handle_data(self,t):
+                  if self.cell is not None:self.cell.append(t)
+              def handle_endtag(self,t):
+                  if t in ("td","th") and self.cell is not None:self.row.append(" ".join(" ".join(self.cell).split()));self.cell=None
+                  if t=="tr" and self.row is not None:self.tab.append(self.row);self.row=None
+                  if t=="table" and self.tab is not None:self.tables.append(self.tab);self.tab=None
+          def source(u):
+              b,h=get(u);p=Parser();p.feed(b.decode("utf-8",errors="replace"));return p,h
+          try:p,h=source(root);print("BNZ_PUBLIC_INDEX",family,len(p.urls),flush=True)
+          except Exception as e:print("BNZ_PUBLIC_BLOCKED",family,str(e),flush=True);raise SystemExit(0)
+          posts=set();seen=set();pages=[root]
+          # Only follow actual publisher pagination links, not guessed URLs.
+          while pages and len(seen)<12:
+              u=pages.pop(0)
+              if u in seen:continue
+              seen.add(u)
+              try:
+                  p,h=source(u)
+                  for v in p.urls:
+                      last=urlparse(v).path.split("/")[-1]
+                      if last.isdigit():
+                          if int(last)<=12 and v not in seen and v not in pages:pages.append(v)
+                      elif len(last)>3:posts.add(v)
+              except Exception as e:print("BNZ_INDEX_PAGE_BLOCK",u,str(e)[:150],flush=True);break
+          print("BNZ_PUBLIC_DISCOVERY",family,len(seen),len(posts),flush=True)
+          def fetch(u):
+              try:
+                  p,h=source(u);out=[]
+                  for t in p.tables:
+                      for row in t:
+                          if len(row)<2 or row[0] not in labels.values():continue
+                          head=next((x for x in t if x and x[0] in ("National Indicies","National Indices")),None)
+                          if head is None or len(row)!=len(head):continue
+                          try:ks=[datetime.strptime(k,"%b %Y").strftime("%Y-%m") for k in head[1:]];vs=[Decimal(k) for k in row[1:]]
+                          except:continue
+                          if len(set(ks))!=len(ks) or not all(0<=v<=100 for v in vs):continue
+                          i=next(i for i in ids if labels[i]==row[0]);out.append((i,dict(zip(ks,vs))))
+                  return u,h,out
+              except Exception as e:return u,"",[]
+          allvals={i:defaultdict(set) for i in ids};parsed=0
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              for u,h,out in pool.map(fetch,sorted(posts)[:125]):
+                  if out:parsed+=1
+                  for i,vals in out:
+                      for k,v in vals.items():allvals[i][k].add(v)
+          for i in ids:
+              a=history(d["macro"]["NZD"][i],"M");v=allvals[i];common=set(a)&set(v)
+              exact={k for k in common if a[k] in v[k]}
+              print("BNZ_PUBLIC_HISTORY",json.dumps({"i":i,"site":len(a),"parsed":parsed,"overlap":len(common),"exact_any_vintage":len(exact),"missing":sorted(set(a)-common),"different":sorted(common-exact)},ensure_ascii=False),flush=True)
+          PY
