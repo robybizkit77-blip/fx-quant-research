@@ -1,0 +1,76 @@
+name: Reconcile final official Swiss and ECB source definitions
+on:
+  push:
+    branches: [research/dec16-last-three]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: pip install openpyxl==3.1.5
+      - name: Compare original ECB composite weights and current volume series
+        run: |
+          python - <<'PY'
+          import json,os,csv,io
+          from pathlib import Path
+          from decimal import Decimal,ROUND_HALF_UP
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes());a=history(d["macro"]["EUR"][34],"M")
+          print("EUR_ARCHIVE",json.dumps({k:str(v) for k,v in a.items()}),flush=True)
+          keys=["MIR.M.U2.B.A2C."+m+"."+t+".A.2250.EUR."+c for m in ("AM","A") for t in ("B","R") for c in ("N","P")]
+          def work(k):
+              try:
+                  b,h=get("https://data-api.ecb.europa.eu/service/data/"+k.replace(".","/",1)+"?format=csvdata&startPeriod=2023-01")
+                  rows=list(csv.DictReader(io.StringIO(b.decode("utf-8-sig"))))
+                  assert rows and all(r["KEY"]==k for r in rows)
+                  v={r["TIME_PERIOD"]:Decimal(r["OBS_VALUE"]) for r in rows if r["OBS_VALUE"]}
+                  ks=sorted(v)
+                  for n in (1,12,24):
+                      for lag in (0,1):
+                          z={}
+                          for j,x in enumerate(ks):
+                              q=j-lag
+                              if q<n-1:continue
+                              z[x]=(sum(v[y] for y in ks[q-n+1:q+1])/n/1000).quantize(Decimal(".01"),rounding=ROUND_HALF_UP)
+                          co=set(a)&set(z);exact=sum(a[x]==z[x] for x in co)
+                          if n==1 and lag==0 or exact>=3 or n==24 and lag==0:
+                              print("EUR_CANDIDATE",json.dumps({"key":k,"meta":{x:rows[-1].get(x) for x in ("TITLE","TITLE_COMPL","UNIT","UNIT_MULT","FREQ","COLLECTION")},"window":n,"lag":lag,"overlap":len(co),"exact":exact,"diff":[[x,str(a[x]),str(z[x])] for x in sorted(co) if a[x]!=z[x]],"tail":[[x,str(z[x])] for x in sorted(z) if x>max(a)],"source_sha":h},ensure_ascii=False),flush=True)
+              except Exception as e: print("EUR_SOURCE_BLOCKED",k,str(e)[:200],flush=True)
+          with ThreadPoolExecutor(max_workers=8) as pool:list(pool.map(work,keys))
+          PY
+      - name: Compare archived Swiss employment workbook before SDMX migration
+        run: |
+          python - <<'PY'
+          import os,io,json,re
+          from pathlib import Path
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read
+          from validation.visual28_eurostat_direct_bulk_v1 import history
+          from validation.visual28_liquidity_batch_v1 import get
+          d=read((Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes());a=history(d["macro"]["CHF"][5],"Q")
+          print("CHF_ARCHIVE",json.dumps({k:str(v) for k,v in a.items()}),flush=True)
+          b,h=get("https://dam-api.bfs.admin.ch/hub/api/dam/assets/36829770/master")
+          print("CHF_SOURCE_SHA",h,flush=True)
+          w=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+          for s in w.worksheets:
+              if s.max_row is None or s.max_column is None:s.calculate_dimension(force=True)
+              print("CHF_SHEET",s.title,s.max_row,s.max_column,flush=True)
+              for i,row in enumerate(s.iter_rows(min_row=1,max_row=min(s.max_row,20),max_col=min(s.max_column,35),values_only=True),1):
+                  print("CHF_HEAD",s.title,i,json.dumps([str(v) if v is not None else None for v in row]),flush=True)
+              for i,row in enumerate(s.iter_rows(min_row=max(1,s.max_row-8),max_row=s.max_row,max_col=min(s.max_column,35),values_only=True),max(1,s.max_row-8)):
+                  print("CHF_TAIL",s.title,i,json.dumps([str(v) if v is not None else None for v in row]),flush=True)
+          w.close()
+          PY
