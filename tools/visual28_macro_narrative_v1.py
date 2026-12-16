@@ -33,7 +33,7 @@ function fxqCountryMacro(c,m,q){
  let implication=real.some(neg)&&financial.some(neg)?'La fragilità dell’economia reale si accompagna a quella finanziaria: se persiste, può frenare consumi e investimenti.':real.some(pos)&&financial.some(pos)?'Il miglioramento reale trova qualche sostegno nelle condizioni finanziarie; va verificato se si estende alle altre componenti.':real.some(pos)&&financial.some(neg)?'Il miglioramento reale incontra fragilità finanziarie: il credito e l’immobiliare possono limitarne la trasmissione alla domanda.':real.some(neg)&&financial.some(pos)?'Le condizioni finanziarie offrono alcuni segnali favorevoli ma l’economia reale resta fragile; non è ancora una ripresa diffusa.':'Le componenti non offrono un riscontro sufficiente per attribuire una direzione uniforme alla domanda.';
  if(!Number.isFinite(score))implication+=' La copertura ciclica complessiva è incompleta: non assegno un regime direzionale.';
  const turn=areas.filter(a=>a.row&&Number.isFinite(a.row.turn)&&a.row.turn!==0).map(a=>a.row.label);
- return q.macro+' '+states+'. '+evidence.join(' ')+' '+pace+' '+implication+(turn.length?' Possibile punto di svolta in '+turn.slice(0,2).join(' e ')+': inversione del segnale statistico, non svolta economica confermata.':'');
+ return [q.macro,states+'.',...evidence,pace,implication,turn.length?'Possibile punto di svolta in '+turn.slice(0,2).join(' e ')+': inversione del segnale statistico, non svolta economica confermata.':''].filter(Boolean).join(' ');
 }
 function fxqCountryPolicy(c,m,q){
  const b=bankMacroEvaluate(c,m.asOf),t=b.target;

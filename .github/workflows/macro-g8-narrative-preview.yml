@@ -77,3 +77,5 @@ jobs:
             ${{ runner.temp }}/editorial/macro-AUD-*.png
             ${{ runner.temp }}/editorial/macro-evidence.json
           retention-days: 7
+
+# Retry with normalized whitespace on sparse evidence.

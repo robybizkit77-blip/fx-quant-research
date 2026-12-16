@@ -29,7 +29,8 @@ assert.match(result.bank,/WANT.*CAN/);
 assert.match(result.fx,/Contro USD.*sfavorevole/);
 assert.match(fxqCountryMacro('CAD',{...model,score:null},result),/copertura ciclica complessiva è incompleta/);
 assert.equal(result.watch[0].i,0); assert.match(result.watch[0].why,/redditi e consumi/);
-console.log('14/14 narrative checks passed');
+assert.doesNotMatch(fxqCountryMacro('CAD',{...model,score:null,areas:[]},{macro:'Copertura parziale.'}),/  /);
+console.log('15/15 narrative checks passed');
 '''
 
 def main():
