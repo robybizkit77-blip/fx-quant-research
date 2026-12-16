@@ -49,7 +49,7 @@ def promote(d,current,receipt,linked):
         try:
             s=current["macro"]["EUR"][i];need(d["macro"]["EUR"][i]==s and ("EUR",i) not in linked,"independent scope")
             need((s["label"],s["unit"],s["frequency"],s["source_series_id"])==(p["label"],p["unit"],"quarterly",p["id"]),"site identity")
-            r=ev["rows"][str(i)];b=base64.b64decode(r["b64"],validate=True);need(0<len(b)<=4_000_000 and sha(b)==r["sha"],"receipt digest")
+            r=ev["rows"][str(i)];need("error" not in r,"source unavailable: "+str(r.get("error",""))[:200]);b=base64.b64decode(r["b64"],validate=True);need(0<len(b)<=4_000_000 and sha(b)==r["sha"],"receipt digest")
             a=history(s,"Q");z={k:v for k,v in extract(p,b).items() if min(a)<=k and ending(k,"Q")<=cutoff}
             overlap={k:v for k,v in z.items() if k<=max(a)};need(set(a)==set(overlap),"complete coverage")
             delta=[k for k in a if a[k]!=overlap[k]];tail=sorted(k for k in z if k>max(a));ordinal=lambda k:int(k[:4])*4+int(k[-1])
