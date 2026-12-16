@@ -5,12 +5,13 @@ function fxqPairReadV1(q,x,full,bilateral){
  const macro=!v(q.gap)?'Copertura macro insufficiente per confrontare le due economie.':!q.side?'La diffusione del ciclo non distingue le due economie.':'La diffusione del ciclo favorisce '+q.fav+' relativamente a '+(q.fav===a?b:a)+'. '+(v(q.A.speed)&&v(q.B.speed)?(q.side*(q.A.speed-q.B.speed)>0?'La velocità del ciclo accompagna il vantaggio.':q.side*(q.A.speed-q.B.speed)<0?'La velocità del ciclo lo contraddice.':'La velocità non distingue le economie.'):'La velocità relativa non è valutabile.')+' '+(v(q.A.accel)&&v(q.B.accel)?(q.side*(q.A.accel-q.B.accel)>0?'Anche l’accelerazione relativa è favorevole.':q.side*(q.A.accel-q.B.accel)<0?'L’accelerazione relativa è sfavorevole.':'L’accelerazione relativa è neutrale.'):'');
  const policy=a+': '+q.A.bank.want+'; '+b+': '+q.B.bank.want+'. Il mandato è un giudizio economico, non il repricing.';
  let market=x.validMarket?fx11MarketCopy(q,x):'Tassi e cambio: manca un confronto corrente su date comuni.';
+ if(x.validMarket&&v(q.age)&&q.age>0)market+=' Il confronto termina '+q.age+' giorni prima dell’ultimo fixing: non descrive le sedute successive.';
  if(!x.validMarket&&bilateral?.two?.status==='AVAILABLE'&&v(bilateral.two.change)){
   market+=' Separatamente, dal '+day(bilateral.two.start)+' al '+day(bilateral.two.end)+', il 2Y bilaterale varia di '+signed(bilateral.two.change,1)+' pb ('+a+' meno '+b+'). Non è una conferma del fixing.';
  }else if(!x.validMarket&&bilateral?.two?.end)market+=' Ultima seduta comune dei 2Y: '+day(bilateral.two.end)+'; dato non utilizzabile come conferma corrente.';
  const m=q.m||{}, p5=m.week,p20=m.month;
  const price=x.fxOK&&m.last&&[p5,p20].every(v)?name+' al fixing del '+day(m.last[0])+': '+fmt(p5)+' su 5 e '+fmt(p20)+' su 20 intervalli. '+(Math.sign(p5)===Math.sign(p20)&&p5!==0?'Entrambi gli orizzonti favoriscono '+fav(p5)+'.':p5===0&&p20===0?'I due orizzonti sono stabili.':'I due orizzonti non danno una direzione uniforme.'):'Fixing: storico insufficiente o arretrato per la lettura 5/20.';
- const cot=x.cotOK&&a!=='USD'&&b!=='USD'?fx11COT(q,x):'COT: non uso i contratti come confronto diretto della coppia'+(a==='USD'||b==='USD'?' (indice USD e futures valutari non equivalenti)':' su rilevazioni non allineate o arretrate')+'.';
+ const cot=x.cotOK&&a!=='USD'&&b!=='USD'?('COT · '+day(q.A.cot.date)+': '+fx11COT(q,x)):'COT: non uso i contratti come confronto diretto della coppia'+(a==='USD'||b==='USD'?' (indice USD e futures valutari non equivalenti)':' su rilevazioni non allineate o arretrate')+'.';
  const forward=x.forwardOK?fx11Forward(q,x):'Forward 1Y1Y: '+(x.forwardDate?'ultimo riferimento '+day(x.forwardDate)+' non corrente.':'dati omogenei non disponibili.');
  const hold=!full?.ok;
  const thesis=hold?'La lettura è descrittiva; il confronto completo G8 resta sospeso. Non attribuisco un LONG o SHORT corrente.':
