@@ -40,13 +40,16 @@ fv01Detail=function(q,x){
  const hero=t.content.querySelector(ready?'#fx-current-judgment':'.fv17-hold');
  const p=hero?.querySelector(':scope > p');
  if(!p)throw new Error('Forex detail narrative anchor missing');
- p.textContent=[read.thesis,read.macro,read.policy,read.market,read.price,read.cot,read.forward].join(' ');
+ p.textContent=[read.thesis,read.macro,read.policy].join(' ');
+ const paragraph=(after,value)=>{const el=document.createElement('p');el.textContent=value;after.after(el);return el;};
+ const market=paragraph(p,[read.market,read.price].join(' '));
+ const positioning=paragraph(market,[read.cot,read.forward].join(' '));
  if(ready){
   const w=hero.querySelector(':scope > .mv02-reading:not(.fx26-bilateral) p');if(w)w.textContent=read.watch+' '+w.textContent;
  }else{
   const stamp=hero.querySelector(':scope > p.mv02-unit');
   if(!stamp)throw new Error('Historical date label missing');
-  stamp.textContent=read.watch+' '+stamp.textContent;
+  paragraph(positioning,read.watch);
  }
  return t.innerHTML;
 };
