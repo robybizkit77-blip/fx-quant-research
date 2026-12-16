@@ -19,7 +19,14 @@ HPI_BASE="https://publicdata.landregistry.gov.uk/market-trend-data/house-price-i
 STATUS="UK_PRICES_RESIDUAL_VERIFIED"
 from validation.visual28_eurostat_full_revision_v1 import fingerprint
 # Reviewed 16 December release, Actions run 49800207060. Preserve the prior vintage.
+PUBLISHED_WORKBOOK_SHA="ded65ca0eaad438e7d7631f79460f44319ae08bb467644fad222f7fc979f9c82"
 REVIEWED_EDITION={
+    50:("62b57ba2738635cbbba30fa6deeff82b49e5b8b662f11bdb49aee1a19cb894de","3bd2744b05d708d483e04044da0d5e75561d0b720959896cefc650fae3c63dca","8dc11fcdfa0d04b1fac9963308f739f1c68f8bbd49c0039fd7aba37618e178ba",5),
+    51:("08c5eded187cddb072060cfd40458c1246cbf220756b3bcc4a973c2004187617","e8ae08450ed2da451874479baa64c45d07a3bd4bdb7fd91d71bb34d2c0e5f9f5","8dc11fcdfa0d04b1fac9963308f739f1c68f8bbd49c0039fd7aba37618e178ba",5),
+    53:("f8045bbff5bbcb0652971b5747b5c6bdd67efbd8e682a87b2ae515abf5a0ead0","c6386f8ae7d9bd9636fc15c448a88a64725543f4bc91d3acdc05ca4d6274b4f0","8dc11fcdfa0d04b1fac9963308f739f1c68f8bbd49c0039fd7aba37618e178ba",2),
+    54:("931fd5405579dd026995ee0492f0d8982523e251d3b6b29abacd8e9d0031be1e","9f3b29b0ab4cf1569cd161adf83be0cdd6db62658277395714e1f150b6e6bda4","8dc11fcdfa0d04b1fac9963308f739f1c68f8bbd49c0039fd7aba37618e178ba",0),
+    56:("ff829d0db161e7d41524f80ccce6cd776972376ef8540b89bc522682bb5c24c2","f00574ace86b2cab3243c415eb3f1bbca088b53b29146a2334e866cfa037f38b","8dc11fcdfa0d04b1fac9963308f739f1c68f8bbd49c0039fd7aba37618e178ba",6),
+    57:("618d51731eb611ee9e6994a5a8076471f28751a97a059fc955d69e48cd262536","6d92dd0c7569e5d35a207e0f0f64d5ea2a6e363c03163efa0707ec3248812495","8dc11fcdfa0d04b1fac9963308f739f1c68f8bbd49c0039fd7aba37618e178ba",8),
     140:("69aed63256ada97b9a9b1966df33a4c06173815b35c2d5cc306487bc15b79320","fca94d30ca2b3399565a91b41393296b7e8c90b2470f5e60cf66f5ed29323575","8dc11fcdfa0d04b1fac9963308f739f1c68f8bbd49c0039fd7aba37618e178ba",8),
     27:("0a00d8063eefb451dfab315d29771383e1dad400ba4d53d22a4ad2a436cafa59","2d6f01aa392fd2a1b9926224244e304db5ae92e1402e9a0d6a3a3cee45104d06","a486db05dc85411c0b26a18ae0aeb71a9afc704ae6400d2020d1df88968fcc9f",7),
     208:("d4285921e9da881d1abb56aeceb2a27ab1d33254245b52b79ccfb8eb85d1131f","638e5ca7a407c596da13873b2d10fedb8e9db7d5f96f208ff85446863c619b9e","a486db05dc85411c0b26a18ae0aeb71a9afc704ae6400d2020d1df88968fcc9f",12),
@@ -33,6 +40,24 @@ def hpi_months(cutoff):
 def evidence(raw,h,url):
     need(sha(raw)==h and 0<len(raw)<=80_000_000,"official evidence digest")
     return {"url":url,"sha":h,"b64":base64.b64encode(raw).decode()}
+def workbook_url(k):
+    from calendar import month_name,month_abbr
+    y,m=map(int,k.split("-"))
+    return "https://www.ons.gov.uk/file?"+urlencode({"uri":f"/economy/inflationandpriceindices/datasets/producerpriceinflationstatistics/december2008to{month_name[m].lower()}{y}/ppistatistics{month_abbr[m].lower()}{y}.xlsx"})
+def parse_workbook(r,k):
+    from openpyxl import load_workbook
+    need(r["url"]==workbook_url(k),"ONS workbook route")
+    w=load_workbook(io.BytesIO(unpack(r)),read_only=True,data_only=True)
+    rows=w["Index"].values
+    need(tuple(next(rows))==("Bulletin Period","Data Period","CDID","Index Value","Inflation Rate (1-month)","Inflation Rate (12-month)","Provisional Marker","Revision Marker","Publication Marker"),"published workbook schema")
+    out={}
+    for v in rows:
+        if v[2] not in ("GHIP","GB7S","GD74"):continue
+        need(v[0]==k and isinstance(v[1],str) and v[1]<=k and v[1] not in out.setdefault(v[2],{}),"workbook edition and unique period")
+        out[v[2]][v[1]]=v[3:6]
+    w.close()
+    need(set(out)=={"GHIP","GB7S","GD74"} and all(max(x)==k for x in out.values()),"published workbook scope")
+    return out
 def acquire(cutoff):
     r={"cutoff":cutoff.isoformat()}
     try:
@@ -40,6 +65,10 @@ def acquire(cutoff):
         # replaying the parser from the original CSV bytes.
         b,h=download_archive(PPI_URL);r["ppi"]=evidence(b,h,PPI_URL)
     except Exception as e:r["ppi"]={"error":str(e)[:250]}
+    try:
+        ppi,rd=parse_ppi(r["ppi"],cutoff);k=max(ppi["GHIP"])
+        u=workbook_url(k);b,h=download_archive(u);r["published"]=evidence(b,h,u)
+    except Exception as e:r["published"]={"error":str(e)[:250]}
     for month in hpi_months(cutoff):
         u=HPI_BASE+month+".csv"
         try:
@@ -100,6 +129,10 @@ def promote(d,current,receipt,linked):
     cutoff=date.fromisoformat(ev["cutoff"])
     try:ppi,release=parse_ppi(ev["ppi"],cutoff);pe=None
     except Exception as e:pe=str(e)[:250]
+    try:
+        need(pe is None,"ONS index unavailable")
+        workbook=parse_workbook(ev["published"],max(ppi["GHIP"]));we=None
+    except Exception as e:we=str(e)[:250]
     try:hpi=parse_hpi(ev["hpi"],cutoff);he=None
     except Exception as e:he=str(e)[:250]
     for i in SPECS:
@@ -118,8 +151,18 @@ def promote(d,current,receipt,linked):
                 checks={k:Decimal(str(v)) for k,v in overlays.items()}
                 for k,printed,derived in p.get("overlap_audit",{}).get("differences",[]):
                     need(k in overlays and overlays[k]==Decimal(str(printed)),"overlay identity");checks[k]=Decimal(str(derived))
-                need(all(k in b and b[k]==v for k,v in checks.items()),"underlying published-overlay vintage changed")
-                b.update(overlays);source=ev["ppi"];method="ONS index-derived growth, four decimals; original published overlap retained"
+                published_keys=set()
+                if i!=140 and we is None:
+                    prev=s.get("staging_update_receipt") or {}
+                    published={k:Decimal(str(v[1 if lag==1 else 2])) for k,v in workbook[code].items() if isinstance(v[1 if lag==1 else 2],(int,float))}
+                    published_keys=set(overlays)|set(prev.get("published_rate_periods",[]))|{k for k in published if k>max(a)}
+                    need(published_keys<=set(published) and all(Decimal(str(workbook[code][k][0]))==z[k] for k in published_keys),"official printed rate and index edition agreement")
+                    b.update({k:published[k] for k in published_keys})
+                    method="ONS index-derived historical growth and official published monthly/annual rates"
+                else:
+                    need(all(k in b and b[k]==v for k,v in checks.items()),"underlying published-overlay vintage changed")
+                    b.update(overlays);method="ONS index-derived growth, four decimals; original published overlap retained"
+                source=ev["ppi"]
             else:
                 need(he is None,he or "HPI unavailable");col,unit=HPI[i]
                 need(s["source_series_id"]=="UKHPI_K02000001_"+col and s["unit"]==unit and p["area_code"]=="K02000001" and p["column"]==col and p["sha256"]==HPI_SHA and s["source_url"]==HPI_BASE+"2026-09.csv" and len(a)>=261,"HPI archive identity")
@@ -131,6 +174,7 @@ def promote(d,current,receipt,linked):
                 need(i in REVIEWED_EDITION,"unreviewed historical revision")
                 old_pin,new_pin,source_pin,number=REVIEWED_EDITION[i]
                 need(fingerprint(a)==old_pin and fingerprint({k:v for k,v in b.items() if k>=min(a)})==new_pin and source["sha"]==source_pin and sum(a[k]!=b[k] for k in a)==number,"unreviewed source edition")
+                if i in PPI and i!=140:need(we is None and ev["published"]["sha"]==PUBLISHED_WORKBOOK_SHA,"reviewed published workbook edition")
             tail=sorted(k for k in b if k>max(a));ordinal=lambda k:int(k[:4])*12+int(k[-2:])
             need(all(ordinal(v)==ordinal(u)+1 for u,v in zip([max(a)]+tail,tail)),"monthly continuity")
             if tail or revised:
@@ -139,6 +183,8 @@ def promote(d,current,receipt,linked):
                 out["dates"] += [format_period(k,"M",s["last_date"]) for k in tail];out["values"] += [float(b[k]) for k in tail]
                 out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1]);need(history(out,"M")==overlap|{k:b[k] for k in tail},"numeric roundtrip")
                 out["staging_update_receipt"]={"status":STATUS,"source_url":source["url"],"source_sha256":source["sha"],"method":method,"first_release_PIT_certified":False,"observed_as_of":ev["cutoff"],"added":len(tail),"prior_staging_update_receipt":s.get("staging_update_receipt")}
+                if i in PPI and i!=140 and we is None:
+                    out["staging_update_receipt"].update(published_rate_periods=sorted(published_keys),published_workbook_sha256=ev["published"]["sha"],published_workbook_url=ev["published"]["url"])
                 if revised:
                     out["staging_update_receipt"].update(previous_site_history={k:copy.deepcopy(s[k]) for k in ("dates","values","last_date","last_value","observation_count")},prior_staging_update_receipt=s.get("staging_update_receipt"),reviewed_run=49800207060,revised=sum(a[k]!=b[k] for k in a))
                 d["macro"]["GBP"][i]=out;rows.append({"currency":"GBP","site_index":i,"label":s["label"],"state":"REVISED" if revised else "APPENDED","reason":STATUS,"added":len(tail),"revised":sum(a[k]!=b[k] for k in a)})
