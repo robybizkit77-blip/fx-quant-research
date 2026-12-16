@@ -46,6 +46,12 @@ jobs:
               need(good==r["verified"],"verified status count "+name)
           extra=set(pending)&set(passed);remaining=[dict(v,blocked=blocked.get(k)) for k,v in pending.items() if k not in extra]
           need(c["configured_currently_matching"]+len(extra)+len(remaining)==1240,"ledger conservation")
+          scope=json.loads(Path("validation/visual28_operational_scope_v1.json").read_text())
+          e=scope["exclusions"][0];key=(e["currency"],e["site_index"]);sr=d["macro"][key[0]][key[1]]
+          need(len(scope["exclusions"])==1 and scope["inventory_count"]==1240 and scope["active_target_count"]==1239,"scope count")
+          need(all(sr.get(k)==e[k] for k in ("source_series_id","label","source_url")) and key not in links(raw,d) and key not in passed and key not in rolling,"exact excluded archive identity")
+          need(len(sr["dates"])==e["observations_at_decision"] and sr["last_date"]==e["last_date_at_decision"] and sr["last_value"]==e["last_value_at_decision"],"protected archive")
+          print("OPERATIONAL_SCOPE",json.dumps({"inventory":1240,"active_target":1239,"archive_only":1,"baseline_and_current_full_match":1240-len(remaining),"rolling_only":len(rolling),"remaining_latest_run_review":len(remaining)-len(rolling)-1,"shared_links":len(links(raw,d))}),flush=True)
           print("FINAL_LEDGER_SUMMARY",json.dumps({"baseline":c["configured_currently_matching"],"additional_unique":len(extra),"ledger_certified":1240-len(remaining),"remaining":len(remaining),"by_currency":dict(Counter(r["currency"] for r in remaining)),"observations":count(d),"shared":len(links(raw,d))}),flush=True)
           for r in remaining:print("FINAL_LEDGER_PENDING",json.dumps({k:r.get(k) for k in ("currency","site_index","label","source_url","last_date","observation_count","blocked")},ensure_ascii=False),flush=True)
           for i,s in enumerate(d["macro"]["AUD"]):
