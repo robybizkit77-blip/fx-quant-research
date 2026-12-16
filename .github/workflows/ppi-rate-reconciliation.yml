@@ -1,0 +1,56 @@
+name: Reconcile six published PPI rates with complete index-derived history
+on:
+  push:
+    branches: [research/ppi-published-rate-reconciliation]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --disable-pip-version-check openpyxl==3.1.5
+          python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+          python - <<'PY'
+          import io,json,os
+          from pathlib import Path
+          from datetime import date
+          from decimal import Decimal
+          from openpyxl import load_workbook
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_ons_direct_bulk_v1 import download_archive
+          from validation.visual28_uk_prices_residual_v1 import acquire,parse_ppi,PPI,prior,history
+          from validation.visual28_eurostat_full_revision_v1 import fingerprint
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);assert len(links(raw,d))==46
+          ppi,rd=parse_ppi(acquire(date.today())["ppi"],date.today())
+          url="https://www.ons.gov.uk/file?uri=%2Feconomy%2Finflationandpriceindices%2Fdatasets%2Fproducerpriceinflationstatistics%2Fdecember2008tonovember2026%2Fppistatisticsnov2026.xlsx"
+          b,h=download_archive(url);assert h=="ded65ca0eaad438e7d7631f79460f44319ae08bb467644fad222f7fc979f9c82"
+          w=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
+          rows=w["Index"].values
+          assert tuple(next(rows))==("Bulletin Period","Data Period","CDID","Index Value","Inflation Rate (1-month)","Inflation Rate (12-month)","Provisional Marker","Revision Marker","Publication Marker")
+          pub={}
+          for v in rows:
+              if v[2] not in ("GHIP","GB7S","GD74"):continue
+              assert v[0]=="2026-11" and v[1] not in pub.setdefault(v[2],{})
+              pub[v[2]][v[1]]=v[3:6]
+          for i,(code,lag,n) in PPI.items():
+              if i==140:continue
+              s=d["macro"]["GBP"][i];a=history(s,"M");old=s["current_vintage_provenance"]["published_overlap_values"]
+              z=ppi[code];derived={k:Decimal(str(round((float(v)/float(z[prior(k,lag)])-1)*100,4))) for k,v in z.items() if prior(k,lag) in z and z[prior(k,lag)]}
+              b={k:v for k,v in derived.items() if k>=min(a)}
+              published={k:Decimal(str(v[1 if lag==1 else 2])) for k,v in pub[code].items() if isinstance(v[1 if lag==1 else 2],(int,float))}
+              # Preserve precision/method for older index-derived observations; use printed official rates across existing overlap and new tail.
+              keys=set(old)|{k for k in published if k>max(a)}
+              assert keys<=set(published)
+              assert all(Decimal(str(pub[code][k][0]))==z[k] for k in keys)
+              b.update({k:published[k] for k in keys})
+              delta=[[k,str(a[k]),str(b[k])] for k in sorted(a) if k in b and a[k]!=b[k]]
+              print("PPI_RECONCILED",json.dumps({"i":i,"coverage":set(a)<=set(b),"old_pin":fingerprint(a),"new_pin":fingerprint(b),"different":len(delta),"sample":delta[-15:],"outside_overlay":[v for v in delta if v[0] not in old],"tail":{k:str(b[k]) for k in b if k>max(a)},"published":{k:str(published[k]) for k in sorted(keys)}},ensure_ascii=False),flush=True)
+          PY
