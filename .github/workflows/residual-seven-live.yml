@@ -1,0 +1,46 @@
+name: Seven residual official source checks
+on:
+  push:
+    branches: [research/residual-seven-live-20261216]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_guarded_append_v1 import SHARED_REGISTRY
+          from validation import visual28_ecb_credit_stocks_v1 as ecb, visual28_eurostat_ea21_context_v1 as ea, visual28_eurostat_core_residual_v1 as core, visual28_eurostat_full_revision_v1 as full
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw); linked=links(raw,d); assert len(linked)==46
+          regs=json.loads(SHARED_REGISTRY.search(raw).group(1))
+          def check(item):
+              mod,key,indices,needs_data=item
+              ev=mod.acquire(d,date.today()) if needs_data else mod.acquire(date.today())
+              a=copy.deepcopy(d)
+              args=(a,d,{key:ev},linked)
+              rows,report=mod.promote(*args,regs) if mod is ecb else mod.promote(*args)
+              selected=[r for r in report["rows"] if r["i"] in indices]
+              errors={k:{x:y for x,y in v.items() if x in ("error","reason","status")} for k,v in ev["rows"].items() if int(k) in indices}
+              assert links(raw,a)==linked
+              return key,selected,errors,len(selected)==len(indices) and all(r["status"].startswith("VERIFIED") for r in selected)
+          tasks=[(ecb,"ecb_credit_stocks_v1",{11},False),(ea,"eurostat_ea21_context_v1",{38},False),(core,"eurostat_core_residual_v1",{6,29},True),(full,"eurostat_full_revision_v1",{74,110,111},True)]
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              results=list(pool.map(check,tasks))
+          print("RESIDUAL_REPORT",json.dumps(results),flush=True)
+          assert all(r[3] for r in results), "Residual source checks incomplete"
+          PY
