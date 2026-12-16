@@ -1,0 +1,87 @@
+name: Private G8 rates narrative preview
+on:
+  push:
+    branches: [rates-narrative-v1]
+    paths: ['.github/workflows/rates-narrative-preview.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0
+      - name: Build canonical candidate without acquisition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/editorial"
+          python -m tools.visual28_checkpoint_view --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_dark_desk_browser_v1 --html "$RUNNER_TEMP/editorial/index.html"
+      - name: Render G8 rates and 28 relative FX pairs
+        run: |
+          python - <<'PY'
+          import os,shutil,pathlib,threading,functools,json
+          from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+          from playwright.sync_api import sync_playwright
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'editorial'
+          server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(SimpleHTTPRequestHandler,directory=str(root)))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          result={}
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path=shutil.which('google-chrome'),args=['--no-sandbox'])
+              for width,height in [(1440,1000),(390,844)]:
+                  page=browser.new_page(viewport={'width':width,'height':height})
+                  errors=[]
+                  page.on('pageerror',lambda e: errors.append(str(e)))
+                  page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(('http://127.0.0.1:','data:','blob:')) else r.abort())
+                  page.goto(f'http://127.0.0.1:{server.server_port}/index.html',wait_until='load')
+                  page.evaluate('(id)=>navigateSection(id)','rates')
+                  norm=lambda x:' '.join(x.split())
+                  global_read=page.evaluate('()=>fxqRatesGlobalReadV1(fxqArchivedPricingDeskV1,fxqArchivedCurveDeskV1)')
+                  hero=page.locator('article.rv10-summary').first
+                  assert norm(global_read['text']) in norm(hero.inner_text()), hero.inner_text()
+                  result[f'{width}-global']=global_read
+                  for c in ['USD','EUR','GBP','JPY','CHF','AUD','NZD','CAD']:
+                      page.locator(f'[data-rv10-country="{c}"]').first.click()
+                      hero=page.locator('article.rv10-summary').first
+                      q=page.evaluate('(c)=>({curve:fxqRatesCurveReadV1(fxqArchivedCurveDeskV1[c],D.rates[c]),pricing:fxqRatesPricingReadV1(fxqArchivedPricingDeskV1[c],fxqArchivedCurveDeskV1[c]),forward:fxqRatesForwardReadV1(pc09Series(c))})',c)
+                      copy=norm(hero.inner_text())
+                      assert all(norm(x) in copy for x in [q['curve']['text'],q['pricing']['link'],q['forward']]), (c,copy,q)
+                      assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), (width,c)
+                      if c=='GBP':
+                          hero.screenshot(path=root/f'rates-GBP-{width}.png')
+                      result[f'{width}-{c}']=q
+                      print('RATES_PASS',width,c)
+                  page.locator('[data-rv10-page="fx"]').click()
+                  pairs=page.evaluate('()=>Object.keys(D.fx.pairs)')
+                  assert len(pairs)==28
+                  for pair in pairs:
+                      page.locator('#rv03-relative select').select_option(pair)
+                      p=page.locator('#rv03-relative > p')
+                      q=page.evaluate('(pair)=>{const r=matchedMarket(pair);return fxqRatesPairReadV1(pair,r,!r.length||pairRatesStale(pair,r))}',pair)
+                      assert norm(p.inner_text())==norm(q), (pair,p.inner_text(),q)
+                      assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), (width,pair)
+                      result[f'{width}-{pair}']=q
+                      print('PAIR_PASS',width,pair)
+                  assert not errors,errors
+                  page.close()
+              browser.close()
+          server.shutdown()
+          (root/'rates-evidence.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+          print('G8_BROWSER_PASS',len(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rates-editorial-evidence
+          path: |
+            ${{ runner.temp }}/editorial/rates-GBP-*.png
+            ${{ runner.temp }}/editorial/rates-evidence.json
+          retention-days: 7
+
+
