@@ -1,0 +1,34 @@
+name: Eurostat live official replay
+on:
+  push:
+    branches: [research/eurostat-live-replay-20261216]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_eurostat_reviewed_production_v1 import acquire_active,recurring_active
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw); linked=links(raw,d); assert len(linked)==46
+          ev=acquire_active(d,date.today())
+          a=copy.deepcopy(d); rows,report=recurring_active(a,d,ev,linked)
+          print("SOURCE_ERRORS",json.dumps(ev["errors"]),flush=True)
+          print("LIVE_REPORT",json.dumps(report),flush=True)
+          assert links(raw,a)==linked
+          assert report["verified"]==48, "Not all official series reconciled"
+          PY
