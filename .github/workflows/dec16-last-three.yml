@@ -47,8 +47,20 @@ jobs:
           u="https://disseminate.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/B-S...Q?dimensionAtObservation=AllDimensions&startPeriod=2016-Q1"
           b,h=get(u);print("CHF_SDMX",h,len(b),b[:8000].decode("utf-8",errors="replace"),flush=True)
           root=ET.fromstring(b)
+          ns={"g":"http://www.sdmx.org/resources/sdmxml/schemas/v2_1/data/generic"}
+          groups={}
+          for el in root.findall(".//g:Obs",ns):
+              key={v.attrib["id"]:v.attrib["value"] for v in el.findall("g:ObsKey/g:Value",ns)}
+              code=(key["NOGA"],key["OCCUPATION_RATE"],key["SEX"],key["FREQ"])
+              groups.setdefault(code,{})[key["TIME_PERIOD"]]=Decimal(el.find("g:ObsValue",ns).attrib["value"])
+          for code,v in groups.items():
+              if not v or not (4000000<=v.get("2026-Q3",0)<=6000000):continue
+              c=set(a)&set(v)
+              print("CHF_CURRENT_MATCH",json.dumps({"code":code,"overlap":len(c),"exact":sum(a[k]==v[k] for k in c),"differences":[[k,str(a[k]),str(v[k])] for k in sorted(c) if a[k]!=v[k]],"tail":{k:str(v[k]) for k in sorted(v) if k>max(a)},"pin":fingerprint({k:v[k] for k in v if k>=min(a)})}),flush=True)
+          meta,mh=get("https://disseminate.stats.swiss/rest/dataflow/CH1.BESTA/DF_BESTA_EMPL1/1.0.0?references=all")
+          root=ET.fromstring(meta)
           for el in root.iter():
-              if el.tag.split("}")[-1]=="Obs":
-                  print("CHF_OBS",ET.tostring(el,encoding="unicode")[:1400],flush=True)
-                  break
+              if el.tag.split("}")[-1]=="Codelist" and ("OCCUP" in el.attrib.get("id","") or "SEX" in el.attrib.get("id","")):
+                  print("CHF_CODELIST",ET.tostring(el,encoding="unicode")[:15000],flush=True)
+
           PY
