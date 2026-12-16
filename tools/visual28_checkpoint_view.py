@@ -34,6 +34,8 @@ def create(raw_zip, lock):
     out = integrate_control_room(out)
     from tools.visual28_macro_narrative_v1 import integrate_macro_narrative
     out = integrate_macro_narrative(out)
+    from tools.visual28_bank_narrative_v1 import integrate_bank_narrative
+    out = integrate_bank_narrative(out)
     return out, {'status':'PRIVATE_DOWNLOADABLE_VIEW','publication':False,'checkpoint':lock['release_tag'],'observations':receipt['observations_after'],'browser_contracts':len(config),'rates_desk':rates_report,'pricing_desk':pricing_report,'sha256':sha(out)}
 
 def main():
