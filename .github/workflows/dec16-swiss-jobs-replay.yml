@@ -1,0 +1,39 @@
+name: Replay FSO Swiss quarterly jobs migration
+on:
+  push:
+    branches: [research/dec16-swiss-jobs-replay]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: pip install openpyxl==3.1.5
+      - run: |
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_swiss_jobs_sdmx_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);ev=acquire(date.today());assert len(linked)==46
+          print("REGISTERED_LINK",("CHF",5) in linked,flush=True)
+          print("ORIGINAL",json.dumps({k:v for k,v in d["macro"]["CHF"][5].items() if k in ("label","unit","frequency","source_series_id","engine_series_id","context_only")}),flush=True)
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,ev,linked);rb,pb=promote(b,d,ev,linked)
+          print("SWISS_JOBS_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["verified"]==1 and pa["added"]==1 and pa["revised"]==42 and links(raw,a)==linked
+          s=a["macro"]["CHF"][5];assert s["last_value"]==5672679 and s["unit"]=="Posti di lavoro"
+          assert s["staging_update_receipt"]["previous_site_history"]["values"]==d["macro"]["CHF"][5]["values"]
+          c=copy.deepcopy(a);rc,pc=promote(c,a,ev,linked);assert c==a and not rc and pc["verified"]==1
+          ev["current"]["sha"]="0"*64
+          c=copy.deepcopy(d);rc,pc=promote(c,d,ev,linked);assert c==d and not rc and pc["verified"]==0
+          PY
