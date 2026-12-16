@@ -17,6 +17,15 @@ HPI_SHA="802e3db6822b08551fed907de37d2265732a9e4af35399aa5a0bd0464199fce9"
 PPI_URL="https://www.ons.gov.uk/file?"+urlencode({"uri":urlparse(FILES["ppi.csv"]).path+"/ppi.csv"})
 HPI_BASE="https://publicdata.landregistry.gov.uk/market-trend-data/house-price-index-data/Average-prices-"
 STATUS="UK_PRICES_RESIDUAL_VERIFIED"
+from validation.visual28_eurostat_full_revision_v1 import fingerprint
+# Reviewed 16 December release, Actions run 49800207060. Preserve the prior vintage.
+REVIEWED_EDITION={
+    140:("69aed63256ada97b9a9b1966df33a4c06173815b35c2d5cc306487bc15b79320","fca94d30ca2b3399565a91b41393296b7e8c90b2470f5e60cf66f5ed29323575","8dc11fcdfa0d04b1fac9963308f739f1c68f8bbd49c0039fd7aba37618e178ba",8),
+    27:("0a00d8063eefb451dfab315d29771383e1dad400ba4d53d22a4ad2a436cafa59","2d6f01aa392fd2a1b9926224244e304db5ae92e1402e9a0d6a3a3cee45104d06","a486db05dc85411c0b26a18ae0aeb71a9afc704ae6400d2020d1df88968fcc9f",7),
+    208:("d4285921e9da881d1abb56aeceb2a27ab1d33254245b52b79ccfb8eb85d1131f","638e5ca7a407c596da13873b2d10fedb8e9db7d5f96f208ff85446863c619b9e","a486db05dc85411c0b26a18ae0aeb71a9afc704ae6400d2020d1df88968fcc9f",12),
+    209:("27c1068c9bd849553576e3e077eb8b14bc6c64cd6c11983eae7d77c2deb73b2f","0228d299e96197c2775b542d0d85c9d1d429d5460bcbb452c6e1c33f4295490c","a486db05dc85411c0b26a18ae0aeb71a9afc704ae6400d2020d1df88968fcc9f",12),
+    210:("4a516cd1ce866efaf831d5c3eee42d37dc1398e97ae40dadea04c643a1718871","c8ca62bd50c4ac4a30aeb39d3bbff096d1aef437eb25dd5801666aa41f873d53","a486db05dc85411c0b26a18ae0aeb71a9afc704ae6400d2020d1df88968fcc9f",8),
+}
 def hpi_months(cutoff):
     for n in range(1,5):
         y,m=divmod(cutoff.year*12+cutoff.month-1-n,12)
@@ -115,14 +124,24 @@ def promote(d,current,receipt,linked):
                 need(he is None,he or "HPI unavailable");col,unit=HPI[i]
                 need(s["source_series_id"]=="UKHPI_K02000001_"+col and s["unit"]==unit and p["area_code"]=="K02000001" and p["column"]==col and p["sha256"]==HPI_SHA and s["source_url"]==HPI_BASE+"2026-09.csv" and len(a)>=261,"HPI archive identity")
                 b=hpi[col];source=ev["hpi"];method="UK national official HPI archive"
-            need({k:v for k,v in b.items() if min(a)<=k<=max(a)}==a,"historical revision or incomplete coverage")
+            overlap={k:v for k,v in b.items() if min(a)<=k<=max(a)}
+            need(set(overlap)==set(a),"incomplete historical coverage")
+            revised=overlap!=a
+            if revised:
+                need(i in REVIEWED_EDITION,"unreviewed historical revision")
+                old_pin,new_pin,source_pin,number=REVIEWED_EDITION[i]
+                need(fingerprint(a)==old_pin and fingerprint({k:v for k,v in b.items() if k>=min(a)})==new_pin and source["sha"]==source_pin and sum(a[k]!=b[k] for k in a)==number,"unreviewed source edition")
             tail=sorted(k for k in b if k>max(a));ordinal=lambda k:int(k[:4])*12+int(k[-2:])
             need(all(ordinal(v)==ordinal(u)+1 for u,v in zip([max(a)]+tail,tail)),"monthly continuity")
-            if tail:
-                out=copy.deepcopy(s);out["dates"] += [format_period(k,"M",s["last_date"]) for k in tail];out["values"] += [float(b[k]) for k in tail]
-                out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1]);need(history(out,"M")==a|{k:b[k] for k in tail},"numeric roundtrip")
-                out["staging_update_receipt"]={"status":STATUS,"source_url":source["url"],"source_sha256":source["sha"],"method":method,"first_release_PIT_certified":False,"observed_as_of":ev["cutoff"],"added":len(tail)}
-                d["macro"]["GBP"][i]=out;rows.append({"currency":"GBP","site_index":i,"label":s["label"],"state":"APPENDED","reason":STATUS,"added":len(tail)})
-            reports.append({"i":i,"status":"APPEND_VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"latest":max(b),"source_sha":source["sha"]})
+            if tail or revised:
+                out=copy.deepcopy(s)
+                if revised:out["values"]=[float(b[k]) for k in a]
+                out["dates"] += [format_period(k,"M",s["last_date"]) for k in tail];out["values"] += [float(b[k]) for k in tail]
+                out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1]);need(history(out,"M")==overlap|{k:b[k] for k in tail},"numeric roundtrip")
+                out["staging_update_receipt"]={"status":STATUS,"source_url":source["url"],"source_sha256":source["sha"],"method":method,"first_release_PIT_certified":False,"observed_as_of":ev["cutoff"],"added":len(tail),"prior_staging_update_receipt":s.get("staging_update_receipt")}
+                if revised:
+                    out["staging_update_receipt"].update(previous_site_history={k:copy.deepcopy(s[k]) for k in ("dates","values","last_date","last_value","observation_count")},prior_staging_update_receipt=s.get("staging_update_receipt"),reviewed_run=49800207060,revised=sum(a[k]!=b[k] for k in a))
+                d["macro"]["GBP"][i]=out;rows.append({"currency":"GBP","site_index":i,"label":s["label"],"state":"REVISED" if revised else "APPENDED","reason":STATUS,"added":len(tail),"revised":sum(a[k]!=b[k] for k in a)})
+            reports.append({"i":i,"status":"REVISED_VERIFIED" if revised else ("APPEND_VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD"),"added":len(tail),"overlap":len(a),"latest":max(b),"source_sha":source["sha"]})
         except Exception as e:reports.append({"i":i,"status":"BLOCKED_REVIEW","reason":str(e)[:250],"added":0})
     return rows,{"verified":sum(r["status"]!="BLOCKED_REVIEW" for r in reports),"added":sum(r["added"] for r in reports),"rows":reports}

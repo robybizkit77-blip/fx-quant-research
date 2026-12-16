@@ -1,0 +1,38 @@
+name: Reconfirm UK December reviewed edition and replay
+on:
+  push:
+    branches: [fix/uk-reviewed-december-edition]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+          python - <<'PY'
+          import copy,json,os
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_uk_prices_residual_v1 import acquire,promote,REVIEWED_EDITION
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);assert len(links(raw,d))==46
+          out=copy.deepcopy(d);ev={"uk_prices_residual_v1":acquire(date.today())}
+          rows,report=promote(out,d,ev,set())
+          print("UK_REVIEWED",json.dumps(report),flush=True)
+          assert {r["i"] for r in report["rows"] if r["status"]=="REVISED_VERIFIED"}==set(REVIEWED_EDITION)
+          for i in REVIEWED_EDITION:
+              old=d["macro"]["GBP"][i];new=out["macro"]["GBP"][i]
+              assert new["dates"][:len(old["dates"]) ]==old["dates"]
+              assert new["staging_update_receipt"]["previous_site_history"]["values"]==old["values"]
+          replay=copy.deepcopy(out);rows,report=promote(replay,out,ev,set())
+          print("UK_REPLAY",json.dumps(report),flush=True)
+          assert not rows and replay==out and all(r["status"]=="VERIFIED_NO_NEW_PERIOD" for r in report["rows"] if r["i"] in REVIEWED_EDITION)
+          PY
