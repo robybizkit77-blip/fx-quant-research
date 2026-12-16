@@ -1,0 +1,28 @@
+{
+  "schema": "FXQ_OPERATIONAL_SCOPE_V1",
+  "effective_date": "2026-12-16",
+  "inventory_count": 1240,
+  "active_target_count": 1239,
+  "exclusions": [
+    {
+      "currency": "AUD",
+      "site_index": 40,
+      "source_series_id": "AU_MI_CONSUMER_INFL_1Y_TM30",
+      "label": "Melbourne Institute · inflazione attesa 1Y",
+      "source_url": "https://melbourneinstitute.unimelb.edu.au/news/news/macroeconomics/survey-of-consumer-inflationary-and-wage-expectations",
+      "historical_access": "Subscription required for full publisher time series",
+      "subscription_information": "https://melbourneinstitute.unimelb.edu.au/research/macroeconomics/macroeconomic-subscriptions",
+      "classification": "ARCHIVE_ONLY_NOT_REQUIRED_FOR_AUTOMATIC_UPDATE",
+      "preserve_history": true,
+      "observations_at_decision": 24,
+      "last_date_at_decision": "2026-11",
+      "last_value_at_decision": 5.3
+    }
+  ],
+  "counting_rules": {
+    "full_history_certification": "Separate from recent window verification and latest run source availability",
+    "rolling_window": "Not full historical certification",
+    "source_blocked": "Retain last verified history; report unsuccessful refresh separately",
+    "excluded": "Not counted in active target; remains in immutable original inventory"
+  }
+}
