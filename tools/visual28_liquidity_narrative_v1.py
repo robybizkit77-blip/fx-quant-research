@@ -48,13 +48,20 @@ function fxqLiqReadV1(c,area,asOf){
  const costs=cred.find(r=>/^Tasso/i.test(r.item.label)),standard=cred.find(r=>/standard|condizioni credito|disponibilità credito|lending attitude/i.test(r.item.label)),demand=cred.find(r=>/domanda/i.test(r.item.label));
  const fact=r=>r?r.item.label+': '+lrText(r)+' '+fxqLiqTrendV1(r,asOf).text:'';
  const separate='Le date e le misure sono diverse: non basta per concludere che le condizioni finanziarie si siano allentate o irrigidite.';
- if(area==='risk')return {body:'Riferimento di mercato USA, non indicatore locale di tutte le economie. '+risk.map(r=>r.item.label+': '+lrText(r)).join(' ')+' '+fxqLiqRiskV1(risk,asOf),watch:'Un ampliamento persistente degli spread può rendere più costoso rifinanziarsi; verificare se è accompagnato da maggiore volatilità e debolezza azionaria. Un restringimento coerente può ridurre lo stress, ma non dimostra nuova domanda di credito né flussi effettivi. Nessun segnale FX automatico.'};
+ if(area==='risk')return {body:'Riferimento di mercato USA, non indicatore locale di tutte le economie. '+risk.map(r=>r.item.label+': '+lrText(r)).join(' ')+' '+fxqLiqRiskV1(risk,asOf),parts:['Riferimento di mercato USA, non indicatore locale di tutte le economie. '+risk.map(r=>r.item.label+': '+lrText(r)).join(' '),fxqLiqRiskV1(risk,asOf)],watch:'Un ampliamento persistente degli spread può rendere più costoso rifinanziarsi; verificare se è accompagnato da maggiore volatilità e debolezza azionaria. Un restringimento coerente può ridurre lo stress, ma non dimostra nuova domanda di credito né flussi effettivi. Nessun segnale FX automatico.'};
  const a=fxqLiqTrendV1(primary,asOf),b=fxqLiqTrendV1(loan,asOf);
  const relationship=a.ok&&b.ok?(Math.sign(a.delta)!==Math.sign(b.delta)?'Le ultime variazioni delle due misure non hanno la stessa direzione: risorse e credito possono divergere.':'Le ultime variazioni hanno lo stesso segno; questo non dimostra trasmissione dalle riserve ai prestiti.'):'Non c’è copertura temporale sufficiente per giudicare la trasmissione.';
  const system=area==='system'?[primary,money,balance].filter(Boolean).map(fact).join(' '):fact(primary);
  const finance=area==='economy'?[loan,costs,standard,demand].filter(Boolean).map(fact).join(' '):fact(loan);
- return {body:[system,finance,relationship,separate].filter(Boolean).join(' '),
+ return {body:[system,finance,relationship,separate].filter(Boolean).join(' '),parts:[system,finance,relationship+' '+separate].filter(Boolean),
  watch:area==='system'?'Seguire la persistenza delle riserve e la composizione del bilancio, poi controllare moneta, offerta e domanda di credito. Una variazione delle riserve non prova maggiore capacità di prestare o acquisti di rischio.':'Verificare se il costo dei nuovi prestiti, gli standard e la domanda si muovono coerentemente con l’attività reale. La crescita dello stock può persistere anche mentre le nuove condizioni si irrigidiscono; per confermare la trasmissione servono dati successivi comparabili.'};
+}
+function fxqLiqDeskCallV1(title,read){
+ const t=document.createElement('template');t.innerHTML=deskCall(title,read.body,read.watch);
+ const p=t.content.querySelector('.desk-call > p');if(!p)throw new Error('Liquidity desk narrative missing');
+ const parts=read.parts||[read.body];p.textContent=parts[0];let prev=p;
+ for(const body of parts.slice(1)){const n=document.createElement('p');n.textContent=body;prev.after(n);prev=n;}
+ return t.innerHTML;
 }
 """
 def integrate_liquidity_narrative(out):
@@ -63,8 +70,10 @@ def integrate_liquidity_narrative(out):
     start="const body=area==='risk'?'Gli spread USA offrono"
     end=";return heading('liquidity','Dalle risorse del sistema"
     graph="esc(lrInterpret(r,area))"
-    if any(s.count(x)!=1 for x in [anchor,start,end,graph]):raise ValueError('Canonical liquidity narrative anchors changed')
+    hero="deskCall(area==='risk'?'Il premio per il rischio · mercato USA':names[c]+' · lettura della trasmissione',body,watch)"
+    if any(s.count(x)!=1 for x in [anchor,start,end,graph,hero]):raise ValueError('Canonical liquidity narrative anchors changed')
     i,j=s.index(start),s.index(end,s.index(start))
     s=s[:i]+"const read=fxqLiqReadV1(c,area,calendarToday()),body=read.body,watch=read.watch"+s[j:]
+    s=s.replace(hero,"fxqLiqDeskCallV1(area==='risk'?'Il premio per il rischio · mercato USA':names[c]+' · lettura della trasmissione',read)",1)
     s=s.replace(graph,"esc(lrInterpret(r,area)+' '+fxqLiqTrendV1(r,calendarToday()).text)",1)
     return s.replace(anchor,JS+'\n'+anchor,1).encode('utf-8')
