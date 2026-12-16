@@ -66,7 +66,7 @@ jobs:
                   assert len(pairs)==28
                   for pair in pairs:
                       page.locator('#rv03-relative select').select_option(pair)
-                      p=page.locator('#rv03-relative > p')
+                      p=page.locator('#rv03-relative > p').first
                       q=page.evaluate('(pair)=>{const r=matchedMarket(pair);return fxqRatesPairReadV1(pair,r,!r.length||pairRatesStale(pair,r))}',pair)
                       assert norm(p.inner_text())==norm(q), (pair,p.inner_text(),q)
                       assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), (width,pair)
