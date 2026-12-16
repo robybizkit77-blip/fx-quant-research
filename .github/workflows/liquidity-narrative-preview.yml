@@ -1,0 +1,85 @@
+name: Private G8 liquidity narrative preview
+on:
+  push:
+    branches: [liquidity-narrative-v1]
+    paths: ['.github/workflows/liquidity-narrative-preview.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0
+      - name: Build canonical candidate without acquisition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/editorial"
+          python -m tools.visual28_checkpoint_view --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_dark_desk_browser_v1 --html "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_rates_desk_smoke_v1 --html "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_pricing_panel_smoke_v1 --html "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/editorial/index.html"
+      - name: Render liquidity credit and risk tabs
+        run: |
+          python - <<'PY'
+          import os,shutil,pathlib,threading,functools,json
+          from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+          from playwright.sync_api import sync_playwright
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'editorial'
+          server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(SimpleHTTPRequestHandler,directory=str(root)))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          result={}
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path=shutil.which('google-chrome'),args=['--no-sandbox'])
+              for width,height in [(1440,1000),(390,844)]:
+                  page=browser.new_page(viewport={'width':width,'height':height})
+                  errors=[]
+                  page.on('pageerror',lambda e: errors.append(str(e)))
+                  page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(('http://127.0.0.1:','data:','blob:')) else r.abort())
+                  page.goto(f'http://127.0.0.1:{server.server_port}/index.html',wait_until='load')
+                  page.evaluate('(id)=>navigateSection(id)','liquidity')
+                  norm=lambda x:' '.join(x.split())
+                  for area in ['system','economy','risk']:
+                      page.locator(f'[data-lr-area="{area}"]').click()
+                      for c in (['USD'] if area=='risk' else ['USD','EUR','GBP','JPY','CHF','AUD','NZD','CAD']):
+                          if area!='risk':
+                              page.locator(f'[data-liq-country="{c}"]').click()
+                          q=page.evaluate('([c,area])=>fxqLiqReadV1(c,area,calendarToday())',[c,area])
+                          hero=page.locator('.desk-call').first
+                          assert all(norm(p) in norm(hero.inner_text()) for p in q['parts']), (c,area,q,hero.inner_text())
+                          assert norm(q['watch']) in norm(hero.inner_text()),(c,area)
+                          assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), (width,c,area)
+                          rows=page.evaluate('([c,area])=>lrRows(c,area).map(r=>r.key)',[c,area])
+                          assert rows,(c,area)
+                          for key in list(dict.fromkeys([rows[0],rows[-1]])):
+                              page.locator('#lr-series').select_option(key)
+                              q2=page.evaluate('([c,area,key])=>{const r=lrRows(c,area).find(r=>r.key===key);return fxqLiqTrendV1(r,calendarToday()).text}',[c,area,key])
+                              panel=page.locator('.panel').filter(has=page.get_by_role('heading',name='Come leggere questo grafico',exact=True)).first
+                              assert norm(q2) in norm(panel.inner_text()),(c,area,key,q2)
+                          if c=='AUD' and area=='economy':
+                              hero.screenshot(path=root/f'liquidity-AUD-{width}.png')
+                          result[f'{width}-{c}-{area}']=q
+                          print('LIQ_PASS',width,c,area)
+                  assert not errors,errors
+                  page.close()
+              browser.close()
+          server.shutdown()
+          (root/'liquidity-evidence.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+          print('G8_BROWSER_PASS',len(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: liquidity-editorial-evidence
+          path: |
+            ${{ runner.temp }}/editorial/liquidity-AUD-*.png
+            ${{ runner.temp }}/editorial/liquidity-evidence.json
+          retention-days: 7
+
+
