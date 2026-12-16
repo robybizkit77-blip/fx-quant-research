@@ -23,6 +23,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/editorial"
           python -m tools.visual28_checkpoint_view --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/editorial/index.html"
           python -m validation.visual28_dark_desk_browser_v1 --html "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_rates_desk_smoke_v1 --html "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_pricing_panel_smoke_v1 --html "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/editorial/index.html"
       - name: Render G8 rates and 28 relative FX pairs
         run: |
           python - <<'PY'
