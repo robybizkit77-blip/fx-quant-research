@@ -1,0 +1,91 @@
+name: Private FX pair narrative preview
+on:
+  push:
+    branches: [fx-pair-narrative-v1]
+    paths: ['.github/workflows/fx-pair-narrative-preview.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0
+      - name: Build canonical candidate without acquisition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/editorial"
+          python -m tools.visual28_checkpoint_view --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_dark_desk_browser_v1 --html "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_rates_desk_smoke_v1 --html "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_pricing_panel_smoke_v1 --html "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/editorial/index.html"
+      - name: Render 28 FX pairs
+        run: |
+          python - <<'PY'
+          import os,shutil,pathlib,threading,functools,json
+          from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+          from playwright.sync_api import sync_playwright
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'editorial'
+          server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(SimpleHTTPRequestHandler,directory=str(root)))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          result={}
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path=shutil.which('google-chrome'),args=['--no-sandbox'])
+              for width,height in [(1440,1000),(390,844)]:
+                  page=browser.new_page(viewport={'width':width,'height':height})
+                  errors=[]
+                  page.on('pageerror',lambda e: errors.append(str(e)))
+                  page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(('http://127.0.0.1:','data:','blob:')) else r.abort())
+                  page.goto(f'http://127.0.0.1:{server.server_port}/index.html',wait_until='load')
+                  page.evaluate('(id)=>navigateSection(id)','forex')
+                  ready=page.evaluate('()=>fv12Review().ok')
+                  norm=lambda x:' '.join(x.split())
+                  h=page.locator('.fv01-hero' if ready else '.fv17-hold').first
+                  q=page.evaluate('()=>fxqPairOverviewReadV1(fv01Evidence().qs,fv12Review().ok)')
+                  assert norm(q) in norm(h.inner_text()),h.inner_text()
+                  result[f'{width}-overview']={'ready':ready,'text':q}
+                  pairs=page.evaluate('()=>Object.keys(D.fx.pairs)')
+                  assert len(pairs)==28
+                  if not ready:
+                      assert page.locator('.fx29-archived [data-fv01-pair]').count()==28
+                      page.locator('.fx29-archived [data-fv01-pair]').first.click()
+                  else:
+                      page.locator('[data-fv01-pair]').first.click()
+                  for pair in pairs:
+                      page.locator('#fv01-pair').select_option(pair)
+                      h=page.locator('#fx-current-judgment' if ready else '.fv17-hold').first
+                      q=page.evaluate('(pair)=>{const e=fv01Evidence().qs.find(v=>v.q.pair===pair),r=fv12Review(),v=fv13Review(),z=r.ok&&v.ok?v.rows.find(z=>z.p===pair):null;return fxqPairReadV1(e.q,e.x,{ok:r.ok&&v.ok&&!!z,z},fx26Bilateral(pair))}',pair)
+                      text=norm(h.inner_text())
+                      assert all(norm(q[k]) in text for k in ['macro','policy','market','price','cot','forward','thesis','watch']), (pair,text,q)
+                      if not ready:
+                          assert 'Non attribuisco un LONG o SHORT corrente' in text
+                          archive=page.locator('article.fv01-hero.fx29-archived')
+                          assert archive.count()==1 and 'analisi storica, non aggiornata' in archive.inner_text(),pair
+                      assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), (width,pair)
+                      if pair=='AUDCAD':
+                          h.screenshot(path=root/f'fx-AUDCAD-{width}.png')
+                      result[f'{width}-{pair}']=q
+                      print('FX_PAIR_PASS',width,pair)
+                  assert not errors,errors
+                  page.close()
+              browser.close()
+          server.shutdown()
+          (root/'fx-pair-evidence.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+          print('G8_BROWSER_PASS',len(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fx-pair-editorial-evidence
+          path: |
+            ${{ runner.temp }}/editorial/fx-AUDCAD-*.png
+            ${{ runner.temp }}/editorial/fx-pair-evidence.json
+          retention-days: 7
+
+
