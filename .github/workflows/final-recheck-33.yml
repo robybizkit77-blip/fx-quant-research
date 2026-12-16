@@ -1,0 +1,52 @@
+name: Recheck 33 held official source rows without writes
+on:
+  push:
+    branches: [research/final-recheck-33]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [fred_us_revisions, ecb_credit_stocks, ecb_final_reviewed, eurostat_full_revision, eurostat_core_residual, eurostat_reviewed_production, uk_prices_residual, fred_precision, au_cli_reviewed]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install openpyxl==3.1.5 pypdf==5.9.0 xlrd==2.0.2
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: |
+          python - <<'PY'
+          import copy,json,os,importlib
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_continuity_v1 import read,links,REG,count
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);assert len(linked)==46
+          f=os.environ["FAMILY"];m=importlib.import_module("validation.visual28_"+f+"_v1")
+          cutoff=date.today()
+          if f=="eurostat_reviewed_production":
+              ev=m.acquire_active(d,cutoff);p=lambda out:m.recurring_active(out,d,ev,linked)
+          else:
+              if f in ("eurostat_full_revision","eurostat_core_residual"):ev=m.acquire(d,cutoff)
+              elif f=="ecb_final_reviewed":ev=m.acquire(cutoff,{7:"2016-Q1",10:"2019-10",31:"2019-Q1"})
+              else:ev=m.acquire(cutoff)
+              r={f+"_v1":ev}
+              if f=="ecb_credit_stocks":p=lambda out:m.promote(out,d,r,linked,json.loads(REG.search(raw).group(1)))
+              else:p=lambda out:m.promote(out,d,r,linked)
+          out=copy.deepcopy(d);rows,rep=p(out);out2=copy.deepcopy(d);rows2,rep2=p(out2)
+          assert out==out2 and rows==rows2 and rep==rep2 and links(raw,out)==linked
+          print("TARGETED_RECHECK",json.dumps({"family":f,"summary":rep,"changed":rows,"observations_delta":count(out)-count(d)},ensure_ascii=False),flush=True)
+          def prune(v):
+              if isinstance(v,dict):return {k:prune(x) for k,x in v.items() if not k.endswith("b64") and k not in ("evidence","second_format","rows","values")}
+              if isinstance(v,list):return [prune(x) for x in v[:3]]
+              return str(v)[:350] if isinstance(v,str) else v
+          print("ACQUISITION_DIAGNOSTICS",json.dumps(prune(ev),ensure_ascii=False)[:14000],flush=True)
+          PY
