@@ -9,7 +9,10 @@ from validation.visual28_continuity_v1 import merge, sha, need
 
 # Source evidence embeds base64 publisher archives and reviewed ABS vintages.
 # Retain a finite decompression budget independently of the checkpoint receipt.
-MAX_ACQUISITION_RECEIPT = 192_000_000
+# Verified run 49782836081 contained 193,650,492 bytes of authenticated
+# acquisition evidence. Allow the expanded publisher cohort with a hard cap;
+# compressed archive, HTML, duplicate-entry and byte-for-byte replay guards stay unchanged.
+MAX_ACQUISITION_RECEIPT = 224_000_000
 
 
 def verify_rotation(previous_zip, new_zip, lock, new_hash):

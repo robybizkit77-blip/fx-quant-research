@@ -1,0 +1,36 @@
+name: Replay failed production artifact with bounded evidence correction
+on:
+  push:
+    branches: [fix/dec16-acquisition-bound]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install openpyxl==3.1.5 pypdf==5.9.0 xlrd==2.0.2
+      - run: |
+          python - <<'PY'
+          import os,json,io,zipfile
+          from pathlib import Path
+          from validation.visual28_checkpoint_v1 import load_lock,acquire
+          from validation.visual28_persist_v1 import verify_rotation,MAX_ACQUISITION_RECEIPT
+          lock=load_lock(Path("validation/visual28_checkpoint_lock_v1.json"));token=os.environ["GH_TOKEN"]
+          old=acquire(lock["run"],lock["artifact"],lock["zip_sha256"],token,lock["release_tag"],lock["asset_name"])
+          digest="0db00640d83b7ea66bd41a8667f0f866cf8e31f2bce7eeb815e1445f8442a6c9"
+          new=acquire(49782836081,16992333075,digest,token,"visual28-checkpoint-20261216-49782836081","visual28-verified-shadow-49782836081.zip")
+          with zipfile.ZipFile(io.BytesIO(new)) as z:
+              size=z.getinfo("acquisition_evidence/receipt.json").file_size
+              assert 192000000<size<=MAX_ACQUISITION_RECEIPT==224000000
+              print("EVIDENCE_SIZE",size,MAX_ACQUISITION_RECEIPT,flush=True)
+          r=verify_rotation(old,new,lock,digest)
+          print("RECOVERED_PRODUCTION",json.dumps({k:r.get(k) for k in ("observations_before","observations_after","shared_registry_passed","anz_rolling","nab_rolling","bnz_pmi_rolling")}),flush=True)
+          assert r["shared_registry_passed"]==46 and r["observations_after"]>=r["observations_before"]
+          PY
