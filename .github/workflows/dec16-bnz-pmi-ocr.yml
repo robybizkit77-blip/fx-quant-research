@@ -1,4 +1,4 @@
-name: Extract and compare official BNZ PMI table images
+name: Replay two official BNZ PMI series with preserved archive
 on:
   push:
     branches: [research/dec16-bnz-pmi-ocr]
@@ -9,42 +9,30 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: |
-          if ! command -v tesseract >/dev/null || ! command -v pdftoppm >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq tesseract-ocr poppler-utils
-          fi
-          python -m pip install pypdf==5.9.0
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - run: pip install pypdf==5.9.0
       - run: |
           python - <<'PY'
-          import re,os,base64,subprocess
+          import copy,json,os
           from pathlib import Path
-          from html.parser import HTMLParser
-          from urllib.parse import urljoin,urlparse
-          from validation.visual28_bnz_rolling_v1 import pack,unpack,INDEX
-          class P(HTMLParser):
-              def __init__(self):super().__init__();self.urls=set()
-              def handle_starttag(self,t,a):
-                  if t!="a":return
-                  u=urljoin(INDEX,dict(a).get("href",""));p=urlparse(u)
-                  if p.scheme=="https" and p.hostname=="www.bnz.co.nz" and re.fullmatch(r"/assets/markets/research/[^/]*BNZ-BusinessNZ-PMI[^/]*\.pdf",p.path,re.I):self.urls.add(u)
-          p=P();p.feed(unpack(pack(INDEX)).decode("utf-8",errors="replace"))
-          print("PMI_URLS",sorted(p.urls),flush=True)
-          from pypdf import PdfReader
-          for n,u in enumerate(sorted(p.urls)):
-              r=pack(u);f=Path(os.environ["RUNNER_TEMP"])/f"pmi-{n}.pdf";f.write_bytes(unpack(r))
-              pdf=PdfReader(f);print("PMI_SOURCE",u,r["sha"],len(pdf.pages),flush=True)
-              for i,page in enumerate(pdf.pages):
-                  t=page.extract_text(extraction_mode="layout") or ""
-                  print("PAGE",n,i+1,"TEXT",t[:9000],flush=True)
-                  if i in (2,3,4) and len(t)<300:
-                      pref=str(f.with_suffix(""))+f"-p{i+1}"
-                      subprocess.run(["pdftoppm","-f",str(i+1),"-l",str(i+1),"-r","300","-png","-singlefile",str(f),pref],check=True)
-                      for mode in ("6","11"):
-                          out=subprocess.check_output(["tesseract",pref+".png","stdout","--psm",mode],stderr=subprocess.DEVNULL,text=True)
-                          print("OCR",n,i+1,mode,out[:12000],flush=True)
+          from datetime import date
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_bnz_pmi_rolling_v1 import acquire,promote
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);linked=links(raw,d);ev=acquire(date.today());assert len(linked)==46
+          a=copy.deepcopy(d);b=copy.deepcopy(d);ra,pa=promote(a,d,ev,linked);rb,pb=promote(b,d,ev,linked)
+          print("PMI_REPLAY",json.dumps(pa),flush=True)
+          assert a==b and ra==rb and pa==pb and pa["rolling_verified"]==2 and pa["verified"]==0 and pa["added"]==2 and pa["revised"]==7 and links(raw,a)==linked
+          for i,x in [(44,54.1),(45,55.9)]:
+              assert a["macro"]["NZD"][i]["last_value"]==x
+              assert a["macro"]["NZD"][i]["staging_update_receipt"]["previous_site_history"]["values"]==d["macro"]["NZD"][i]["values"]
+          c=copy.deepcopy(a);rc,pc=promote(c,a,ev,linked);assert c==a and not rc and pc["rolling_verified"]==2
+          ev["docs"][0]["sha"]="0"*64
+          c=copy.deepcopy(d);rc,pc=promote(c,d,ev,linked);assert c==d and not rc and pc["rolling_verified"]==0
           PY
