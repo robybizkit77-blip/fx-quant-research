@@ -102,14 +102,126 @@
   "full_history_certification_percent": 99.2,
   "production_verification": {
     "run": 49808863994,
-    "status": "PENDING",
-    "required": [
-      "canonical checkpoint persistence success",
-      "46 shared links",
-      "no lost historical observations",
-      "latest rolling and full-coverage source status audit",
-      "successful Pages deployment"
-    ]
+    "status": "PUBLISHED_WITH_EXPLICIT_SOURCE_LIMITS",
+    "checkpoint": "visual28-checkpoint-20261216-49808863994",
+    "pages_run": 49811911926,
+    "pages_deploy_job": 153471385211,
+    "site": "https://robybizkit77-blip.github.io/fx-quant-research/",
+    "observations_before": 566517,
+    "observations_after": 566540,
+    "added": 23,
+    "shared_links": 46,
+    "rolling_latest": "2026-11",
+    "rolling_verified_count": 10,
+    "nonmacro_sections_preserved": [
+      "rates",
+      "dxy",
+      "fx",
+      "ois",
+      "liq",
+      "cross",
+      "cot",
+      "prices"
+    ],
+    "browser_test": "PASS; navigation and desk rendering, 0 uncaught errors; live network not tested",
+    "source_retry_needed": [
+      {
+        "connector": "ea21_context",
+        "site_index": 38,
+        "reason": "'b64'"
+      },
+      {
+        "connector": "ecb_credit_stocks",
+        "site_index": 11,
+        "reason": "'b64'"
+      },
+      {
+        "connector": "eurostat_core_residual",
+        "site_index": 6,
+        "reason": "source unavailable"
+      },
+      {
+        "connector": "eurostat_core_residual",
+        "site_index": 29,
+        "reason": "source unavailable"
+      },
+      {
+        "connector": "eurostat_full_revision",
+        "site_index": 74,
+        "reason": "source unavailable"
+      },
+      {
+        "connector": "eurostat_full_revision",
+        "site_index": 110,
+        "reason": "source unavailable"
+      },
+      {
+        "connector": "eurostat_full_revision",
+        "site_index": 111,
+        "reason": "source unavailable"
+      },
+      {
+        "connector": "eurostat_reviewed_vintage",
+        "site_index": 149,
+        "reason": "HTTP Error 500: Internal Server Error"
+      },
+      {
+        "connector": "eurostat_reviewed_vintage",
+        "site_index": 150,
+        "reason": "HTTP Error 500: Internal Server Error"
+      },
+      {
+        "connector": "eurostat_reviewed_vintage",
+        "site_index": 151,
+        "reason": "HTTP Error 500: Internal Server Error"
+      },
+      {
+        "connector": "eurostat_reviewed_vintage",
+        "site_index": 152,
+        "reason": "HTTP Error 500: Internal Server Error"
+      },
+      {
+        "connector": "eurostat_reviewed_vintage",
+        "site_index": 153,
+        "reason": "HTTP Error 500: Internal Server Error"
+      },
+      {
+        "connector": "eurostat_reviewed_vintage",
+        "site_index": 154,
+        "reason": "HTTP Error 500: Internal Server Error"
+      },
+      {
+        "connector": "eurostat_reviewed_vintage",
+        "site_index": 155,
+        "reason": "HTTP Error 500: Internal Server Error"
+      },
+      {
+        "connector": "eurostat_reviewed_vintage",
+        "site_index": 156,
+        "reason": "HTTP Error 500: Internal Server Error"
+      },
+      {
+        "connector": "eurostat_reviewed_vintage",
+        "site_index": 157,
+        "reason": "HTTP Error 500: Internal Server Error"
+      },
+      {
+        "connector": "eurostat_reviewed_vintage",
+        "site_index": 158,
+        "reason": "HTTP Error 500: Internal Server Error"
+      },
+      {
+        "connector": "eurostat_reviewed_vintage",
+        "site_index": 159,
+        "reason": "HTTP Error 500: Internal Server Error"
+      },
+      {
+        "connector": "ons_residual",
+        "site_index": 140,
+        "reason": "historical revision requires review"
+      }
+    ],
+    "note": "Successful publication and guarded acquisition do not mean every publisher answered; one blocked ONS residual is duplicated by the successful UK prices connector for GBP 140. Preserve previous verified history on unavailable sources and retry at scheduled updates. No claim of 100% data freshness or full historical certification."
   },
   "evidence": {
     "uk_replay": 49804031029,
