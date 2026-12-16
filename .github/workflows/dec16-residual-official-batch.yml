@@ -1,0 +1,83 @@
+name: Audit all 13 residual official sources together
+on:
+  push:
+    branches: [research/dec16-residual-official-batch]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_checkpoint_v1 --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/verified"
+      - name: Discover original publisher archives and alternative official downloads
+        run: |
+          python - <<'PY'
+          import json,os,base64,re
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin,urlparse
+          from concurrent.futures import ThreadPoolExecutor
+          from validation.visual28_continuity_v1 import read,links
+          from validation.visual28_liquidity_batch_v1 import get
+          raw=(Path(os.environ["RUNNER_TEMP"])/"verified"/"visual28.html").read_bytes()
+          d=read(raw);assert len(links(raw,d))==46
+          specs=[("AUD",i) for i in [31,32,33,40]]+[("NZD",i) for i in range(42,49)]+[("CHF",5),("EUR",34)]
+          urls=set()
+          for c,i in specs:
+              s=d["macro"][c][i]
+              print("RESIDUAL_META",json.dumps({"currency":c,"index":i,**{k:s.get(k) for k in ("label","frequency","unit","source_series_id","source_url","last_date","last_value")},"observations":len(s["dates"]),"last_six":list(zip(s["dates"][-6:],s["values"][-6:]))},ensure_ascii=False),flush=True)
+              u=s.get("source_url")
+              if isinstance(u,str) and u.startswith("https://"):urls.add(u)
+          urls.update(["https://www.bnz.co.nz/institutional-banking/research/publications/economy-watch","https://www.anz.co.nz/about-us/economic-markets-research/business-outlook/","https://www.anz.co.nz/about-us/economic-markets-research/","https://www.nab.com.au/about-us/economics","https://melbourneinstitute.unimelb.edu.au/publications/macroeconomic-reports/inflation-expectations","https://businessnz.org.nz/pmi/","https://businessnz.org.nz/psi/"])
+          allowed=("bnz.co.nz","businessnz.org.nz","anz.co.nz","nab.com.au","unimelb.edu.au","admin.ch","europa.eu","rba.gov.au")
+          def approved(u):
+              p=urlparse(u);h=p.hostname or ""
+              return p.scheme=="https" and any(h==x or h.endswith("."+x) for x in allowed)
+          class Parser(HTMLParser):
+              def __init__(self,base):super().__init__();self.base=base;self.links=set()
+              def handle_starttag(self,t,a):
+                  if t not in ("a","iframe"):return
+                  x=dict(a);u=urljoin(self.base,x.get("href") or x.get("src") or "");p=urlparse(u)
+                  if approved(u) and re.search(r"\.xlsx?(?:$|\?)|\.csv(?:$|\?)|\.pdf(?:$|\?)|archive|business.outlook|business.survey|inflation.expectations|time.series|PMI|PSI",u,re.I):self.links.add(u)
+          def fetch(u):
+              if not approved(u):return
+              try:
+                  b,h=get(u)
+                  print("SOURCE_RESPONSE",json.dumps({"url":u,"bytes":len(b),"sha":h,"type":b[:12].hex()}),flush=True)
+                  if b.startswith(b"%PDF"):
+                      f=Path(os.environ["RUNNER_TEMP"])/("publisher-"+h+".pdf");f.write_bytes(b)
+                  elif b[:2]==b"PK":pass
+                  elif len(b)<10000000:
+                      p=Parser(u);p.feed(b.decode("utf-8",errors="replace"))
+                      print("SOURCE_LINKS",json.dumps({"url":u,"links":sorted(p.links)[:80]}),flush=True)
+              except Exception as e:print("SOURCE_BLOCKED",json.dumps({"url":u,"reason":str(e)[:250]}),flush=True)
+          with ThreadPoolExecutor(max_workers=8) as pool:list(pool.map(fetch,sorted(urls)))
+          PY
+      - name: Read image-only PMI and other official tables without changing data
+        run: |
+          set -e
+          if ! command -v tesseract >/dev/null || ! command -v pdftoppm >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq tesseract-ocr poppler-utils
+          fi
+          shopt -s nullglob
+          for f in "$RUNNER_TEMP"/publisher-*.pdf; do
+            echo "DOCUMENT $f"
+            pdfinfo "$f" | grep Pages || true
+            pdftotext -layout "$f" - | head -n 100 || true
+            if pdftotext "$f" - | grep -qi 'Performance of Manufacturing Index'; then
+              pdftoppm -f 2 -l 4 -r 180 -png "$f" "$RUNNER_TEMP/ocr" || true
+              for im in "$RUNNER_TEMP"/ocr-*.png; do
+                echo "OCR $im"
+                tesseract "$im" stdout 2>/dev/null || true
+                rm "$im"
+              done
+            fi
+          done
