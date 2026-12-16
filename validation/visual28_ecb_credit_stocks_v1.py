@@ -39,7 +39,7 @@ def promote(d,current,receipt,linked,regs):
                 oldview=current["liq"]["EUR"]["credit"];need(same(oldview,refs[0]["view_identity"]) and d["liq"]["EUR"]["credit"]==oldview and hist(oldview)==a and oldview["dates"]==s["dates"],"complete linked history")
             else:
                 need(("EUR",i) not in linked and "Monetary developments" in s["source_name"],"independent adjusted housing definition")
-            r=ev["rows"][str(i)];b=base64.b64decode(r["b64"],validate=True);need(0<len(b)<=4_000_000 and sha(b)==r["sha"],"receipt digest")
+            r=ev["rows"][str(i)];need("error" not in r,"source unavailable: "+str(r.get("error",""))[:200]);b=base64.b64decode(r["b64"],validate=True);need(0<len(b)<=4_000_000 and sha(b)==r["sha"],"receipt digest")
             raw={}
             for x in csv.DictReader(io.StringIO(b.decode("utf-8-sig"))):
                 need(x["KEY"]==p["key"] and x["UNIT"]==p["publisher_unit"] and x["UNIT_MULT"]==p["mult"] and x["FREQ"]=="M" and x["TITLE"]==p["title"] and p["description"] in x["TITLE_COMPL"],"publisher identity")
