@@ -13,7 +13,7 @@ function fxqBankNarrativeV1(c,b,m,p,archive){
  b.want==='Mandato: quadro bilanciato'?'Il mandato sui prezzi non determina da solo una direzione dei tassi.':'Non attribuisco un orientamento alla banca sulla base di dati incompleti.';
  const context=(b.context||[]).filter(r=>r.ok&&valid(r.value)&&['Salari','Servizi','Prezzi domestici (proxy)','Aspettative inflazione'].includes(r.role)).slice(0,2);
  const corroboration=context.map(r=>r.label+': '+f(r.value)+' '+r.display+' ('+r.period+').').join(' ');
- const want=join(target,pace,directional,corroboration,context.length?'Questi dati aiutano a giudicare la persistenza dei prezzi; non sono aspettative di mercato.':'');
+ const want=join(b.want+'.',target,pace,directional,corroboration,context.length?'Questi dati aiutano a giudicare la persistenza dei prezzi; non sono aspettative di mercato.':'');
  const areas=(m.areas||[]).filter(a=>a.area!=='Inflazione'&&valid(a.score));
  const missing=Object.entries(b.scores||{}).filter(([,v])=>!valid(v)).map(([k])=>k);
  const weak=areas.filter(a=>a.score<0),strong=areas.filter(a=>a.score>0);
