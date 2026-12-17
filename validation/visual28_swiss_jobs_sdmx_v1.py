@@ -23,8 +23,13 @@ def unpack(r,url):
     need(r["url"]==url and 0<len(b)<=8_000_000 and sha(b)==r["sha"],"source integrity")
     return b
 def acquire(cutoff):
-    try:return {"cutoff":cutoff.isoformat(),"archive":pack(ARCHIVE),"current":pack(CURRENT)}
-    except Exception as e:return {"error":str(e)[:250]}
+    result={"cutoff":cutoff.isoformat()}
+    for key,url in (("archive",ARCHIVE),("current",CURRENT)):
+        try:result[key]=pack(url)
+        except Exception as e:
+            result["error"]=key+": "+str(e)[:210]
+            break
+    return result
 def archived(r):
     b=unpack(r,ARCHIVE);need(r["sha"]==PIN_ARCHIVE,"archived edition")
     w=load_workbook(io.BytesIO(b),read_only=True,data_only=True)
@@ -55,6 +60,7 @@ def published(r,cutoff):
 def promote(data,current,ev,linked):
     i=5;rows=[]
     try:
+        need(not ev.get("error"),"official source acquisition: "+str(ev.get("error","")))
         s=current["macro"]["CHF"][i]
         need(data["macro"]["CHF"][i]==s and ("CHF",i) not in linked,"independent site row")
         sid="CH_EMPLOYMENT_history_value"
