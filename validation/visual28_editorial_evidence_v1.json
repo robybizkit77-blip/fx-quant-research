@@ -1424,5 +1424,349 @@
       "long_direction": "down",
       "slope_direction": "down"
     }
-  }
+  },
+  "cot_archive_sha256": "24b42bf0352392d67f7750ac984e6e44ca3dab331eabc9d0fd7476010b7feb00",
+  "calendar_archive_sha256": "9e3bc0ed13d7cfefadcd69717980abc81d58b10c65c718c815cf6d70b5d60067",
+  "calendar_coverage_sha256": "c7045891444b01a52068d290b6388dc83a62573daabb29d8fd35fb8ccea24f57",
+  "cot": {
+    "USD": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "b8040b5d5cdfd561295503ca23b67d45cf561e805072fe2d4811b5c8d22ae36b"
+    },
+    "EUR": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "c5c206db84f2352552ec83c60f82d87e49c1d592cb5e5274f04c2621316b7858"
+    },
+    "GBP": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "dac5faed47a904aa05aa215df0b2cf35febc3d842cf94407ebe8a26926b30783"
+    },
+    "JPY": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "ae4901e62136fe1ea1e008a4cdab26b056d027ffc0e4e4c2dd1e8b34319cd89e"
+    },
+    "CHF": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "416d36dcb051a9050ce101dc29ac11d4f5f04ecd7215659790fa3c2d37020acb"
+    },
+    "CAD": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "9af5d40adc7c8b845378b4cfa83f7fa5ef3412788f3d0e9c12d49f7d28cbfa06"
+    },
+    "AUD": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "20a4103ba08e86ca8f42edb72d9767c29541f9b45062d2dbd8f0676b4d6e2b9d"
+    },
+    "NZD": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "ad817a437d6cf4db68c2a3eb856b13209a45988d5a7af81b6666970c288a27c3"
+    }
+  },
+  "liquidity": {
+    "USD": [
+      {
+        "label": "M2",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "b8d1a381f07fdc6a17ed9e5418db720cf89a0b6ef6867ab9a5e8402dd6d0a15b"
+      },
+      {
+        "label": "Credito bancario totale",
+        "periods": [
+          "2026-11-11",
+          "2026-11-18",
+          "2026-11-25"
+        ],
+        "observations_sha256": "06664ab30d9e05b12a10a73342bf6923b014f28425c637d9d05a94102bd06986"
+      },
+      {
+        "label": "SLOOS — standard credito imprese",
+        "periods": [
+          "2026-04-01",
+          "2026-07-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "e640b1816acf3d72676cf1fe288904c4059ede79f73f8f8774245de4bfb9b1fc"
+      }
+    ],
+    "EUR": [
+      {
+        "label": "Liquidità in eccesso",
+        "periods": [
+          "2026-12-13",
+          "2026-12-14",
+          "2026-12-15"
+        ],
+        "observations_sha256": "d7a3ca0c7fdd2799bd7d62e03ecf56bad6f995ea01acc6d77a8a9e6af3c6b5de"
+      },
+      {
+        "label": "M3",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "c1691d0c91aefec8cc332a0637d01692e191c1274f7851f5cac57a3687b6c685"
+      },
+      {
+        "label": "Prestiti imprese",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "6b5cb023b42dc22293b25e41f48eeab119c185a751130f46ea744fba0d426a73"
+      },
+      {
+        "label": "BLS — standard credito imprese",
+        "periods": [
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "be67f14757cb5659a924529a332d93f917c1bae1de4d8fc79db6bf26e534edb9"
+      }
+    ],
+    "GBP": [
+      {
+        "label": "BoE — reserve balances",
+        "periods": [
+          "2026-11-18",
+          "2026-11-25",
+          "2026-12-02"
+        ],
+        "observations_sha256": "a1379556dbffda758c72f5daef6db1960246267d14e5c19c4654780d773778f4"
+      },
+      {
+        "label": "Credito garantito / secured lending YoY",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "96a193908da4b194a2ca8483e493c6a74542d7b621da6b9ed3741b5d3fa86129"
+      },
+      {
+        "label": "Disponibilità credito corporate",
+        "periods": [
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "96ab7f8daa9ac1be2d88a33b661faaf778fd998d2123d42454e4059b2ffef36b"
+      }
+    ],
+    "JPY": [
+      {
+        "label": "BoJ — reserve balances",
+        "periods": [
+          "2026-09-01",
+          "2026-10-01",
+          "2026-11-01"
+        ],
+        "observations_sha256": "3676adfdc154f0ede549f86c6480f2f4d61b788fcfb6573fdc8df89e45dc57d8"
+      },
+      {
+        "label": "M3",
+        "periods": [
+          "2026-09-01",
+          "2026-10-01",
+          "2026-11-01"
+        ],
+        "observations_sha256": "c2bb5cecfc7954db7ddb1d1ae91627062ff1f3a5720124ea2007f972eb13794f"
+      },
+      {
+        "label": "Credito bancario",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "191a6e4ea3036dbe2a78ae763a0eeb2b5a933340a33a67c25432d3830c28facf"
+      },
+      {
+        "label": "Tankan — lending attitude",
+        "periods": [
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "ed14fc0847d42422ccbbe4f53b49971dffc04be5ca8e858002dd41c4e04c91b6"
+      }
+    ],
+    "CHF": [
+      {
+        "label": "SNB — sight deposits",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "5a59d7c59426544def3bb9727eaac1a8ebc76c73a04ebea09b5149f5ec981d11"
+      },
+      {
+        "label": "M3",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "231b81f43b185a9fe8b743db3bca6fb69a0b857ff534f835383c7839a1bc46c3"
+      },
+      {
+        "label": "Credito bancario",
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01"
+        ],
+        "observations_sha256": "9451165ae61f326737dc745a0fd58d31cb1c3ccad33fe1cd0bbe93321dcd17b0"
+      }
+    ],
+    "CAD": [
+      {
+        "label": "Settlement balances",
+        "periods": [
+          "2026-09-01",
+          "2026-10-01",
+          "2026-11-01"
+        ],
+        "observations_sha256": "c82fe61b2b035b0510b37e45a7cd32161c47eeb28ca987e73332960978ae4589"
+      },
+      {
+        "label": "M2++",
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01"
+        ],
+        "observations_sha256": "934da23f5a8bdb19535abbdcd1b273e53beca4f25679001469b9dfc33b53f3d2"
+      },
+      {
+        "label": "Prestiti alle imprese",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "bdf4610c5644da5ed376d084c27b09e63e3c32bf9eb9d0ebfc3b10038a4023e0"
+      },
+      {
+        "label": "SLOS — condizioni credito imprese",
+        "periods": [
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "7abe66e39d628035be2406c521e25c43bb41dae0a981142a3c5eb926212a27f1"
+      }
+    ],
+    "AUD": [
+      {
+        "label": "Exchange Settlement balances",
+        "periods": [
+          "2026-11-18",
+          "2026-11-25",
+          "2026-12-02"
+        ],
+        "observations_sha256": "2fa81697030292daaa36d269eae66838188c94ea490577504cb1f45391bf9642"
+      },
+      {
+        "label": "Broad money",
+        "periods": [
+          "2026-08-31",
+          "2026-09-30",
+          "2026-10-31"
+        ],
+        "observations_sha256": "c0213155d2b917d10c8a3176c79e91b6ef4fb6d7e63066cbc90c000473a24046"
+      },
+      {
+        "label": "Credito imprese",
+        "periods": [
+          "2026-08-31",
+          "2026-09-30",
+          "2026-10-31"
+        ],
+        "observations_sha256": "0a75c19635c7d025285e12e80bd584113c0e28d546180865acaaccabe32b453b"
+      }
+    ],
+    "NZD": [
+      {
+        "label": "Average settlement cash",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "7cbf9ae9af3d25d9fa1e5fd603b21ccbc6b4b996a41c84d1335bce79c77f1336"
+      },
+      {
+        "label": "Broad money",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "a07c82fd080f58fde7742ba63aa1b9b4ff927c2da4ca6e533c278f486e783350"
+      },
+      {
+        "label": "Private sector credit",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "3801d2103867be3f89a96e5b55d6dc9359e86442a4bfb2db365af7e9733404b7"
+      }
+    ]
+  },
+  "cross": {
+    "overview": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "prior_start": "2026-11-30",
+      "observations_sha256": "3a6e92766c6bca844929cad6a7ec5eb9dd528f018153d711ff52ca612a275570"
+    },
+    "equity": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "prior_start": "2026-12-01",
+      "observations_sha256": "48d52dff4186a2fa2393f8179a31c41461cd1f6d04f87ac6aab28edfcdecfe56"
+    },
+    "vol": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "prior_start": "2026-12-01",
+      "observations_sha256": "f1f8c5c7fe5aaa3838568962596c894ef0e38fc20728b3d5514114f6ed82a3e2"
+    },
+    "credit": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "prior_start": "2026-11-30",
+      "observations_sha256": "11484e377c9c514881ed5d6dfdf727e09cd20caebc988b0c189fd3c12142364a"
+    }
+  },
+  "calendar_editorial_events": [
+    "2026-12-17|AUD|Mercato del lavoro",
+    "2026-12-17|GBP|Decisione Bank of England",
+    "2026-12-17|EUR|Decisione BCE e proiezioni",
+    "2026-12-17|EUR|HICP · inflazione finale a/a",
+    "2026-12-18|JPY|Decisione Bank of Japan",
+    "2026-12-23|CAD|PIL mensile reale",
+    "2026-12-23|USD|Redditi, spesa e deflatore PCE",
+    "2026-12-30|USD|Verbali FOMC",
+    "2027-01-05|CHF|CPI · inflazione al consumo",
+    "2027-01-05|USD|ISM manifatturiero"
+  ]
 }
