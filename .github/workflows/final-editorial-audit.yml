@@ -1,0 +1,41 @@
+name: Private final Dark Desk editorial audit
+on:
+  push:
+    branches: [dark-desk-final-audit-v1]
+    paths: ['.github/workflows/final-editorial-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0
+      - name: Build canonical candidate and compare every narrative layer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m validation.visual28_final_editorial_audit_v1 build --root "$RUNNER_TEMP/editorial"
+          python -m validation.visual28_dark_desk_browser_v1 --html "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_rates_desk_smoke_v1 --html "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_pricing_panel_smoke_v1 --html "$RUNNER_TEMP/editorial/index.html"
+          python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/editorial/index.html"
+      - name: Full navigation and viewport audit
+        run: python -m validation.visual28_final_editorial_audit_v1 browser --root "$RUNNER_TEMP/editorial"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dark-desk-final-preview
+          path: ${{ runner.temp }}/editorial/index.html
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dark-desk-audit-evidence
+          path: |
+            ${{ runner.temp }}/editorial/*.png
+            ${{ runner.temp }}/editorial/*.json
+          retention-days: 7
