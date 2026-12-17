@@ -25,15 +25,22 @@ def check(path):
                 assert 'Il dollaro tiene' in page.locator('.c2-open h2').inner_text()
                 assert '16/12/2026' in page.locator('.c2-open .c2-meta').inner_text()
                 assert page.locator('.c2-open h2').evaluate('e=>getComputedStyle(e).fontFamily').startswith('Inter')
+                countries=['USD','EUR','GBP','JPY','CHF','CAD','AUD','NZD']
+                for c in countries:
+                    page.evaluate("(c)=>{state.ccy=c;navigateSection('macro')}",c)
+                    edition=page.evaluate("(c)=>fxqEditorialEditionV1.scope[c]",c)
+                    assert page.locator('.mv02-title').inner_text()==edition['title']
+                    assert edition['macro'] in page.locator('.mv02-copy').inner_text()
+                    assert 'velocità normalizzata' not in page.locator('.mv02-copy').inner_text()
+                    assert '16/12/2026' in page.locator('.mv-hero .fxq-edition-stamp').inner_text()
+                    assert page.locator('.mv-top').evaluate("e=>getComputedStyle(e,'::before').backgroundImage").startswith('url("data:image/')
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+                    page.evaluate("()=>navigateSection('desk')")
+                    assert page.locator('.c3-detail h3').inner_text()==edition['title']
                 page.evaluate("()=>{state.ccy='USD';navigateSection('macro')}")
-                assert 'La crescita tiene' in page.locator('.mv02-title').inner_text()
-                assert 'velocità normalizzata' not in page.locator('.mv02-copy').inner_text()
-                assert '16/12/2026' in page.locator('.mv-hero .mv-note').inner_text()
-                assert page.locator('.mv-top').evaluate("e=>getComputedStyle(e,'::before').backgroundImage").startswith('url("data:image/')
-                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
                 # Simulate one append on an isolated browser copy only.
                 page.evaluate("()=>{const r=D.macro.USD.find(x=>x.label==='Consumi reali');r.dates.push('2026-11-01');r.values.push(r.values.at(-1));navigateSection('macro')}")
-                assert 'in attesa di revisione' in page.locator('.mv-hero .mv-note').inner_text()
+                assert 'in attesa di revisione' in page.locator('.mv-hero .fxq-edition-stamp').inner_text()
                 page.evaluate("()=>navigateSection('desk')")
                 assert 'in attesa di revisione' in page.locator('.c2-open .c2-meta').inner_text()
                 assert not errors,errors
