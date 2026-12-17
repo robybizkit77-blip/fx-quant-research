@@ -129,6 +129,58 @@
         "policy_rate_basis": "Official cash rate",
         "official_source_url": "https://www.rbnz.govt.nz/monetary-policy/monetary-policy-statement/monetary-policy-statements/2026/dec-12-09/monetary-policy-statement-december-2026"
       }
+    },
+    "GBP": {
+      "previous": {
+        "last_date": "2026-11-05",
+        "rate": 4,
+        "next_meeting": "2026-12-17"
+      },
+      "update": {
+        "rate": 4,
+        "rate_text": "4.00%",
+        "last_date": "2026-12-17",
+        "next_meeting": "2027-02-04",
+        "policy_change_bp": 0,
+        "action": "INVARIATO (5–4; quattro membri per +25 pb)",
+        "impulse": "HOLD_HAWKISH_RISK",
+        "stance": "Invariata · voto diviso",
+        "context": "La BoE mantiene il Bank Rate. Le pressioni sui prezzi restano elevate; nonostante la tenuta dell’attività, la maggioranza ha scelto di non alzare il tasso due volte consecutive.",
+        "official_bias": "Quattro membri hanno preferito un rialzo; un aumento a febbraio resta possibile.",
+        "official_next": "Il prossimo esito dipenderà da salari, prezzi e capacità inutilizzata.",
+        "policy_decision_source": "https://www.bankofengland.co.uk/-/media/boe/files/monetary-policy-summary-and-minutes/2026/monetary-policy-summary-and-minutes-december-2026.pdf",
+        "policy_calendar_source": "https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates/",
+        "policy_meeting_date": "2026-12-17",
+        "policy_source_review_asof": "2026-12-17",
+        "policy_rate_basis": "Bank Rate; last_date is publication date"
+      }
+    },
+    "EUR": {
+      "previous": {
+        "last_date": "2026-10-29",
+        "rate": 2.5,
+        "next_meeting": "2026-12-17"
+      },
+      "update": {
+        "rate": 2.75,
+        "rate_text": "Deposit 2.75%",
+        "last_date": "2026-12-17",
+        "next_meeting": "2027-02-04",
+        "policy_change_bp": 25,
+        "action": "RIALZO +25 pb · efficace dal 23/12/2026",
+        "impulse": "TIGHTENING",
+        "stance": "Restrittiva · rialzo deliberato",
+        "context": "La BCE ha deliberato un aumento a partire dal 23 dicembre. La persistenza dello shock energetico accresce le pressioni sui prezzi; la crescita prosegue ma rallenta, e il credito più caro pesa sui settori sensibili ai tassi.",
+        "official_bias": "Rialzo deliberato; gli effetti di secondo impatto restano da monitorare.",
+        "official_next": "Le decisioni successive dipenderanno dai dati e non sono preannunciate.",
+        "policy_decision_source": "https://www.ecb.europa.eu/press/press_conference/monetary-policy-statement/shared/pdf/ecb.ds261217~7bd3260d91.en.pdf",
+        "policy_calendar_source": "https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.de.html",
+        "policy_meeting_date": "2026-12-17",
+        "policy_source_review_asof": "2026-12-17",
+        "policy_rate_basis": "Deposit facility"
+      },
+      "effective_date": "2026-12-23",
+      "pending_rate_text": "Deposit 2.50% · 2.75% dal 23/12/2026"
     }
   }
 }
