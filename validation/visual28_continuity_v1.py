@@ -53,6 +53,26 @@ REVIEWED_STANDALONE_RATES = {
     ("CAD","CAD_RATES_2016_2026_5Y","Rendimento 5Y"),
     ("CAD","CAD_RATES_2016_2026_Long","Rendimento Long bond"),
 }
+# Two ongoing publisher receipts from the existing guarded FRED acquisition.
+# Do not generalize this admission to arbitrary non-linked series.
+REVIEWED_STANDALONE_FRED = {
+    ("USD","US_MORTGAGE30US_history_MORTGAGE30US","Mutuo 30Y"): ("MORTGAGE30US","Percent","weekly"),
+    ("USD","US_DTWEXBGS_history_value","Dollaro trade-weighted"): ("DTWEXBGS","Index Jan 2006=100","daily"),
+}
+def reviewed_standalone_fred(c,x,y):
+    pin=REVIEWED_STANDALONE_FRED.get((c,x.get("engine_series_id"),x.get("label")))
+    if not pin:return False
+    source,unit,frequency=pin
+    r=y.get("staging_update_receipt") or {}
+    return (x.get("unit")==unit and x.get("frequency")==frequency
+            and r.get("status")=="UNPUBLISHED_SHADOW"
+            and r.get("source_series_id")==source
+            and r.get("source_units_verified")==unit
+            and r.get("source_frequency")==frequency.capitalize()
+            and r.get("first_release_PIT_certified") is False
+            and r.get("model_estimate_not_market_quote") is False
+            and all(re.fullmatch(r"[a-f0-9]{64}",str(r.get(k,""))) for k in ("source_csv_sha256","source_metadata_sha256"))
+            and type(r.get("overlap_exact")) is int and r["overlap_exact"]>0)
 CAD_VECTOR = {"CAD_RATES_2016_2026_2Y":"v39051","CAD_RATES_2016_2026_10Y":"v39055",
     "CAD_RATES_2016_2026_5Y":"v39053","CAD_RATES_2016_2026_Long":"v39056","CAD_RATES_2016_2026_RealLong":"v39057"}
 def reviewed_source(c,x,y):
@@ -76,8 +96,10 @@ def reviewed_rate_update(raw,a,b,out,c,i,linked,regs):
     x,y=a['macro'][c][i],b['macro'][c][i]
     pin=REVIEWED_SHARED_RATES.get((c,x.get('engine_series_id'),x['label']))
     ident=(c,x.get('engine_series_id'),x['label'])
-    if not reviewed_source(c,x,y) or not strict_tail(x,y):return None
-    if ident in REVIEWED_STANDALONE_RATES:
+    fred=reviewed_standalone_fred(c,x,y)
+    if not (fred or reviewed_source(c,x,y)) or not strict_tail(x,y):return None
+    if ident in REVIEWED_STANDALONE_FRED and not fred:return None
+    if ident in REVIEWED_STANDALONE_RATES or fred:
         if (c,i) in linked:return None
         def duplicated(obj):
             if isinstance(obj,dict):

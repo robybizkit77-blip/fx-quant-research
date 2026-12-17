@@ -25,3 +25,29 @@ class TestAtomic(unittest.TestCase):
         self.assertTrue(reviewed_source('CAD',a,y))
         a['source_series_id']='v39055'
         self.assertFalse(reviewed_source('CAD',a,y))
+
+    def test_exact_fred_receipts(self):
+        from validation.visual28_continuity_v1 import REVIEWED_STANDALONE_FRED, reviewed_standalone_fred
+        for (c,ident,label),(source,unit,frequency) in REVIEWED_STANDALONE_FRED.items():
+            a=dict(engine_series_id=ident,label=label,unit=unit,frequency=frequency)
+            r=dict(status="UNPUBLISHED_SHADOW",source_series_id=source,source_units_verified=unit,source_frequency=frequency.capitalize(),first_release_PIT_certified=False,model_estimate_not_market_quote=False,source_csv_sha256="a"*64,source_metadata_sha256="b"*64,overlap_exact=38)
+            self.assertTrue(reviewed_standalone_fred(c,a,{"staging_update_receipt":r}))
+            for key in ("source_series_id","source_metadata_sha256","source_frequency","overlap_exact"):
+                self.assertFalse(reviewed_standalone_fred(c,a,{"staging_update_receipt":{**r,key:"invalid"}}))
+            self.assertFalse(reviewed_standalone_fred(c,{**a,"label":"another"},{"staging_update_receipt":r}))
+    def test_fred_standalone_no_duplicate_or_revision(self):
+        import copy
+        from unittest.mock import patch
+        from validation.visual28_continuity_v1 import reviewed_rate_update
+        x=self.row(["2026-12-03"],[7.21])
+        x.update(engine_series_id="US_MORTGAGE30US_history_MORTGAGE30US",label="Mutuo 30Y",frequency="weekly")
+        y=copy.deepcopy(x);y.update(dates=["2026-12-03","2026-12-10"],values=[7.21,7.2],last_date="2026-12-10",last_value=7.2,observation_count=2,staging_update_receipt=dict(status="UNPUBLISHED_SHADOW",source_series_id="MORTGAGE30US",source_units_verified="Percent",source_frequency="Weekly",first_release_PIT_certified=False,model_estimate_not_market_quote=False,source_csv_sha256="a"*64,source_metadata_sha256="b"*64,overlap_exact=38))
+        a={"macro":{"USD":[x]}};b={"macro":{"USD":[y]}}
+        with patch("validation.visual28_continuity_v1.links",return_value=set()):
+            result=reviewed_rate_update(b"",a,b,a,"USD",0,set(),[])
+            self.assertEqual(result["macro"]["USD"][0],y)
+            self.assertEqual(a["macro"]["USD"][0],x)
+            self.assertIsNone(reviewed_rate_update(b"",a,b,a,"USD",0,{("USD",0)},[]))
+            self.assertIsNone(reviewed_rate_update(b"",{**a,"other":x},b,a,"USD",0,set(),[]))
+            y["values"][0]=7.19
+            self.assertIsNone(reviewed_rate_update(b"",a,b,a,"USD",0,set(),[]))
