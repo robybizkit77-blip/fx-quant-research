@@ -5,11 +5,15 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from tools.visual28_editorial_v1 import ANCHOR, MARKER, SNAP, integrate_editorial, validate_edition
+from tools.visual28_editorial_v1 import ANCHOR, COUNTRIES, MARKER, SNAP, integrate_editorial, validate_edition
 
 ROOT=Path(__file__).resolve().parents[1]/'tools'
 def fixture(snapshot):
     return b'<html><head><style>.hero{background:url(data:image/png;base64,abc)}</style></head><body><script id="snapshot" type="application/json">'+snapshot+b'</script><script>void 0;'+ANCHOR+b'\n</script></body></html>'
+
+def mock_snapshot():
+    edition=json.loads((ROOT/'visual28_editorial_edition_v1.json').read_text())
+    return json.dumps({'macro':{c:[{'label':label} for label,_,_why in edition['scope'][c]['watch']] for c in COUNTRIES}}).encode()
 
 class EditorialTests(unittest.TestCase):
     def stage(self, directory, snapshot):
@@ -20,11 +24,12 @@ class EditorialTests(unittest.TestCase):
         (root/'visual28_editorial_typography_v1.css').write_bytes((ROOT/'visual28_editorial_typography_v1.css').read_bytes())
         return root
     def test_exact_snapshot(self):
-        src=fixture(b'{"macro":{}}')
+        src=fixture(mock_snapshot())
         with tempfile.TemporaryDirectory() as d:
             root=self.stage(d,SNAP.search(src)[1])
             out,receipt=integrate_editorial(src,root)
             self.assertTrue(receipt['archive_match'])
+            self.assertEqual(set(receipt['scope']), {'control', *COUNTRIES})
             self.assertEqual(SNAP.search(src)[1],SNAP.search(out)[1])
             self.assertIn(b'.hero{background:url(data:image/png;base64,abc)}',out)
             self.assertIn(MARKER,out)
@@ -44,6 +49,11 @@ class EditorialTests(unittest.TestCase):
         edition=json.loads((ROOT/'visual28_editorial_edition_v1.json').read_text())
         edition['scope']['USD']['macro']='La velocità normalizzata sale a 12.'
         with self.assertRaises(ValueError):validate_edition(edition)
+    def test_missing_watch_link_rejected_on_matching_snapshot(self):
+        src=fixture(b'{"macro":{"USD":[]}}')
+        with tempfile.TemporaryDirectory() as d:
+            root=self.stage(d,SNAP.search(src)[1])
+            with self.assertRaises((ValueError, KeyError)):integrate_editorial(src,root)
     def test_missing_anchor_fails(self):
         with tempfile.TemporaryDirectory() as d:
             root=self.stage(d,b'{"macro":{}}')
