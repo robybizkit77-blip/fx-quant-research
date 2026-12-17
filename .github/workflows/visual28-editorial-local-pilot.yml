@@ -1,0 +1,79 @@
+name: FXQ editorial local model isolated pilot
+on:
+  push:
+    branches: [editorial-local-model-pilot]
+    paths: ['.github/workflows/visual28-editorial-local-pilot.yml', 'tools/visual28_editorial_local_pilot_v1.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  shadow:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/editorial-local-model-pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Rebuild canonical archive in private runner directory
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = false
+          dir="$RUNNER_TEMP/editorial-pilot"
+          mkdir -p "$dir"
+          lock=validation/visual28_checkpoint_lock_v1.json
+          test "$(jq -er .run "$lock")" = 50110880992
+          tag=$(jq -er .release_tag "$lock")
+          asset=$(jq -er .asset_name "$lock")
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$dir"
+          python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$dir/$asset" --output "$dir/index.html"
+          python -m tools.visual28_editorial_packet_v1 --html "$dir/index.html" --lock "$lock" --output "$dir/evidence.json"
+      - name: Download official public model and pinned local inference runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/editorial-pilot"
+          cd "$dir"
+          curl --fail --location --retry 2 --max-time 600 'https://huggingface.co/Qwen/Qwen3-8B-GGUF/resolve/6a569868d07d3bd59e8b97fb001bf8c0b254bb20/Qwen3-8B-Q4_K_M.gguf' -o model.gguf
+          echo 'd98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  model.gguf' | sha256sum -c
+          gh api repos/ggml-org/llama.cpp/releases/tags/v1.2.0 > release.json
+          jq -r '.assets[].name' release.json
+          jq -er '[.assets[] | select(.name | test("(^|-)bin-ubuntu-x64\\.(tar\\.gz|zip)$"))] | if length==1 then .[0] else error("CPU asset not unique") end' release.json > asset.json
+          asset=$(jq -er .name asset.json)
+          digest=$(jq -er .digest asset.json)
+          test "${digest:0:7}" = sha256:
+          gh release download v1.2.0 --repo ggml-org/llama.cpp --pattern "$asset" --dir "$dir"
+          echo "${digest#sha256:}  $asset" | sha256sum -c
+          mkdir runtime
+          case "$asset" in *.zip) unzip -q "$asset" -d runtime;; *.tar.gz) tar -xzf "$asset" -C runtime;; *) exit 1;; esac
+          find runtime -type f -name llama-server -print
+      - name: Generate unreviewed Control Room candidate using loopback only
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/editorial-pilot"
+          server=$(find "$dir/runtime" -type f -name llama-server -print -quit)
+          test -n "$server"
+          export LD_LIBRARY_PATH="$(dirname "$server"):${LD_LIBRARY_PATH:-}"
+          "$server" -m "$dir/model.gguf" --host 127.0.0.1 --port 8080 -c 16384 -t 4 -ngl 0 --reasoning off > "$dir/runtime.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then cat "$dir/runtime.log"; exit 1; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8080/health
+          python -m tools.visual28_editorial_local_pilot_v1 --packet "$dir/evidence.json" --output "$dir/draft.json"
+      - name: Retain small unreviewed draft only, not website or model
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fxq-editorial-local-shadow
+          path: |
+            ${{ runner.temp }}/editorial-pilot/draft.json
+            ${{ runner.temp }}/editorial-pilot/runtime.log
+          retention-days: 1
+          if-no-files-found: warn
