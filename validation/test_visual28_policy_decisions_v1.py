@@ -1,4 +1,4 @@
-import copy,json,unittest
+import copy,json,unittest,os,subprocess,sys
 from validation.visual28_policy_decisions_v1 import apply,RECEIPT
 class PolicyTests(unittest.TestCase):
  def setUp(self):
@@ -13,6 +13,17 @@ class PolicyTests(unittest.TestCase):
       self.assertEqual(self.data['banks'][c]['market_pricing'],old['banks'][c]['market_pricing'])
     self.assertEqual(self.data['macro'],old['macro']);self.assertEqual(self.data['rates'],old['rates'])
     saved=copy.deepcopy(self.data);self.assertEqual(apply(self.data,self.receipt)['added'],0);self.assertEqual(saved,self.data)
+ def test_byte_stable_across_independent_processes(self):
+    script = """import json
+from validation.visual28_policy_decisions_v1 import apply
+import sys
+data,receipt=json.load(sys.stdin)
+report=apply(data,receipt)
+print(json.dumps([data,report],ensure_ascii=False,separators=(',',':')))
+"""
+    payload=json.dumps([self.data,self.receipt],ensure_ascii=False)
+    results=[subprocess.check_output([sys.executable,'-c',script],input=payload,text=True,env={**os.environ,'PYTHONHASHSEED':seed}) for seed in ('1','2','3','42')]
+    self.assertTrue(all(result==results[0] for result in results))
  def test_ecb_effective_date(self):
     apply(self.data,self.receipt)
     self.assertEqual(self.data['banks']['EUR']['rate'],2.5)
