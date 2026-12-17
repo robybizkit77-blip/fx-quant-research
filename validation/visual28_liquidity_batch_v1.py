@@ -1,5 +1,5 @@
 """Four reviewed liquidity contracts; verify independent official sources before shadow append."""
-import copy,csv,io,json,hashlib,urllib.request,urllib.parse
+import copy,csv,io,json,hashlib,urllib.request,urllib.parse,urllib.error,time,threading
 from datetime import datetime
 from decimal import Decimal
 from validation.visual28_guarded_append_v1 import (PAT,ENGINE_URL,need,sha,snapshot,uk_series,uk_end,verify_shared_registry)
@@ -10,12 +10,34 @@ SPECS={
  ("AUD","AU_EXCHANGE_SETTLEMENT_BALANCES_history_value"):("ARBALESBW","Exchange Settlement balances","W","AUD millions","liquidity"),
  ("AUD","AU_RBA_TOTAL_ASSETS_history_value"):("ARBAATAW","RBA — totale attivi","W","AUD millions",None)}
 RBA_URL="https://www.rba.gov.au/statistics/tables/csv/a1-data.csv"
+# Retry only temporary failures at the Swiss federal statistics endpoints.
+# At most two extra requests per hostname/process, so an outage cannot
+# multiply the acquisition duration. No retries on source/identity failures.
+_FSO_RETRY_HOSTS={"dam-api.bfs.admin.ch","disseminate.stats.swiss","www.bfs.admin.ch","www.pxweb.bfs.admin.ch","statistik.admin.ch"}
+_fso_retry_budget={}
+_fso_retry_lock=threading.Lock()
 def get(url):
+    host=urllib.parse.urlparse(url).hostname
     req=urllib.request.Request(url,headers={"User-Agent":"FX Quant Research validation/1.0","Accept":"*/*"})
-    with urllib.request.urlopen(req,timeout=35) as f:
-        raw=f.read(20_000_001)
-        need(f.status==200 and urllib.parse.urlparse(f.url).hostname==urllib.parse.urlparse(url).hostname and len(raw)<=20_000_000,"official response")
-    return raw,sha(raw)
+    retried=False
+    while True:
+        try:
+            with urllib.request.urlopen(req,timeout=35) as f:
+                raw=f.read(20_000_001)
+                need(f.status==200 and urllib.parse.urlparse(f.url).hostname==host and len(raw)<=20_000_000,"official response")
+            return raw,sha(raw)
+        except (TimeoutError,urllib.error.URLError) as exc:
+            temporary=(exc.code in (502,503,504) if isinstance(exc,urllib.error.HTTPError)
+                       else isinstance(getattr(exc,"reason",exc),TimeoutError))
+            if not (temporary and host in _FSO_RETRY_HOSTS and not retried):
+                raise
+            with _fso_retry_lock:
+                if _fso_retry_budget.get(host,0)>=2:
+                    raise
+                _fso_retry_budget[host]=_fso_retry_budget.get(host,0)+1
+            retried=True
+            time.sleep(2)
+
 
 def compare(a,b,minimum=20):
     lo,hi=max(min(a),min(b)),min(max(a),max(b))
