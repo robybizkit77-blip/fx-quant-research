@@ -37,19 +37,28 @@ def check_http(url):
         except Exception:
             print("BROWSER_START_DIAGNOSTIC "+json.dumps({"url":page.url,"page_errors":errors,"nav_links":page.locator("#nav a").count(),"main_count":page.locator("main.rv10").count(),"runtime":page.evaluate("typeof navigateSection"),"body_preview":page.locator("#page").inner_text()[:250]},ensure_ascii=False))
             raise
+        edition=page.evaluate("typeof fxqEditorialEditionV1 === 'object' ? fxqEditorialEditionV1 : null")
         page.locator('[data-rv10-page="global"]').click()
         hero=page.locator("article.rv10-summary").first
         need("dati archiviati" in (hero.locator(".over").text_content() or "").casefold(),"global archival label: "+str(hero.locator(".over").text_content()))
-        need("confronto settimanale omogeneo" in hero.inner_text(),"global narrative")
+        if edition:
+            need(hero.locator("h2").inner_text()==edition["rates"]["global"]["title"] and edition["rates"]["global"]["curve"] in hero.inner_text(),"global approved narrative")
+        else:
+            need("confronto settimanale omogeneo" in hero.inner_text(),"global narrative")
         for c in G8:
             page.locator('[data-rv10-country="'+c+'"]').first.click()
             hero=page.locator("article.rv10-summary").first
             need(c in (hero.locator(".over").text_content() or ""),"country routing "+c)
             text=hero.inner_text().casefold()
-            need("dati archiviati" in text and "non da una quotazione live" in text,"archival narrative "+c)
-            need("governativi:" in text,"government curve "+c)
-            archived=hero.locator("details").filter(has=page.locator("summary",has_text="Lettura editoriale precedente")).first
-            need(archived.count()==1 and not archived.evaluate("(el)=>el.open"),"previous prose archived "+c)
+            if edition:
+                e=edition["rates"][c]
+                need(hero.locator("h2").inner_text()==e["title"] and e["curve"] in hero.inner_text() and e["pricing"] in hero.inner_text(),"approved rates narrative "+c)
+                need("Analisi del " in hero.locator(".fxq-edition-stamp").inner_text(),"dated rates archive "+c)
+            else:
+                need("dati archiviati" in text and "non da una quotazione live" in text,"archival narrative "+c)
+                need("governativi:" in text,"government curve "+c)
+                archived=hero.locator("details").filter(has=page.locator("summary",has_text="Lettura editoriale precedente")).first
+                need(archived.count()==1 and not archived.evaluate("(el)=>el.open"),"previous prose archived "+c)
             results[c]=hero.locator("h2").inner_text()
         page.locator('[data-rv10-page="global"]').click()
         need("G8" in (page.locator("article.rv10-summary .over").first.text_content() or ""),"return to global")
@@ -73,10 +82,17 @@ def check_http(url):
             page.locator('[data-bank-country="'+c+'"]').first.click()
             hero=page.locator(".bv01-hero")
             need(hero.locator(".mv03-date").count()==1,"bank date label "+c)
-            need("calcolo automatico" in hero.locator(".mv03-date").inner_text().casefold(),"bank automatic label "+c)
-            need(bank[c]["want"] in hero.locator(".bv01-drivers article").nth(0).inner_text(),"WANT alignment "+c)
-            need(bank[c]["can"] in hero.locator(".bv01-drivers article").nth(1).inner_text(),"CAN alignment "+c)
-            need(hero.locator("details").filter(has=page.locator("summary",has_text="Lettura precedente")).count()==1,"bank archive "+c)
+            if edition:
+                e=edition["banks"][c]
+                need("Analisi del " in hero.locator(".mv03-date").inner_text(),"bank edition label "+c)
+                need(e["want"] in hero.locator(".bv01-drivers article").nth(0).inner_text(),"approved WANT "+c)
+                need(e["can"] in hero.locator(".bv01-drivers article").nth(1).inner_text(),"approved CAN "+c)
+                need(e["price"] in hero.locator(".bv01-drivers article").nth(2).inner_text(),"approved pricing "+c)
+            else:
+                need("calcolo automatico" in hero.locator(".mv03-date").inner_text().casefold(),"bank automatic label "+c)
+                need(bank[c]["want"] in hero.locator(".bv01-drivers article").nth(0).inner_text(),"WANT alignment "+c)
+                need(bank[c]["can"] in hero.locator(".bv01-drivers article").nth(1).inner_text(),"CAN alignment "+c)
+                need(hero.locator("details").filter(has=page.locator("summary",has_text="Lettura precedente")).count()==1,"bank archive "+c)
             if bank[c]["meeting_due"] is True:
                 need("verificare" in hero.locator(".bv01-decision").inner_text().casefold(),"meeting freshness guard "+c)
         print("G8_BANK_PANEL_PASS "+json.dumps({"countries":8,"existing_model":True,"ranking_recomputed":False,"live_network_tested":False}))
@@ -89,12 +105,15 @@ def check_http(url):
             const t=document.createElement('template');t.innerHTML=section('macro');
             const hero=t.content.querySelector('#macro-editorial');
             const m=macroPilotEvaluate(c),b=bankMacroEvaluate(c,m.asOf),q=coh10Country(c,m,b);
-            out[c]={title:hero?.querySelector('.mv02-title')?.textContent,automatic:hero?.querySelector('.mv03-date')?.textContent?.includes('Calcolo automatico'),regime:q.regime,aligned:hero?.querySelector('.mv02-copy')?.textContent?.includes(q.regime),watch:hero?.querySelectorAll('.mv02-watch article')?.length,hold:q.hold};
+            out[c]={title:hero?.querySelector('.mv02-title')?.textContent,automatic:hero?.querySelector('.mv03-date')?.textContent?.includes('Calcolo automatico'),regime:q.regime,aligned:hero?.querySelector('.mv02-copy')?.textContent?.includes(q.regime),watch:hero?.querySelectorAll('.mv02-watch article')?.length,hold:q.hold,copy:hero?.querySelector('.mv02-copy')?.textContent,stamp:hero?.querySelector('.mv03-date')?.textContent};
           }
           return out;
         }""")
         need(set(macro)==set(G8),"macro inventory")
-        need(all(x["automatic"] and x["aligned"] and x["watch"]==3 for x in macro.values()),"macro model-panel alignment")
+        if edition:
+            need(all(x["title"]==edition["scope"][c]["title"] and edition["scope"][c]["macro"] in x["copy"] and edition["scope"][c]["policy"] in x["copy"] and x["watch"]==3 and "Analisi del " in x["stamp"] for c,x in macro.items()),"macro approved narrative and watch alignment")
+        else:
+            need(all(x["automatic"] and x["aligned"] and x["watch"]==3 for x in macro.values()),"macro model-panel alignment")
         print("G8_MACRO_PANEL_PASS "+json.dumps(macro,ensure_ascii=False,sort_keys=True))
         page.evaluate("navigateSection('desk')")
         atlas=page.evaluate("""() => {
@@ -103,12 +122,15 @@ def check_http(url):
             state.ccy=c;
             const t=document.createElement('template');t.innerHTML=section('desk');
             const hero=t.content.querySelector('.c3-detail'),m=macroPilotEvaluate(c),q=mv02Country(c,m),r=coh10Country(c,m);
-            out[c]={title:hero?.querySelector('h3')?.textContent,aligned:hero?.querySelector('h3')?.textContent===q.title&&hero?.textContent?.includes(r.regime)&&hero?.textContent?.includes(q.bank),hold:r.hold,label:hero?.querySelector('.c2-eyebrow')?.textContent};
+            out[c]={title:hero?.querySelector('h3')?.textContent,aligned:hero?.querySelector('h3')?.textContent===q.title&&hero?.textContent?.includes(r.regime)&&hero?.textContent?.includes(q.bank),hold:r.hold,label:hero?.querySelector('.c2-eyebrow')?.textContent,copy:hero?.textContent};
           }
           return out;
         }""")
         need(set(atlas)==set(G8),"atlas inventory")
-        need(all(x["aligned"] and (("provvisoria" in x["label"])==x["hold"]) for x in atlas.values()),"atlas narrative and regime alignment")
+        if edition:
+            need(all(x["title"]==edition["scope"][c]["title"] and edition["scope"][c]["macro"] in x["copy"] and edition["scope"][c]["policy"] in x["copy"] for c,x in atlas.items()),"atlas approved macro and policy narrative")
+        else:
+            need(all(x["aligned"] and (("provvisoria" in x["label"])==x["hold"]) for x in atlas.values()),"atlas narrative and regime alignment")
         print("G8_ATLAS_PANEL_PASS "+json.dumps(atlas,ensure_ascii=False,sort_keys=True))
         page.evaluate("navigateSection('forex')")
         fx=page.evaluate("""() => {
@@ -133,10 +155,14 @@ def check_http(url):
             const hero=t.content.querySelector('.desk-call');
             const rows=['system','economy','risk'].flatMap(a=>lrRows(c,a));
             const chosen=[lrRows(c,'system')[0],lrRows(c,'economy')[0]].filter(Boolean);
-            out[c]={activeRenderer:liquidityDesk===lrDesk,aligned:chosen.every(r=>hero?.textContent?.includes(lrText(r))),obs:rows.map(r=>({key:r.key,to:lrPoints(r.item).at(-1)?.[0],delta:lrDelta(r),unit:lrMeasure(r)})),noCausalClaim:hero?.textContent?.includes('non basta per concludere')};
+            out[c]={activeRenderer:liquidityDesk===lrDesk,aligned:chosen.every(r=>hero?.textContent?.includes(lrText(r))),obs:rows.map(r=>({key:r.key,to:lrPoints(r.item).at(-1)?.[0],delta:lrDelta(r),unit:lrMeasure(r)})),noCausalClaim:hero?.textContent?.includes('non basta per concludere'),copy:hero?.textContent};
           }return out;
         }""")
-        need(set(liq)==set(G8) and all(x["activeRenderer"] and x["aligned"] and x["noCausalClaim"] for x in liq.values()),"active liquidity narrative alignment: "+json.dumps(liq))
+        need(set(liq)==set(G8) and all(x["activeRenderer"] for x in liq.values()),"active liquidity data renderer")
+        if edition:
+            need(all(edition["liquidity"][c]["system"] in x["copy"] for c,x in liq.items()),"approved liquidity narrative")
+        else:
+            need(all(x["aligned"] and x["noCausalClaim"] for x in liq.values()),"active liquidity narrative alignment: "+json.dumps(liq))
         print("G8_LIQUIDITY_PANEL_PASS "+json.dumps(liq,ensure_ascii=False,sort_keys=True))
         page.evaluate("navigateSection('cot')")
         cot=page.evaluate("""() => {
@@ -146,11 +172,15 @@ def check_http(url):
             const h=cotArchive[c],r=cotArchiveReading(c),m=r.m;
             const t=document.createElement('template');t.innerHTML=section('cot');
             const hero=t.content.querySelector('.cot-story');
-            out[c]={date:m.date,net:m.net,weekly:m.weekly,percentile:m.p,z:m.z,history:h.dates.length,accounting:m.net===h.long.at(-1)-h.short.at(-1)&&m.weekly===r.long-r.short,archiveMatch:D.cot.currencies[c].net===m.net&&D.cot.currencies[c].date===m.date,hasSource:hero?.textContent?.includes('Non-commercial'),freshness:cotFreshness(m)};
+            out[c]={date:m.date,net:m.net,weekly:m.weekly,percentile:m.p,z:m.z,history:h.dates.length,accounting:m.net===h.long.at(-1)-h.short.at(-1)&&m.weekly===r.long-r.short,archiveMatch:D.cot.currencies[c].net===m.net&&D.cot.currencies[c].date===m.date,hasSource:hero?.textContent?.includes('Non-commercial'),copy:hero?.textContent,freshness:cotFreshness(m)};
           }return out;
         }""")
         need(set(cot)==set(G8),"COT inventory")
-        need(all(x["accounting"] and x["hasSource"] and x["history"]>=104 and 0<=x["percentile"]<=100 for x in cot.values()),"COT history accounting: "+json.dumps(cot))
+        need(all(x["accounting"] and x["history"]>=104 and 0<=x["percentile"]<=100 for x in cot.values()),"COT history accounting: "+json.dumps(cot))
+        if edition:
+            need(all(edition["cot"][c]["body"] in x["copy"] and "Analisi della rilevazione" in x["copy"] for c,x in cot.items()),"approved COT narrative")
+        else:
+            need(all(x["hasSource"] for x in cot.values()),"COT category source")
         need(all(x["archiveMatch"] for x in cot.values()),"COT archive snapshot mismatch: "+json.dumps(cot))
         print("G8_COT_PANEL_PASS "+json.dumps(cot,ensure_ascii=False,sort_keys=True))
         page.evaluate("navigateSection('desk')")
@@ -166,3 +196,4 @@ def check_http(url):
 def main():
     p=argparse.ArgumentParser();p.add_argument("--html",type=Path,required=True);a=p.parse_args();check(a.html)
 if __name__=="__main__":main()
+
