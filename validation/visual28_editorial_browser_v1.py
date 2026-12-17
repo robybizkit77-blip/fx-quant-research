@@ -43,6 +43,24 @@ def check(path):
                     assert '16/12/2026' in page.locator('.bv01-hero .mv03-date').inner_text()
                     page.evaluate("()=>navigateSection('desk')")
                     assert page.locator('.c3-detail h3').inner_text()==edition['title']
+                page.evaluate("()=>{rv02.advanced=false;rv10UI.page='global';navigateSection('rates')}")
+                assert page.locator('article.rv10-summary h2').first.inner_text()==page.evaluate("fxqEditorialEditionV1.rates.global.title")
+                for c in countries:
+                    page.evaluate("(c)=>{state.ccy=c;rv10UI.page='country';navigateSection('rates')}",c)
+                    assert page.locator('article.rv10-summary h2').first.inner_text()==page.evaluate("(c)=>fxqEditorialEditionV1.rates[c].title",c)
+                    assert page.locator('article.rv10-summary .fxq-edition-stamp').first.is_visible()
+                pairs=page.evaluate("Object.keys(fxqEditorialEditionV1.forex.pairs)")
+                assert len(pairs)==28
+                page.evaluate("()=>{fv01UI.view='overview';navigateSection('forex')}")
+                assert 'Il dollaro beneficia' in page.locator('.fv01-hero,.fv17-hold').first.inner_text()
+                for pair in pairs:
+                    page.evaluate("(p)=>{state.pair=p;fv01UI.view='detail';navigateSection('forex')}",pair)
+                    hero=page.locator('#fx-current-judgment,.fv17-hold').first
+                    e=page.evaluate("(p)=>fxqEditorialEditionV1.forex.pairs[p]",pair)
+                    assert e['macro'] in hero.inner_text()
+                    assert e['market'] in hero.inner_text()
+                    assert e['price'] in hero.inner_text()
+                    assert hero.locator('.fxq-edition-stamp').is_visible()
                 page.evaluate("()=>{state.ccy='USD';navigateSection('macro')}")
                 # Simulate one append on an isolated browser copy only.
                 page.evaluate("()=>{const r=D.macro.USD.find(x=>x.label==='Consumi reali');r.dates.push('2026-11-01');r.values.push(r.values.at(-1));navigateSection('macro')}")
