@@ -39,13 +39,13 @@ jobs:
           cd "$dir"
           curl --fail --location --retry 2 --max-time 600 'https://huggingface.co/Qwen/Qwen3-8B-GGUF/resolve/6a569868d07d3bd59e8b97fb001bf8c0b254bb20/Qwen3-8B-Q4_K_M.gguf' -o model.gguf
           echo 'd98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  model.gguf' | sha256sum -c
-          gh api repos/ggml-org/llama.cpp/releases/tags/v1.2.0 > release.json
+          gh api repos/ggml-org/llama.cpp/releases/tags/b13418 > release.json
           jq -r '.assets[].name' release.json
           jq -er '[.assets[] | select(.name | test("(^|-)bin-ubuntu-x64\\.(tar\\.gz|zip)$"))] | if length==1 then .[0] else error("CPU asset not unique") end' release.json > asset.json
           asset=$(jq -er .name asset.json)
           digest=$(jq -er .digest asset.json)
           test "${digest:0:7}" = sha256:
-          gh release download v1.2.0 --repo ggml-org/llama.cpp --pattern "$asset" --dir "$dir"
+          gh release download b13418 --repo ggml-org/llama.cpp --pattern "$asset" --dir "$dir"
           echo "${digest#sha256:}  $asset" | sha256sum -c
           mkdir runtime
           case "$asset" in *.zip) unzip -q "$asset" -d runtime;; *.tar.gz) tar -xzf "$asset" -C runtime;; *) exit 1;; esac
