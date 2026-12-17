@@ -670,5 +670,136 @@
         "fixing": "2026-12-16"
       }
     }
+  },
+  "cot_archive_sha256": "24b42bf0352392d67f7750ac984e6e44ca3dab331eabc9d0fd7476010b7feb00",
+  "calendar_archive_sha256": "9e3bc0ed13d7cfefadcd69717980abc81d58b10c65c718c815cf6d70b5d60067",
+  "calendar_coverage_sha256": "c7045891444b01a52068d290b6388dc83a62573daabb29d8fd35fb8ccea24f57",
+  "cot": {
+    "USD": {
+      "title": "Il dollaro resta comprato, ma l’esposizione si è ridotta",
+      "body": "Il saldo speculativo dell’indice dollaro rimane lungo, ma si è leggermente ridimensionato. Si sono ridotti sia i long sia gli short, con una contrazione dei long più ampia. Il movimento si legge come riduzione dell’esposizione aggregata, non come una nuova scommessa ribassista. Anche sull’orizzonte di più settimane il saldo è calato.",
+      "watch": "Se il dollaro continua a tenere mentre si riduce l’esposizione lunga, verificare il sostegno dei rendimenti e del prezzo. Il future sull’indice dollaro non equivale al posizionamento su ogni coppia."
+    },
+    "EUR": {
+      "title": "L’euro recupera posizionamento grazie soprattutto alla chiusura degli short",
+      "body": "Il saldo resta nettamente corto e vicino alla fascia bassa della propria storia. Il miglioramento settimanale nasce dalla riduzione di entrambe le gambe, ma gli short si riducono più dei long. È coerente con ricoperture aggregate, non con una nuova domanda lunga. Il saldo è risalito anche nelle ultime settimane, mentre l’euro ha perso terreno contro il dollaro nella finestra della rilevazione.",
+      "watch": "Per parlare di svolta serve capire se alle ricoperture seguono nuovi long e un miglioramento dei tassi relativi. Se il cambio continua a indebolirsi, il recupero del saldo da solo non basta."
+    },
+    "GBP": {
+      "title": "La sterlina trova nuovi long, senza una conferma del prezzo",
+      "body": "Il saldo resta corto, ma si è avvicinato alla neutralità. A differenza della semplice ricopertura, l’aumento dei long è il contributo principale e anche gli short si sono ridotti. Il recupero si inserisce in una risalita del saldo su più settimane. La sterlina si è tuttavia indebolita contro il dollaro nella finestra comune: non confonderei il miglioramento del posizionamento con la conferma di mercato.",
+      "watch": "Verificare se gli acquisti aggregati persistono e se i rendimenti relativi britannici e il prezzo iniziano a sostenere quella lettura. Una ricaduta dei long ridurrebbe la convinzione."
+    },
+    "JPY": {
+      "title": "Lo yen resta lungo, ma i long vengono ridimensionati",
+      "body": "Il saldo speculativo è ancora positivo, ma ha subito una forte riduzione. Il contributo principale viene dalla diminuzione dei long, mentre anche gli short sono scesi. È coerente con liquidazioni aggregate di esposizione lunga più che con l’apertura di nuovi short. Il ridimensionamento prosegue su più settimane e nella finestra COT lo yen ha perso terreno contro il dollaro.",
+      "watch": "Distinguere una semplice riduzione del rischio da un cambiamento della tesi sulla normalizzazione giapponese. Se il differenziale torna a comprimersi e il cambio recupera, il minore posizionamento lungo potrebbe non impedire un nuovo movimento."
+    },
+    "CHF": {
+      "title": "Il franco resta corto, ma il livello non è estremo verso il ribasso nella propria storia",
+      "body": "Il saldo è diventato più negativo con una diminuzione dei long superiore a quella degli short. Anche sull’orizzonte di più settimane il posizionamento si è indebolito. Nonostante ciò, il saldo si trova ancora in una fascia alta rispetto alla sua distribuzione storica: essere net short e trovarsi relativamente in alto non sono affermazioni incompatibili. Il franco ha perso terreno contro il dollaro nella finestra comune.",
+      "watch": "Controllare se il calo del saldo prosegue e se il franco trova sostegno in una fase difensiva. La posizione assoluta non si può confrontare con quella di altre valute senza tenere conto delle dimensioni dei contratti."
+    },
+    "CAD": {
+      "title": "Il canadese perde posizionamento soprattutto per riduzione dei long",
+      "body": "Il saldo corto si è ampliato in modo marcato. La causa contabile principale è la contrazione dei long, mentre gli short sono quasi invariati. Il deterioramento è presente anche su più settimane; non è necessario ipotizzare un forte ingresso di nuovi venditori per spiegare il saldo. Il cambio contro il dollaro è rimasto quasi fermo nella finestra della rilevazione.",
+      "watch": "Seguire la risposta del canadese a dati del lavoro, produzione e rendimenti relativi. Se il prezzo rimane stabile nonostante la riduzione dei long, il deterioramento del saldo non basta a confermare debolezza ulteriore."
+    },
+    "AUD": {
+      "title": "Il forte recupero del saldo australiano è soprattutto una ricopertura",
+      "body": "Il saldo resta ampiamente corto e in una fascia bassa della propria storia. Il recupero settimanale nasce soprattutto dalla chiusura di short: anche i long si sono ridotti. Su più settimane il saldo è risalito, ma il dollaro australiano ha perso terreno contro il dollaro americano nella stessa finestra COT. Non vediamo quindi una conferma di nuova domanda lunga.",
+      "watch": "Per una svolta più convincente cercherei stabilizzazione del lavoro, sostegno del breve relativo e nuovi long. Il rilascio degli short può produrre movimenti violenti senza modificare la tesi economica."
+    },
+    "NZD": {
+      "title": "Il neozelandese recupera posizionamento, ma non ancora domanda convincente",
+      "body": "Il saldo è ancora corto e vicino alla fascia bassa della sua storia. Il miglioramento recente deriva soprattutto dalla riduzione degli short, con un piccolo aumento dei long. Il saldo è risalito anche nelle ultime settimane, ma il cambio contro il dollaro si è indebolito nella finestra della rilevazione.",
+      "watch": "Verificare se il miglioramento degli ordini si trasmette al lavoro e se il cambio inizia a confermare. Un posizionamento poco affollato può facilitare un recupero, ma non ne costituisce il catalizzatore."
+    }
+  },
+  "cot_date": "2026-12-08",
+  "liquidity": {
+    "USD": {
+      "system": "Le riserve bancarie si sono ridotte, mentre la moneta e lo stock di credito hanno continuato a crescere. Il movimento di riserve, conto del Tesoro e Reverse Repo non deve essere letto come un unico flusso di rischio: i saldi cambiano in tempi e per ragioni differenti. La liquidità bancaria più bassa non dimostra che le banche abbiano ridotto i prestiti.",
+      "economy": "Il credito totale continua a salire, ma le indagini sulle grandi e medie imprese mostrano domanda più debole e standard leggermente più restrittivi. È possibile che lo stock cresca mentre i nuovi finanziamenti diventano meno interessanti. La flessione delle insolvenze sulle carte offre un contrappeso, ma si riferisce a un periodo precedente.",
+      "watch_system": "Seguire la persistenza della riduzione delle riserve e la composizione del bilancio della Fed, senza sommare saldi di giornate diverse.",
+      "watch_economy": "Controllare se la domanda di prestiti ritorna positiva e se l’evoluzione delle condizioni si trasmette a consumi e investimenti."
+    },
+    "EUR": {
+      "system": "La liquidità in eccesso delle banche si è ridotta nelle ultime osservazioni, mentre la moneta continua a crescere. La diminuzione delle riserve in eccesso non equivale quindi automaticamente a un’effettiva restrizione del credito.",
+      "economy": "Gli stock dei prestiti a imprese e famiglie crescono, ma la domanda di prestiti delle imprese nelle indagini si è indebolita. La crescita dei mutui ha perso slancio e gli standard per le imprese si sono irrigiditi nella precedente rilevazione. Questa combinazione rende vulnerabile la trasmissione alla domanda futura.",
+      "watch_system": "Capire se il calo delle riserve resta ordinato o si associa a maggiori costi di finanziamento delle banche.",
+      "watch_economy": "Una ripresa della domanda delle imprese accompagnata da condizioni meno restrittive segnalerebbe che la crescita degli stock trova riscontro nei nuovi prestiti."
+    },
+    "GBP": {
+      "system": "Le riserve presso la Bank of England sono risalite e la moneta è cresciuta nell’ultima rilevazione, mentre il prestito alla struttura degli acquisti di attività è stabile nelle osservazioni recenti. Non scambierei il maggiore saldo delle riserve per un nuovo programma di acquisti o per un allentamento già trasmesso ai prestiti.",
+      "economy": "Il credito garantito cresce ancora, ma non accelera. Le indagini mostrano domanda debole tra le piccole imprese e un miglioramento recente tra quelle grandi. La diversa capacità di accesso al finanziamento può limitare la diffusione del recupero anche in presenza di riserve bancarie in aumento.",
+      "watch_system": "Distinguere la gestione delle riserve dalla politica del bilancio; controllare se le condizioni del mercato monetario confermano un maggiore sostegno.",
+      "watch_economy": "Osservare domanda delle piccole imprese e condizioni dei nuovi prestiti per capire se il costo del denaro continua a frenare gli investimenti."
+    },
+    "JPY": {
+      "system": "Le riserve e la base monetaria si riducono, e anche la moneta ampia mostra un lieve calo. Il quadro è compatibile con minore espansione monetaria, ma non permette di dedurre che il credito all’economia sia in contrazione.",
+      "economy": "Lo stock dei prestiti bancari continua a crescere, il giudizio delle banche sulla disponibilità al credito è stabile nell’ultima indagine e il tasso sui nuovi prestiti si è ridotto dopo un rialzo. La trasmissione della normalizzazione è quindi disomogenea: le imprese non mostrano ancora una contrazione generale degli stock di prestiti.",
+      "watch_system": "Verificare se la riduzione delle riserve modifica il costo dei fondi e il funzionamento del mercato monetario.",
+      "watch_economy": "Un rialzo persistente del costo dei nuovi prestiti insieme a rallentamento del credito aiuterebbe a capire quanto la normalizzazione limiti la domanda."
+    },
+    "CHF": {
+      "system": "I depositi a vista presso la banca centrale sono aumentati e la moneta ampia ha recuperato dopo una flessione. Non possiamo attribuire l’aumento a interventi valutari o nuovi flussi di capitale senza informazioni sulla composizione del bilancio.",
+      "economy": "Il credito bancario e lo stock dei mutui crescono; il credito utilizzato dalle piccole e medie imprese si è quasi stabilizzato dopo un aumento. La debolezza dell’attività economica non si vede ancora come una contrazione generalizzata di questi stock, ma mancano informazioni sufficienti sulla domanda di nuovi prestiti.",
+      "watch_system": "Verificare il bilancio e le condizioni del mercato monetario prima di interpretare i depositi a vista come un allentamento attivo.",
+      "watch_economy": "Seguire l’accesso delle imprese al credito e il costo dei nuovi mutui, distinguendo lo stock dalla domanda corrente."
+    },
+    "CAD": {
+      "system": "I saldi di regolamento hanno recuperato dopo un calo e la moneta ampia continua a crescere. Il rimbalzo della liquidità bancaria non prova che le condizioni di finanziamento delle imprese siano migliorate nella stessa misura.",
+      "economy": "Lo stock dei prestiti alle imprese aumenta più lentamente e il costo dei nuovi prestiti ha ripreso a salire. La precedente indagine sulle condizioni si è spostata ulteriormente verso valori negativi; senza riconfermarne la convenzione non le attribuisco un verso di restrizione. I permessi edilizi e il lavoro migliorano, ma la produzione resta fragile.",
+      "watch_system": "Controllare se il rimbalzo dei saldi è persistente e se trova riscontro nei costi di finanziamento.",
+      "watch_economy": "Una riduzione del costo dei nuovi prestiti insieme a recupero della produzione sarebbe un segnale più convincente della sola crescita dello stock."
+    },
+    "AUD": {
+      "system": "I saldi di regolamento diminuiscono, mentre la moneta ampia continua a crescere. Il calo delle risorse depositate presso la banca centrale non equivale alla contrazione della moneta che circola nell’economia.",
+      "economy": "Il credito alle imprese e quello abitativo continuano a crescere su base annua, ma hanno perso slancio; il costo dei nuovi prestiti alle piccole imprese è aumentato. Con il lavoro che peggiora, questo rende più plausibile una trasmissione restrittiva ai settori sensibili al credito, senza dimostrare una contrazione già realizzata.",
+      "watch_system": "Verificare che il calo delle riserve non generi tensioni nei costi dei fondi bancari.",
+      "watch_economy": "Controllare se costo dei finanziamenti, permessi abitativi e lavoro continuano a muoversi in senso sfavorevole; sarebbe una conferma più concreta della fragilità della domanda."
+    },
+    "NZD": {
+      "system": "I saldi medi di regolamento sono aumentati e la moneta ampia cresce, seppure con meno slancio nell’ultima rilevazione. La maggiore disponibilità nel sistema bancario non garantisce che famiglie e imprese desiderino finanziarsi di più.",
+      "economy": "La crescita annua del credito alle imprese e del credito residenziale ha rallentato. La domanda di credito delle piccole imprese nell’indagine è peggiorata e il costo degli scoperti è salito. Questo è un contrasto importante con l’aumento delle risorse bancarie: il problema può riguardare anche domanda e costo del credito, non solo disponibilità di fondi.",
+      "watch_system": "Verificare se la maggiore liquidità si accompagna a un calo effettivo del costo dei finanziamenti.",
+      "watch_economy": "Un recupero degli ordini accompagnato da maggiore domanda di credito e minori costi sarebbe una conferma della ripresa più convincente."
+    },
+    "risk": {
+      "body": "Il premio richiesto sul credito statunitense è aumentato, soprattutto nelle obbligazioni più rischiose, mentre azioni e volatilità indicavano maggiore prudenza. Il movimento può aumentare il costo di rifinanziamento per gli emittenti; non misura direttamente l’accesso ai prestiti in tutte le economie.",
+      "watch": "Una stabilizzazione degli spread accompagnata da minore volatilità ridurrebbe questa lettura; un ulteriore ampliamento, soprattutto nel credito più rischioso, renderebbe più concreto il rischio di trasmissione finanziaria."
+    }
+  },
+  "cross": {
+    "title": "La pressione sul rischio si sta estendendo anche al credito",
+    "body": "Nelle date comuni le azioni americane sono scese, la protezione implicita è diventata più costosa e gli spread del credito rischioso si sono ampliati. Il peggioramento del credito è più marcato rispetto alla finestra precedente: la cautela non riguarda soltanto la Borsa. Nella seduta successiva azioni e volatilità hanno mostrato ulteriore pressione, ma manca ancora la conferma del credito nella stessa seduta.",
+    "watch": "Una ripresa azionaria accompagnata da minore volatilità e restringimento degli spread ridurrebbe il rischio di una fase difensiva persistente. Se invece il credito continua a deteriorarsi, la debolezza può estendersi al costo del finanziamento delle imprese.",
+    "pace": "Rispetto alla finestra precedente la discesa azionaria si è intensificata e il premio sul credito rischioso si è ampliato più rapidamente. La volatilità è salita in entrambe le finestre, ma nella comparazione che include il credito il suo incremento non accelera. Non possiamo identificare deleveraging, hedging o flussi specifici dai soli prezzi.",
+    "equity": "La correzione coinvolge gli indici statunitensi e quello dell’Eurozona. Il Dow e il mercato europeo mostrano un deterioramento particolarmente evidente rispetto alla finestra precedente; non è soltanto una debolezza del comparto tecnologico. Senza misure di partecipazione dei singoli titoli non possiamo però certificare la diffusione interna delle vendite.",
+    "vol": "La volatilità implicita azionaria è salita mentre il mercato azionario scendeva, con più slancio rispetto alla finestra precedente. È coerente con protezione più costosa, ma non misura quantità di coperture acquistate, gamma degli intermediari o leva effettiva.",
+    "credit": "Il premio per il rischio cresce sia nel credito di migliore qualità sia in quello più rischioso, ma il deterioramento del secondo è maggiore. Se persistesse, potrebbe aumentare la pressione sugli emittenti più fragili. È una lettura dei prezzi di mercato statunitensi, non una prova di insolvenze o vendite forzate.",
+    "fx": "Nella finestra comune il dollaro australiano ha perso terreno rispetto allo yen, coerentemente con maggiore cautela sul rischio. Il movimento può dipendere anche dalla divergenza dei tassi monetari; non attribuirei la variazione a operazioni di riduzione della leva senza evidenza diretta."
+  },
+  "calendar": {
+    "events": {
+      "2026-12-17|AUD|Mercato del lavoro": "Il lavoro australiano si sta indebolendo mentre l’inflazione resta problematica. Un nuovo peggioramento renderebbe più difficile mantenere la restrizione; una stabilizzazione ridurrebbe questa pressione.",
+      "2026-12-17|GBP|Decisione Bank of England": "Il dilemma britannico è la persistenza dei servizi a fronte dell’attività mensile ferma. Più della decisione conta se la banca considera sufficiente la moderazione dei salari per cambiare il percorso.",
+      "2026-12-17|EUR|Decisione BCE e proiezioni": "Le nuove proiezioni possono chiarire il peso attribuito alla frenata della domanda e alla moderazione dei servizi. Il confronto con le aspettative sui tassi conta più della sola decisione.",
+      "2026-12-17|EUR|HICP · inflazione finale a/a": "La lettura finale conta soprattutto se rivede la composizione della stima iniziale, in particolare la persistenza dei servizi. Una conferma non è necessariamente una nuova sorpresa.",
+      "2026-12-18|JPY|Decisione Bank of Japan": "Il recupero dei salari reali offre un argomento per normalizzare, mentre i consumi ancora deboli suggeriscono gradualità. Osservare il messaggio sulla continuità del percorso, non soltanto il tasso annunciato.",
+      "2026-12-23|CAD|PIL mensile reale": "La precedente flessione si è concentrata nei beni. Una ripresa di quella componente renderebbe più credibile il miglioramento del lavoro e dell’immobiliare; la debolezza persistente sarebbe un avvertimento sulla domanda.",
+      "2026-12-23|USD|Redditi, spesa e deflatore PCE": "La tenuta dei consumi americani è il passaggio decisivo. Distinguere spesa reale, redditi e persistenza dei prezzi: una maggiore spesa nominale dovuta all’inflazione non è una conferma di domanda reale.",
+      "2026-12-30|USD|Verbali FOMC": "Verificare se emerge nuova informazione sulla persistenza dei prezzi e sui rischi per la domanda, rispetto a quanto già comunicato. I verbali riguardano una riunione passata.",
+      "2027-01-05|CHF|CPI · inflazione al consumo": "Separare prezzi domestici e importati: la pressione proveniente dall’estero non implica necessariamente una domanda interna inflazionistica. La persistenza domestica è il test rilevante per la banca centrale.",
+      "2027-01-05|USD|ISM manifatturiero": "Nuovi ordini, occupazione e prezzi aiutano a capire se la debolezza dei settori sensibili ai tassi si diffonde alla manifattura. Una variazione dell’indice da sola non misura la produzione effettiva."
+    },
+    "empty": "Il calendario archiviato non contiene altri eventi prioritari per la selezione. Non significa che non esistano catalizzatori fuori copertura.",
+    "watch": "Confrontare ogni sorpresa con la composizione del dato e con il percorso già incorporato negli strumenti monetari. Poi osservare i rendimenti relativi e il cambio; non presumere una reazione prima di averla verificata."
+  },
+  "research": {
+    "title": "Una lettura di mercato da rivedere con le nuove evidenze",
+    "body": "Nell’archivio del desk la crescita americana regge, ma la fragilità dell’immobiliare e dei consumi merita attenzione. L’Australia affronta pressioni sui prezzi mentre il lavoro si indebolisce; il Giappone ha un recupero salariale che non si è ancora tradotto pienamente in spesa. La pressione dei mercati azionari e del credito impone di distinguere i rendimenti relativi dalla prudenza degli investitori. Non emerge una conferma operativa comune a tutte le valute.",
+    "watch": "Consultare il dossier economico, la curva monetaria e il riscontro del prezzo prima di riutilizzare una tesi. I report disponibili conservano le conclusioni dell’edizione originale: non sono aggiornati nella sola data di consultazione."
   }
 }
