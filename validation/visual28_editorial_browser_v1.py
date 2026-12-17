@@ -37,7 +37,7 @@ def check(path):
                     assert 'Regime descrittivo:' not in page.locator('.mv02-copy').inner_text()
                     assert 'Calcolo automatico' not in page.locator('#macro-editorial .mv03-date').inner_text()
                     assert '16/12/2026' in page.locator('#macro-editorial .fxq-edition-stamp').inner_text()
-                    assert page.locator('.mv-top').evaluate("e=>getComputedStyle(e,'::before').backgroundImage").startswith('url("data:image/')
+                    assert 'data:image/' in page.locator('.m07.mv01>.mv-top').evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
                     page.evaluate("()=>navigateSection('banks')")
                     bank=page.evaluate("(c)=>fxqEditorialEditionV1.banks[c]",c)
