@@ -9,7 +9,7 @@ from tools.visual28_editorial_v1 import ANCHOR, COUNTRIES, MARKER, SNAP, integra
 
 ROOT=Path(__file__).resolve().parents[1]/'tools'
 def fixture(snapshot):
-    return b'<html><head><style>.hero{background:url(data:image/png;base64,abc)}</style></head><body><script id="snapshot" type="application/json">'+snapshot+b'</script><script>const fxqArchivedPricingDeskV1={};const fxqArchivedCurveDeskV1={};void 0;'+ANCHOR+b'\n</script></body></html>'
+    return b'<html><head><style>.hero{background:url(data:image/png;base64,abc)}</style></head><body><script id="snapshot" type="application/json">'+snapshot+b'</script><script>const fxqArchivedPricingDeskV1={};const fxqArchivedCurveDeskV1={};const cotArchive={};const calendarEvents=[];const calendarCoverage={};void 0;'+ANCHOR+b'\n</script></body></html>'
 
 def mock_snapshot():
     edition=json.loads((ROOT/'visual28_editorial_edition_v1.json').read_text())
@@ -22,6 +22,9 @@ class EditorialTests(unittest.TestCase):
         edition['snapshot_sha256']=hashlib.sha256(snapshot).hexdigest()
         edition['pricing_archive_sha256']=hashlib.sha256(b'{}').hexdigest()
         edition['curve_archive_sha256']=hashlib.sha256(b'{}').hexdigest()
+        edition['cot_archive_sha256']=hashlib.sha256(b'{}').hexdigest()
+        edition['calendar_archive_sha256']=hashlib.sha256(b'[]').hexdigest()
+        edition['calendar_coverage_sha256']=hashlib.sha256(b'{}').hexdigest()
         (root/'visual28_editorial_edition_v1.json').write_text(json.dumps(edition))
         (root/'visual28_editorial_typography_v1.css').write_bytes((ROOT/'visual28_editorial_typography_v1.css').read_bytes())
         return root
@@ -33,6 +36,9 @@ class EditorialTests(unittest.TestCase):
             self.assertTrue(receipt['archive_match'])
             self.assertTrue(receipt['pricing_archive_match'])
             self.assertTrue(receipt['curve_archive_match'])
+            self.assertTrue(receipt['cot_archive_match'])
+            self.assertTrue(receipt['calendar_archive_match'])
+            self.assertTrue(receipt['calendar_coverage_match'])
             self.assertEqual(receipt['forex_pairs'],28)
             self.assertEqual(set(receipt['rates']),{'global',*COUNTRIES})
             self.assertEqual(set(receipt['banks']),set(COUNTRIES))
@@ -77,6 +83,14 @@ class EditorialTests(unittest.TestCase):
             self.assertTrue(receipt['archive_match'])
             self.assertFalse(receipt['curve_archive_match'])
             self.assertIn(b'"curve_archive_match": false',out)
+    def test_cot_and_calendar_only_changes_detected(self):
+        src=fixture(mock_snapshot()).replace(b'const cotArchive={}',b'const cotArchive={"changed":true}').replace(b'const calendarEvents=[]',b'const calendarEvents=[123]')
+        with tempfile.TemporaryDirectory() as d:
+            root=self.stage(d,SNAP.search(src)[1])
+            out,receipt=integrate_editorial(src,root)
+            self.assertTrue(receipt['archive_match'])
+            self.assertFalse(receipt['cot_archive_match'])
+            self.assertFalse(receipt['calendar_archive_match'])
     def test_missing_anchor_fails(self):
         with tempfile.TemporaryDirectory() as d:
             root=self.stage(d,b'{"macro":{}}')
