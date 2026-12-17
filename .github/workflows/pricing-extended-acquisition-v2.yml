@@ -102,6 +102,9 @@ on:
       - 'validation/visual28_cross_v1.py'
       - 'validation/test_visual28_cross_v1.py'
       - 'validation/visual28_cot_v1.py'
+      - 'validation/visual28_policy_decisions_v1.py'
+      - 'validation/visual28_policy_decisions_receipt_v1.json'
+      - 'validation/test_visual28_policy_decisions_v1.py'
       - 'validation/test_visual28_cot_v1.py'
       - 'validation/visual28_asx_pricing_v1.py'
       - 'validation/test_visual28_asx_pricing_v1.py'
@@ -172,7 +175,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check reviewed rate admission guards
-        run: python -m unittest validation.test_visual28_atomic_rates_v1 validation.test_visual28_daily_gate_v1 validation.test_visual28_ecb_fx_v1 validation.test_visual28_dxy_v1 validation.test_visual28_cross_v1 validation.test_visual28_cot_v1 validation.test_visual28_asx_pricing_v1 validation.test_visual28_abs_reviewed_production_v1 validation.test_visual28_eurostat_revision_crosscheck_v1 validation.test_visual28_eurostat_reviewed_production_v1 validation.test_visual28_statsnz_cpi_v1 validation.test_visual28_statsnz_retail_v1 validation.test_visual28_statsnz_large_v1 validation.test_visual28_rbnz_batch_v1 validation.test_visual28_nz_completion_v1 -v
+        run: python -m unittest validation.test_visual28_atomic_rates_v1 validation.test_visual28_daily_gate_v1 validation.test_visual28_ecb_fx_v1 validation.test_visual28_dxy_v1 validation.test_visual28_cross_v1 validation.test_visual28_cot_v1 validation.test_visual28_policy_decisions_v1 validation.test_visual28_asx_pricing_v1 validation.test_visual28_abs_reviewed_production_v1 validation.test_visual28_eurostat_revision_crosscheck_v1 validation.test_visual28_eurostat_reviewed_production_v1 validation.test_visual28_statsnz_cpi_v1 validation.test_visual28_statsnz_retail_v1 validation.test_visual28_statsnz_large_v1 validation.test_visual28_rbnz_batch_v1 validation.test_visual28_nz_completion_v1 -v
       - name: Install pinned browser test driver
         run: python -m pip install --disable-pip-version-check playwright==1.51.0
       - name: Verify protected current checkpoint and build without publication
@@ -901,7 +904,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Run existing append regression tests before assembly
-        run: python -m unittest validation.test_visual28_guarded_append_v1 validation.test_visual28_atomic_rates_v1 validation.test_visual28_ecb_fx_v1 validation.test_visual28_dxy_v1 validation.test_visual28_cross_v1 validation.test_visual28_cot_v1 validation.test_visual28_asx_pricing_v1 validation.test_visual28_abs_reviewed_production_v1 validation.test_visual28_eurostat_revision_crosscheck_v1 validation.test_visual28_eurostat_reviewed_production_v1 validation.test_visual28_statsnz_cpi_v1 validation.test_visual28_statsnz_retail_v1 validation.test_visual28_statsnz_large_v1 validation.test_visual28_rbnz_batch_v1 validation.test_visual28_nz_completion_v1 -v
+        run: python -m unittest validation.test_visual28_guarded_append_v1 validation.test_visual28_atomic_rates_v1 validation.test_visual28_ecb_fx_v1 validation.test_visual28_dxy_v1 validation.test_visual28_cross_v1 validation.test_visual28_cot_v1 validation.test_visual28_policy_decisions_v1 validation.test_visual28_asx_pricing_v1 validation.test_visual28_abs_reviewed_production_v1 validation.test_visual28_eurostat_revision_crosscheck_v1 validation.test_visual28_eurostat_reviewed_production_v1 validation.test_visual28_statsnz_cpi_v1 validation.test_visual28_statsnz_retail_v1 validation.test_visual28_statsnz_large_v1 validation.test_visual28_rbnz_batch_v1 validation.test_visual28_nz_completion_v1 -v
       - name: Fetch and authenticate the persistent private input
         id: seed
         run: |
@@ -1217,6 +1220,10 @@ jobs:
         if: steps.seed.outputs.configured == 'true' && github.ref == 'refs/heads/main'
         run: |
           python -m validation.visual28_cot_v1 --current "$RUNNER_TEMP/visual28-previous-verified/visual28.html" --receipt "$RUNNER_TEMP/visual28-shadow/receipt.json"
+      - name: Admit reviewed official central bank decisions through the canonical checkpoint
+        if: steps.seed.outputs.configured == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          python -m validation.visual28_policy_decisions_v1 --current "$RUNNER_TEMP/visual28-previous-verified/visual28.html" --receipt "$RUNNER_TEMP/visual28-shadow/receipt.json"
       - name: Acquire named ASX settlements without automatic contract rolls
         if: steps.seed.outputs.configured == 'true' && github.ref == 'refs/heads/main'
         run: |
