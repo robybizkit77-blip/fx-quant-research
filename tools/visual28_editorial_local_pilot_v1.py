@@ -13,17 +13,21 @@ def compact(packet):
         for phrase in PATTERNS:
             row=next((x for x in rows if x.get("label","").casefold()==phrase),None)
             if row:
-                selection.append([row["label"],row.get("unit"),row["observations"][-4:]])
+                selection.append([row["label"],row.get("unit"),row["observations"][-3:]])
         rates=packet["rates"][c]
         facts[c]={"macro":selection,"policy":{k:v for k,v in packet["banks"][c].items()
                     if k in ("rate_text","last_date","action","next_meeting","policy_change_bp","policy_source_review_asof")},
                   "rates":{k:rates.get(k) for k in ("date","quality","freshness_status","2Y","10Y")},
-                  "curve":packet["curves"].get(c),"pricing":packet["pricing"].get(c),
-                  "cot":packet["cot_latest"].get("currencies",{}).get(c)}
+                  "curve":{k:v for k,v in (packet["curves"].get(c) or {}).items() if k in
+                           ("status","from","to","delta_a_bp","delta_b_bp","spread_change_bp")},
+                  "pricing":{k:v for k,v in (packet["pricing"].get(c) or {}).items() if k in
+                             ("kind","status","nodes","same_date_curve")},
+                  "cot":{k:v for k,v in (packet["cot_latest"].get("currencies",{}).get(c) or {}).items()
+                         if k in ("date","net","long","short")}}
     return {"checkpoint":packet["checkpoint"],"snapshot_sha256":packet["snapshot_sha256"],
             "G8":facts,"cross":{k:{j:v for j,v in x.items() if j in ("date","previous_date","value","previous","unit","quality")}
                               for k,x in packet["cross"].items()},
-            "ECB_fixings":packet["fx"]["prices"][-6:],"FX_common_price_asof":packet["fx"]["price_asof"],
+            "ECB_fixings":packet["fx"]["prices"][-3:],"FX_common_price_asof":packet["fx"]["price_asof"],
             "COT_asof":packet["cot_latest"].get("as_of")}
 
 SYSTEM="""Sei un analista Global Macro FX. Scrivi in italiano semplice, senza numeri nella prosa.
@@ -36,7 +40,7 @@ Se dati o pricing non sono omogenei o sono obsoleti, dillo. Non inventare una te
 Scrivi una Control Room originale con titolo, lead, macro, policy, fx, tre coppie cosa osservare/perché.
 Spiega almeno due divergenze e una evidenza contraria, poi catalizzatori concreti.
 Restituisci SOLO un oggetto JSON con title, lead, macro, policy, fx (stringhe), watch (tre liste di due stringhe),
-evidence (lista separata di fatti verificabili utilizzati con currency, campo, date, valori; qui i numeri sono ammessi).
+evidence (lista di riferimenti brevi ai campi esatti delle evidenze, senza ripetere i valori). Scrivi circa 250 parole complessive.
 Nessun consiglio di ingresso o promessa di rendimento, nessun gergo del motore. Non usare fonti esterne."""
 
 def main():
@@ -47,14 +51,35 @@ def main():
     facts=compact(json.loads(a.packet.read_text(encoding="utf-8")))
     raw=json.dumps(facts,ensure_ascii=False,separators=(",",":"))
     payload={"model":"pilot","messages":[{"role":"system","content":SYSTEM},{"role":"user","content":raw}],
-             "temperature":0.1,"max_tokens":1600,"seed":1729,"response_format":{"type":"json_object"}}
+             "temperature":0.1,"max_tokens":1050,"stream":True,"seed":1729,"response_format":{"type":"json_object"}}
     r=Request("http://127.0.0.1:8080/v1/chat/completions",data=json.dumps(payload).encode(),
               headers={"Content-Type":"application/json"})
-    with urlopen(r,timeout=420) as response:
-        result=json.load(response)
-    answer=result["choices"][0]["message"]["content"]
+    chunks=[]
+    finish=None
+    partial=a.output.with_suffix(".partial.txt")
+    print("Prompt characters:",len(raw),flush=True)
+    try:
+        with urlopen(r,timeout=240) as response,partial.open("w",encoding="utf-8") as progress:
+            for line in response:
+                if not line.startswith(b"data:"):continue
+                datum=line[5:].strip()
+                if datum==b"[DONE]":break
+                event=json.loads(datum)
+                if not event.get("choices"):continue
+                choice=event["choices"][0]
+                bit=choice.get("delta",{}).get("content") or ""
+                if bit:
+                    chunks.append(bit);progress.write(bit);progress.flush()
+                if choice.get("finish_reason"):finish=choice["finish_reason"]
+    except Exception as exc:
+        print("INFERENCE FAILED",str(exc),flush=True)
+        a.output.write_text(json.dumps({"status":"SHADOW_FAILED","error":str(exc),"facts":facts,
+                                       "partial":"".join(chunks)},ensure_ascii=False),encoding="utf-8")
+        raise
+    answer="".join(chunks)
+    print("Completion:",finish,"characters:",len(answer),flush=True)
     # Save the raw draft even if schema fails. Never promote automatically.
-    errors=[]
+    errors=[] if finish=="stop" else ["incomplete model generation"]
     try:
         draft=json.loads(answer)
         fields=("title","lead","macro","policy","fx")
