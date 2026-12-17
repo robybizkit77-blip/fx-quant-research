@@ -98,6 +98,48 @@ def reviewed_publisher(c,x,y):
             and r.get("first_release_PIT_certified") is False
             and all(re.fullmatch(r"[a-f0-9]{64}",str(r.get(k,""))) for k in hashes)
             and type(r.get("overlap_exact")) is int and r["overlap_exact"]>=20)
+# Direct official source checks already performed by existing batch collectors.
+# Exact identity only, never a generic relaxation of the continuity gate.
+DIRECT_FAMILY = {
+    ("USD","US_CPILFESL_history_value","CPI core"):("CPILFESL","Index 1982-1984=100","monthly",None,"FRED",None),
+    ("USD","US_CPIAUCSL_history_value","CPI headline"):("CPIAUCSL","Index 1982-1984=100","monthly",None,"FRED",None),
+    ("USD","US_PERMIT_history_PERMIT","Permessi edilizi"):("PERMIT","Thousands of Units","monthly",None,"FRED",None),
+    ("USD","US_WALCL_history_value","Fed — totale attivi"):("WALCL","Millions of U.S. Dollars","weekly",None,"FRED",None),
+    ("USD","US_WRESBAL_history_value","Riserve bancarie"):("WRESBAL","Millions of U.S. Dollars","weekly",None,"FRED",None),
+    ("GBP","UK_CPI_CORE_YOY_history_value","CPI core"):("DKO8","Percent","monthly",None,"ONS",0),
+    ("GBP","UK_UNEMP_RATE_history_value","Disoccupazione"):("MGSX","%","monthly",None,"ONS",1),
+    ("GBP","UK_EMPLOYMENT_RATE_history_value","Tasso di occupazione"):("LF24","Percent","monthly",None,"ONS",1),
+    ("AUD","AU_EXCHANGE_SETTLEMENT_BALANCES_history_value","Exchange Settlement balances"):("ARBALESBW","AUD millions","weekly",("liq","liquidity"),"RBA",None),
+    ("AUD","AU_RBA_TOTAL_ASSETS_history_value","RBA — totale attivi"):("ARBAATAW","AUD millions","weekly",None,"RBA",None),
+}
+def reviewed_direct_family(c,x,y):
+    from urllib.parse import urlparse,parse_qs
+    contract=DIRECT_FAMILY.get((c,x.get("engine_series_id"),x.get("label")))
+    if not contract:return False
+    source,unit,frequency,_,kind,shift=contract
+    r=y.get("staging_update_receipt") or {}
+    overlap=r.get("overlap_exact");official=r.get("official_overlap")
+    def hashes(*keys):
+        return all(re.fullmatch(r"[a-f0-9]{64}",str(r.get(k,""))) for k in keys)
+    if not (x.get("unit")==unit and x.get("frequency")==frequency
+            and r.get("status")=="UNPUBLISHED_SHADOW" and r.get("first_release_PIT_certified") is False
+            and type(overlap) is int and overlap>=20 and type(official) is int and official>=overlap
+            and re.fullmatch(r"[a-f0-9]{40}",str(r.get("upstream_blob","")))):return False
+    if kind=="FRED":
+        url=urlparse(r.get("source_csv_url",""))
+        return (r.get("direct_source_checked") is True and r.get("fred_id")==source
+                and r.get("id")==x["engine_series_id"] and r.get("currency")==c
+                and url.scheme=="https" and url.netloc=="fred.stlouisfed.org"
+                and url.path=="/graph/fredgraph.csv" and parse_qs(url.query).get("id")==[source]
+                and hashes("source_csv_sha256","engine_receipt_sha256","engine_metadata_sha256"))
+    if kind=="ONS":
+        return (r.get("direct_source_checked") is True and r.get("source_series_id")==source
+                and r.get("id")==x["engine_series_id"] and r.get("currency")==c
+                and type(r.get("period_shift_months")) is int and r["period_shift_months"]==shift
+                and hashes("source_json_sha256","direct_json_sha256"))
+    return (r.get("source_series_id")==source and r.get("source")=="https://www.rba.gov.au/statistics/tables/csv/a1-data.csv"
+            and r.get("source_unit")==unit and r.get("source_frequency")=="W"
+            and r.get("decimal_resolution")=="1" and hashes("source_csv_sha256"))
 CAD_VECTOR = {"CAD_RATES_2016_2026_2Y":"v39051","CAD_RATES_2016_2026_10Y":"v39055",
     "CAD_RATES_2016_2026_5Y":"v39053","CAD_RATES_2016_2026_Long":"v39056","CAD_RATES_2016_2026_RealLong":"v39057"}
 def reviewed_source(c,x,y):
@@ -123,12 +165,16 @@ def reviewed_rate_update(raw,a,b,out,c,i,linked,regs):
     ident=(c,x.get('engine_series_id'),x['label'])
     fred=reviewed_standalone_fred(c,x,y)
     publisher=reviewed_publisher(c,x,y)
+    direct=reviewed_direct_family(c,x,y)
+    if ident in DIRECT_FAMILY:
+        if not direct:return None
+        pin=DIRECT_FAMILY[ident][3]
     if ident in REVIEWED_PUBLISHER_CONTRACTS:
         if not publisher:return None
         pin=REVIEWED_PUBLISHER_CONTRACTS[ident][3]
-    if not (fred or publisher or reviewed_source(c,x,y)) or not strict_tail(x,y):return None
+    if not (fred or publisher or direct or reviewed_source(c,x,y)) or not strict_tail(x,y):return None
     if ident in REVIEWED_STANDALONE_FRED and not fred:return None
-    if ident in REVIEWED_STANDALONE_RATES or fred or (publisher and pin is None):
+    if ident in REVIEWED_STANDALONE_RATES or fred or ((publisher or direct) and pin is None):
         if (c,i) in linked:return None
         def duplicated(obj):
             if isinstance(obj,dict):
