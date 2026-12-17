@@ -81,3 +81,19 @@ class TestAtomic(unittest.TestCase):
                     self.assertIsNone(reviewed_rate_update(b"",a,b,a,c,0,linked,regs))
                 else:
                     self.assertIsNone(reviewed_rate_update(b"",{**a,"duplicate":x},b,a,c,0,linked,regs))
+
+    def test_direct_family_receipts(self):
+        from validation.visual28_continuity_v1 import DIRECT_FAMILY,reviewed_direct_family
+        self.assertEqual(len(DIRECT_FAMILY),10)
+        for (c,i,label),(source,unit,freq,pin,kind,shift) in DIRECT_FAMILY.items():
+            a=dict(engine_series_id=i,label=label,unit=unit,frequency=freq)
+            r=dict(status="UNPUBLISHED_SHADOW",first_release_PIT_certified=False,overlap_exact=20,official_overlap=21,upstream_blob="a"*40)
+            if kind=="FRED":r.update(direct_source_checked=True,fred_id=source,id=i,currency=c,source_csv_url="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+source,source_csv_sha256="b"*64,engine_receipt_sha256="c"*64,engine_metadata_sha256="d"*64)
+            elif kind=="ONS":r.update(direct_source_checked=True,source_series_id=source,id=i,currency=c,period_shift_months=shift,source_json_sha256="b"*64,direct_json_sha256="c"*64)
+            else:r.update(source_series_id=source,source="https://www.rba.gov.au/statistics/tables/csv/a1-data.csv",source_unit=unit,source_frequency="W",decimal_resolution="1",source_csv_sha256="b"*64)
+            self.assertTrue(reviewed_direct_family(c,a,{"staging_update_receipt":r}))
+            self.assertFalse(reviewed_direct_family(c,a,{"staging_update_receipt":{**r,"official_overlap":0}}))
+            key="fred_id" if kind=="FRED" else "source_series_id"
+            self.assertFalse(reviewed_direct_family(c,a,{"staging_update_receipt":{**r,key:"wrong"}}))
+            self.assertFalse(reviewed_direct_family(c,{**a,"label":"unknown"},{"staging_update_receipt":r}))
+            if kind=="ONS":self.assertFalse(reviewed_direct_family(c,a,{"staging_update_receipt":{**r,"period_shift_months":shift+1}}))
