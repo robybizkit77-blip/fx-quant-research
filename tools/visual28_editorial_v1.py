@@ -13,23 +13,25 @@ SNAP = re.compile(rb'<script id="snapshot" type="application/json">(.*?)</script
 ANCHOR = b"</script><script>\n(function(root){\n'use strict';\nconst repo='robybizkit77-blip/global-macro-fx-quant'"
 MARKER = b'const fxqEditorialEditionV1='
 ROOT = Path(__file__).parent
+COUNTRIES = ('USD','EUR','GBP','JPY','CHF','CAD','AUD','NZD')
 
 def validate_edition(edition):
-    if edition['schema'] != 1 or edition['status'] != 'owner_approved_pilot':
+    if edition['schema'] != 1 or edition['status'] not in {'owner_approved_pilot','desk_draft'}:
         raise ValueError('Editorial edition schema/status')
     datetime.date.fromisoformat(edition['as_of'])
     if not re.fullmatch(r'[0-9a-f]{64}', edition['snapshot_sha256']):
         raise ValueError('Editorial snapshot hash')
-    for section, required in [('control', {'title','lead','macro','policy','fx','watch'}), ('USD', {'title','macro','policy','fx','watch'})]:
+    for section in ('control', *COUNTRIES):
+        required = {'title','macro','policy','fx','watch'} | ({'lead'} if section == 'control' else set())
         row = edition['scope'][section]
         if set(row) != required or len(row['watch']) != 3:
             raise ValueError('Editorial sections')
-        strings = [v for k,v in row.items() if k != 'watch'] + [s for item in row['watch'] for s in item]
+        if any(not isinstance(item,list) or len(item)!=(2 if section=='control' else 3) or any(not isinstance(v,str) or not v.strip() for v in item) for item in row['watch']):
+            raise ValueError('Editorial watch format')
+        strings = [v for k,v in row.items() if k != 'watch'] + [v for item in row['watch'] for v in (item if section=='control' else item[1:])]
         if any(not isinstance(s,str) or not s.strip() or re.search(r'\d|velocità normalizzata|diffusione del ciclo|punteggio|score|z-score',s,re.I) for s in strings):
             raise ValueError('Unapproved machine language or numeric prose')
-        if any(not isinstance(item,list) or len(item)!=2 for item in row['watch']):
-            raise ValueError('Editorial watch format')
-    if set(edition['scope']) != {'control','USD'}:
+    if set(edition['scope']) != {'control', *COUNTRIES}:
         raise ValueError('Unexpected edition scope')
     return edition
 
@@ -43,13 +45,13 @@ JS = r"""
 // The current bridge appends observations; it preserves revisions for review.
 // Track latest periods, lengths and values rather than recalculating any scores.
 const fxqEditorialSignatureV1=(c=null)=>JSON.stringify(
- Object.entries(D.macro).filter(([k])=>!c||k===c).map(([k,rows])=>[k,rows.map(r=>[
+ Object.entries(D.macro).filter(([k])=>!c||k===c||k==='USD').map(([k,rows])=>[k,rows.map(r=>[
   r.label,r.dates?.length,r.values?.length,r.dates?.at(-1),r.values?.at(-1)
  ])])
 );
-const fxqEditorialInitialV1={control:fxqEditorialSignatureV1(),USD:fxqEditorialSignatureV1('USD')};
+const fxqEditorialInitialV1=Object.fromEntries(Object.keys(fxqEditorialEditionV1.scope).map(k=>[k,fxqEditorialSignatureV1(k==='control'?null:k)]));
 function fxqEditorialStampV1(key){
- const e=fxqEditorialEditionV1, current=fxqEditorialSignatureV1(key==='USD'?'USD':null);
+ const e=fxqEditorialEditionV1, current=fxqEditorialSignatureV1(key==='control'?null:key);
  const changed=!e.archive_match||current!==fxqEditorialInitialV1[key];
  const date=e.as_of.split('-').reverse().join('/');
  return 'Analisi del '+date+' · '+(changed?'Dati successivamente aggiornati o archivio differente: lettura storica, in attesa di revisione del desk.':'Edizione del desk basata sull’archivio verificato; non è un’analisi live.');
@@ -61,27 +63,25 @@ function fxqEditorialTextV1(node,selector,value){
 const fxqEditorialPriorAtlasV1=atlasRead06;
 atlasRead06=function(c,m){
  const q=fxqEditorialPriorAtlasV1(c,m);
- if(c!=='USD')return q;
- const r=fxqEditorialEditionV1.scope.USD;
- return {...q,title:r.title,macro:r.macro,bank:r.policy,watch:r.watch.map(w=>w[0]+': '+w[1]).join(' '),kind:'archived',note:fxqEditorialStampV1('USD')};
+ if(!Object.hasOwn(fxqEditorialEditionV1.scope,c))return q;
+ const r=fxqEditorialEditionV1.scope[c];
+ return {...q,title:r.title,macro:r.macro,bank:r.policy,watch:r.watch.map(w=>w[1]+': '+w[2]).join(' '),kind:'archived',note:fxqEditorialStampV1(c)};
 };
 const fxqEditorialPriorCountryV1=mv02Country;
 mv02Country=function(c,m){
  const q=fxqEditorialPriorCountryV1(c,m);
- if(c!=='USD')return q;
- const r=fxqEditorialEditionV1.scope.USD;
- return {...q,title:r.title,macro:r.macro,bank:r.policy,fx:r.fx,watch:r.watch.map(([name,why])=>({name,why,i:D.macro.USD.findIndex(s=>s.label===name)}))};
+ if(!Object.hasOwn(fxqEditorialEditionV1.scope,c))return q;
+ const r=fxqEditorialEditionV1.scope[c];
+ return {...q,title:r.title,macro:r.macro,bank:r.policy,fx:r.fx,watch:r.watch.map(([label,name,why])=>({name,why,i:D.macro[c].filter(s=>s.label===label).length===1?D.macro[c].findIndex(s=>s.label===label):-1}))};
 };
 const fxqEditorialPriorMacroV1=macroDesk;
 macroDesk=function(c){
  const html=fxqEditorialPriorMacroV1(c);
- if(c!=='USD')return html;
+ if(!Object.hasOwn(fxqEditorialEditionV1.scope,c))return html;
  const t=document.createElement('template');t.innerHTML=html;
  const hero=t.content.querySelector('.mv-hero');
  if(!hero)throw new Error('Editorial Macro hero');
- const note=hero.querySelector('.mv-note');
- if(note)note.textContent=fxqEditorialStampV1('USD');
- else {const p=document.createElement('p');p.className='mv-note';p.textContent=fxqEditorialStampV1('USD');hero.appendChild(p);}
+ const p=document.createElement('p');p.className='mv-note fxq-edition-stamp';p.textContent=fxqEditorialStampV1(c);hero.appendChild(p);
  return t.innerHTML;
 };
 const fxqEditorialPriorPortfolioV1=portfolio;
@@ -112,10 +112,17 @@ render();
 
 def integrate_editorial(out, root=ROOT):
     edition = validate_edition(json.loads((root/'visual28_editorial_edition_v1.json').read_text(encoding='utf-8')))
-    initial = snapshot_hash(out)
-    info = dict(edition, archive_match=initial == edition['snapshot_sha256'])
     if out.count(ANCHOR)!=1 or MARKER in out or out.count(b'</head>')!=1:
         raise ValueError('Canonical editorial anchors')
+    initial = snapshot_hash(out)
+    if initial == edition['snapshot_sha256']:
+        snapshot = json.loads(SNAP.search(out)[1])
+        for c in COUNTRIES:
+            labels = [r['label'] for r in snapshot['macro'][c]]
+            for label, _, _why in edition['scope'][c]['watch']:
+                if labels.count(label) != 1:
+                    raise ValueError(f'Editorial watch link is not unique: {c} {label}')
+    info = dict(edition, archive_match=initial == edition['snapshot_sha256'])
     # Serialize as script-safe JSON; text is applied via textContent or existing esc.
     payload = (MARKER.decode()+json.dumps(info,ensure_ascii=False).replace('<','\\u003c')+';\n'+JS).encode('utf-8')
     css=(root/'visual28_editorial_typography_v1.css').read_bytes()
