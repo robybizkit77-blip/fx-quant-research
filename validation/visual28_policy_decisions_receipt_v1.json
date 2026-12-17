@@ -1,0 +1,134 @@
+{
+  "schema": "FXQ_REVIEWED_POLICY_DECISIONS_V1",
+  "reviewed_as_of": "2026-12-17",
+  "source_mode": "reviewed_official_statements",
+  "decisions": {
+    "USD": {
+      "previous": {
+        "last_date": "2026-10-28",
+        "rate": 3.875,
+        "next_meeting": "2026-12-09"
+      },
+      "update": {
+        "rate": 4.125,
+        "rate_text": "4.00-4.25%",
+        "last_date": "2026-12-09",
+        "next_meeting": "2027-01-27",
+        "policy_change_bp": 25,
+        "action": "RIALZO +25 pb (12–0)",
+        "impulse": "TIGHTENING",
+        "stance": "Restrittiva · rialzo deliberato",
+        "context": "La Fed ha alzato il corridoio dei tassi: la domanda domestica è resiliente e l’inflazione resta elevata. Il comunicato non annuncia una successiva variazione.",
+        "official_bias": "Inflazione ancora elevata; priorità alla stabilità dei prezzi.",
+        "official_next": "Nessuna variazione futura è stata annunciata.",
+        "policy_decision_source": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+        "policy_calendar_source": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm",
+        "policy_meeting_date": "2026-12-09",
+        "policy_source_review_asof": "2026-12-17",
+        "policy_rate_basis": "Target range; stored rate is midpoint"
+      }
+    },
+    "CHF": {
+      "previous": {
+        "last_date": "2026-09-24",
+        "rate": 0,
+        "next_meeting": "2026-12-10"
+      },
+      "update": {
+        "rate": 0,
+        "rate_text": "0.00%",
+        "last_date": "2026-12-10",
+        "next_meeting": "2027-03-18",
+        "policy_change_bp": 0,
+        "action": "INVARIATO",
+        "impulse": "HOLD_HAWKISH_RISK",
+        "stance": "Invariata · attenzione all’inflazione",
+        "context": "La SNB mantiene il tasso a zero. Il rincaro dell’energia e i primi segnali di una dinamica inflazionistica più diffusa richiedono attenzione; la pressione di medio termine è salita solo lievemente.",
+        "official_bias": "Tasso invariato; monitoraggio dei rischi sui prezzi.",
+        "official_next": "La SNB è pronta ad adeguare la politica se necessario, senza indicare una decisione futura.",
+        "policy_decision_source": "https://www.snb.ch/en/publications/communication/press-releases-restricted/pre_20261210",
+        "policy_calendar_source": "https://www.snb.ch/en/services-events/digital-services/event-schedule",
+        "policy_meeting_date": "2026-12-10",
+        "policy_source_review_asof": "2026-12-17",
+        "policy_rate_basis": "SNB policy rate"
+      }
+    },
+    "CAD": {
+      "previous": {
+        "last_date": "2026-10-28",
+        "rate": 2.5,
+        "next_meeting": "2026-12-09"
+      },
+      "update": {
+        "rate": 2.75,
+        "rate_text": "2.75%",
+        "last_date": "2026-12-09",
+        "next_meeting": "2027-01-27",
+        "policy_change_bp": 25,
+        "action": "RIALZO +25 pb",
+        "impulse": "TIGHTENING",
+        "stance": "Restrittiva · rialzo deliberato",
+        "context": "La BoC ha aumentato il tasso overnight. Le revisioni dei conti nazionali indicano una crescita più solida del previsto, mentre le condizioni finanziarie si sono irrigidite.",
+        "official_bias": "Rialzo deliberato; percorso successivo non garantito.",
+        "official_next": "La prossima decisione è in calendario; nessun esito viene inferito.",
+        "policy_decision_source": "https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/",
+        "policy_calendar_source": "https://www.bankofcanada.ca/2026/07/bank-canada-publishes-2027-schedule-policy-interest-rate-announcements-other-major-publications/",
+        "policy_meeting_date": "2026-12-09",
+        "policy_source_review_asof": "2026-12-17",
+        "policy_rate_basis": "Target for overnight rate",
+        "official_source_url": "https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/"
+      }
+    },
+    "AUD": {
+      "previous": {
+        "last_date": "2026-11-03",
+        "rate": 4.85,
+        "next_meeting": "2026-12-08"
+      },
+      "update": {
+        "rate": 4.85,
+        "rate_text": "4.85%",
+        "last_date": "2026-12-08",
+        "next_meeting": "2027-02-09",
+        "policy_change_bp": 0,
+        "action": "INVARIATO",
+        "impulse": "HOLD_HAWKISH_RISK",
+        "stance": "Invariata · pressioni sui prezzi",
+        "context": "La RBA ha mantenuto il cash rate. Le pressioni sui prezzi sono diffuse e riflettono anche costi e vincoli di capacità; la banca resta attenta al rischio per le aspettative.",
+        "official_bias": "Inflazione elevata; tasso mantenuto.",
+        "official_next": "Nessun movimento successivo è garantito.",
+        "policy_decision_source": "https://www.rba.gov.au/media-releases/2026/mr-26-33.html",
+        "policy_calendar_source": "https://www.rba.gov.au/schedules-events/board-meeting-schedules.html",
+        "policy_meeting_date": "2026-12-08",
+        "policy_source_review_asof": "2026-12-17",
+        "policy_rate_basis": "Cash rate target"
+      }
+    },
+    "NZD": {
+      "previous": {
+        "last_date": "2026-10-28",
+        "rate": 2.75,
+        "next_meeting": "2026-12-09"
+      },
+      "update": {
+        "rate": 3,
+        "rate_text": "3.00%",
+        "last_date": "2026-12-09",
+        "next_meeting": "2027-02-10",
+        "policy_change_bp": 25,
+        "action": "RIALZO +25 pb (consenso)",
+        "impulse": "TIGHTENING",
+        "stance": "Restrittiva · rialzo deliberato",
+        "context": "La RBNZ ha aumentato l’OCR. L’energia e il cambio debole spingono i prezzi, mentre la ripresa economica resta disomogenea.",
+        "official_bias": "Ulteriori aumenti sono ritenuti probabili, subordinati all’inflazione.",
+        "official_next": "Il numero e il momento dei rialzi dipenderanno dall’evoluzione dei prezzi.",
+        "policy_decision_source": "https://www.rbnz.govt.nz/monetary-policy/monetary-policy-statement/monetary-policy-statements/2026/dec-12-09/monetary-policy-statement-december-2026",
+        "policy_calendar_source": "https://www.rbnz.govt.nz/monetary-policy/about-monetary-policy/the-official-cash-rate",
+        "policy_meeting_date": "2026-12-09",
+        "policy_source_review_asof": "2026-12-17",
+        "policy_rate_basis": "Official cash rate",
+        "official_source_url": "https://www.rbnz.govt.nz/monetary-policy/monetary-policy-statement/monetary-policy-statements/2026/dec-12-09/monetary-policy-statement-december-2026"
+      }
+    }
+  }
+}
