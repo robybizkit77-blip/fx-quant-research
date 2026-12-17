@@ -35,6 +35,12 @@ def check(path):
                     assert '16/12/2026' in page.locator('.mv-hero .fxq-edition-stamp').inner_text()
                     assert page.locator('.mv-top').evaluate("e=>getComputedStyle(e,'::before').backgroundImage").startswith('url("data:image/')
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+                    page.evaluate("()=>navigateSection('banks')")
+                    bank=page.evaluate("(c)=>fxqEditorialEditionV1.banks[c]",c)
+                    assert page.locator('.bv01-hero .mv02-title').inner_text()==bank['title']
+                    assert bank['want'] in page.locator('.bv01-drivers article').nth(0).inner_text()
+                    assert bank['price'] in page.locator('.bv01-drivers article').nth(2).inner_text()
+                    assert '16/12/2026' in page.locator('.bv01-hero .mv03-date').inner_text()
                     page.evaluate("()=>navigateSection('desk')")
                     assert page.locator('.c3-detail h3').inner_text()==edition['title']
                 page.evaluate("()=>{state.ccy='USD';navigateSection('macro')}")
