@@ -2,7 +2,7 @@
   "schema": 1,
   "as_of": "2026-12-16",
   "snapshot_sha256": "4a746cb4b387382dbfb08a82ae374961e01feb21d7bb2943719cde456b064fda",
-  "status": "owner_approved_pilot",
+  "status": "desk_draft",
   "scope": {
     "control": {
       "title": "Il dollaro tiene, ma il quadro globale rimane selettivo",
@@ -33,15 +33,179 @@
       "watch": [
         [
           "Consumi reali",
+          "Consumi reali",
           "Sono il passaggio decisivo per capire se la debolezza degli altri settori si sta trasmettendo alle famiglie."
         ],
         [
+          "Permessi edilizi",
           "Permessi edilizi",
           "Servono a verificare se l’indebolimento rimane circoscritto o si allarga al mercato del lavoro."
         ],
         [
           "PCE headline",
+          "Inflazione PCE",
           "Una moderazione dei prezzi accompagnata da un calo dei rendimenti relativi potrebbe ridimensionare il sostegno monetario al dollaro."
+        ]
+      ]
+    },
+    "EUR": {
+      "title": "La ripresa europea perde slancio, mentre si attenuano le pressioni sui prezzi",
+      "macro": "La crescita dell’area euro resta positiva, ma ha rallentato insieme ai consumi delle famiglie. L’industria ha recuperato solo una parte del terreno perso e il rialzo della disoccupazione merita attenzione: se dovesse proseguire, potrebbe frenare la domanda anche nei settori meno esposti alla manifattura. Il piccolo recupero delle vendite al dettaglio impedisce però di concludere che la spesa delle famiglie sia già in contrazione.",
+      "policy": "La moderazione dell’inflazione di fondo e dei servizi offre alla BCE un argomento per ridurre gradualmente la restrizione. I prezzi complessivi restano tuttavia elevati e i salari negoziati hanno ripreso un po’ di slancio. Non darei per scontato un rapido allentamento: la banca deve capire se la disinflazione è abbastanza persistente da convivere con un mercato del lavoro ancora relativamente resistente.",
+      "fx": "Per l’euro il tema è la differenza tra un’economia che rallenta e una politica monetaria che può diventare meno restrittiva. Se il mercato anticipasse un allentamento europeo più rapido di quello americano, il sostegno dei rendimenti relativi potrebbe diminuire. Un recupero della domanda europea o una frenata americana cambierebbero questa lettura; occorre conferma dal cambio.",
+      "watch": [
+        [
+          "Consumi reali famiglie e NPISH · crescita trimestrale",
+          "Consumi delle famiglie",
+          "Una nuova decelerazione indicherebbe che la debolezza industriale potrebbe estendersi alla domanda interna."
+        ],
+        [
+          "Disoccupazione",
+          "Disoccupazione",
+          "Verificherei se l’ultimo peggioramento è isolato o inizia a compromettere redditi e consumi."
+        ],
+        [
+          "HICP servizi",
+          "Inflazione dei servizi",
+          "La moderazione dei prezzi dei servizi è importante per valutare quanto spazio abbia davvero la BCE."
+        ]
+      ]
+    },
+    "GBP": {
+      "title": "L’economia britannica resiste, ma la persistenza dei prezzi limita la Bank of England",
+      "macro": "La crescita trimestrale ha ripreso slancio e il mercato del lavoro è migliorato. Tuttavia, l’attività mensile si è fermata e la crescita su più mesi si è moderata. La spesa delle famiglie è aumentata nei dati trimestrali disponibili, ma i beni durevoli hanno perso gran parte dello slancio precedente. È una convivenza di resilienza e fragilità, non una conferma che la domanda stia accelerando in modo uniforme.",
+      "policy": "La crescita dei salari regolari ha rallentato, ma l’inflazione dei servizi resta persistente e quella complessiva non sta ancora moderandosi. La Bank of England ha quindi meno spazio per reagire prontamente a una frenata dell’attività. Una discesa congiunta di salari e prezzi dei servizi renderebbe più credibile un allentamento; se i salari riprendessero vigore, il dilemma resterebbe aperto.",
+      "fx": "La sterlina non beneficia necessariamente di una banca centrale prudente nel ridurre i tassi. Rendimenti elevati possono rappresentare un sostegno monetario oppure compensare il rischio di prezzi persistenti e domanda fragile. Per distinguere le due ipotesi, confronterei il biennale britannico con quello americano ed europeo e la risposta della sterlina alle nuove sorprese.",
+      "watch": [
+        [
+          "PIL mensile reale · 3M/3M",
+          "Attività economica recente",
+          "Serve a capire se la frenata più recente compromette il recupero trimestrale."
+        ],
+        [
+          "Salari regolari · crescita annua (AWE)",
+          "Salari regolari",
+          "La moderazione deve proseguire perché possa ridurre in modo duraturo la pressione sui servizi."
+        ],
+        [
+          "CPI servizi YoY",
+          "Inflazione dei servizi",
+          "Un rallentamento darebbe alla banca centrale più libertà; la persistenza manterrebbe il dilemma."
+        ]
+      ]
+    },
+    "JPY": {
+      "title": "Il Giappone ha un problema di domanda, non di mancanza di crescita salariale",
+      "macro": "L’economia si è contratta nell’ultimo trimestre disponibile. I consumi delle famiglie sono ancora inferiori a quelli dell’anno precedente, anche se la flessione si è attenuata, mentre la produzione ha recuperato parte della perdita precedente. I salari reali sono tornati ad accelerare e il credito bancario continua ad aumentare: sono condizioni favorevoli alla domanda futura, ma non una prova che le famiglie abbiano già ripreso a spendere.",
+      "policy": "L’inflazione complessiva e quella di fondo hanno ripreso a salire, mentre i prezzi dei servizi hanno perso un po’ di slancio. La Bank of Japan può trovare nei salari e nei prezzi ragioni per proseguire la normalizzazione monetaria; la contrazione del PIL e i consumi ancora deboli suggeriscono però gradualità. La conferma importante sarebbe una trasmissione dei redditi reali alla spesa che non dipenda soltanto dall’inflazione importata.",
+      "fx": "Per lo yen distinguerei il sostegno derivante da un possibile restringimento del differenziale dei rendimenti con gli Stati Uniti dalla domanda difensiva legata al rischio globale. Entrambi possono produrre apprezzamento, ma hanno implicazioni diverse per la persistenza del movimento. Se il costo del denaro giapponese atteso non cambia, una fase di forza dello yen non dimostra da sola una revisione monetaria.",
+      "watch": [
+        [
+          "Consumi reali famiglie · variazione annua",
+          "Consumi delle famiglie",
+          "Un ritorno alla crescita confermerebbe che i maggiori redditi reali cominciano a sostenere la domanda."
+        ],
+        [
+          "Salari reali · crescita annua",
+          "Salari reali",
+          "La persistenza del recupero salariale conta più di una singola rilevazione positiva."
+        ],
+        [
+          "CPI servizi YoY",
+          "Inflazione dei servizi",
+          "Aiuta a distinguere inflazione domestica persistente e pressioni sui prezzi provenienti da altri fattori."
+        ]
+      ]
+    },
+    "CHF": {
+      "title": "La crescita svizzera rallenta; i prezzi interni non impongono una stretta",
+      "macro": "Il PIL ha perso gran parte dello slancio del trimestre precedente. La misura standard mostra persino una lieve contrazione, mentre quella alternativa rimane positiva: il messaggio comune è la frenata, non la certezza di una recessione. La produzione industriale ha recuperato solo una parte della caduta e il numero di posti di lavoro è diminuito. La disoccupazione resta contenuta e il credito continua a crescere, elementi che impediscono di estendere automaticamente la debolezza a tutta l’economia.",
+      "policy": "L’inflazione complessiva si è moderata e quella di fondo resta contenuta. I prezzi importati crescono più dei prezzi domestici: l’aumento del costo dei beni provenienti dall’estero non equivale necessariamente a una pressione interna tale da richiedere restrizione. La Banca nazionale svizzera può concentrarsi maggiormente sull’evoluzione dell’attività e del cambio, pur tenendo sotto osservazione la trasmissione dei prezzi importati.",
+      "fx": "Il franco può mantenere una funzione di protezione nei portafogli anche quando l’economia domestica rallenta. Non attribuirei quindi la sua forza o debolezza soltanto alle prospettive della banca centrale. Se la valuta si rafforzasse in una fase di volatilità generalizzata, distinguerei la ricerca di protezione da un aumento dei rendimenti relativi svizzeri.",
+      "watch": [
+        [
+          "PIL reale · crescita trimestrale standard",
+          "PIL reale",
+          "Verificare se il rallentamento persiste anche nella misura standard, senza confondere le diverse definizioni."
+        ],
+        [
+          "Occupazione",
+          "Occupazione",
+          "Un ulteriore calo dei posti di lavoro renderebbe più concreta la trasmissione della frenata ai redditi."
+        ],
+        [
+          "CPI prodotti domestici YoY",
+          "Prezzi domestici",
+          "La componente interna è una verifica importante della persistenza delle pressioni sui prezzi."
+        ]
+      ]
+    },
+    "CAD": {
+      "title": "Il Canada trova sollievo nei prezzi e nel lavoro, ma la produzione non ha ancora ripreso slancio",
+      "macro": "La crescita trimestrale resta positiva, anche se più lenta. L’ultimo PIL mensile mostra una flessione concentrata soprattutto nella produzione di beni; i servizi si sono indeboliti in misura minore. L’occupazione ha recuperato dopo una fase debole e la disoccupazione è scesa, mentre i permessi residenziali hanno rimbalzato. Sono segnali incoraggianti per la domanda, ma un mese di recupero non basta per parlare di una ripartenza consolidata.",
+      "policy": "La moderazione dell’inflazione complessiva si accompagna a misure di fondo vicine all’obiettivo della Bank of Canada. Questo rende meno difficile reagire alla debolezza dell’attività. Tuttavia il lavoro sta migliorando e i salari hanno ripreso un po’ di slancio: occorre distinguere un allentamento reso possibile dalla disinflazione da una risposta urgente a un peggioramento dell’economia.",
+      "fx": "Per il dollaro canadese il miglioramento del lavoro e dell’immobiliare è utile soltanto se trova riscontro nella crescita e nei rendimenti relativi. Una ripresa dei beni e della domanda statunitense potrebbe sostenere l’economia; il petrolio aggiunge un altro canale, che va verificato separatamente. Non confonderei dunque un recupero interno con una garanzia di forza del cambio.",
+      "watch": [
+        [
+          "PIL reale mensile · Beni",
+          "Produzione di beni",
+          "È la componente che ha pesato maggiormente sull’ultima flessione dell’attività."
+        ],
+        [
+          "Permessi residenziali · abitazioni autorizzate",
+          "Permessi residenziali",
+          "La persistenza del rimbalzo aiuterebbe a capire se il settore residenziale si sta davvero stabilizzando."
+        ],
+        [
+          "CPI trim",
+          "Inflazione di fondo",
+          "Il comportamento dell’inflazione di fondo è essenziale per valutare la sostenibilità del margine monetario."
+        ]
+      ]
+    },
+    "AUD": {
+      "title": "La domanda australiana perde slancio mentre l’inflazione limita il margine di intervento",
+      "macro": "L’economia continua a crescere, ma ha rallentato. I consumi mostrano un lieve recupero rispetto alla rilevazione precedente, senza tornare al ritmo di inizio periodo. L’aumento persistente della disoccupazione e la diminuzione dell’occupazione rendono vulnerabile la capacità di spesa delle famiglie. I permessi edilizi hanno perso parte del precedente recupero: l’immobiliare non fornisce ancora una conferma di ripresa duratura.",
+      "policy": "L’aumento dell’inflazione mensile complessiva e la risalita della misura trimestrale depurata dai movimenti estremi rendono difficile per la Reserve Bank of Australia sostenere rapidamente la domanda. La moderazione dei prezzi dei servizi e delle componenti domestiche offre un contrappeso, ma non è ancora una disinflazione generalizzata. Il peggioramento del lavoro rende più delicato mantenere a lungo condizioni restrittive.",
+      "fx": "Il dollaro australiano si trova tra due forze: tassi potenzialmente sostenuti dalla persistenza dei prezzi e un ciclo interno che perde vigore. Un premio dei rendimenti non rappresenta necessariamente un segnale di crescita forte. Prima di attribuire al cambio un miglioramento monetario, verificherei i tassi relativi, le condizioni del rischio globale e la domanda asiatica di materie prime.",
+      "watch": [
+        [
+          "Disoccupazione",
+          "Disoccupazione",
+          "Un’ulteriore risalita porrebbe maggiore pressione sui redditi e sui consumi."
+        ],
+        [
+          "Permessi per nuove abitazioni",
+          "Permessi abitativi",
+          "Una stabilizzazione persistente aiuterebbe a valutare se il costo del finanziamento smette di frenare l’edilizia."
+        ],
+        [
+          "CPI trimmed mean trimestrale",
+          "Inflazione di fondo",
+          "Serve a distinguere la persistenza dell’inflazione dal contributo di componenti temporanee."
+        ]
+      ]
+    },
+    "NZD": {
+      "title": "La Nuova Zelanda vede segnali di ripresa negli ordini, ma il lavoro resta fragile",
+      "macro": "Il PIL cresce rispetto all’anno precedente, ma l’ultima variazione trimestrale disponibile ha rallentato e si riferisce a un periodo meno recente. Le indagini manifatturiere indicano ancora espansione, seppure con meno slancio; il recupero dei nuovi ordini è un elemento incoraggiante. La disoccupazione continua però a salire e i permessi abitativi si sono indeboliti. Prima di parlare di ripresa diffusa vorrei vedere il miglioramento degli ordini trasferirsi alla produzione e al lavoro.",
+      "policy": "L’inflazione complessiva si è moderata, ma rimane sopra la fascia obiettivo della Reserve Bank of New Zealand. Anche la componente domestica ha rallentato soltanto gradualmente. Il mercato del lavoro indebolito è un argomento per una politica meno restrittiva, mentre la persistenza dei prezzi limita la rapidità con cui la banca può agire. La moderazione deve estendersi alle componenti più rigide per rendere il percorso più credibile.",
+      "fx": "Per il dollaro neozelandese il recupero della domanda prospettica conta se si traduce in un mercato del lavoro meno fragile e in un differenziale di rendimento che smette di deteriorarsi. La valuta resta sensibile anche al rischio globale: un movimento dovuto alla ricerca di rendimento non sarebbe da solo una conferma della ripresa domestica.",
+      "watch": [
+        [
+          "BNZ — PMI nuovi ordini",
+          "Nuovi ordini manifatturieri",
+          "Un recupero persistente può anticipare l’attività effettiva; serve la conferma nei dati di produzione."
+        ],
+        [
+          "Disoccupazione",
+          "Disoccupazione",
+          "La stabilizzazione del lavoro distinguerebbe la ripresa degli ordini da una ripresa economica più ampia."
+        ],
+        [
+          "CPI non-tradeables YoY",
+          "Prezzi domestici",
+          "La moderazione delle componenti interne è decisiva per valutare il margine della banca centrale."
         ]
       ]
     }
