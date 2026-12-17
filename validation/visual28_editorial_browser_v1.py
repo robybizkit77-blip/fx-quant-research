@@ -1,5 +1,6 @@
-"""Read-only browser acceptance test of the two editorial pilot sections."""
+"""Read-only browser acceptance test of the editorial edition."""
 import argparse
+import shutil
 from pathlib import Path
 import functools
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
@@ -14,7 +15,8 @@ def check(path):
     try:
         url='http://127.0.0.1:'+str(server.server_port)+'/'+quote(path.name)
         with sync_playwright() as pw:
-            browser=pw.chromium.launch(args=['--no-sandbox','--disable-dev-shm-usage'])
+            exe=shutil.which('google-chrome') or shutil.which('chromium')
+            browser=pw.chromium.launch(executable_path=exe,args=['--no-sandbox','--disable-dev-shm-usage'])
             for width,height in [(1440,1000),(390,844)]:
                 page=browser.new_page(viewport={'width':width,'height':height})
                 errors=[]
@@ -32,7 +34,9 @@ def check(path):
                     assert page.locator('.mv02-title').inner_text()==edition['title']
                     assert edition['macro'] in page.locator('.mv02-copy').inner_text()
                     assert 'velocità normalizzata' not in page.locator('.mv02-copy').inner_text()
-                    assert '16/12/2026' in page.locator('.mv-hero .fxq-edition-stamp').inner_text()
+                    assert 'Regime descrittivo:' not in page.locator('.mv02-copy').inner_text()
+                    assert 'Calcolo automatico' not in page.locator('#macro-editorial .mv03-date').inner_text()
+                    assert '16/12/2026' in page.locator('#macro-editorial .fxq-edition-stamp').inner_text()
                     assert page.locator('.mv-top').evaluate("e=>getComputedStyle(e,'::before').backgroundImage").startswith('url("data:image/')
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
                     page.evaluate("()=>navigateSection('banks')")
@@ -54,17 +58,35 @@ def check(path):
                 page.evaluate("()=>{fv01UI.view='overview';navigateSection('forex')}")
                 assert 'Il dollaro beneficia' in page.locator('.fv01-hero,.fv17-hold').first.inner_text()
                 for pair in pairs:
-                    page.evaluate("(p)=>{state.pair=p;fv01UI.view='detail';navigateSection('forex')}",pair)
+                    page.evaluate("(p)=>{state.pair=p;fv01UI.view='pair';navigateSection('forex')}",pair)
                     hero=page.locator('#fx-current-judgment,.fv17-hold').first
                     e=page.evaluate("(p)=>fxqEditorialEditionV1.forex.pairs[p]",pair)
                     assert e['macro'] in hero.inner_text()
                     assert e['market'] in hero.inner_text()
                     assert e['price'] in hero.inner_text()
                     assert hero.locator('.fxq-edition-stamp').is_visible()
+                for c in countries:
+                    page.evaluate("(c)=>{state.cotCurrency=c;navigateSection('cot')}",c)
+                    e=page.evaluate("(c)=>fxqEditorialEditionV1.cot[c]",c)
+                    assert e['body'] in page.locator('.cot-story').inner_text()
+                    assert page.locator('.cot-story .fxq-edition-stamp').is_visible()
+                    for area in ['system','economy']:
+                        page.evaluate("([c,a])=>{state.ccy=c;lrSelection.area=a;navigateSection('liquidity')}",[c,area])
+                        expected=page.evaluate("([c,a])=>fxqEditorialEditionV1.liquidity[c][a]",[c,area])
+                        assert expected in page.locator('.desk-call').first.inner_text()
+                page.evaluate("()=>{caView='overview';navigateSection('cross')}")
+                assert page.evaluate("fxqEditorialEditionV1.cross.body") in page.locator('.desk-call').first.inner_text()
+                for route in ['equity','vol','credit']:
+                    page.evaluate("(r)=>{caView=r;navigateSection('cross')}",route)
+                    assert page.evaluate("(r)=>fxqEditorialEditionV1.cross[r]",route) in page.locator('#page').inner_text()
+                page.evaluate("()=>navigateSection('calendar')")
+                assert page.locator('.desk-call').first.is_visible()
+                page.evaluate("()=>navigateSection('research')")
+                assert page.evaluate("fxqEditorialEditionV1.research.body") in page.locator('.desk-call').first.inner_text()
                 page.evaluate("()=>{state.ccy='USD';navigateSection('macro')}")
                 # Simulate one append on an isolated browser copy only.
                 page.evaluate("()=>{const r=D.macro.USD.find(x=>x.label==='Consumi reali');r.dates.push('2026-11-01');r.values.push(r.values.at(-1));navigateSection('macro')}")
-                assert 'in attesa di revisione' in page.locator('.mv-hero .fxq-edition-stamp').inner_text()
+                assert 'in attesa di revisione' in page.locator('#macro-editorial .fxq-edition-stamp').inner_text()
                 page.evaluate("()=>navigateSection('desk')")
                 assert 'in attesa di revisione' in page.locator('.c2-open .c2-meta').inner_text()
                 assert not errors,errors
