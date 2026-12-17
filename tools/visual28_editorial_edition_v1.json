@@ -209,5 +209,64 @@
         ]
       ]
     }
-  }
+  },
+  "banks": {
+    "USD": {
+      "title": "Fed: la tenuta dell’attività rende prematuro parlare di allentamento rapido",
+      "want": "La Fed deve valutare se le pressioni sui prezzi siano ancora persistenti. La ripresa del PIL e il calo della disoccupazione riducono l’urgenza di sostenere la domanda; l’inflazione PCE non offre ancora una conferma di stabilizzazione.",
+      "can": "La debolezza residenziale e la frenata dei consumi indicano però che condizioni restrittive prolungate potrebbero trasmettersi al resto dell’economia. Il credito non mostra una contrazione generalizzata: il rischio va monitorato, non dato per realizzato.",
+      "price": "I futures indicativi archiviati mostrano tassi impliciti più alti sulle scadenze lontane, ma non abbiamo una curva OIS né un confronto settimanale omogeneo. Non sappiamo se il mercato abbia rivisto il percorso dopo quella fotografia.",
+      "watch": "Una disinflazione accompagnata da consumi e lavoro meno dinamici cambierebbe l’equilibrio. Se i prezzi dei servizi restano persistenti, la Fed potrebbe dover mantenere prudenza."
+    },
+    "EUR": {
+      "title": "BCE: la disinflazione apre spazio, il lavoro impedisce conclusioni affrettate",
+      "want": "Il rallentamento dell’inflazione di fondo e dei servizi depone a favore di condizioni meno restrittive. L’inflazione complessiva resta elevata e i salari negoziati hanno ripreso slancio: prima di concludere che le pressioni siano rientrate, serve maggiore persistenza.",
+      "can": "Consumi e crescita hanno perso slancio e la disoccupazione è salita. Un intervento restrittivo aggiuntivo potrebbe aggravare la frenata, ma le vendite al dettaglio non indicano ancora una contrazione diffusa.",
+      "price": "I riferimenti futures disponibili appartengono a date e contratti non omogenei. Non se ne può ricavare una reale revisione delle attese della BCE né un percorso confrontabile tra scadenze.",
+      "watch": "Se salari e servizi moderano insieme mentre il lavoro si indebolisce, aumenta lo spazio economico per allentare. Una nuova pressione sui prezzi renderebbe più difficile quel percorso."
+    },
+    "GBP": {
+      "title": "Bank of England: la persistenza dei servizi è il nodo centrale",
+      "want": "Il rallentamento dei salari regolari è incoraggiante, ma i servizi e l’inflazione complessiva continuano a mostrare persistenza. La banca ha ragioni per non dichiarare conclusa la lotta ai prezzi.",
+      "can": "Il miglioramento del lavoro e la crescita trimestrale permettono alla banca di essere paziente. La stagnazione dell’attività mensile e la frenata dei beni durevoli indicano tuttavia che il costo del denaro non è neutrale per la domanda.",
+      "price": "Nell’ultima finestra OIS omogenea archiviata, i tassi impliciti erano aumentati soprattutto sulle scadenze più lontane, suggerendo aspettative monetarie più restrittive. Quella fotografia non certifica il pricing corrente.",
+      "watch": "La prossima verifica è se la moderazione dei salari si trasferisce ai servizi. Senza questa conferma, il rallentamento della crescita potrebbe non bastare per aprire un percorso di allentamento."
+    },
+    "JPY": {
+      "title": "Bank of Japan: salari e prezzi sostengono la normalizzazione, i consumi richiedono cautela",
+      "want": "L’inflazione complessiva e quella di fondo hanno ripreso a salire, mentre i salari reali migliorano. Questo offre argomenti per normalizzare la politica monetaria, soprattutto se il recupero dei redditi diventa persistente.",
+      "can": "Il PIL si è contratto e i consumi delle famiglie restano sotto il livello dell’anno precedente. Una normalizzazione troppo rapida potrebbe frenare la trasmissione dei redditi alla spesa; il miglioramento del credito non basta a escludere questo rischio.",
+      "price": "I futures archiviati mostravano un rialzo dei tassi impliciti, con un movimento più evidente sulle scadenze intermedie. È un riscontro storico coerente con aspettative di normalizzazione, non un prezzo corrente né una certezza sulla decisione.",
+      "watch": "Se consumi reali e prezzi dei servizi confermano una domanda più solida, il percorso di normalizzazione diventa più sostenibile. Una ricaduta della spesa suggerirebbe maggiore gradualità."
+    },
+    "CHF": {
+      "title": "Banca nazionale svizzera: la frenata della crescita pesa più dei prezzi interni",
+      "want": "L’inflazione di fondo resta contenuta e i prezzi domestici hanno smesso di accelerare, mentre quelli importati sono più vivaci. La banca deve distinguere le pressioni esterne dalla persistenza della domanda interna.",
+      "can": "La marcata frenata della crescita, la debolezza industriale e il calo dei posti di lavoro limitano gli argomenti per aumentare la restrizione. Il credito ancora in crescita e la disoccupazione contenuta non consentono però di parlare di contrazione generalizzata.",
+      "price": "Sono disponibili riferimenti futures indicativi più elevati sulle scadenze lontane, ma manca una revisione settimanale omogenea e non abbiamo conferma del pricing corrente. Il cambio può aggiungere un canale importante per i prezzi importati.",
+      "watch": "Una nuova debolezza del lavoro e dell’attività aumenterebbe l’importanza del sostegno alla domanda. Se i prezzi domestici accelerassero, la banca dovrebbe riconsiderare questo margine."
+    },
+    "CAD": {
+      "title": "Bank of Canada: la moderazione dei prezzi offre più flessibilità",
+      "want": "Le misure di fondo vicine all’obiettivo e la discesa dell’inflazione complessiva offrono un argomento per ridurre gradualmente la restrizione. La ripresa dei salari richiede comunque attenzione alla persistenza nelle componenti interne.",
+      "can": "La contrazione dell’attività mensile, soprattutto nei beni, rende importante evitare che il rallentamento si estenda alla domanda. Il recupero del lavoro e dei permessi edilizi offre un contrappeso e riduce la necessità di un intervento urgente.",
+      "price": "Nell’ultima finestra futures omogenea archiviata, i tassi impliciti erano saliti con intensità maggiore sulle scadenze lontane. Questo indicava un percorso più restrittivo atteso in quella fotografia, da confrontare con la successiva disinflazione; non è una quotazione attuale.",
+      "watch": "Se la disinflazione si consolida e la produzione resta debole, aumenta il margine per condizioni meno restrittive. Un nuovo impulso salariale o dei prezzi renderebbe la scelta meno semplice."
+    },
+    "AUD": {
+      "title": "Reserve Bank of Australia: prezzi persistenti e lavoro più debole mettono in conflitto i due obiettivi",
+      "want": "L’accelerazione dell’inflazione complessiva e la risalita della misura di fondo depongono per cautela prima di ridurre il costo del denaro. Alcune componenti domestiche moderano, ma non ancora abbastanza da confermare una disinflazione generalizzata.",
+      "can": "La disoccupazione aumenta, l’occupazione diminuisce e la crescita perde slancio. Mantenere a lungo condizioni restrittive può accentuare queste fragilità; una stretta aggiuntiva avrebbe un costo economico maggiore se il lavoro continuasse a indebolirsi.",
+      "price": "Nell’ultima finestra futures omogenea archiviata, il riferimento vicino è rimasto stabile e quelli più lontani sono scesi. Il mercato mostrava quindi meno restrizione attesa sul percorso successivo, senza una conferma di decisione immediata.",
+      "watch": "Il recupero del lavoro allevierebbe il conflitto; una nuova risalita dell’inflazione di fondo mentre l’occupazione peggiora lo renderebbe più difficile. Osserverei la reazione dei tassi impliciti, non soltanto il prossimo annuncio."
+    },
+    "NZD": {
+      "title": "Reserve Bank of New Zealand: il lavoro richiede attenzione mentre i prezzi restano sopra la fascia obiettivo",
+      "want": "L’inflazione si è moderata ma non è ancora rientrata nella fascia obiettivo. La componente domestica scende gradualmente: la banca deve verificare che la moderazione sia persistente prima di concludere che lo spazio per allentare sia pieno.",
+      "can": "La disoccupazione sale e l’immobiliare resta fragile. I nuovi ordini manifatturieri offrono qualche segnale favorevole, ma il recupero deve trasferirsi alla produzione e al lavoro prima di diventare una giustificazione per condizioni più restrittive.",
+      "price": "Il proxy futures archiviato mostra stabilità nella scadenza vicina e un lieve calo in quelle successive. È un’indicazione indiretta, non una curva OIS riconciliata, e non consente di ottenere una probabilità affidabile della prossima decisione.",
+      "watch": "La moderazione dell’inflazione domestica insieme a un mercato del lavoro ancora fragile amplierebbe lo spazio di intervento. Un ritorno delle pressioni sui prezzi o un recupero rapido della domanda cambierebbe questa lettura."
+    }
+  },
+  "pricing_archive_sha256": "3da45fbe79c9d62fd0e2489813081312b2f11b36e71424c31e2d5debde24ae63"
 }
