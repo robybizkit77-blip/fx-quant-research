@@ -982,5 +982,447 @@
         "observations_sha256": "6d16c402214e81149ba5c58ae132e32e394dd89e1dd3a585217b148fe3ad1a7c"
       }
     ]
+  },
+  "forex_pairs": {
+    "AUDCAD": {
+      "window": [
+        "2026-12-02",
+        "2026-12-09"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "f7d9265016bf9387550dff9e85d8bb455383a4c6911846d73d9ce60307a100d7",
+      "fixing_observations_sha256": "7a7a16d0b2be07f0053b3fb0c66d42c811cc9c4d2f2bbb0dd0eb1085dead83cd"
+    },
+    "AUDCHF": {
+      "window": [
+        "2026-11-23",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "49b694f5dc79d54365ae40512d5e1da9abd8ff107e77a4bd8ca7fa2ae0f98054",
+      "fixing_observations_sha256": "f054546bbbc9e2737d9770d93df0b334aa780151fc3df221c9a3920b81cfddc6"
+    },
+    "AUDJPY": {
+      "window": [
+        "2026-12-02",
+        "2026-12-09"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "6d0a3350f35e3a571e80c7251b5879c33eff522c2b31c6c5056579053522aafe",
+      "fixing_observations_sha256": "4f6fadfde68d8eade251f972198b14a13e7b34094c64a1e0f8f6a2a250f52940"
+    },
+    "AUDNZD": {
+      "window": [
+        "2026-12-02",
+        "2026-12-09"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "4de37b254a6ba2ef95bdec0df83125373d0d2ae965fad802d8db19f8845c0cee",
+      "fixing_observations_sha256": "c478928d1779c8fa89dbc0ff046221646b56eab0914d4146a7c561a9a90e2979"
+    },
+    "AUDUSD": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "5002ec80cbb38fd9ae39320429325edbcfffdc8fdcadb8a3dc3ab8f2a45fcad1",
+      "fixing_observations_sha256": "cb77ba7b5dd7f78032d868ba5ee2a62f273cfbe6baefc371942cfedc7d561ae0"
+    },
+    "CADCHF": {
+      "window": [
+        "2026-11-23",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "8a73bf81467dc9e65e0a9bbcc1d905084cb21f5214216e73c256221cc2dfd92c",
+      "fixing_observations_sha256": "44e0d8451831ed3689f30f0c36e94c97cb20b38a4313fd9389694881e44a9bfb"
+    },
+    "CADJPY": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "2ca08dd1e830dddccf4a1077138c17ae39000d15e6d904401c6d51bd7ee35b7e",
+      "fixing_observations_sha256": "9413cc5a60dd1a60982aaab18034d2dabaa6da008fd3fa2cd75be5ece89d1cc8"
+    },
+    "CHFJPY": {
+      "window": [
+        "2026-11-20",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "a5efc84fbe79c88768af59e3d881a8f473d6cce41a5df9d06f2e7580f8ef1d90",
+      "fixing_observations_sha256": "041b93a81588c762e2cd1921d306034e7815bae226af8e838b5fbc6dfa0c3216"
+    },
+    "EURAUD": {
+      "window": [
+        "2026-12-02",
+        "2026-12-09"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "3bf5aaf8df5e5f476704e43dc4ed857edb235e9ac69b0204d03b5dffe2aaafbf",
+      "fixing_observations_sha256": "fd022fe2b98ec502427011fbcdf1c6e35fe5ac02537394a09b1272c1ddbeed3f"
+    },
+    "EURCAD": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "3d5d4965d29aec93a86e02a88f40c390de37294f87ffa02c0c372db65d8a4405",
+      "fixing_observations_sha256": "a058b0b039533aa0cd061a3c90ebbc25689e58635b3dc95504cd20b5a94425df"
+    },
+    "EURCHF": {
+      "window": [
+        "2026-11-23",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "bea1912313cd0941a91639c7b11f3dce3236ef4cff82b3f8a7a706484041d32b",
+      "fixing_observations_sha256": "d42b3ccc5f1a9d6a643bd8ab61beb0be92eb025a54945118b3b186e68f2c325d"
+    },
+    "EURGBP": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "48d1e24c1fa963b8bfde3a9b1619f9758188f5f8a8be8dec7b1d44c722e8efe1",
+      "fixing_observations_sha256": "614c52f49562899b87392a3f6fa83f8c930436850ef773c2d4e596dc78c74848"
+    },
+    "EURJPY": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "e4f658e7b544bf2f733f63bf5aeb35d322e68de58c0180ae2f3b89e4418234d8",
+      "fixing_observations_sha256": "a1103e93f220dfebc8ae3ae9b8369dc0ed5ad8dd004e96b0c2c72d22ce0f05a5"
+    },
+    "EURNZD": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "ec10f6d34582651bb4c1bd5fedc6abf463b4cb41905083fd0e2b3b19c2c01ba4",
+      "fixing_observations_sha256": "81a29eac4fe2d2ae5af1b7a2fc5cb663909ea6008ff44dc3b92f961f3e838fb0"
+    },
+    "EURUSD": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "5dd40b204196c38a00e08829d3dd522e2f981645d6d7b6546ffc24313103d6ca",
+      "fixing_observations_sha256": "4d8c1426bc1346b91b2081f3a93e9dcaacc8b815ae8ed72c3dc1358a30e2428a"
+    },
+    "GBPAUD": {
+      "window": [
+        "2026-12-02",
+        "2026-12-09"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "5fdeff45c8d2a9158931fd4b3f7b4f2f28af01eac987e8e2bb9b2ef4ea9d3ec4",
+      "fixing_observations_sha256": "1d3bfd8cac791e5f0de4025c912064328a3ec35c9a4372c950c16104199a8038"
+    },
+    "GBPCAD": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "57ba415204c73c7b3b3d388b23daec7c06442627916dc44e7c0b650bcdedcf7b",
+      "fixing_observations_sha256": "c9c42dc8626e9055155392ffb7a2862208a3ab8fa516a2ae95e4dbc53fada29c"
+    },
+    "GBPCHF": {
+      "window": [
+        "2026-11-23",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "3c368f3f2975cdb03ed2163f07390031e377c6dbfea705dae9dd43b3e1af6811",
+      "fixing_observations_sha256": "c362607e2a4aac23fe2a6416789633104f7148e6fc74cfc3e2d2376ca2ce7197"
+    },
+    "GBPJPY": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "e11c4a169c32de4e3c60e294544945d7894fd2c0d56a6bafb43cfeef35dc931b",
+      "fixing_observations_sha256": "4b09653bca76acea4753f7fefb95d53ed64f0b63076788fd735cc7977ae6c335"
+    },
+    "GBPNZD": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "a267602afdd94274d3f0e73cafdcc0e4fb2477287a38a9ac0a7cf00a769b7e99",
+      "fixing_observations_sha256": "035e2ca43e5ea87934a3905b5fb67ac40b844f79aeaf7a3c01f25215e00ec67b"
+    },
+    "GBPUSD": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "ce85a11e448e4b0238ec465485a070b81e4bea5794090f4b00a65b9aaf0acc7a",
+      "fixing_observations_sha256": "5b435f297635662d3b70a4b2db450ed6e67bc23e18f9aed1627663c1517e38d8"
+    },
+    "NZDCAD": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "32deffb8f3e841ab98303985fa4386f9e97f0fffe2385452268b760f2de2c072",
+      "fixing_observations_sha256": "f46bc1c4b9dea6839cce87bb19e3fcdb190e0a31eed81cc8b53f20e36378804d"
+    },
+    "NZDCHF": {
+      "window": [
+        "2026-11-23",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "9df05ebdaf2d4e70c7a36dc635be56952c2b51e945ca0cd8d5469022fc5977c8",
+      "fixing_observations_sha256": "d3ca8a86d4c50f4f101a3a5ae1a96ad91d2179a4ed109d8a23555023e50bc8a8"
+    },
+    "NZDJPY": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "a6844a33d4e6e1cd5a5bc0cf6705ae5aee61458383f162ff83b7090c848a66e2",
+      "fixing_observations_sha256": "596476234b5924bfbdba3fae3c57c5da9788f7441957085c7826bc006299d200"
+    },
+    "NZDUSD": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "273e9d5662f97333911a047682dc12b24ce37c6a2954d0037596f4a9a9614c26",
+      "fixing_observations_sha256": "745f648d650f4482bfdd17ca408a34a7420407e3a9b046a9cf4ee7ef14afe630"
+    },
+    "USDCAD": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "548ae9caa853180c74cb30d2ea935bacdc7361a6c73a63625522a8d3b2cd61a3",
+      "fixing_observations_sha256": "5a18c7c8b6a30805605eb78aed7893f8beea28cd3d3465beb89de1322da5ec4a"
+    },
+    "USDCHF": {
+      "window": [
+        "2026-11-20",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "d376fac39eccabbeec226d0d56380c9e397b6aff073193cfd97019db656eb857",
+      "fixing_observations_sha256": "dbc3803cbde2b6c3e30a00b7a7c2a1099b5f4be05546cd0c9addd4763e1df026"
+    },
+    "USDJPY": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "7635bdbdebd8bba06ce277a0c4b0ec5cf074d1702b8639d491b04ac58d4115e4",
+      "fixing_observations_sha256": "0a82235b29f0c74387d867663c922562b8f844d67f1f620393a87ad3a921cb38"
+    }
+  },
+  "pricing_archive_sha256": "3da45fbe79c9d62fd0e2489813081312b2f11b36e71424c31e2d5debde24ae63",
+  "curve_archive_sha256": "8c9a82b247705cb51228abc4e055a4aef3c030b910541885d33081d6a4b0534e",
+  "rates": {
+    "USD": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "short_direction": "up",
+      "long_direction": "up",
+      "slope_direction": "down"
+    },
+    "EUR": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "short_direction": "down",
+      "long_direction": "down",
+      "slope_direction": "down"
+    },
+    "GBP": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "short_direction": "down",
+      "long_direction": "down",
+      "slope_direction": "up"
+    },
+    "JPY": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "short_direction": "down",
+      "long_direction": "down",
+      "slope_direction": "down"
+    },
+    "CHF": {
+      "window": [
+        "2026-11-23",
+        "2026-11-30"
+      ],
+      "short_direction": "up",
+      "long_direction": "flat",
+      "slope_direction": "down"
+    },
+    "CAD": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "short_direction": "down",
+      "long_direction": "down",
+      "slope_direction": "up"
+    },
+    "AUD": {
+      "window": [
+        "2026-12-02",
+        "2026-12-09"
+      ],
+      "short_direction": "down",
+      "long_direction": "down",
+      "slope_direction": "down"
+    },
+    "NZD": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "short_direction": "down",
+      "long_direction": "down",
+      "slope_direction": "down"
+    }
   }
 }
