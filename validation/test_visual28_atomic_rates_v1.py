@@ -51,3 +51,33 @@ class TestAtomic(unittest.TestCase):
             self.assertIsNone(reviewed_rate_update(b"",{**a,"other":x},b,a,"USD",0,set(),[]))
             y["values"][0]=7.19
             self.assertIsNone(reviewed_rate_update(b"",a,b,a,"USD",0,set(),[]))
+
+    def test_publisher_exact_receipt(self):
+        from validation.visual28_continuity_v1 import REVIEWED_PUBLISHER_CONTRACTS,reviewed_publisher
+        self.assertEqual(len(REVIEWED_PUBLISHER_CONTRACTS),5)
+        for (c,i,label),(source,unit,freq,pin,hashes) in REVIEWED_PUBLISHER_CONTRACTS.items():
+            a=dict(engine_series_id=i,label=label,unit=unit,frequency=freq)
+            r=dict(status="UNPUBLISHED_SHADOW",source_series_id=source,first_release_PIT_certified=False,overlap_exact=20,**{k:"a"*64 for k in hashes})
+            self.assertTrue(reviewed_publisher(c,a,{"staging_update_receipt":r}))
+            for key in ("source_series_id",*hashes,"overlap_exact"):
+                self.assertFalse(reviewed_publisher(c,a,{"staging_update_receipt":{**r,key:"wrong"}}))
+    def test_publishers_atomic_links(self):
+        import copy
+        from unittest.mock import patch
+        from validation.visual28_continuity_v1 import reviewed_rate_update,REVIEWED_PUBLISHER_CONTRACTS
+        for (c,ident,label),(source,unit,freq,pin,hashes) in REVIEWED_PUBLISHER_CONTRACTS.items():
+            x=self.row(["2026-12-02"],[1]);x.update(engine_series_id=ident,label=label,unit=unit,frequency=freq)
+            y=copy.deepcopy(x);y.update(dates=["2026-12-02","2026-12-09"],values=[1,2],last_date="2026-12-09",last_value=2,observation_count=2,staging_update_receipt=dict(status="UNPUBLISHED_SHADOW",source_series_id=source,first_release_PIT_certified=False,overlap_exact=20,**{k:"a"*64 for k in hashes}))
+            a={"macro":{c:[x]}};b={"macro":{c:[y]}};linked=set();regs=[]
+            if pin:
+                sec,k=pin;a[sec]={c:{k:copy.deepcopy(x)}};b[sec]={c:{k:copy.deepcopy(y)}}
+                linked={(c,0)};regs=[dict(c=c,label=label,section=sec,k=k,macro_identity={"engine_series_id":ident})]
+            with patch("validation.visual28_continuity_v1.links",return_value=linked):
+                result=reviewed_rate_update(b"",a,b,a,c,0,linked,regs)
+                self.assertEqual(result["macro"][c][0],y)
+                if pin:
+                    self.assertEqual(result[sec][c][k],y)
+                    b[sec][c][k]["values"][0]=99
+                    self.assertIsNone(reviewed_rate_update(b"",a,b,a,c,0,linked,regs))
+                else:
+                    self.assertIsNone(reviewed_rate_update(b"",{**a,"duplicate":x},b,a,c,0,linked,regs))
