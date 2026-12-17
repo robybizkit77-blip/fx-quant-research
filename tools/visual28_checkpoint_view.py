@@ -50,7 +50,9 @@ def create(raw_zip, lock):
     out = integrate_calendar_narrative(out)
     from tools.visual28_research_narrative_v1 import integrate_research_narrative
     out = integrate_research_narrative(out)
-    return out, {'status':'PRIVATE_DOWNLOADABLE_VIEW','publication':False,'checkpoint':lock['release_tag'],'observations':receipt['observations_after'],'browser_contracts':len(config),'rates_desk':rates_report,'pricing_desk':pricing_report,'sha256':sha(out)}
+    from tools.visual28_editorial_v1 import integrate_editorial
+    out, editorial_report = integrate_editorial(out)
+    return out, {'editorial':editorial_report,'status':'PRIVATE_DOWNLOADABLE_VIEW','publication':False,'checkpoint':lock['release_tag'],'observations':receipt['observations_after'],'browser_contracts':len(config),'rates_desk':rates_report,'pricing_desk':pricing_report,'sha256':sha(out)}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

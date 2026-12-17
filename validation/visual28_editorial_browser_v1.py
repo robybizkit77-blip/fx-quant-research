@@ -1,0 +1,104 @@
+"""Read-only browser acceptance test of the editorial edition."""
+import argparse
+import shutil
+from pathlib import Path
+import functools
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+import threading
+from urllib.parse import quote
+from playwright.sync_api import sync_playwright
+
+def check(path,screenshots=None):
+    if screenshots:screenshots.mkdir(parents=True,exist_ok=True)
+    handler=functools.partial(SimpleHTTPRequestHandler,directory=str(path.resolve().parent))
+    server=ThreadingHTTPServer(('127.0.0.1',0),handler)
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    try:
+        url='http://127.0.0.1:'+str(server.server_port)+'/'+quote(path.name)
+        with sync_playwright() as pw:
+            exe=shutil.which('google-chrome') or shutil.which('chromium')
+            browser=pw.chromium.launch(executable_path=exe,args=['--no-sandbox','--disable-dev-shm-usage'])
+            for width,height in [(1440,1000),(390,844)]:
+                page=browser.new_page(viewport={'width':width,'height':height})
+                errors=[]
+                page.on('pageerror',lambda error:errors.append(str(error)))
+                page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(('http://127.0.0.1:','data:','blob:')) else r.abort())
+                page.goto(url+'#desk',wait_until='load')
+                page.locator('.c2-open').wait_for()
+                assert 'Il dollaro tiene' in page.locator('.c2-open h2').inner_text()
+                assert '16/12/2026' in page.locator('.c2-open .c2-meta').inner_text()
+                assert page.locator('.c2-open h2').evaluate('e=>getComputedStyle(e).fontFamily').startswith('Inter')
+                if screenshots:page.screenshot(path=str(screenshots/f'Control-Room-{width}.png'),animations='disabled')
+                countries=['USD','EUR','GBP','JPY','CHF','CAD','AUD','NZD']
+                for c in countries:
+                    page.evaluate("(c)=>{state.ccy=c;navigateSection('macro')}",c)
+                    edition=page.evaluate("(c)=>fxqEditorialEditionV1.scope[c]",c)
+                    assert page.locator('.mv02-title').inner_text()==edition['title']
+                    assert edition['macro'] in page.locator('.mv02-copy').inner_text()
+                    assert 'velocità normalizzata' not in page.locator('.mv02-copy').inner_text()
+                    assert 'Regime descrittivo:' not in page.locator('.mv02-copy').inner_text()
+                    assert 'Calcolo automatico' not in page.locator('#macro-editorial .mv03-date').inner_text()
+                    assert '16/12/2026' in page.locator('#macro-editorial .fxq-edition-stamp').inner_text()
+                    assert 'data:image/' in page.locator('.m07.mv01>.mv-top').evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+                    if screenshots and c=='USD':page.screenshot(path=str(screenshots/f'Macro-USA-{width}.png'),animations='disabled')
+                    page.evaluate("()=>navigateSection('banks')")
+                    bank=page.evaluate("(c)=>fxqEditorialEditionV1.banks[c]",c)
+                    assert page.locator('.bv01-hero .mv02-title').inner_text()==bank['title']
+                    assert bank['want'] in page.locator('.bv01-drivers article').nth(0).inner_text()
+                    assert bank['price'] in page.locator('.bv01-drivers article').nth(2).inner_text()
+                    assert '16/12/2026' in page.locator('.bv01-hero .mv03-date').inner_text()
+                    if screenshots and c=='USD':page.screenshot(path=str(screenshots/f'Fed-{width}.png'),animations='disabled')
+                    page.evaluate("()=>navigateSection('desk')")
+                    assert page.locator('.c3-detail h3').inner_text()==edition['title']
+                page.evaluate("()=>{rv02.advanced=false;rv10UI.page='global';navigateSection('rates')}")
+                assert page.locator('article.rv10-summary h2').first.inner_text()==page.evaluate("fxqEditorialEditionV1.rates.global.title")
+                for c in countries:
+                    page.evaluate("(c)=>{state.ccy=c;rv10UI.page='country';navigateSection('rates')}",c)
+                    assert page.locator('article.rv10-summary h2').first.inner_text()==page.evaluate("(c)=>fxqEditorialEditionV1.rates[c].title",c)
+                    assert page.locator('article.rv10-summary .fxq-edition-stamp').first.is_visible()
+                pairs=page.evaluate("Object.keys(fxqEditorialEditionV1.forex.pairs)")
+                assert len(pairs)==28
+                page.evaluate("()=>{fv01UI.view='overview';navigateSection('forex')}")
+                assert 'Il dollaro beneficia' in page.locator('.fv01-hero,.fv17-hold').first.inner_text()
+                for pair in pairs:
+                    page.evaluate("(p)=>{state.pair=p;fv01UI.view='pair';navigateSection('forex')}",pair)
+                    hero=page.locator('#fx-current-judgment,.fv17-hold').first
+                    e=page.evaluate("(p)=>fxqEditorialEditionV1.forex.pairs[p]",pair)
+                    assert e['macro'] in hero.inner_text()
+                    assert e['market'] in hero.inner_text()
+                    assert e['price'] in hero.inner_text()
+                    assert hero.locator('.fxq-edition-stamp').is_visible()
+                    if screenshots and pair=='EURUSD':page.screenshot(path=str(screenshots/f'EURUSD-{width}.png'),animations='disabled')
+                for c in countries:
+                    page.evaluate("(c)=>{state.cotCurrency=c;navigateSection('cot')}",c)
+                    e=page.evaluate("(c)=>fxqEditorialEditionV1.cot[c]",c)
+                    assert e['body'] in page.locator('.cot-story').inner_text()
+                    assert page.locator('.cot-story .fxq-edition-stamp').is_visible()
+                    for area in ['system','economy']:
+                        page.evaluate("([c,a])=>{state.ccy=c;lrSelection.area=a;navigateSection('liquidity')}",[c,area])
+                        expected=page.evaluate("([c,a])=>fxqEditorialEditionV1.liquidity[c][a]",[c,area])
+                        assert expected in page.locator('.desk-call').first.inner_text()
+                page.evaluate("()=>{caView='overview';navigateSection('cross')}")
+                assert page.evaluate("fxqEditorialEditionV1.cross.body") in page.locator('.desk-call').first.inner_text()
+                for route in ['equity','vol','credit']:
+                    page.evaluate("(r)=>{caView=r;navigateSection('cross')}",route)
+                    assert page.evaluate("(r)=>fxqEditorialEditionV1.cross[r]",route) in page.locator('#page').inner_text()
+                page.evaluate("()=>navigateSection('calendar')")
+                assert page.locator('.desk-call').first.is_visible()
+                page.evaluate("()=>navigateSection('research')")
+                assert page.evaluate("fxqEditorialEditionV1.research.body") in page.locator('.desk-call').first.inner_text()
+                page.evaluate("()=>{state.ccy='USD';navigateSection('macro')}")
+                # Simulate one append on an isolated browser copy only.
+                page.evaluate("()=>{const r=D.macro.USD.find(x=>x.label==='Consumi reali');r.dates.push('2026-11-01');r.values.push(r.values.at(-1));navigateSection('macro')}")
+                assert 'in attesa di revisione' in page.locator('#macro-editorial .fxq-edition-stamp').inner_text()
+                page.evaluate("()=>navigateSection('desk')")
+                assert 'in attesa di revisione' in page.locator('.c2-open .c2-meta').inner_text()
+                assert not errors,errors
+                print(f'{width}x{height}: editorial, Inter, original photo and stale guard passed')
+                page.close()
+            browser.close()
+    finally:
+        server.shutdown();server.server_close()
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('html',type=Path);p.add_argument('--screenshots',type=Path);a=p.parse_args();check(a.html,a.screenshots)

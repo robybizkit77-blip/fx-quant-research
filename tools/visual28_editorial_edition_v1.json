@@ -1,0 +1,805 @@
+{
+  "schema": 1,
+  "as_of": "2026-12-16",
+  "snapshot_sha256": "4a746cb4b387382dbfb08a82ae374961e01feb21d7bb2943719cde456b064fda",
+  "status": "desk_draft",
+  "scope": {
+    "control": {
+      "title": "Il dollaro tiene, ma il quadro globale rimane selettivo",
+      "lead": "Dollaro e yen mostrano una buona tenuta relativa, mentre sterlina e dollaro australiano faticano. Non leggerei questa dinamica come una semplice corsa verso il dollaro: la debolezza delle azioni e l’aumento della volatilità suggeriscono anche una maggiore prudenza. Occorre capire quanto della forza delle singole valute dipenda dai tassi e quanto dal clima di rischio.",
+      "macro": "Negli Stati Uniti la crescita ha recuperato e la disoccupazione è scesa, ma l’immobiliare si sta indebolendo e l’ultimo dato sui consumi reali ha perso slancio. In Australia, le fragilità del lavoro e dell’immobiliare rendono la domanda interna più vulnerabile. Il punto è capire dove il costo del denaro stia iniziando a pesare maggiormente.",
+      "policy": "Il rallentamento di alcune componenti della domanda convive con pressioni sui prezzi ancora presenti. Una banca centrale può avere ragioni per valutare un allentamento senza avere ancora abbastanza margine per procedere. La prossima conferma arriverà dalla capacità dell’inflazione di moderarsi mentre il mercato del lavoro si raffredda.",
+      "fx": "Non basta individuare una divergenza economica per trasformarla in un’opportunità. Se il differenziale dei rendimenti a breve si muove contro una valuta e il cambio non conferma la tesi macro, non forzerei la lettura. Per distinguere la forza del dollaro da una semplice fase difensiva, osserverei se il vantaggio relativo dei tassi rimane anche quando il rischio si stabilizza.",
+      "watch": [
+        [
+          "Rendimenti a breve",
+          "Per capire se il mercato sta davvero cambiando le attese sulle banche centrali."
+        ],
+        [
+          "Azioni, volatilità e credito",
+          "Per verificare se la prudenza è diffusa oppure limitata a una parte del mercato."
+        ],
+        [
+          "Consumi e lavoro USA",
+          "Per distinguere una pausa della domanda da un rallentamento più persistente."
+        ]
+      ]
+    },
+    "USD": {
+      "title": "La crescita tiene, ma la domanda non è al riparo dal costo del denaro",
+      "macro": "Il recupero del PIL e il calo della disoccupazione indicano che l’economia americana non ha ancora ceduto. Tuttavia, l’ultimo dato dei consumi reali si è indebolito e la flessione dei permessi edilizi segnala una minore propensione a investire nel settore residenziale. È un quadro compatibile con il peso dei finanziamenti sulla domanda, non una prova che sia già iniziata una recessione. Lo stock di credito bancario continua ad aumentare: manca quindi un segnale generalizzato di contrazione del credito. La vera domanda è se l’indebolimento residenziale rimarrà circoscritto o comincerà a trasmettersi ai consumi e al lavoro.",
+      "policy": "La ripresa dell’attività e l’inflazione PCE ancora elevata limitano la libertà di allentare la politica monetaria. Il deterioramento dell’immobiliare rende però più costoso mantenere condizioni restrittive a lungo. Il bivio è questo: se domanda e occupazione perdessero forza mentre i prezzi rallentano, crescerebbe il margine per ridurre i tassi; se l’inflazione rimanesse persistente, un rallentamento della crescita non basterebbe da solo.",
+      "fx": "Per il dollaro sarà determinante capire se il mercato inizierà a prezzare il rallentamento attraverso i rendimenti a breve. Una moderazione dei prezzi accompagnata da un calo dei rendimenti relativi potrebbe ridimensionare il sostegno monetario alla valuta; il cambio deve confermare questa lettura.",
+      "watch": [
+        [
+          "Consumi reali",
+          "Consumi reali",
+          "Sono il passaggio decisivo per capire se la debolezza degli altri settori si sta trasmettendo alle famiglie."
+        ],
+        [
+          "Permessi edilizi",
+          "Permessi edilizi",
+          "Servono a verificare se l’indebolimento rimane circoscritto o si allarga al mercato del lavoro."
+        ],
+        [
+          "PCE headline",
+          "Inflazione PCE",
+          "Una moderazione dei prezzi accompagnata da un calo dei rendimenti relativi potrebbe ridimensionare il sostegno monetario al dollaro."
+        ]
+      ]
+    },
+    "EUR": {
+      "title": "La ripresa europea perde slancio, mentre si attenuano le pressioni sui prezzi",
+      "macro": "La crescita dell’area euro resta positiva, ma ha rallentato insieme ai consumi delle famiglie. L’industria ha recuperato solo una parte del terreno perso e il rialzo della disoccupazione merita attenzione: se dovesse proseguire, potrebbe frenare la domanda anche nei settori meno esposti alla manifattura. Il piccolo recupero delle vendite al dettaglio impedisce però di concludere che la spesa delle famiglie sia già in contrazione.",
+      "policy": "La moderazione dell’inflazione di fondo e dei servizi offre alla BCE un argomento per ridurre gradualmente la restrizione. I prezzi complessivi restano tuttavia elevati e i salari negoziati hanno ripreso un po’ di slancio. Non darei per scontato un rapido allentamento: la banca deve capire se la disinflazione è abbastanza persistente da convivere con un mercato del lavoro ancora relativamente resistente.",
+      "fx": "Per l’euro il tema è la differenza tra un’economia che rallenta e una politica monetaria che può diventare meno restrittiva. Se il mercato anticipasse un allentamento europeo più rapido di quello americano, il sostegno dei rendimenti relativi potrebbe diminuire. Un recupero della domanda europea o una frenata americana cambierebbero questa lettura; occorre conferma dal cambio.",
+      "watch": [
+        [
+          "Consumi reali famiglie e NPISH · crescita trimestrale",
+          "Consumi delle famiglie",
+          "Una nuova decelerazione indicherebbe che la debolezza industriale potrebbe estendersi alla domanda interna."
+        ],
+        [
+          "Disoccupazione",
+          "Disoccupazione",
+          "Verificherei se l’ultimo peggioramento è isolato o inizia a compromettere redditi e consumi."
+        ],
+        [
+          "HICP servizi",
+          "Inflazione dei servizi",
+          "La moderazione dei prezzi dei servizi è importante per valutare quanto spazio abbia davvero la BCE."
+        ]
+      ]
+    },
+    "GBP": {
+      "title": "L’economia britannica resiste, ma la persistenza dei prezzi limita la Bank of England",
+      "macro": "La crescita trimestrale ha ripreso slancio e il mercato del lavoro è migliorato. Tuttavia, l’attività mensile si è fermata e la crescita su più mesi si è moderata. La spesa delle famiglie è aumentata nei dati trimestrali disponibili, ma i beni durevoli hanno perso gran parte dello slancio precedente. È una convivenza di resilienza e fragilità, non una conferma che la domanda stia accelerando in modo uniforme.",
+      "policy": "La crescita dei salari regolari ha rallentato, ma l’inflazione dei servizi resta persistente e quella complessiva non sta ancora moderandosi. La Bank of England ha quindi meno spazio per reagire prontamente a una frenata dell’attività. Una discesa congiunta di salari e prezzi dei servizi renderebbe più credibile un allentamento; se i salari riprendessero vigore, il dilemma resterebbe aperto.",
+      "fx": "La sterlina non beneficia necessariamente di una banca centrale prudente nel ridurre i tassi. Rendimenti elevati possono rappresentare un sostegno monetario oppure compensare il rischio di prezzi persistenti e domanda fragile. Per distinguere le due ipotesi, confronterei il biennale britannico con quello americano ed europeo e la risposta della sterlina alle nuove sorprese.",
+      "watch": [
+        [
+          "PIL mensile reale · 3M/3M",
+          "Attività economica recente",
+          "Serve a capire se la frenata più recente compromette il recupero trimestrale."
+        ],
+        [
+          "Salari regolari · crescita annua (AWE)",
+          "Salari regolari",
+          "La moderazione deve proseguire perché possa ridurre in modo duraturo la pressione sui servizi."
+        ],
+        [
+          "CPI servizi YoY",
+          "Inflazione dei servizi",
+          "Un rallentamento darebbe alla banca centrale più libertà; la persistenza manterrebbe il dilemma."
+        ]
+      ]
+    },
+    "JPY": {
+      "title": "Il Giappone ha un problema di domanda, non di mancanza di crescita salariale",
+      "macro": "L’economia si è contratta nell’ultimo trimestre disponibile. I consumi delle famiglie sono ancora inferiori a quelli dell’anno precedente, anche se la flessione si è attenuata, mentre la produzione ha recuperato parte della perdita precedente. I salari reali sono tornati ad accelerare e il credito bancario continua ad aumentare: sono condizioni favorevoli alla domanda futura, ma non una prova che le famiglie abbiano già ripreso a spendere.",
+      "policy": "L’inflazione complessiva e quella di fondo hanno ripreso a salire, mentre i prezzi dei servizi hanno perso un po’ di slancio. La Bank of Japan può trovare nei salari e nei prezzi ragioni per proseguire la normalizzazione monetaria; la contrazione del PIL e i consumi ancora deboli suggeriscono però gradualità. La conferma importante sarebbe una trasmissione dei redditi reali alla spesa che non dipenda soltanto dall’inflazione importata.",
+      "fx": "Per lo yen distinguerei il sostegno derivante da un possibile restringimento del differenziale dei rendimenti con gli Stati Uniti dalla domanda difensiva legata al rischio globale. Entrambi possono produrre apprezzamento, ma hanno implicazioni diverse per la persistenza del movimento. Se il costo del denaro giapponese atteso non cambia, una fase di forza dello yen non dimostra da sola una revisione monetaria.",
+      "watch": [
+        [
+          "Consumi reali famiglie · variazione annua",
+          "Consumi delle famiglie",
+          "Un ritorno alla crescita confermerebbe che i maggiori redditi reali cominciano a sostenere la domanda."
+        ],
+        [
+          "Salari reali · crescita annua",
+          "Salari reali",
+          "La persistenza del recupero salariale conta più di una singola rilevazione positiva."
+        ],
+        [
+          "CPI servizi YoY",
+          "Inflazione dei servizi",
+          "Aiuta a distinguere inflazione domestica persistente e pressioni sui prezzi provenienti da altri fattori."
+        ]
+      ]
+    },
+    "CHF": {
+      "title": "La crescita svizzera rallenta; i prezzi interni non impongono una stretta",
+      "macro": "Il PIL ha perso gran parte dello slancio del trimestre precedente. La misura standard mostra persino una lieve contrazione, mentre quella alternativa rimane positiva: il messaggio comune è la frenata, non la certezza di una recessione. La produzione industriale ha recuperato solo una parte della caduta e il numero di posti di lavoro è diminuito. La disoccupazione resta contenuta e il credito continua a crescere, elementi che impediscono di estendere automaticamente la debolezza a tutta l’economia.",
+      "policy": "L’inflazione complessiva si è moderata e quella di fondo resta contenuta. I prezzi importati crescono più dei prezzi domestici: l’aumento del costo dei beni provenienti dall’estero non equivale necessariamente a una pressione interna tale da richiedere restrizione. La Banca nazionale svizzera può concentrarsi maggiormente sull’evoluzione dell’attività e del cambio, pur tenendo sotto osservazione la trasmissione dei prezzi importati.",
+      "fx": "Il franco può mantenere una funzione di protezione nei portafogli anche quando l’economia domestica rallenta. Non attribuirei quindi la sua forza o debolezza soltanto alle prospettive della banca centrale. Se la valuta si rafforzasse in una fase di volatilità generalizzata, distinguerei la ricerca di protezione da un aumento dei rendimenti relativi svizzeri.",
+      "watch": [
+        [
+          "PIL reale · crescita trimestrale standard",
+          "PIL reale",
+          "Verificare se il rallentamento persiste anche nella misura standard, senza confondere le diverse definizioni."
+        ],
+        [
+          "Occupazione",
+          "Occupazione",
+          "Un ulteriore calo dei posti di lavoro renderebbe più concreta la trasmissione della frenata ai redditi."
+        ],
+        [
+          "CPI prodotti domestici YoY",
+          "Prezzi domestici",
+          "La componente interna è una verifica importante della persistenza delle pressioni sui prezzi."
+        ]
+      ]
+    },
+    "CAD": {
+      "title": "Il Canada trova sollievo nei prezzi e nel lavoro, ma la produzione non ha ancora ripreso slancio",
+      "macro": "La crescita trimestrale resta positiva, anche se più lenta. L’ultimo PIL mensile mostra una flessione concentrata soprattutto nella produzione di beni; i servizi si sono indeboliti in misura minore. L’occupazione ha recuperato dopo una fase debole e la disoccupazione è scesa, mentre i permessi residenziali hanno rimbalzato. Sono segnali incoraggianti per la domanda, ma un mese di recupero non basta per parlare di una ripartenza consolidata.",
+      "policy": "La moderazione dell’inflazione complessiva si accompagna a misure di fondo vicine all’obiettivo della Bank of Canada. Questo rende meno difficile reagire alla debolezza dell’attività. Tuttavia il lavoro sta migliorando e i salari hanno ripreso un po’ di slancio: occorre distinguere un allentamento reso possibile dalla disinflazione da una risposta urgente a un peggioramento dell’economia.",
+      "fx": "Per il dollaro canadese il miglioramento del lavoro e dell’immobiliare è utile soltanto se trova riscontro nella crescita e nei rendimenti relativi. Una ripresa dei beni e della domanda statunitense potrebbe sostenere l’economia; il petrolio aggiunge un altro canale, che va verificato separatamente. Non confonderei dunque un recupero interno con una garanzia di forza del cambio.",
+      "watch": [
+        [
+          "PIL reale mensile · Beni",
+          "Produzione di beni",
+          "È la componente che ha pesato maggiormente sull’ultima flessione dell’attività."
+        ],
+        [
+          "Permessi residenziali · abitazioni autorizzate",
+          "Permessi residenziali",
+          "La persistenza del rimbalzo aiuterebbe a capire se il settore residenziale si sta davvero stabilizzando."
+        ],
+        [
+          "CPI trim",
+          "Inflazione di fondo",
+          "Il comportamento dell’inflazione di fondo è essenziale per valutare la sostenibilità del margine monetario."
+        ]
+      ]
+    },
+    "AUD": {
+      "title": "La domanda australiana perde slancio mentre l’inflazione limita il margine di intervento",
+      "macro": "L’economia continua a crescere, ma ha rallentato. I consumi mostrano un lieve recupero rispetto alla rilevazione precedente, senza tornare al ritmo di inizio periodo. L’aumento persistente della disoccupazione e la diminuzione dell’occupazione rendono vulnerabile la capacità di spesa delle famiglie. I permessi edilizi hanno perso parte del precedente recupero: l’immobiliare non fornisce ancora una conferma di ripresa duratura.",
+      "policy": "L’aumento dell’inflazione mensile complessiva e la risalita della misura trimestrale depurata dai movimenti estremi rendono difficile per la Reserve Bank of Australia sostenere rapidamente la domanda. La moderazione dei prezzi dei servizi e delle componenti domestiche offre un contrappeso, ma non è ancora una disinflazione generalizzata. Il peggioramento del lavoro rende più delicato mantenere a lungo condizioni restrittive.",
+      "fx": "Il dollaro australiano si trova tra due forze: tassi potenzialmente sostenuti dalla persistenza dei prezzi e un ciclo interno che perde vigore. Un premio dei rendimenti non rappresenta necessariamente un segnale di crescita forte. Prima di attribuire al cambio un miglioramento monetario, verificherei i tassi relativi, le condizioni del rischio globale e la domanda asiatica di materie prime.",
+      "watch": [
+        [
+          "Disoccupazione",
+          "Disoccupazione",
+          "Un’ulteriore risalita porrebbe maggiore pressione sui redditi e sui consumi."
+        ],
+        [
+          "Permessi per nuove abitazioni",
+          "Permessi abitativi",
+          "Una stabilizzazione persistente aiuterebbe a valutare se il costo del finanziamento smette di frenare l’edilizia."
+        ],
+        [
+          "CPI trimmed mean trimestrale",
+          "Inflazione di fondo",
+          "Serve a distinguere la persistenza dell’inflazione dal contributo di componenti temporanee."
+        ]
+      ]
+    },
+    "NZD": {
+      "title": "La Nuova Zelanda vede segnali di ripresa negli ordini, ma il lavoro resta fragile",
+      "macro": "Il PIL cresce rispetto all’anno precedente, ma l’ultima variazione trimestrale disponibile ha rallentato e si riferisce a un periodo meno recente. Le indagini manifatturiere indicano ancora espansione, seppure con meno slancio; il recupero dei nuovi ordini è un elemento incoraggiante. La disoccupazione continua però a salire e i permessi abitativi si sono indeboliti. Prima di parlare di ripresa diffusa vorrei vedere il miglioramento degli ordini trasferirsi alla produzione e al lavoro.",
+      "policy": "L’inflazione complessiva si è moderata, ma rimane sopra la fascia obiettivo della Reserve Bank of New Zealand. Anche la componente domestica ha rallentato soltanto gradualmente. Il mercato del lavoro indebolito è un argomento per una politica meno restrittiva, mentre la persistenza dei prezzi limita la rapidità con cui la banca può agire. La moderazione deve estendersi alle componenti più rigide per rendere il percorso più credibile.",
+      "fx": "Per il dollaro neozelandese il recupero della domanda prospettica conta se si traduce in un mercato del lavoro meno fragile e in un differenziale di rendimento che smette di deteriorarsi. La valuta resta sensibile anche al rischio globale: un movimento dovuto alla ricerca di rendimento non sarebbe da solo una conferma della ripresa domestica.",
+      "watch": [
+        [
+          "BNZ — PMI nuovi ordini",
+          "Nuovi ordini manifatturieri",
+          "Un recupero persistente può anticipare l’attività effettiva; serve la conferma nei dati di produzione."
+        ],
+        [
+          "Disoccupazione",
+          "Disoccupazione",
+          "La stabilizzazione del lavoro distinguerebbe la ripresa degli ordini da una ripresa economica più ampia."
+        ],
+        [
+          "CPI non-tradeables YoY",
+          "Prezzi domestici",
+          "La moderazione delle componenti interne è decisiva per valutare il margine della banca centrale."
+        ]
+      ]
+    }
+  },
+  "banks": {
+    "USD": {
+      "title": "Fed: la tenuta dell’attività rende prematuro parlare di allentamento rapido",
+      "want": "La Fed deve valutare se le pressioni sui prezzi siano ancora persistenti. La ripresa del PIL e il calo della disoccupazione riducono l’urgenza di sostenere la domanda; l’inflazione PCE non offre ancora una conferma di stabilizzazione.",
+      "can": "La debolezza residenziale e la frenata dei consumi indicano però che condizioni restrittive prolungate potrebbero trasmettersi al resto dell’economia. Il credito non mostra una contrazione generalizzata: il rischio va monitorato, non dato per realizzato.",
+      "price": "I futures indicativi archiviati mostrano tassi impliciti più alti sulle scadenze lontane, ma non abbiamo una curva OIS né un confronto settimanale omogeneo. Non sappiamo se il mercato abbia rivisto il percorso dopo quella fotografia.",
+      "watch": "Una disinflazione accompagnata da consumi e lavoro meno dinamici cambierebbe l’equilibrio. Se i prezzi dei servizi restano persistenti, la Fed potrebbe dover mantenere prudenza."
+    },
+    "EUR": {
+      "title": "BCE: la disinflazione apre spazio, il lavoro impedisce conclusioni affrettate",
+      "want": "Il rallentamento dell’inflazione di fondo e dei servizi depone a favore di condizioni meno restrittive. L’inflazione complessiva resta elevata e i salari negoziati hanno ripreso slancio: prima di concludere che le pressioni siano rientrate, serve maggiore persistenza.",
+      "can": "Consumi e crescita hanno perso slancio e la disoccupazione è salita. Un intervento restrittivo aggiuntivo potrebbe aggravare la frenata, ma le vendite al dettaglio non indicano ancora una contrazione diffusa.",
+      "price": "I riferimenti futures disponibili appartengono a date e contratti non omogenei. Non se ne può ricavare una reale revisione delle attese della BCE né un percorso confrontabile tra scadenze.",
+      "watch": "Se salari e servizi moderano insieme mentre il lavoro si indebolisce, aumenta lo spazio economico per allentare. Una nuova pressione sui prezzi renderebbe più difficile quel percorso."
+    },
+    "GBP": {
+      "title": "Bank of England: la persistenza dei servizi è il nodo centrale",
+      "want": "Il rallentamento dei salari regolari è incoraggiante, ma i servizi e l’inflazione complessiva continuano a mostrare persistenza. La banca ha ragioni per non dichiarare conclusa la lotta ai prezzi.",
+      "can": "Il miglioramento del lavoro e la crescita trimestrale permettono alla banca di essere paziente. La stagnazione dell’attività mensile e la frenata dei beni durevoli indicano tuttavia che il costo del denaro non è neutrale per la domanda.",
+      "price": "Nell’ultima finestra OIS omogenea archiviata, i tassi impliciti erano aumentati soprattutto sulle scadenze più lontane, suggerendo aspettative monetarie più restrittive. Quella fotografia non certifica il pricing corrente.",
+      "watch": "La prossima verifica è se la moderazione dei salari si trasferisce ai servizi. Senza questa conferma, il rallentamento della crescita potrebbe non bastare per aprire un percorso di allentamento."
+    },
+    "JPY": {
+      "title": "Bank of Japan: salari e prezzi sostengono la normalizzazione, i consumi richiedono cautela",
+      "want": "L’inflazione complessiva e quella di fondo hanno ripreso a salire, mentre i salari reali migliorano. Questo offre argomenti per normalizzare la politica monetaria, soprattutto se il recupero dei redditi diventa persistente.",
+      "can": "Il PIL si è contratto e i consumi delle famiglie restano sotto il livello dell’anno precedente. Una normalizzazione troppo rapida potrebbe frenare la trasmissione dei redditi alla spesa; il miglioramento del credito non basta a escludere questo rischio.",
+      "price": "I futures archiviati mostravano un rialzo dei tassi impliciti, con un movimento più evidente sulle scadenze intermedie. È un riscontro storico coerente con aspettative di normalizzazione, non un prezzo corrente né una certezza sulla decisione.",
+      "watch": "Se consumi reali e prezzi dei servizi confermano una domanda più solida, il percorso di normalizzazione diventa più sostenibile. Una ricaduta della spesa suggerirebbe maggiore gradualità."
+    },
+    "CHF": {
+      "title": "Banca nazionale svizzera: la frenata della crescita pesa più dei prezzi interni",
+      "want": "L’inflazione di fondo resta contenuta e i prezzi domestici hanno smesso di accelerare, mentre quelli importati sono più vivaci. La banca deve distinguere le pressioni esterne dalla persistenza della domanda interna.",
+      "can": "La marcata frenata della crescita, la debolezza industriale e il calo dei posti di lavoro limitano gli argomenti per aumentare la restrizione. Il credito ancora in crescita e la disoccupazione contenuta non consentono però di parlare di contrazione generalizzata.",
+      "price": "Sono disponibili riferimenti futures indicativi più elevati sulle scadenze lontane, ma manca una revisione settimanale omogenea e non abbiamo conferma del pricing corrente. Il cambio può aggiungere un canale importante per i prezzi importati.",
+      "watch": "Una nuova debolezza del lavoro e dell’attività aumenterebbe l’importanza del sostegno alla domanda. Se i prezzi domestici accelerassero, la banca dovrebbe riconsiderare questo margine."
+    },
+    "CAD": {
+      "title": "Bank of Canada: la moderazione dei prezzi offre più flessibilità",
+      "want": "Le misure di fondo vicine all’obiettivo e la discesa dell’inflazione complessiva offrono un argomento per ridurre gradualmente la restrizione. La ripresa dei salari richiede comunque attenzione alla persistenza nelle componenti interne.",
+      "can": "La contrazione dell’attività mensile, soprattutto nei beni, rende importante evitare che il rallentamento si estenda alla domanda. Il recupero del lavoro e dei permessi edilizi offre un contrappeso e riduce la necessità di un intervento urgente.",
+      "price": "Nell’ultima finestra futures omogenea archiviata, i tassi impliciti erano saliti con intensità maggiore sulle scadenze lontane. Questo indicava un percorso più restrittivo atteso in quella fotografia, da confrontare con la successiva disinflazione; non è una quotazione attuale.",
+      "watch": "Se la disinflazione si consolida e la produzione resta debole, aumenta il margine per condizioni meno restrittive. Un nuovo impulso salariale o dei prezzi renderebbe la scelta meno semplice."
+    },
+    "AUD": {
+      "title": "Reserve Bank of Australia: prezzi persistenti e lavoro più debole mettono in conflitto i due obiettivi",
+      "want": "L’accelerazione dell’inflazione complessiva e la risalita della misura di fondo depongono per cautela prima di ridurre il costo del denaro. Alcune componenti domestiche moderano, ma non ancora abbastanza da confermare una disinflazione generalizzata.",
+      "can": "La disoccupazione aumenta, l’occupazione diminuisce e la crescita perde slancio. Mantenere a lungo condizioni restrittive può accentuare queste fragilità; una stretta aggiuntiva avrebbe un costo economico maggiore se il lavoro continuasse a indebolirsi.",
+      "price": "Nell’ultima finestra futures omogenea archiviata, il riferimento vicino è rimasto stabile e quelli più lontani sono scesi. Il mercato mostrava quindi meno restrizione attesa sul percorso successivo, senza una conferma di decisione immediata.",
+      "watch": "Il recupero del lavoro allevierebbe il conflitto; una nuova risalita dell’inflazione di fondo mentre l’occupazione peggiora lo renderebbe più difficile. Osserverei la reazione dei tassi impliciti, non soltanto il prossimo annuncio."
+    },
+    "NZD": {
+      "title": "Reserve Bank of New Zealand: il lavoro richiede attenzione mentre i prezzi restano sopra la fascia obiettivo",
+      "want": "L’inflazione si è moderata ma non è ancora rientrata nella fascia obiettivo. La componente domestica scende gradualmente: la banca deve verificare che la moderazione sia persistente prima di concludere che lo spazio per allentare sia pieno.",
+      "can": "La disoccupazione sale e l’immobiliare resta fragile. I nuovi ordini manifatturieri offrono qualche segnale favorevole, ma il recupero deve trasferirsi alla produzione e al lavoro prima di diventare una giustificazione per condizioni più restrittive.",
+      "price": "Il proxy futures archiviato mostra stabilità nella scadenza vicina e un lieve calo in quelle successive. È un’indicazione indiretta, non una curva OIS riconciliata, e non consente di ottenere una probabilità affidabile della prossima decisione.",
+      "watch": "La moderazione dell’inflazione domestica insieme a un mercato del lavoro ancora fragile amplierebbe lo spazio di intervento. Un ritorno delle pressioni sui prezzi o un recupero rapido della domanda cambierebbe questa lettura."
+    }
+  },
+  "pricing_archive_sha256": "3da45fbe79c9d62fd0e2489813081312b2f11b36e71424c31e2d5debde24ae63",
+  "curve_archive_sha256": "8c9a82b247705cb51228abc4e055a4aef3c030b910541885d33081d6a4b0534e",
+  "rates": {
+    "global": {
+      "title": "I tassi scendono in diversi mercati, ma non per lo stesso motivo",
+      "curve": "Nelle finestre governative archiviate il breve scende in Europa e soprattutto nel Regno Unito e in Canada; in Giappone e Nuova Zelanda scende maggiormente il lungo. Negli Stati Uniti la fotografia disponibile è più vecchia, con rendimenti in rialzo. Non trarrei una graduatoria valutaria da sedute che non coincidono.",
+      "pricing": "La curva monetaria e quella governativa raccontano storie distinte. I dati australiani mostrano una riduzione dei tassi impliciti più lontani, mentre le finestre più vecchie britannica, giapponese e canadese indicavano attese in rialzo. Non attribuirei i movimenti attuali al repricing senza un allineamento temporale.",
+      "watch": "Confrontare prima gli strumenti monetari alla stessa data, poi il biennale relativo e la reazione del cambio. Sul lungo cercare evidenza di crescita, rendimenti reali, inflazione e premio per la duration."
+    },
+    "USD": {
+      "title": "Negli Stati Uniti il rialzo dei rendimenti reali merita più attenzione delle attese d’inflazione",
+      "curve": "Nella finestra governativa archiviata il biennale e il decennale sono saliti, con un movimento più forte sul breve. Sul lungo il rialzo del rendimento reale è stato in parte compensato dalla minore compensazione per l’inflazione: è una lettura coerente con maggiore pressione reale, non prova di un nuovo shock inflazionistico. Il contributo del premio a termine non è identificato.",
+      "pricing": "I futures indicativi mostravano riferimenti più alti per le scadenze lontane. Manca però un confronto settimanale omogeneo e la fotografia governativa è arretrata: non la uso per spiegare l’ultimo fixing.",
+      "watch": "Controllare se il biennale aggiorna le attese monetarie dopo i dati di consumi e lavoro. Sul decennale distinguere la componente reale dalla compensazione per l’inflazione e dall’offerta di duration.",
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ]
+    },
+    "EUR": {
+      "title": "Il calo dei rendimenti europei è coerente con minore pressione sulla crescita",
+      "curve": "Nell’ultima finestra comune, breve e lungo sono scesi in misura simile. La curva non mostra un cambiamento marcato della pendenza. È compatibile con minore pressione attesa sui tassi, ma la debolezza dei governativi non identifica da sola la causa monetaria.",
+      "pricing": "I futures disponibili hanno date e contratti diversi; non permettono di sapere quanto allentamento sia stato aggiunto dal mercato. Non abbiamo una scomposizione omogenea del decennale.",
+      "watch": "Verificare il prossimo confronto OIS e se la moderazione dei prezzi dei servizi si accompagna a un calo dei rendimenti relativi rispetto agli altri mercati.",
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ]
+    },
+    "GBP": {
+      "title": "Il breve britannico scende più del lungo: il mercato va interrogato sulle attese monetarie",
+      "curve": "Entrambe le scadenze sono scese, ma il biennale più del decennale. La curva si è irripidita in una fase di calo dei rendimenti. La prima ipotesi è che le attese di politica monetaria si siano ammorbidite; va verificata e non equivale a una diagnosi di recessione.",
+      "pricing": "La finestra OIS precedente mostrava invece rialzi più forti sulle scadenze lontane. Non sovrapporrei le due fotografie: occorre una nuova osservazione OIS per spiegare il movimento del breve. Sul lungo mancano componenti reali e inflazionistiche allineate.",
+      "watch": "Servizi, salari e nuovi OIS chiariranno se la discesa del biennale è persistente o soltanto una correzione del precedente rialzo.",
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ]
+    },
+    "JPY": {
+      "title": "In Giappone scende soprattutto il lungo: non basta una spiegazione legata alla BoJ",
+      "curve": "Il lungo è sceso più del breve e la curva si è appiattita pur restando positiva. Il movimento del decennale non dimostra che la banca centrale sia diventata meno propensa a normalizzare: potrebbe riflettere crescita attesa o domanda di duration, che qui non possiamo separare.",
+      "pricing": "Nella precedente finestra futures le attese implicite erano salite. Le date non coincidono con il calo del lungo; non interpreto l’uno come la causa dell’altro.",
+      "watch": "Il biennale e i nuovi futures sono il confronto utile per la normalizzazione monetaria; sul lungo occorre osservare anche domanda obbligazionaria e inflazione attesa.",
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ]
+    },
+    "CHF": {
+      "title": "Il breve svizzero era salito senza un movimento corrispondente del lungo",
+      "curve": "Nell’ultima fotografia comune archiviata il biennale era salito e il decennale non si era mosso in modo apprezzabile. La curva si era appiattita. È un movimento del breve, ma l’archivio è datato e non certifica la reazione alle ultime letture economiche.",
+      "pricing": "I futures indicativi non sono una curva OIS e non forniscono un repricing settimanale riconciliato. Il loro profilo sulle scadenze lontane non giustifica una previsione sulla banca centrale.",
+      "watch": "Attendere un confronto aggiornato di breve e lungo; per il franco distinguere il differenziale dei rendimenti dalla ricerca di protezione.",
+      "window": [
+        "2026-11-23",
+        "2026-11-30"
+      ]
+    },
+    "CAD": {
+      "title": "Il calo del breve canadese è più evidente del movimento del lungo",
+      "curve": "I rendimenti sono scesi su entrambe le scadenze, leggermente di più sul biennale. La moderazione dell’inflazione e la minore attività dei beni sono compatibili con minore restrizione attesa, ma non dimostrano che siano l’unica causa del movimento.",
+      "pricing": "I futures della precedente finestra erano saliti, soprattutto sul tratto lontano. Il calo dei governativi è successivo: serve un nuovo confronto monetario omogeneo per capire se il mercato abbia effettivamente cambiato il percorso atteso.",
+      "watch": "Nuovi dati di attività e inflazione di fondo, insieme ai futures aggiornati, aiutano a capire se la discesa del biennale è sostenibile.",
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ]
+    },
+    "AUD": {
+      "title": "In Australia il lungo è sceso più del breve, mentre il pricing successivo si è moderato",
+      "curve": "Nella finestra governativa archiviata sono scesi entrambi i rendimenti, con un calo più forte del decennale. La curva si è appiattita. Non abbiamo una scomposizione allineata per attribuire il movimento a crescita, inflazione o premio per la duration.",
+      "pricing": "La fotografia futures successiva mostra un riferimento vicino stabile e tassi impliciti più lontani in lieve discesa. È coerente con un percorso meno restrittivo a distanza, senza un cambiamento immediato identificabile. Le due finestre non coincidono.",
+      "watch": "Inflazione di fondo e occupazione sono le variabili decisionali della RBA. Verificare se il biennale conferma il movimento dei futures quando le date tornano confrontabili.",
+      "window": [
+        "2026-12-02",
+        "2026-12-09"
+      ]
+    },
+    "NZD": {
+      "title": "Il decennale neozelandese scende più del biennale: il quadro monetario resta da separare",
+      "curve": "Nelle date comuni il lungo è sceso più del breve, con un appiattimento della curva. Il movimento è compatibile con minori pressioni di lungo periodo, ma senza una scomposizione non possiamo dire se pesino crescita, inflazione o domanda di obbligazioni.",
+      "pricing": "Il proxy futures mostra stabilità vicino e una lieve riduzione delle aspettative sulle scadenze successive. È un segnale indiretto, non una curva OIS: non ne dedurrei una probabilità di decisione.",
+      "watch": "Verificare se il lavoro debole e la moderazione dei prezzi domestici producono un calo effettivo del biennale e se il proxy trova riscontro in strumenti monetari più diretti.",
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ]
+    }
+  },
+  "forex": {
+    "overview": "Il dollaro beneficia della tenuta relativa dell’economia americana, ma lo yen trova anche possibile sostegno nella normalizzazione giapponese e nella prudenza dei mercati. La debolezza australiana e neozelandese non è un invito a vendere: occorre capire quando i rendimenti relativi e il prezzo confermano la divergenza economica. Alcuni cambi si sono mossi in direzione opposta ai tassi nelle ultime finestre allineate; non forzerei una classifica operativa. Queste sono letture storiche delle tesi, non segnali correnti.",
+    "pairs": {
+      "AUDCAD": {
+        "macro": "L’Australia paga un mercato del lavoro più fragile e prezzi persistenti; il Canada vede un recupero del lavoro e dell’edilizia, ma la produzione rallenta.",
+        "market": "Nell’ultima finestra allineata il vantaggio dei rendimenti australiani era aumentato, mentre il cambio favoriva il canadese. La debolezza australiana non è spiegata dal solo differenziale.",
+        "price": "Il fixing successivo ha continuato a favorire il canadese anche su un orizzonte più ampio.",
+        "watch": "Una stabilizzazione del lavoro australiano, oppure una ricaduta della produzione canadese, metterebbe alla prova la divergenza. Verificare se i tassi confermano il cambio.",
+        "window": [
+          "2026-12-02",
+          "2026-12-09"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "AUDCHF": {
+        "macro": "L’Australia ha più pressione inflazionistica, mentre la Svizzera affronta un rallentamento con prezzi interni contenuti. Il franco può però beneficiare della prudenza globale.",
+        "market": "L’ultima finestra comune è datata: il vantaggio dei rendimenti australiani si era ridotto e il cambio era quasi fermo.",
+        "price": "Nei fixing successivi il franco ha guadagnato terreno; non attribuirei tale movimento a quel vecchio differenziale.",
+        "watch": "Per distinguere difesa da repricing, controllare sia i nuovi rendimenti relativi sia la risposta del cambio quando la volatilità si stabilizza.",
+        "window": [
+          "2026-11-23",
+          "2026-11-30"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "AUDJPY": {
+        "macro": "Il lavoro australiano si indebolisce mentre i salari reali giapponesi migliorano. Il dilemma australiano sui prezzi contrasta con la possibile normalizzazione della banca giapponese.",
+        "market": "Nella finestra storica comune il vantaggio australiano sul breve si era ridotto e lo yen si era rafforzato.",
+        "price": "Anche i fixing successivi favoriscono lo yen, ma il movimento può riflettere sia tassi relativi sia riduzione del rischio. Il posizionamento non commerciale storico era lungo yen e corto australiano: non dimostra i flussi della seduta.",
+        "watch": "Se i rendimenti relativi smettessero di comprimersi a favore dello yen o la volatilità rientrasse con un recupero australiano, la tesi difensiva perderebbe forza.",
+        "window": [
+          "2026-12-02",
+          "2026-12-09"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "AUDNZD": {
+        "macro": "Entrambe le economie affrontano un lavoro fragile, ma i nuovi ordini neozelandesi recuperano mentre l’inflazione australiana resta più problematica.",
+        "market": "Nella finestra allineata il vantaggio australiano sul breve si era ridotto, accompagnato da debolezza del cambio.",
+        "price": "I fixing successivi favoriscono ancora il neozelandese, coerentemente con quel movimento storico.",
+        "watch": "Osservare se gli ordini neozelandesi diventano produzione e se il lavoro australiano si stabilizza; l’inflazione relativa può modificare i tassi senza un immediato recupero della crescita.",
+        "window": [
+          "2026-12-02",
+          "2026-12-09"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "AUDUSD": {
+        "macro": "La crescita americana ha recuperato, mentre quella australiana rallenta e il lavoro peggiora. In entrambe le economie i prezzi limitano la flessibilità, ma la fragilità della domanda australiana è più evidente.",
+        "market": "Nell’ultima finestra comune, ormai arretrata, rendimenti relativi e prezzo sostenevano entrambi il dollaro americano.",
+        "price": "Il fixing successivo ha continuato a premiare il dollaro; non basta però per confermare che il differenziale abbia ancora la stessa direzione.",
+        "watch": "Una nuova frenata statunitense accompagnata da minore inflazione, oppure una stabilizzazione del lavoro australiano, potrebbe ridurre la divergenza.",
+        "window": [
+          "2026-11-27",
+          "2026-12-04"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "CADCHF": {
+        "macro": "Il Canada mostra recupero del lavoro e dei permessi edilizi, mentre in Svizzera attività e posti di lavoro si indeboliscono. La moderazione dei prezzi canadesi può però ridurre il sostegno monetario.",
+        "market": "Nella vecchia finestra comune i rendimenti relativi e il cambio favorivano il canadese.",
+        "price": "I fixing più recenti confermano la forza del canadese rispetto al franco; resta da aggiornare il confronto sui tassi.",
+        "watch": "Una ripresa della produzione canadese darebbe più consistenza alla tesi; un ritorno della domanda difensiva di franchi o una perdita del vantaggio dei rendimenti potrebbe ridimensionarla.",
+        "window": [
+          "2026-11-23",
+          "2026-11-30"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "CADJPY": {
+        "macro": "Il lavoro canadese recupera, ma la disinflazione amplia lo spazio per la banca centrale. In Giappone redditi reali e prezzi sostengono una normalizzazione graduale, nonostante i consumi deboli.",
+        "market": "Nell’ultima finestra comune il differenziale canadese si è ridotto e il cambio ha favorito lo yen.",
+        "price": "La forza recente dello yen contrasta con il vantaggio canadese sull’orizzonte più ampio. Il posizionamento storico lungo yen e corto canadese rende pertinente il rischio di ricoperture, non ne prova la direzione futura.",
+        "watch": "Verificare se la contrazione del differenziale persiste e se i consumi giapponesi migliorano. Un recupero della produzione canadese potrebbe indebolire la tesi relativa.",
+        "window": [
+          "2026-12-07",
+          "2026-12-14"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "CHFJPY": {
+        "macro": "Entrambe possono svolgere una funzione difensiva, ma i prezzi giapponesi e i salari reali offrono più argomenti per normalizzare mentre la Svizzera affronta debolezza produttiva e prezzi domestici contenuti.",
+        "market": "La vecchia finestra comune favoriva il franco sia nei rendimenti relativi sia nel cambio.",
+        "price": "I fixing successivi hanno invertito quel quadro a favore dello yen; non possiamo spiegare il nuovo movimento con il vecchio confronto.",
+        "watch": "Serve aggiornare i rendimenti svizzeri e capire se la forza dello yen coincide con attese di normalizzazione o con una diversa domanda di protezione.",
+        "window": [
+          "2026-11-20",
+          "2026-11-30"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "EURAUD": {
+        "macro": "L’Eurozona rallenta, ma i prezzi dei servizi moderano. L’Australia affronta maggiore pressione inflazionistica e un deterioramento più evidente del lavoro.",
+        "market": "Nella finestra comune il differenziale europeo è migliorato e il cambio ha premiato l’euro; il movimento dei rendimenti è stato contenuto.",
+        "price": "L’euro ha continuato a guadagnare nei fixing successivi. Non sappiamo se il breve europeo abbia ancora lo stesso sostegno.",
+        "watch": "Il confronto decisivo è tra disinflazione europea e stabilizzazione del lavoro australiano: entrambe possono cambiare il vantaggio relativo.",
+        "window": [
+          "2026-12-02",
+          "2026-12-09"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "EURCAD": {
+        "macro": "L’Europa mostra frenata di consumi e industria, mentre il Canada ha un recupero del lavoro e dell’immobiliare pur con produzione debole. La disinflazione crea spazio monetario in entrambi.",
+        "market": "L’ultima finestra allineata indicava rendimenti relativi e cambio a favore dell’euro.",
+        "price": "I fixing successivi favoriscono invece il canadese, anche sull’orizzonte più ampio. La conferma di mercato della tesi europea non ha tenuto.",
+        "watch": "Verificare se la ripresa canadese prosegue e se il vantaggio dei rendimenti europei sopravvive. Una nuova divergenza tra tassi e prezzo richiede prudenza.",
+        "window": [
+          "2026-12-07",
+          "2026-12-14"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "EURCHF": {
+        "macro": "L’area euro mantiene pressioni sui prezzi più elevate, mentre l’economia svizzera rallenta con inflazione domestica contenuta. Il franco conserva una funzione difensiva.",
+        "market": "La vecchia finestra comune mostrava differenziale e cambio a favore del franco.",
+        "price": "Nei fixing successivi l’euro ha recuperato. I tassi svizzeri archiviati non spiegano il cambiamento recente.",
+        "watch": "Una nuova fase di rischio o un allentamento europeo più rapido di quello svizzero metterebbero in discussione la forza dell’euro; servono quote contemporanee.",
+        "window": [
+          "2026-11-23",
+          "2026-11-30"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "EURGBP": {
+        "macro": "La disinflazione europea contrasta con la persistenza dei servizi britannici, ma il recente rallentamento dell’attività del Regno Unito rende più complesso il vantaggio monetario della sterlina.",
+        "market": "Il biennale britannico è sceso maggiormente di quello europeo nella finestra comune e l’euro si è rafforzato.",
+        "price": "I fixing confermano la forza recente e più ampia dell’euro, ma non indicano da soli quanto sia già prezzato.",
+        "watch": "Salari e servizi britannici sono il test principale: se tornano persistenti e il differenziale recupera, il sostegno all’euro potrebbe attenuarsi.",
+        "window": [
+          "2026-12-08",
+          "2026-12-15"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "EURJPY": {
+        "macro": "L’Eurozona rallenta e i prezzi dei servizi moderano. Il Giappone resta fragile nella domanda, ma il recupero dei salari reali e i prezzi offrono argomenti per normalizzare.",
+        "market": "Il differenziale europeo si è ridotto nella finestra comune e lo yen ha guadagnato sul cambio.",
+        "price": "I fixing favoriscono lo yen; la posizione non commerciale storica lunga yen e corta euro non dimostra tuttavia un ingresso nuovo di capitali.",
+        "watch": "Una frenata della normalizzazione giapponese per debolezza dei consumi o una risalita delle attese europee ridurrebbe la divergenza monetaria.",
+        "window": [
+          "2026-12-08",
+          "2026-12-15"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "EURNZD": {
+        "macro": "L’Europa affronta una crescita meno dinamica; la Nuova Zelanda mostra ordini in recupero, ma lavoro e costruzioni ancora fragili. Entrambe devono valutare quanto sia persistente la disinflazione.",
+        "market": "Nella finestra comune il differenziale si è mosso a favore del neozelandese e il cambio ha seguito, anche se poco.",
+        "price": "I fixing successivi mostrano un euro lievemente più forte, senza conferma robusta della precedente direzione.",
+        "watch": "Verificare se gli ordini neozelandesi diventano attività e se i nuovi rendimenti confermano il differenziale prima di attribuire una direzione alla coppia.",
+        "window": [
+          "2026-12-08",
+          "2026-12-15"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "EURUSD": {
+        "macro": "Gli Stati Uniti hanno recuperato slancio nella crescita mentre l’Eurozona ha rallentato nei consumi. La disinflazione dei servizi europei offre una possibile divergenza monetaria, ancora da confrontare con gli Stati Uniti.",
+        "market": "Nella finestra storica comune il differenziale e il cambio favorivano il dollaro.",
+        "price": "I fixing successivi confermano forza del dollaro; la curva americana archiviata non è però aggiornata quanto il prezzo.",
+        "watch": "Se i consumi e il lavoro americani rallentassero mentre la domanda europea si stabilizza, la tesi relativa richiederebbe una nuova verifica dei tassi.",
+        "window": [
+          "2026-11-27",
+          "2026-12-04"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "GBPAUD": {
+        "macro": "Il Regno Unito vede lavoro più resistente e prezzi dei servizi persistenti; l’Australia affronta la combinazione di lavoro più debole e inflazione elevata.",
+        "market": "Nella finestra comune il differenziale si è mosso a favore della sterlina e il cambio ha confermato.",
+        "price": "I fixing successivi premiano ancora la sterlina, ma non danno da soli una misura del vantaggio residuo.",
+        "watch": "La conferma dipende dalla tenuta dell’attività britannica e dalla fragilità australiana; un recupero australiano insieme a servizi britannici in raffreddamento le avvicinerebbe.",
+        "window": [
+          "2026-12-02",
+          "2026-12-09"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "GBPCAD": {
+        "macro": "Il Canada ha maggiore flessibilità sui prezzi e il lavoro ha recuperato; il Regno Unito resta vincolato dall’inflazione dei servizi, pur con una crescita trimestrale positiva.",
+        "market": "La finestra comune favoriva la sterlina nei rendimenti relativi e nel cambio.",
+        "price": "I fixing successivi hanno premiato il canadese. Il valore della sterlina non ha conservato la conferma precedente.",
+        "watch": "Il punto è se il lavoro canadese trasferisce il recupero ai consumi e se il breve britannico scende ancora: aggiornare i tassi prima di leggere la divergenza.",
+        "window": [
+          "2026-12-07",
+          "2026-12-14"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "GBPCHF": {
+        "macro": "La persistenza inflazionistica britannica contrasta con prezzi domestici contenuti in Svizzera. La stagnazione mensile britannica e il rallentamento svizzero limitano comunque una lettura di crescita univoca.",
+        "market": "Nella vecchia finestra comune il differenziale e il cambio favorivano il franco.",
+        "price": "I fixing recenti mostrano forza del franco, mentre l’orizzonte più ampio conserva un piccolo vantaggio britannico.",
+        "watch": "Una nuova misura dei rendimenti svizzeri e l’evoluzione dei servizi britannici sono indispensabili per distinguere una correzione da un cambio di regime.",
+        "window": [
+          "2026-11-23",
+          "2026-11-30"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "GBPJPY": {
+        "macro": "Il Regno Unito mostra persistenza inflazionistica ma crescita mensile ferma. Il Giappone ha domanda debole, tuttavia i salari reali migliorano e offrono argomenti per una normalizzazione.",
+        "market": "Nella finestra comune il vantaggio britannico sul breve si è ridotto e lo yen si è rafforzato.",
+        "price": "I fixing confermano forza relativa dello yen, ma il rischio globale e il posizionamento possono amplificare il movimento.",
+        "watch": "Se i salari giapponesi non si traducono in consumi o i servizi britannici impongono tassi più alti, rivedere la compressione del differenziale.",
+        "window": [
+          "2026-12-08",
+          "2026-12-15"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "GBPNZD": {
+        "macro": "Il lavoro britannico è più resistente, ma la Nuova Zelanda vede ordini incoraggianti e prezzi in moderazione, con disoccupazione ancora in aumento.",
+        "market": "Il differenziale britannico si è ridotto e il neozelandese ha guadagnato nella finestra comune.",
+        "price": "Anche i fixing successivi favoriscono il neozelandese, senza una conferma di ripresa domestica già realizzata.",
+        "watch": "Servono conferme da nuovi ordini, occupazione neozelandese e servizi britannici per capire se la compressione monetaria può proseguire.",
+        "window": [
+          "2026-12-08",
+          "2026-12-15"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "GBPUSD": {
+        "macro": "La crescita americana accelera mentre l’attività mensile britannica si è fermata, anche se il lavoro britannico tiene. I prezzi persistenti possono frenare l’allentamento su entrambe le sponde.",
+        "market": "Nella vecchia finestra comune differenziale e prezzo favorivano il dollaro.",
+        "price": "I fixing successivi hanno continuato a premiare il dollaro, senza garanzia che il vecchio vantaggio dei tassi sia invariato.",
+        "watch": "Monitorare consumi americani, attività britannica e differenziali aggiornati: la sterlina potrebbe trovare sostegno se il mercato rivedesse più rapidamente i tassi americani.",
+        "window": [
+          "2026-11-27",
+          "2026-12-04"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "NZDCAD": {
+        "macro": "La Nuova Zelanda ha nuovi ordini in recupero, ma lavoro più fragile. Il Canada mostra disoccupazione in calo e permessi in rimbalzo, pur con produzione debole.",
+        "market": "Nell’ultima finestra comune il differenziale è migliorato per il neozelandese e il prezzo aveva confermato.",
+        "price": "I fixing successivi favoriscono il canadese anche sull’orizzonte più ampio: il precedente sostegno del neozelandese non si è mantenuto sul prezzo.",
+        "watch": "Verificare se la Nuova Zelanda converte gli ordini in domanda reale e se la produzione canadese recupera; non forzare la tesi quando tassi e cambio divergono.",
+        "window": [
+          "2026-12-07",
+          "2026-12-14"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "NZDCHF": {
+        "macro": "La Nuova Zelanda mantiene prezzi domestici più persistenti e indagini manifatturiere in espansione, mentre la Svizzera ha minore inflazione e attività in frenata.",
+        "market": "Nella vecchia finestra comune il piccolo miglioramento dei rendimenti relativi neozelandesi non era stato confermato dal prezzo.",
+        "price": "I fixing successivi mostrano un lieve recupero neozelandese, ma i tassi svizzeri sono troppo datati per attribuirgli una causa monetaria.",
+        "watch": "Una vera stabilizzazione del lavoro neozelandese aiuterebbe la tesi. Se cresce il rischio globale, il franco può sottrarre sostegno anche con una macro debole.",
+        "window": [
+          "2026-11-23",
+          "2026-11-30"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "NZDJPY": {
+        "macro": "La Nuova Zelanda vede lavoro debole e disinflazione graduale, mentre il Giappone valuta la normalizzazione grazie a salari e prezzi, pur con consumi in contrazione.",
+        "market": "Nella finestra comune il differenziale e il prezzo si sono mossi a favore dello yen, con ampiezza contenuta.",
+        "price": "I fixing più recenti confermano la forza dello yen; il posizionamento storico lungo yen e corto neozelandese richiede cautela sui possibili svolgimenti.",
+        "watch": "Una ripresa del lavoro neozelandese o consumi giapponesi ancora fragili che frenano la normalizzazione ridurrebbero la tesi relativa.",
+        "window": [
+          "2026-12-08",
+          "2026-12-15"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "NZDUSD": {
+        "macro": "L’economia americana ha accelerato mentre la Nuova Zelanda mostra segnali anticipatori più favorevoli senza conferma dal lavoro. La disinflazione neozelandese è graduale, così come resta delicato il percorso americano.",
+        "market": "Nella finestra comune datata, differenziale e cambio favorivano il dollaro.",
+        "price": "I fixing successivi continuano a premiare il dollaro, ma il confronto con i rendimenti americani va aggiornato.",
+        "watch": "Il passaggio dagli ordini neozelandesi all’attività e l’evoluzione dei consumi americani sono i due catalizzatori che possono ridurre il divario.",
+        "window": [
+          "2026-11-27",
+          "2026-12-04"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "USDCAD": {
+        "macro": "Gli Stati Uniti mantengono crescita forte, ma i consumi e l’immobiliare si indeboliscono. Il Canada beneficia di disinflazione e recupero del lavoro, pur con debolezza della produzione.",
+        "market": "Nella vecchia finestra comune il differenziale americano era lievemente diminuito mentre il dollaro si era rafforzato. Non è conferma monetaria.",
+        "price": "I fixing successivi mostrano forza del dollaro americano. Non prova che il vantaggio dei rendimenti si sia ampliato.",
+        "watch": "Aggiornare i rendimenti di entrambe le economie e osservare produzione canadese e domanda americana; una divergenza persistente richiede di verificare anche petrolio e rischio.",
+        "window": [
+          "2026-11-27",
+          "2026-12-04"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "USDCHF": {
+        "macro": "La crescita americana ha recuperato, mentre la Svizzera rallenta con prezzi domestici contenuti. Questa divergenza offre una ragione economica per monitorare i rendimenti relativi, non un segnale automatico.",
+        "market": "La vecchia finestra comune mostrava differenziale e prezzo a favore del dollaro, con un movimento del cambio contenuto.",
+        "price": "I fixing successivi confermano forza del dollaro; il rendimento svizzero archiviato è però arretrato.",
+        "watch": "Il franco può reagire alla ricerca di protezione e il dollaro a una revisione dei tassi americani: servono dati contemporanei per distinguere i due driver.",
+        "window": [
+          "2026-11-20",
+          "2026-11-30"
+        ],
+        "fixing": "2026-12-16"
+      },
+      "USDJPY": {
+        "macro": "La crescita americana resta resistente, ma il Giappone vede salari reali in recupero e prezzi che sostengono argomenti di normalizzazione. La domanda giapponese non offre ancora la stessa tenuta.",
+        "market": "Nella vecchia finestra comune il differenziale americano era lievemente salito e il dollaro si era apprezzato. Non ne dedurrei una causa robusta.",
+        "price": "I fixing successivi mantengono il dollaro più forte rispetto allo yen, anche se lo yen ha mostrato forza contro varie altre valute.",
+        "watch": "Il rischio per la tesi è un calo dei rendimenti americani o una normalizzazione giapponese più credibile; anche un aumento della prudenza globale può cambiare il comportamento dello yen.",
+        "window": [
+          "2026-11-27",
+          "2026-12-04"
+        ],
+        "fixing": "2026-12-16"
+      }
+    }
+  },
+  "cot_archive_sha256": "24b42bf0352392d67f7750ac984e6e44ca3dab331eabc9d0fd7476010b7feb00",
+  "calendar_archive_sha256": "9e3bc0ed13d7cfefadcd69717980abc81d58b10c65c718c815cf6d70b5d60067",
+  "calendar_coverage_sha256": "c7045891444b01a52068d290b6388dc83a62573daabb29d8fd35fb8ccea24f57",
+  "cot": {
+    "USD": {
+      "title": "Il dollaro resta comprato, ma l’esposizione si è ridotta",
+      "body": "Il saldo speculativo dell’indice dollaro rimane lungo, ma si è leggermente ridimensionato. Si sono ridotti sia i long sia gli short, con una contrazione dei long più ampia. Il movimento si legge come riduzione dell’esposizione aggregata, non come una nuova scommessa ribassista. Anche sull’orizzonte di più settimane il saldo è calato.",
+      "watch": "Se il dollaro continua a tenere mentre si riduce l’esposizione lunga, verificare il sostegno dei rendimenti e del prezzo. Il future sull’indice dollaro non equivale al posizionamento su ogni coppia."
+    },
+    "EUR": {
+      "title": "L’euro recupera posizionamento grazie soprattutto alla chiusura degli short",
+      "body": "Il saldo resta nettamente corto e vicino alla fascia bassa della propria storia. Il miglioramento settimanale nasce dalla riduzione di entrambe le gambe, ma gli short si riducono più dei long. È coerente con ricoperture aggregate, non con una nuova domanda lunga. Il saldo è risalito anche nelle ultime settimane, mentre l’euro ha perso terreno contro il dollaro nella finestra della rilevazione.",
+      "watch": "Per parlare di svolta serve capire se alle ricoperture seguono nuovi long e un miglioramento dei tassi relativi. Se il cambio continua a indebolirsi, il recupero del saldo da solo non basta."
+    },
+    "GBP": {
+      "title": "La sterlina trova nuovi long, senza una conferma del prezzo",
+      "body": "Il saldo resta corto, ma si è avvicinato alla neutralità. A differenza della semplice ricopertura, l’aumento dei long è il contributo principale e anche gli short si sono ridotti. Il recupero si inserisce in una risalita del saldo su più settimane. La sterlina si è tuttavia indebolita contro il dollaro nella finestra comune: non confonderei il miglioramento del posizionamento con la conferma di mercato.",
+      "watch": "Verificare se gli acquisti aggregati persistono e se i rendimenti relativi britannici e il prezzo iniziano a sostenere quella lettura. Una ricaduta dei long ridurrebbe la convinzione."
+    },
+    "JPY": {
+      "title": "Lo yen resta lungo, ma i long vengono ridimensionati",
+      "body": "Il saldo speculativo è ancora positivo, ma ha subito una forte riduzione. Il contributo principale viene dalla diminuzione dei long, mentre anche gli short sono scesi. È coerente con liquidazioni aggregate di esposizione lunga più che con l’apertura di nuovi short. Il ridimensionamento prosegue su più settimane e nella finestra COT lo yen ha perso terreno contro il dollaro.",
+      "watch": "Distinguere una semplice riduzione del rischio da un cambiamento della tesi sulla normalizzazione giapponese. Se il differenziale torna a comprimersi e il cambio recupera, il minore posizionamento lungo potrebbe non impedire un nuovo movimento."
+    },
+    "CHF": {
+      "title": "Il franco resta corto, ma il livello non è estremo verso il ribasso nella propria storia",
+      "body": "Il saldo è diventato più negativo con una diminuzione dei long superiore a quella degli short. Anche sull’orizzonte di più settimane il posizionamento si è indebolito. Nonostante ciò, il saldo si trova ancora in una fascia alta rispetto alla sua distribuzione storica: essere net short e trovarsi relativamente in alto non sono affermazioni incompatibili. Il franco ha perso terreno contro il dollaro nella finestra comune.",
+      "watch": "Controllare se il calo del saldo prosegue e se il franco trova sostegno in una fase difensiva. La posizione assoluta non si può confrontare con quella di altre valute senza tenere conto delle dimensioni dei contratti."
+    },
+    "CAD": {
+      "title": "Il canadese perde posizionamento soprattutto per riduzione dei long",
+      "body": "Il saldo corto si è ampliato in modo marcato. La causa contabile principale è la contrazione dei long, mentre gli short sono quasi invariati. Il deterioramento è presente anche su più settimane; non è necessario ipotizzare un forte ingresso di nuovi venditori per spiegare il saldo. Il cambio contro il dollaro è rimasto quasi fermo nella finestra della rilevazione.",
+      "watch": "Seguire la risposta del canadese a dati del lavoro, produzione e rendimenti relativi. Se il prezzo rimane stabile nonostante la riduzione dei long, il deterioramento del saldo non basta a confermare debolezza ulteriore."
+    },
+    "AUD": {
+      "title": "Il forte recupero del saldo australiano è soprattutto una ricopertura",
+      "body": "Il saldo resta ampiamente corto e in una fascia bassa della propria storia. Il recupero settimanale nasce soprattutto dalla chiusura di short: anche i long si sono ridotti. Su più settimane il saldo è risalito, ma il dollaro australiano ha perso terreno contro il dollaro americano nella stessa finestra COT. Non vediamo quindi una conferma di nuova domanda lunga.",
+      "watch": "Per una svolta più convincente cercherei stabilizzazione del lavoro, sostegno del breve relativo e nuovi long. Il rilascio degli short può produrre movimenti violenti senza modificare la tesi economica."
+    },
+    "NZD": {
+      "title": "Il neozelandese recupera posizionamento, ma non ancora domanda convincente",
+      "body": "Il saldo è ancora corto e vicino alla fascia bassa della sua storia. Il miglioramento recente deriva soprattutto dalla riduzione degli short, con un piccolo aumento dei long. Il saldo è risalito anche nelle ultime settimane, ma il cambio contro il dollaro si è indebolito nella finestra della rilevazione.",
+      "watch": "Verificare se il miglioramento degli ordini si trasmette al lavoro e se il cambio inizia a confermare. Un posizionamento poco affollato può facilitare un recupero, ma non ne costituisce il catalizzatore."
+    }
+  },
+  "cot_date": "2026-12-08",
+  "liquidity": {
+    "USD": {
+      "system": "Le riserve bancarie si sono ridotte, mentre la moneta e lo stock di credito hanno continuato a crescere. Il movimento di riserve, conto del Tesoro e Reverse Repo non deve essere letto come un unico flusso di rischio: i saldi cambiano in tempi e per ragioni differenti. La liquidità bancaria più bassa non dimostra che le banche abbiano ridotto i prestiti.",
+      "economy": "Il credito totale continua a salire, ma le indagini sulle grandi e medie imprese mostrano domanda più debole e standard leggermente più restrittivi. È possibile che lo stock cresca mentre i nuovi finanziamenti diventano meno interessanti. La flessione delle insolvenze sulle carte offre un contrappeso, ma si riferisce a un periodo precedente.",
+      "watch_system": "Seguire la persistenza della riduzione delle riserve e la composizione del bilancio della Fed, senza sommare saldi di giornate diverse.",
+      "watch_economy": "Controllare se la domanda di prestiti ritorna positiva e se l’evoluzione delle condizioni si trasmette a consumi e investimenti."
+    },
+    "EUR": {
+      "system": "La liquidità in eccesso delle banche si è ridotta nelle ultime osservazioni, mentre la moneta continua a crescere. La diminuzione delle riserve in eccesso non equivale quindi automaticamente a un’effettiva restrizione del credito.",
+      "economy": "Gli stock dei prestiti a imprese e famiglie crescono, ma la domanda di prestiti delle imprese nelle indagini si è indebolita. La crescita dei mutui ha perso slancio e gli standard per le imprese si sono irrigiditi nella precedente rilevazione. Questa combinazione rende vulnerabile la trasmissione alla domanda futura.",
+      "watch_system": "Capire se il calo delle riserve resta ordinato o si associa a maggiori costi di finanziamento delle banche.",
+      "watch_economy": "Una ripresa della domanda delle imprese accompagnata da condizioni meno restrittive segnalerebbe che la crescita degli stock trova riscontro nei nuovi prestiti."
+    },
+    "GBP": {
+      "system": "Le riserve presso la Bank of England sono risalite e la moneta è cresciuta nell’ultima rilevazione, mentre il prestito alla struttura degli acquisti di attività è stabile nelle osservazioni recenti. Non scambierei il maggiore saldo delle riserve per un nuovo programma di acquisti o per un allentamento già trasmesso ai prestiti.",
+      "economy": "Il credito garantito cresce ancora, ma non accelera. Le indagini mostrano domanda debole tra le piccole imprese e un miglioramento recente tra quelle grandi. La diversa capacità di accesso al finanziamento può limitare la diffusione del recupero anche in presenza di riserve bancarie in aumento.",
+      "watch_system": "Distinguere la gestione delle riserve dalla politica del bilancio; controllare se le condizioni del mercato monetario confermano un maggiore sostegno.",
+      "watch_economy": "Osservare domanda delle piccole imprese e condizioni dei nuovi prestiti per capire se il costo del denaro continua a frenare gli investimenti."
+    },
+    "JPY": {
+      "system": "Le riserve e la base monetaria si riducono, e anche la moneta ampia mostra un lieve calo. Il quadro è compatibile con minore espansione monetaria, ma non permette di dedurre che il credito all’economia sia in contrazione.",
+      "economy": "Lo stock dei prestiti bancari continua a crescere, il giudizio delle banche sulla disponibilità al credito è stabile nell’ultima indagine e il tasso sui nuovi prestiti si è ridotto dopo un rialzo. La trasmissione della normalizzazione è quindi disomogenea: le imprese non mostrano ancora una contrazione generale degli stock di prestiti.",
+      "watch_system": "Verificare se la riduzione delle riserve modifica il costo dei fondi e il funzionamento del mercato monetario.",
+      "watch_economy": "Un rialzo persistente del costo dei nuovi prestiti insieme a rallentamento del credito aiuterebbe a capire quanto la normalizzazione limiti la domanda."
+    },
+    "CHF": {
+      "system": "I depositi a vista presso la banca centrale sono aumentati e la moneta ampia ha recuperato dopo una flessione. Non possiamo attribuire l’aumento a interventi valutari o nuovi flussi di capitale senza informazioni sulla composizione del bilancio.",
+      "economy": "Il credito bancario e lo stock dei mutui crescono; il credito utilizzato dalle piccole e medie imprese si è quasi stabilizzato dopo un aumento. La debolezza dell’attività economica non si vede ancora come una contrazione generalizzata di questi stock, ma mancano informazioni sufficienti sulla domanda di nuovi prestiti.",
+      "watch_system": "Verificare il bilancio e le condizioni del mercato monetario prima di interpretare i depositi a vista come un allentamento attivo.",
+      "watch_economy": "Seguire l’accesso delle imprese al credito e il costo dei nuovi mutui, distinguendo lo stock dalla domanda corrente."
+    },
+    "CAD": {
+      "system": "I saldi di regolamento hanno recuperato dopo un calo e la moneta ampia continua a crescere. Il rimbalzo della liquidità bancaria non prova che le condizioni di finanziamento delle imprese siano migliorate nella stessa misura.",
+      "economy": "Lo stock dei prestiti alle imprese aumenta più lentamente e il costo dei nuovi prestiti ha ripreso a salire. La precedente indagine sulle condizioni si è spostata ulteriormente verso valori negativi; senza riconfermarne la convenzione non le attribuisco un verso di restrizione. I permessi edilizi e il lavoro migliorano, ma la produzione resta fragile.",
+      "watch_system": "Controllare se il rimbalzo dei saldi è persistente e se trova riscontro nei costi di finanziamento.",
+      "watch_economy": "Una riduzione del costo dei nuovi prestiti insieme a recupero della produzione sarebbe un segnale più convincente della sola crescita dello stock."
+    },
+    "AUD": {
+      "system": "I saldi di regolamento diminuiscono, mentre la moneta ampia continua a crescere. Il calo delle risorse depositate presso la banca centrale non equivale alla contrazione della moneta che circola nell’economia.",
+      "economy": "Il credito alle imprese e quello abitativo continuano a crescere su base annua, ma hanno perso slancio; il costo dei nuovi prestiti alle piccole imprese è aumentato. Con il lavoro che peggiora, questo rende più plausibile una trasmissione restrittiva ai settori sensibili al credito, senza dimostrare una contrazione già realizzata.",
+      "watch_system": "Verificare che il calo delle riserve non generi tensioni nei costi dei fondi bancari.",
+      "watch_economy": "Controllare se costo dei finanziamenti, permessi abitativi e lavoro continuano a muoversi in senso sfavorevole; sarebbe una conferma più concreta della fragilità della domanda."
+    },
+    "NZD": {
+      "system": "I saldi medi di regolamento sono aumentati e la moneta ampia cresce, seppure con meno slancio nell’ultima rilevazione. La maggiore disponibilità nel sistema bancario non garantisce che famiglie e imprese desiderino finanziarsi di più.",
+      "economy": "La crescita annua del credito alle imprese e del credito residenziale ha rallentato. La domanda di credito delle piccole imprese nell’indagine è peggiorata e il costo degli scoperti è salito. Questo è un contrasto importante con l’aumento delle risorse bancarie: il problema può riguardare anche domanda e costo del credito, non solo disponibilità di fondi.",
+      "watch_system": "Verificare se la maggiore liquidità si accompagna a un calo effettivo del costo dei finanziamenti.",
+      "watch_economy": "Un recupero degli ordini accompagnato da maggiore domanda di credito e minori costi sarebbe una conferma della ripresa più convincente."
+    },
+    "risk": {
+      "body": "Il premio richiesto sul credito statunitense è aumentato, soprattutto nelle obbligazioni più rischiose, mentre azioni e volatilità indicavano maggiore prudenza. Il movimento può aumentare il costo di rifinanziamento per gli emittenti; non misura direttamente l’accesso ai prestiti in tutte le economie.",
+      "watch": "Una stabilizzazione degli spread accompagnata da minore volatilità ridurrebbe questa lettura; un ulteriore ampliamento, soprattutto nel credito più rischioso, renderebbe più concreto il rischio di trasmissione finanziaria."
+    }
+  },
+  "cross": {
+    "title": "La pressione sul rischio si sta estendendo anche al credito",
+    "body": "Nelle date comuni le azioni americane sono scese, la protezione implicita è diventata più costosa e gli spread del credito rischioso si sono ampliati. Il peggioramento del credito è più marcato rispetto alla finestra precedente: la cautela non riguarda soltanto la Borsa. Nella seduta successiva azioni e volatilità hanno mostrato ulteriore pressione, ma manca ancora la conferma del credito nella stessa seduta.",
+    "watch": "Una ripresa azionaria accompagnata da minore volatilità e restringimento degli spread ridurrebbe il rischio di una fase difensiva persistente. Se invece il credito continua a deteriorarsi, la debolezza può estendersi al costo del finanziamento delle imprese.",
+    "pace": "Rispetto alla finestra precedente la discesa azionaria si è intensificata e il premio sul credito rischioso si è ampliato più rapidamente. La volatilità è salita in entrambe le finestre, ma nella comparazione che include il credito il suo incremento non accelera. Non possiamo identificare deleveraging, hedging o flussi specifici dai soli prezzi.",
+    "equity": "La correzione coinvolge gli indici statunitensi e quello dell’Eurozona. Il Dow e il mercato europeo mostrano un deterioramento particolarmente evidente rispetto alla finestra precedente; non è soltanto una debolezza del comparto tecnologico. Senza misure di partecipazione dei singoli titoli non possiamo però certificare la diffusione interna delle vendite.",
+    "vol": "La volatilità implicita azionaria è salita mentre il mercato azionario scendeva, con più slancio rispetto alla finestra precedente. È coerente con protezione più costosa, ma non misura quantità di coperture acquistate, gamma degli intermediari o leva effettiva.",
+    "credit": "Il premio per il rischio cresce sia nel credito di migliore qualità sia in quello più rischioso, ma il deterioramento del secondo è maggiore. Se persistesse, potrebbe aumentare la pressione sugli emittenti più fragili. È una lettura dei prezzi di mercato statunitensi, non una prova di insolvenze o vendite forzate.",
+    "fx": "Nella finestra comune il dollaro australiano ha perso terreno rispetto allo yen, coerentemente con maggiore cautela sul rischio. Il movimento può dipendere anche dalla divergenza dei tassi monetari; non attribuirei la variazione a operazioni di riduzione della leva senza evidenza diretta."
+  },
+  "calendar": {
+    "events": {
+      "2026-12-17|AUD|Mercato del lavoro": "Il lavoro australiano si sta indebolendo mentre l’inflazione resta problematica. Un nuovo peggioramento renderebbe più difficile mantenere la restrizione; una stabilizzazione ridurrebbe questa pressione.",
+      "2026-12-17|GBP|Decisione Bank of England": "Il dilemma britannico è la persistenza dei servizi a fronte dell’attività mensile ferma. Più della decisione conta se la banca considera sufficiente la moderazione dei salari per cambiare il percorso.",
+      "2026-12-17|EUR|Decisione BCE e proiezioni": "Le nuove proiezioni possono chiarire il peso attribuito alla frenata della domanda e alla moderazione dei servizi. Il confronto con le aspettative sui tassi conta più della sola decisione.",
+      "2026-12-17|EUR|HICP · inflazione finale a/a": "La lettura finale conta soprattutto se rivede la composizione della stima iniziale, in particolare la persistenza dei servizi. Una conferma non è necessariamente una nuova sorpresa.",
+      "2026-12-18|JPY|Decisione Bank of Japan": "Il recupero dei salari reali offre un argomento per normalizzare, mentre i consumi ancora deboli suggeriscono gradualità. Osservare il messaggio sulla continuità del percorso, non soltanto il tasso annunciato.",
+      "2026-12-23|CAD|PIL mensile reale": "La precedente flessione si è concentrata nei beni. Una ripresa di quella componente renderebbe più credibile il miglioramento del lavoro e dell’immobiliare; la debolezza persistente sarebbe un avvertimento sulla domanda.",
+      "2026-12-23|USD|Redditi, spesa e deflatore PCE": "La tenuta dei consumi americani è il passaggio decisivo. Distinguere spesa reale, redditi e persistenza dei prezzi: una maggiore spesa nominale dovuta all’inflazione non è una conferma di domanda reale.",
+      "2026-12-30|USD|Verbali FOMC": "Verificare se emerge nuova informazione sulla persistenza dei prezzi e sui rischi per la domanda, rispetto a quanto già comunicato. I verbali riguardano una riunione passata.",
+      "2027-01-05|CHF|CPI · inflazione al consumo": "Separare prezzi domestici e importati: la pressione proveniente dall’estero non implica necessariamente una domanda interna inflazionistica. La persistenza domestica è il test rilevante per la banca centrale.",
+      "2027-01-05|USD|ISM manifatturiero": "Nuovi ordini, occupazione e prezzi aiutano a capire se la debolezza dei settori sensibili ai tassi si diffonde alla manifattura. Una variazione dell’indice da sola non misura la produzione effettiva."
+    },
+    "empty": "Il calendario archiviato non contiene altri eventi prioritari per la selezione. Non significa che non esistano catalizzatori fuori copertura.",
+    "watch": "Confrontare ogni sorpresa con la composizione del dato e con il percorso già incorporato negli strumenti monetari. Poi osservare i rendimenti relativi e il cambio; non presumere una reazione prima di averla verificata."
+  },
+  "research": {
+    "title": "Una lettura di mercato da rivedere con le nuove evidenze",
+    "body": "Nell’archivio del desk la crescita americana regge, ma la fragilità dell’immobiliare e dei consumi merita attenzione. L’Australia affronta pressioni sui prezzi mentre il lavoro si indebolisce; il Giappone ha un recupero salariale che non si è ancora tradotto pienamente in spesa. La pressione dei mercati azionari e del credito impone di distinguere i rendimenti relativi dalla prudenza degli investitori. Non emerge una conferma operativa comune a tutte le valute.",
+    "watch": "Consultare il dossier economico, la curva monetaria e il riscontro del prezzo prima di riutilizzare una tesi. I report disponibili conservano le conclusioni dell’edizione originale: non sono aggiornati nella sola data di consultazione."
+  }
+}

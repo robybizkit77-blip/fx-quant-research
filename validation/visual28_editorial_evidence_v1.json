@@ -1,0 +1,1772 @@
+{
+  "as_of": "2026-12-16",
+  "snapshot_sha256": "4a746cb4b387382dbfb08a82ae374961e01feb21d7bb2943719cde456b064fda",
+  "status": "archived_reference_not_live",
+  "note": "Audit manifest: exact indicator identities and periods consulted; observation hashes refer to the unchanged archive. Values remain in the canonical snapshot and are not republished here. Not a new source validation or update.",
+  "countries": {
+    "USD": [
+      {
+        "label": "PIL reale · crescita trimestrale annualizzata",
+        "unit": "% QoQ SAAR",
+        "source": "BEA · FRED A191RL1Q225SBEA",
+        "source_series_id": "A191RL1Q225SBEA",
+        "periods": [
+          "2025-10-01",
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "8a0c27025d2e90271c6ca03a6a95809aa264db679527e613a51ca3ad3e088fd7"
+      },
+      {
+        "label": "Disoccupazione",
+        "unit": "%",
+        "source": "BLS · FRED",
+        "source_series_id": "UNRATE",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ],
+        "observations_sha256": "d70f22b015686d23cee45ddc8b1fabdf83620ddbf061999057bf9d247afb562d"
+      },
+      {
+        "label": "Consumi reali",
+        "unit": "Billions of Chained 2017 Dollars SAAR",
+        "source": "BEA · FRED",
+        "source_series_id": "US_PCEC96_history_value",
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "588c6831e337da6bfdf5f05ff25bc190024f91b041cc857bd47333be11fb87fb"
+      },
+      {
+        "label": "Permessi edilizi",
+        "unit": "Thousands of Units",
+        "source": "U.S. Census Bureau / HUD · FRED",
+        "source_series_id": "US_PERMIT_history_PERMIT",
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "9279c61ca6ccb15965dd5cee26724a6bf73de83f059084e4a158d4be25dfbaf1"
+      },
+      {
+        "label": "Credito bancario totale",
+        "unit": "Billions of U.S. Dollars",
+        "source": "FRED · TOTBKCR",
+        "source_series_id": "TOTBKCR",
+        "periods": [
+          "2026-11-04",
+          "2026-11-11",
+          "2026-11-18",
+          "2026-11-25"
+        ],
+        "observations_sha256": "83a108fa23c2b39591889266fb09f332662b4a8d27ac82cbcdd10f1cb832bdd6"
+      },
+      {
+        "label": "PCE headline",
+        "unit": "Index 2017=100 SA",
+        "source": "BEA · FRED",
+        "source_series_id": "US_PCEPI_history_value",
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "c6e2312c5381426dad5bb7699c1c1048474b39c14a8cd9c78cccfe5923552696"
+      }
+    ],
+    "EUR": [
+      {
+        "label": "PIL reale · crescita trimestrale",
+        "unit": "% QoQ SA",
+        "source": "Eurostat · EA20 via FRED",
+        "source_series_id": "CLV10MNACB1GQSCAEA20Q",
+        "periods": [
+          "2025-10-01",
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "6cc44dfdcdc5397aa1bb14311bba2ba12d07e2edb19c31cf3fb1c350822a1922"
+      },
+      {
+        "label": "Consumi reali famiglie e NPISH · crescita trimestrale",
+        "unit": "% QoQ, SA",
+        "source": "OCSE / Statistics of the World",
+        "source_series_id": "OECD.CONSUMPTION.HOUSEHOLD.QOQ.Q/EA",
+        "periods": [
+          "2025-10-01",
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "297928397a47938f7d666417b80fa2373ad35872573a820a9dc9e97857197e2e"
+      },
+      {
+        "label": "Produzione industriale",
+        "unit": "Index 2021=100",
+        "source": "EUROSTAT · Motore FX Quant",
+        "source_series_id": "EA_IP_history_value",
+        "periods": [
+          "2026-06-01",
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01"
+        ],
+        "observations_sha256": "a36a0842d5c86bc84a28c88b9dcde6afc10efaddfeb13cb13284d8906cc924b1"
+      },
+      {
+        "label": "Vendite al dettaglio reali",
+        "unit": "Index 2021=100",
+        "source": "Eurostat · motore FX Quant",
+        "source_series_id": "EA_RETAIL_VOL_history_value",
+        "periods": [
+          "2026-07",
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "f817d3d0870bc6d8e10592e0fa3f46dfdfe18c2fd7b526f29939e6287365a994"
+      },
+      {
+        "label": "Disoccupazione",
+        "unit": "%",
+        "source": "Eurostat diretto (da 10/2019); Eurostat via worldstat.us (archivio precedente)",
+        "source_series_id": "une_rt_m EA21 SA TOTAL T PC_ACT",
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "2faebae4e3702719cbffa0b8131b7403f512a9fdc52fec00e659c351367c0491"
+      },
+      {
+        "label": "Salari negoziati",
+        "unit": "Percent YoY",
+        "source": "BCE · motore FX Quant",
+        "source_series_id": "EA_NEGOTIATED_WAGES_YOY_history_value",
+        "periods": [
+          "2025-Q4",
+          "2026-Q1",
+          "2026-Q2",
+          "2026-Q3"
+        ],
+        "observations_sha256": "d6823d07debe045e058a0ad76029474811a523f91ae759d2dcd6fe5bd84b92f7"
+      },
+      {
+        "label": "HICP core",
+        "unit": "Percent YoY",
+        "source": "Motore FX Quant (fonte primaria non esposta)",
+        "source_series_id": "EA_HICP_CORE_YOY_history_value",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ],
+        "observations_sha256": "ba78a435bb9681d5cfdc1c6c1ec062730c76667ca7020a95f9ffa32c13b8a591"
+      },
+      {
+        "label": "HICP headline",
+        "unit": "% YoY",
+        "source": "Eurostat via FRED · HICP composizione variabile",
+        "source_series_id": "CP0000EZCCM086NEST",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01",
+          "2026-11-01"
+        ],
+        "observations_sha256": "4677be13fa854912567b63c8b00bfac03c36eab981075cbc5423971575581e57"
+      },
+      {
+        "label": "HICP servizi",
+        "unit": "Percent YoY",
+        "source": "Motore FX Quant (fonte primaria non esposta)",
+        "source_series_id": "EA_HICP_SERVICES_YOY_history_value",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ],
+        "observations_sha256": "9c2c026a7eec03578a721d08e632a28e057d72125b13e472f847977cc5c9eb41"
+      }
+    ],
+    "GBP": [
+      {
+        "label": "PIL reale · crescita trimestrale",
+        "unit": "% QoQ SA",
+        "source": "ONS · QNA · IHYQ",
+        "source_series_id": "IHYQ",
+        "periods": [
+          "2025-10-01",
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "b46464f0f435e94c3fb92b2b5cb72fe18f5a9fbf9a9fcda28ca93350b59d2952"
+      },
+      {
+        "label": "PIL mensile reale · 3M/3M",
+        "unit": "% 3M/3M SA",
+        "source": "ONS · MGDP · ED3H",
+        "source_series_id": "ED3H",
+        "periods": [
+          "2026-07",
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "f47bedca495e51d986be3e577f5fb18746d72a9c161113c916048af5f72a3b94"
+      },
+      {
+        "label": "PIL mensile reale MoM",
+        "unit": "% MoM SA",
+        "source": "ONS · MGDP · ECYX",
+        "source_series_id": "ECYX",
+        "periods": [
+          "2026-07",
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "90742e7ff9df36fc9eb0e6889037b2917cf6107c091c5520c548b36c79fd2954"
+      },
+      {
+        "label": "Consumi reali famiglie · livello",
+        "unit": "Milioni GBP, CVM SA",
+        "source": "ONS · QNA · ABJR",
+        "source_series_id": "ABJR",
+        "periods": [
+          "2025-07-01",
+          "2025-10-01",
+          "2026-01-01",
+          "2026-04-01"
+        ],
+        "observations_sha256": "f457c19d9e030e3ef15ed4b7afa6543a7619acd7c738392ae1cda8becc84ef3b"
+      },
+      {
+        "label": "Consumi reali beni durevoli QoQ",
+        "unit": "% QoQ SA",
+        "source": "ONS · QNA · KHC4",
+        "source_series_id": "KHC4",
+        "periods": [
+          "2025-07-01",
+          "2025-10-01",
+          "2026-01-01",
+          "2026-04-01"
+        ],
+        "observations_sha256": "7da599f393c8a43c8c4b70b337f472f48903ce40f6b0df604878cdf1b589e953"
+      },
+      {
+        "label": "Disoccupazione",
+        "unit": "%",
+        "source": "ONS · LMS · MGSX",
+        "source_series_id": "MGSX",
+        "periods": [
+          "2026-06",
+          "2026-07",
+          "2026-08",
+          "2026-09"
+        ],
+        "observations_sha256": "0027fda34202fdb0745d5c210fd09a4fb36642bf65309d08f83f1577e60e1aaa"
+      },
+      {
+        "label": "Tasso di occupazione",
+        "unit": "Percent",
+        "source": "ONS · LMS · LF24",
+        "source_series_id": "LF24",
+        "periods": [
+          "2026-06",
+          "2026-07",
+          "2026-08",
+          "2026-09"
+        ],
+        "observations_sha256": "19e61f9ad5b8f5f80b6d7c1e45971d8eba1cec391d77e70d865e71eddb8c0910"
+      },
+      {
+        "label": "Salari regolari · crescita annua (AWE)",
+        "unit": "% YoY",
+        "source": "ONS · LMS · KAI9",
+        "source_series_id": "KAI9",
+        "periods": [
+          "2026-06",
+          "2026-07",
+          "2026-08",
+          "2026-09"
+        ],
+        "observations_sha256": "b21ab9842b227f7c92c70a181902c58baff98ee9fc574c91be132d05ef5ccbc5"
+      },
+      {
+        "label": "CPI headline",
+        "unit": "% YoY",
+        "source": "ONS · MM23 · D7G7",
+        "source_series_id": "D7G7",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ],
+        "observations_sha256": "b82ca118019d38d8304ea10d59af469adebf6dd432a3cfb4019d9493f744ab16"
+      },
+      {
+        "label": "CPI servizi YoY",
+        "unit": "% YoY",
+        "source": "ONS · MM23 · D7NN",
+        "source_series_id": "ONS_D7NN",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ],
+        "observations_sha256": "e906340e19537ac928bba089dc54d3fc270fecec39bba99a8e7360f52be101e9"
+      }
+    ],
+    "JPY": [
+      {
+        "label": "PIL reale · crescita trimestrale",
+        "unit": "% QoQ SA",
+        "source": "Cabinet Office / ESRI · conti nazionali",
+        "source_series_id": "ESRI_REAL_GDP_QOQ_SA",
+        "periods": [
+          "2025-10-01",
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "9a0b3df70ec4c652bb4d59804f2ff1dbb049689bb779eee44af5f8664bc20a66"
+      },
+      {
+        "label": "Consumi reali famiglie · variazione annua",
+        "unit": "% a/a reale",
+        "source": "Statistics Bureau of Japan · FIES",
+        "source_series_id": null,
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "1d3a7d1b3e03d68162f4fc7f6fd09918a4e3fea2e38d913ec26cf5aaecfce894"
+      },
+      {
+        "label": "Produzione industriale",
+        "unit": "Index 2020=100",
+        "source": "METI · Motore FX Quant",
+        "source_series_id": "JP_IIP_history_value",
+        "periods": [
+          "2026-06",
+          "2026-07",
+          "2026-08",
+          "2026-09"
+        ],
+        "observations_sha256": "970b63927820ddd2e304818498b4808ecfcfa9d577f65dda5d3fcb2be64a4f37"
+      },
+      {
+        "label": "Disoccupazione",
+        "unit": "%",
+        "source": "OCSE via FRED + snapshot FX Quant",
+        "source_series_id": "LRUNTTTTJPM156S",
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "343542be95c36498cee32eb7fcd52f341b4577ac93418e14e0fb8d3d907260d2"
+      },
+      {
+        "label": "Credito bancario",
+        "unit": "100 million yen",
+        "source": "Bank of Japan · motore FX Quant",
+        "source_series_id": "JP_BANK_CREDIT_DOMESTIC_BANKS_history_value",
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "29bfa6ef460495957a1123d75e5a03f0d49fb8610a0dbf707d72b83ad62bef64"
+      },
+      {
+        "label": "Salari nominali totali · crescita annua",
+        "unit": "% YoY",
+        "source": "MHLW · Monthly Labour Survey (e-Stat)",
+        "source_series_id": null,
+        "periods": [
+          "2026-06",
+          "2026-07",
+          "2026-08",
+          "2026-09"
+        ],
+        "observations_sha256": "339c1a92a050619c9566c2adf232219af8b687fac5d2bf876f10a23364cb2591"
+      },
+      {
+        "label": "Salari reali · crescita annua",
+        "unit": "% YoY",
+        "source": "MHLW · Monthly Labour Survey (e-Stat)",
+        "source_series_id": null,
+        "periods": [
+          "2026-06",
+          "2026-07",
+          "2026-08",
+          "2026-09"
+        ],
+        "observations_sha256": "421ef90f054ff7813320220a85e666c198376320880dee308901709610e9fe2d"
+      },
+      {
+        "label": "CPI core",
+        "unit": "Percent YoY",
+        "source": "Motore FX Quant (fonte primaria non esposta)",
+        "source_series_id": "JP_CPI_CORE_YOY_history_value",
+        "periods": [
+          "2026-07",
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "c89302c8612c29579c98df32830d4e269a60920e665b4d0aca59d61fd2dae898"
+      },
+      {
+        "label": "CPI headline",
+        "unit": "Percent YoY",
+        "source": "OCSE via FRED + snapshot FX Quant",
+        "source_series_id": "CPALTT01JPM659N",
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "e852c8a0b86bfc3a17ffb8e58ca5e9f1060ef820000ec45a6e0c994bfdcfd151"
+      },
+      {
+        "label": "CPI servizi YoY",
+        "unit": "% YoY",
+        "source": "Statistics Bureau of Japan · CPI nazionale, tabella 4 (servizi totali, base 2025)",
+        "source_series_id": "JP_STAT_CPI_SERVICES_YOY",
+        "periods": [
+          "2026-07",
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "103af2fce186e23a0f94441bfd6faa4d3def1f5962f6c0dad34725b255c86f57"
+      }
+    ],
+    "CHF": [
+      {
+        "label": "PIL reale · crescita trimestrale",
+        "unit": "% QoQ SA",
+        "source": "SECO · conti nazionali trimestrali",
+        "source_series_id": "gdp/real/cssa",
+        "periods": [
+          "2025-10-01",
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "fea69e3435b3661cd4f1c36b705c0a8aeb70aba80560e63dab194e7e7eab43f9"
+      },
+      {
+        "label": "PIL reale · crescita trimestrale standard",
+        "unit": "% QoQ SA",
+        "source": "SECO · conti nazionali trimestrali",
+        "source_series_id": "gdp/real/csa",
+        "periods": [
+          "2025-10-01",
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "8e8ab803244e7e227e44c24d2e357caee271a8d3de8585e0793b3badb78f5e9f"
+      },
+      {
+        "label": "Produzione industriale",
+        "unit": "Index 2021=100",
+        "source": "FSO · Motore FX Quant",
+        "source_series_id": "CH_PRODUCTION_history_value",
+        "periods": [
+          "2026-06",
+          "2026-07",
+          "2026-08",
+          "2026-09"
+        ],
+        "observations_sha256": "b85745980f61b50c64030ec28446f5b2f844aedd39ea90b333794c427b50e8ef"
+      },
+      {
+        "label": "Disoccupazione",
+        "unit": "Percent",
+        "source": "Motore FX Quant (fonte primaria non esposta)",
+        "source_series_id": "CH_UNEMP_RATE_history_value",
+        "periods": [
+          "2026-07",
+          "2026-08",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "9001ae20e41711a91384e165321953296b9b8af347374506d825b904c16c74b5"
+      },
+      {
+        "label": "Occupazione",
+        "unit": "Posti di lavoro",
+        "source": "FSO · motore FX Quant",
+        "source_series_id": "CH_EMPLOYMENT_history_value",
+        "periods": [
+          "2025Q4",
+          "2026Q1",
+          "2026Q2",
+          "2026Q3"
+        ],
+        "observations_sha256": "eda6114d2c1ca70fa3a63cf5af1dee7bb7e7005ad589a809c2eac931294f1048"
+      },
+      {
+        "label": "Credito bancario",
+        "unit": "CHF millions",
+        "source": "SNB · Motore FX Quant",
+        "source_series_id": "CH_BANK_CREDIT_CUSTOMERS_history_value",
+        "periods": [
+          "2026-06-01",
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01"
+        ],
+        "observations_sha256": "b9a9b280ad0a0348d2e63416dc3e369627a1f6c00e5cbd095946922a38423445"
+      },
+      {
+        "label": "CPI headline",
+        "unit": "Percent YoY",
+        "source": "UST/FSO · archivio LIK25B25 VAR_m-12",
+        "source_series_id": "CH_CPI_HEADLINE_YOY_history_value",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01",
+          "2026-11-01"
+        ],
+        "observations_sha256": "0682ed9a78e9bf9b3f54b7ab4c7e4c6a6b81f6a8a27f7fe570407a9bcfbefdc6"
+      },
+      {
+        "label": "CPI core",
+        "unit": "Percent YoY",
+        "source": "UST/FSO · archivio LIK25B25 VAR_m-12",
+        "source_series_id": "CH_CPI_CORE1_YOY_history_value",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ],
+        "observations_sha256": "4b205ba20b59d2f49b59a6d35cd4cd4f174302d2ffac3eb37161b5f79f63bf7d"
+      },
+      {
+        "label": "CPI prodotti importati YoY",
+        "unit": "% YoY",
+        "source": "UST/FSO · archivio LIK25B25 VAR_m-12",
+        "source_series_id": "CH_FSO_CPI_IMPORTED_YOY",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ],
+        "observations_sha256": "ecbb963d51de8d433f40270643c14cae2777567d11bbcba73999ce775f7e9231"
+      },
+      {
+        "label": "CPI prodotti domestici YoY",
+        "unit": "% YoY",
+        "source": "UST/FSO · archivio LIK25B25 VAR_m-12",
+        "source_series_id": "CH_FSO_CPI_DOMESTIC_YOY",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ],
+        "observations_sha256": "4ab41b6e1302c4f82100f88ee8f2fcb74933b56dcf37be76306e760d3c1ebcf6"
+      }
+    ],
+    "CAD": [
+      {
+        "label": "PIL reale · crescita trimestrale",
+        "unit": "% QoQ SA",
+        "source": "Statistics Canada · tabella 36-10-0104-01",
+        "source_series_id": "NGDPRSAXDCCAQ",
+        "periods": [
+          "2025-10-01",
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "83e00abc539b01eea90a77980c998297bcb5a4caa30768a66960960bf753f3b2"
+      },
+      {
+        "label": "PIL reale mensile",
+        "unit": "million chained 2017 CAD SAAR",
+        "source": "Statistics Canada · tabella 36-10-0434-01",
+        "source_series_id": "CA_REAL_GDP_M_history_value",
+        "periods": [
+          "2026-06",
+          "2026-07",
+          "2026-08",
+          "2026-09"
+        ],
+        "observations_sha256": "eec95bc7d90b7f651c529a9c7e8de992e95f2685ac530607503ef2a5722d5026"
+      },
+      {
+        "label": "PIL reale mensile · Beni",
+        "unit": "Milioni CAD concatenati 2017, SAAR",
+        "source": "Statistics Canada · tabella 36-10-0434-01",
+        "source_series_id": "v65201211",
+        "periods": [
+          "2026-06",
+          "2026-07",
+          "2026-08",
+          "2026-09"
+        ],
+        "observations_sha256": "bd656c1021263f5e4e78defe0180dcc50305674f531bc161d9a896726b2e6860"
+      },
+      {
+        "label": "PIL reale mensile · Servizi",
+        "unit": "Milioni CAD concatenati 2017, SAAR",
+        "source": "Statistics Canada · tabella 36-10-0434-01",
+        "source_series_id": "v65201212",
+        "periods": [
+          "2026-06",
+          "2026-07",
+          "2026-08",
+          "2026-09"
+        ],
+        "observations_sha256": "5583f800985d5aa0d538faffce512392430af2381d7b267744a07f0d6c0f5c6c"
+      },
+      {
+        "label": "Disoccupazione",
+        "unit": "%",
+        "source": "OCSE via FRED",
+        "source_series_id": "LRUNTTTTCAM156S",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01",
+          "2026-11-01"
+        ],
+        "observations_sha256": "39b995a5b9639956a4ee69bcc4d4e07bfdb8a7e7d6dff0ea19e23149174fff59"
+      },
+      {
+        "label": "Occupazione",
+        "unit": "thousand persons SA",
+        "source": "Statistics Canada · motore FX Quant",
+        "source_series_id": "CA_EMPLOYMENT_history_value",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ],
+        "observations_sha256": "f18bf01d5d66405437358570838c0bb98de1f26e7c092e748a78cad27960c6aa"
+      },
+      {
+        "label": "Permessi residenziali · abitazioni autorizzate",
+        "unit": "Number of units, SA",
+        "source": "Statistics Canada · Building permits",
+        "source_series_id": null,
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "cdf5378841027ba0ab44b158397f533a27dec4a899c912d43d63d5b2f6ec3372"
+      },
+      {
+        "label": "Salari orari medi · crescita annua",
+        "unit": "% YoY",
+        "source": "Statistics Canada · LFS",
+        "source_series_id": null,
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01",
+          "2026-11-01"
+        ],
+        "observations_sha256": "8563cff314362802e8c3b25ef64630a436442b1644cc3fbc234e7aebbf129e48"
+      },
+      {
+        "label": "CPI headline",
+        "unit": "% YoY",
+        "source": "Statistics Canada · CPI 2002=100 (via RateInflation); motore FX Quant",
+        "source_series_id": "CA_CPI_HEADLINE_YOY_history_value",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01",
+          "2026-11-01"
+        ],
+        "observations_sha256": "cb5bbccb9d220cb152a30ceaa1f1b9c863b33f70734408ee4133484bc88e78d0"
+      },
+      {
+        "label": "CPI median",
+        "unit": "percent YoY",
+        "source": "Statistics Canada · tabella 18-10-0256-01",
+        "source_series_id": "CA_CPI_MEDIAN_YOY_history_value",
+        "periods": [
+          "2026-07",
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "137bacd53e33407e765f5779572dac7c7c5b3aea6812287b8c3cf955bebc8b98"
+      },
+      {
+        "label": "CPI trim",
+        "unit": "percent YoY",
+        "source": "Statistics Canada · tabella 18-10-0256-01",
+        "source_series_id": "CA_CPI_TRIM_YOY_history_value",
+        "periods": [
+          "2026-07",
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "a4e0ac4e54c9ed2124c87dfe2ae64061aab6aa5e83345c76dfddf06d1ce1b4b2"
+      }
+    ],
+    "AUD": [
+      {
+        "label": "PIL reale QoQ",
+        "unit": "% QoQ, seasonally adjusted chain volume",
+        "source": "Australian Bureau of Statistics · archivio ufficiale",
+        "source_series_id": "A2304370T",
+        "periods": [
+          "2025-12",
+          "2026-03",
+          "2026-06",
+          "2026-09"
+        ],
+        "observations_sha256": "781ccbc6bfe424a82436a7fef2d4722ea06090a1122f01f74b99c367652fe328"
+      },
+      {
+        "label": "Consumi reali famiglie YoY",
+        "unit": "% YoY SA",
+        "source": "Australian Bureau of Statistics · archivio ufficiale",
+        "source_series_id": "DERIVED_A2304081W_YoY",
+        "periods": [
+          "2025-12",
+          "2026-03",
+          "2026-06",
+          "2026-09"
+        ],
+        "observations_sha256": "3d5a6054a9faecd1cb654a014db97f2cb9e2f271c7c655ef171497d916184896"
+      },
+      {
+        "label": "Disoccupazione",
+        "unit": "%",
+        "source": "ABS · A84423050A",
+        "source_series_id": "A84423050A",
+        "periods": [
+          "2026-07",
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "84f055da7107749d25efd89d810f1c1ea30334227fbcba93988ae941af199a2a"
+      },
+      {
+        "label": "Occupazione",
+        "unit": "thousand persons SA",
+        "source": "ABS · A84423043C",
+        "source_series_id": "A84423043C",
+        "periods": [
+          "2026-07",
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "d7184b205a094dcb8a525fd8927f07d46e8cdac29ac9cf544b8e7085cd98e715"
+      },
+      {
+        "label": "Permessi per nuove abitazioni",
+        "unit": "Number of units, SA",
+        "source": "ABS · Building Approvals",
+        "source_series_id": null,
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "ca19e86746aa4d2a82a6bb6e49082eb12de92a7facbaa284b37cd5e9e3719238"
+      },
+      {
+        "label": "CPI headline mensile",
+        "unit": "percent YoY",
+        "source": "ABS · Motore FX Quant",
+        "source_series_id": "AU_CPI_HEADLINE_M_YOY_context_value",
+        "periods": [
+          "2026-07",
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "cabd18e91a1205378c2f3418da20d54e9d2180024c009412eb87f15cc39dc116"
+      },
+      {
+        "label": "CPI trimmed mean trimestrale",
+        "unit": "percent YoY SA",
+        "source": "ABS/RBA · archivi caricati",
+        "source_series_id": "GCPIOCPMTMYP",
+        "periods": [
+          "2025-12",
+          "2026-03",
+          "2026-06",
+          "2026-09"
+        ],
+        "observations_sha256": "836f425eb97b810eb2ccea5fcf1a8eb72ac95b2dbc16778018febf55dee4f7f6"
+      },
+      {
+        "label": "CPI servizi mensile YoY",
+        "unit": "% YoY",
+        "source": "ABS · Consumer Price Index",
+        "source_series_id": "ABS_CPI_SERVICES_YOY_MONTHLY",
+        "periods": [
+          "2026-07",
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "d8dcc2578bf91a61aa3706dbaf2d10d2794c1d8439f824182cb3cf10477eee07"
+      },
+      {
+        "label": "CPI non-tradables YoY · RBA",
+        "unit": "% YoY",
+        "source": "ABS/RBA · archivi caricati",
+        "source_series_id": "GCPINTIYP",
+        "periods": [
+          "2025-12",
+          "2026-03",
+          "2026-06",
+          "2026-09"
+        ],
+        "observations_sha256": "2e72b69a7eac308a6a9000dce27dc4ac1eaec840dfc6f3183ef2350641eabce6"
+      }
+    ],
+    "NZD": [
+      {
+        "label": "PIL reale · crescita trimestrale",
+        "unit": "% QoQ SA",
+        "source": "OCSE / FRED",
+        "source_series_id": "NAEXKP01NZQ657S",
+        "periods": [
+          "2025-07-01",
+          "2025-10-01",
+          "2026-01-01",
+          "2026-04-01"
+        ],
+        "observations_sha256": "427dea391c94138990803bba6de967a1f8fa3a1d5032c89e4b1c527f64e2b8d0"
+      },
+      {
+        "label": "PIL reale YoY",
+        "unit": "percent y/y",
+        "source": "Motore FX Quant (fonte primaria non esposta)",
+        "source_series_id": "NZ_REAL_GDP_Q_history_value",
+        "periods": [
+          "2025-09-01",
+          "2025-12-01",
+          "2026-03-01",
+          "2026-06-01"
+        ],
+        "observations_sha256": "102c5e181cd5b80512121e569de29934bccdfca978f1df58885e916c0320f1f0"
+      },
+      {
+        "label": "Disoccupazione",
+        "unit": "%",
+        "source": "OCSE · Infra-Annual Labor Statistics / FRED",
+        "source_series_id": "LRUNTTTTNZQ156S",
+        "periods": [
+          "2025-12",
+          "2026-03",
+          "2026-06",
+          "2026-09"
+        ],
+        "observations_sha256": "d34180b211b5db005c9f1eb700e57cc565aa3a72ed10d985247d88d4cc913cf9"
+      },
+      {
+        "label": "Permessi per nuove abitazioni",
+        "unit": "Unità destagionalizzate",
+        "source": "Stats NZ",
+        "source_series_id": "BLDM.SFTZ1100A1S",
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "ead490b14da1b7b695dae5b932cfc1ad19abf3d3152f8c6f36e85f010963bbe8"
+      },
+      {
+        "label": "BNZ — PMI manifatturiero",
+        "unit": "Punti indice",
+        "source": "BNZ / BusinessNZ",
+        "source_series_id": "BNZ_PMI_SA",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ],
+        "observations_sha256": "b9fa8cba4782d1b8d8ea101780a7428488f9aa2c1db8dc2d793155da5bd58565"
+      },
+      {
+        "label": "BNZ — PMI nuovi ordini",
+        "unit": "Punti indice",
+        "source": "BNZ / BusinessNZ",
+        "source_series_id": "BNZ_PMI_ORDERS_SA",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ],
+        "observations_sha256": "9e905493d28a1e604e23771e48ea53a54ae28ae0cb1653b02d6b533f3c9ed12b"
+      },
+      {
+        "label": "CPI headline",
+        "unit": "% YoY",
+        "source": "OCSE via FRED + snapshot FX Quant",
+        "source_series_id": "CPALTT01NZQ659N",
+        "periods": [
+          "2025-12-01",
+          "2026-03-01",
+          "2026-06-01",
+          "2026-09-01"
+        ],
+        "observations_sha256": "d8f7cbc20829ce2b8e0ec9c0d9ca47635814e12d60dbd3de9aa91a069b592277"
+      },
+      {
+        "label": "CPI tradeables YoY",
+        "unit": "% YoY",
+        "source": "Stats NZ · tabelle ufficiali",
+        "source_series_id": "STATSNZ_CPI_TRADEABLES_YOY",
+        "periods": [
+          "2025-12",
+          "2026-03",
+          "2026-06",
+          "2026-09"
+        ],
+        "observations_sha256": "9499dc29e57fc6e7ef5219bd90d1d04986d039351d33e50a4dcec7923cc5c666"
+      },
+      {
+        "label": "CPI non-tradeables YoY",
+        "unit": "% YoY",
+        "source": "Stats NZ · tabelle ufficiali",
+        "source_series_id": "STATSNZ_CPI_NONTRADEABLES_YOY",
+        "periods": [
+          "2025-12",
+          "2026-03",
+          "2026-06",
+          "2026-09"
+        ],
+        "observations_sha256": "6d16c402214e81149ba5c58ae132e32e394dd89e1dd3a585217b148fe3ad1a7c"
+      }
+    ]
+  },
+  "forex_pairs": {
+    "AUDCAD": {
+      "window": [
+        "2026-12-02",
+        "2026-12-09"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "f7d9265016bf9387550dff9e85d8bb455383a4c6911846d73d9ce60307a100d7",
+      "fixing_observations_sha256": "7a7a16d0b2be07f0053b3fb0c66d42c811cc9c4d2f2bbb0dd0eb1085dead83cd"
+    },
+    "AUDCHF": {
+      "window": [
+        "2026-11-23",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "49b694f5dc79d54365ae40512d5e1da9abd8ff107e77a4bd8ca7fa2ae0f98054",
+      "fixing_observations_sha256": "f054546bbbc9e2737d9770d93df0b334aa780151fc3df221c9a3920b81cfddc6"
+    },
+    "AUDJPY": {
+      "window": [
+        "2026-12-02",
+        "2026-12-09"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "6d0a3350f35e3a571e80c7251b5879c33eff522c2b31c6c5056579053522aafe",
+      "fixing_observations_sha256": "4f6fadfde68d8eade251f972198b14a13e7b34094c64a1e0f8f6a2a250f52940"
+    },
+    "AUDNZD": {
+      "window": [
+        "2026-12-02",
+        "2026-12-09"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "4de37b254a6ba2ef95bdec0df83125373d0d2ae965fad802d8db19f8845c0cee",
+      "fixing_observations_sha256": "c478928d1779c8fa89dbc0ff046221646b56eab0914d4146a7c561a9a90e2979"
+    },
+    "AUDUSD": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "5002ec80cbb38fd9ae39320429325edbcfffdc8fdcadb8a3dc3ab8f2a45fcad1",
+      "fixing_observations_sha256": "cb77ba7b5dd7f78032d868ba5ee2a62f273cfbe6baefc371942cfedc7d561ae0"
+    },
+    "CADCHF": {
+      "window": [
+        "2026-11-23",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "8a73bf81467dc9e65e0a9bbcc1d905084cb21f5214216e73c256221cc2dfd92c",
+      "fixing_observations_sha256": "44e0d8451831ed3689f30f0c36e94c97cb20b38a4313fd9389694881e44a9bfb"
+    },
+    "CADJPY": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "2ca08dd1e830dddccf4a1077138c17ae39000d15e6d904401c6d51bd7ee35b7e",
+      "fixing_observations_sha256": "9413cc5a60dd1a60982aaab18034d2dabaa6da008fd3fa2cd75be5ece89d1cc8"
+    },
+    "CHFJPY": {
+      "window": [
+        "2026-11-20",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "a5efc84fbe79c88768af59e3d881a8f473d6cce41a5df9d06f2e7580f8ef1d90",
+      "fixing_observations_sha256": "041b93a81588c762e2cd1921d306034e7815bae226af8e838b5fbc6dfa0c3216"
+    },
+    "EURAUD": {
+      "window": [
+        "2026-12-02",
+        "2026-12-09"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "3bf5aaf8df5e5f476704e43dc4ed857edb235e9ac69b0204d03b5dffe2aaafbf",
+      "fixing_observations_sha256": "fd022fe2b98ec502427011fbcdf1c6e35fe5ac02537394a09b1272c1ddbeed3f"
+    },
+    "EURCAD": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "3d5d4965d29aec93a86e02a88f40c390de37294f87ffa02c0c372db65d8a4405",
+      "fixing_observations_sha256": "a058b0b039533aa0cd061a3c90ebbc25689e58635b3dc95504cd20b5a94425df"
+    },
+    "EURCHF": {
+      "window": [
+        "2026-11-23",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "bea1912313cd0941a91639c7b11f3dce3236ef4cff82b3f8a7a706484041d32b",
+      "fixing_observations_sha256": "d42b3ccc5f1a9d6a643bd8ab61beb0be92eb025a54945118b3b186e68f2c325d"
+    },
+    "EURGBP": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "48d1e24c1fa963b8bfde3a9b1619f9758188f5f8a8be8dec7b1d44c722e8efe1",
+      "fixing_observations_sha256": "614c52f49562899b87392a3f6fa83f8c930436850ef773c2d4e596dc78c74848"
+    },
+    "EURJPY": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "e4f658e7b544bf2f733f63bf5aeb35d322e68de58c0180ae2f3b89e4418234d8",
+      "fixing_observations_sha256": "a1103e93f220dfebc8ae3ae9b8369dc0ed5ad8dd004e96b0c2c72d22ce0f05a5"
+    },
+    "EURNZD": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "ec10f6d34582651bb4c1bd5fedc6abf463b4cb41905083fd0e2b3b19c2c01ba4",
+      "fixing_observations_sha256": "81a29eac4fe2d2ae5af1b7a2fc5cb663909ea6008ff44dc3b92f961f3e838fb0"
+    },
+    "EURUSD": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "5dd40b204196c38a00e08829d3dd522e2f981645d6d7b6546ffc24313103d6ca",
+      "fixing_observations_sha256": "4d8c1426bc1346b91b2081f3a93e9dcaacc8b815ae8ed72c3dc1358a30e2428a"
+    },
+    "GBPAUD": {
+      "window": [
+        "2026-12-02",
+        "2026-12-09"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "5fdeff45c8d2a9158931fd4b3f7b4f2f28af01eac987e8e2bb9b2ef4ea9d3ec4",
+      "fixing_observations_sha256": "1d3bfd8cac791e5f0de4025c912064328a3ec35c9a4372c950c16104199a8038"
+    },
+    "GBPCAD": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "57ba415204c73c7b3b3d388b23daec7c06442627916dc44e7c0b650bcdedcf7b",
+      "fixing_observations_sha256": "c9c42dc8626e9055155392ffb7a2862208a3ab8fa516a2ae95e4dbc53fada29c"
+    },
+    "GBPCHF": {
+      "window": [
+        "2026-11-23",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "3c368f3f2975cdb03ed2163f07390031e377c6dbfea705dae9dd43b3e1af6811",
+      "fixing_observations_sha256": "c362607e2a4aac23fe2a6416789633104f7148e6fc74cfc3e2d2376ca2ce7197"
+    },
+    "GBPJPY": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "e11c4a169c32de4e3c60e294544945d7894fd2c0d56a6bafb43cfeef35dc931b",
+      "fixing_observations_sha256": "4b09653bca76acea4753f7fefb95d53ed64f0b63076788fd735cc7977ae6c335"
+    },
+    "GBPNZD": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "a267602afdd94274d3f0e73cafdcc0e4fb2477287a38a9ac0a7cf00a769b7e99",
+      "fixing_observations_sha256": "035e2ca43e5ea87934a3905b5fb67ac40b844f79aeaf7a3c01f25215e00ec67b"
+    },
+    "GBPUSD": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "ce85a11e448e4b0238ec465485a070b81e4bea5794090f4b00a65b9aaf0acc7a",
+      "fixing_observations_sha256": "5b435f297635662d3b70a4b2db450ed6e67bc23e18f9aed1627663c1517e38d8"
+    },
+    "NZDCAD": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "32deffb8f3e841ab98303985fa4386f9e97f0fffe2385452268b760f2de2c072",
+      "fixing_observations_sha256": "f46bc1c4b9dea6839cce87bb19e3fcdb190e0a31eed81cc8b53f20e36378804d"
+    },
+    "NZDCHF": {
+      "window": [
+        "2026-11-23",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "9df05ebdaf2d4e70c7a36dc635be56952c2b51e945ca0cd8d5469022fc5977c8",
+      "fixing_observations_sha256": "d3ca8a86d4c50f4f101a3a5ae1a96ad91d2179a4ed109d8a23555023e50bc8a8"
+    },
+    "NZDJPY": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "a6844a33d4e6e1cd5a5bc0cf6705ae5aee61458383f162ff83b7090c848a66e2",
+      "fixing_observations_sha256": "596476234b5924bfbdba3fae3c57c5da9788f7441957085c7826bc006299d200"
+    },
+    "NZDUSD": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "down",
+      "recent_fixing_direction": "down",
+      "wider_fixing_direction": "down",
+      "window_observations_sha256": "273e9d5662f97333911a047682dc12b24ce37c6a2954d0037596f4a9a9614c26",
+      "fixing_observations_sha256": "745f648d650f4482bfdd17ca408a34a7420407e3a9b046a9cf4ee7ef14afe630"
+    },
+    "USDCAD": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "down",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "548ae9caa853180c74cb30d2ea935bacdc7361a6c73a63625522a8d3b2cd61a3",
+      "fixing_observations_sha256": "5a18c7c8b6a30805605eb78aed7893f8beea28cd3d3465beb89de1322da5ec4a"
+    },
+    "USDCHF": {
+      "window": [
+        "2026-11-20",
+        "2026-11-30"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "d376fac39eccabbeec226d0d56380c9e397b6aff073193cfd97019db656eb857",
+      "fixing_observations_sha256": "dbc3803cbde2b6c3e30a00b7a7c2a1099b5f4be05546cd0c9addd4763e1df026"
+    },
+    "USDJPY": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "fixing": "2026-12-16",
+      "spread_direction": "up",
+      "window_price_direction": "up",
+      "recent_fixing_direction": "up",
+      "wider_fixing_direction": "up",
+      "window_observations_sha256": "7635bdbdebd8bba06ce277a0c4b0ec5cf074d1702b8639d491b04ac58d4115e4",
+      "fixing_observations_sha256": "0a82235b29f0c74387d867663c922562b8f844d67f1f620393a87ad3a921cb38"
+    }
+  },
+  "pricing_archive_sha256": "3da45fbe79c9d62fd0e2489813081312b2f11b36e71424c31e2d5debde24ae63",
+  "curve_archive_sha256": "8c9a82b247705cb51228abc4e055a4aef3c030b910541885d33081d6a4b0534e",
+  "rates": {
+    "USD": {
+      "window": [
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "short_direction": "up",
+      "long_direction": "up",
+      "slope_direction": "down"
+    },
+    "EUR": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "short_direction": "down",
+      "long_direction": "down",
+      "slope_direction": "down"
+    },
+    "GBP": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "short_direction": "down",
+      "long_direction": "down",
+      "slope_direction": "up"
+    },
+    "JPY": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "short_direction": "down",
+      "long_direction": "down",
+      "slope_direction": "down"
+    },
+    "CHF": {
+      "window": [
+        "2026-11-23",
+        "2026-11-30"
+      ],
+      "short_direction": "up",
+      "long_direction": "flat",
+      "slope_direction": "down"
+    },
+    "CAD": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "short_direction": "down",
+      "long_direction": "down",
+      "slope_direction": "up"
+    },
+    "AUD": {
+      "window": [
+        "2026-12-02",
+        "2026-12-09"
+      ],
+      "short_direction": "down",
+      "long_direction": "down",
+      "slope_direction": "down"
+    },
+    "NZD": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "short_direction": "down",
+      "long_direction": "down",
+      "slope_direction": "down"
+    }
+  },
+  "cot_archive_sha256": "24b42bf0352392d67f7750ac984e6e44ca3dab331eabc9d0fd7476010b7feb00",
+  "calendar_archive_sha256": "9e3bc0ed13d7cfefadcd69717980abc81d58b10c65c718c815cf6d70b5d60067",
+  "calendar_coverage_sha256": "c7045891444b01a52068d290b6388dc83a62573daabb29d8fd35fb8ccea24f57",
+  "cot": {
+    "USD": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "b8040b5d5cdfd561295503ca23b67d45cf561e805072fe2d4811b5c8d22ae36b"
+    },
+    "EUR": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "c5c206db84f2352552ec83c60f82d87e49c1d592cb5e5274f04c2621316b7858"
+    },
+    "GBP": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "dac5faed47a904aa05aa215df0b2cf35febc3d842cf94407ebe8a26926b30783"
+    },
+    "JPY": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "ae4901e62136fe1ea1e008a4cdab26b056d027ffc0e4e4c2dd1e8b34319cd89e"
+    },
+    "CHF": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "416d36dcb051a9050ce101dc29ac11d4f5f04ecd7215659790fa3c2d37020acb"
+    },
+    "CAD": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "9af5d40adc7c8b845378b4cfa83f7fa5ef3412788f3d0e9c12d49f7d28cbfa06"
+    },
+    "AUD": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "20a4103ba08e86ca8f42edb72d9767c29541f9b45062d2dbd8f0676b4d6e2b9d"
+    },
+    "NZD": {
+      "date": "2026-12-08",
+      "last_five_weeks_sha256": "ad817a437d6cf4db68c2a3eb856b13209a45988d5a7af81b6666970c288a27c3"
+    }
+  },
+  "liquidity": {
+    "USD": [
+      {
+        "label": "M2",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "b8d1a381f07fdc6a17ed9e5418db720cf89a0b6ef6867ab9a5e8402dd6d0a15b"
+      },
+      {
+        "label": "Credito bancario totale",
+        "periods": [
+          "2026-11-11",
+          "2026-11-18",
+          "2026-11-25"
+        ],
+        "observations_sha256": "06664ab30d9e05b12a10a73342bf6923b014f28425c637d9d05a94102bd06986"
+      },
+      {
+        "label": "SLOOS — standard credito imprese",
+        "periods": [
+          "2026-04-01",
+          "2026-07-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "e640b1816acf3d72676cf1fe288904c4059ede79f73f8f8774245de4bfb9b1fc"
+      }
+    ],
+    "EUR": [
+      {
+        "label": "Liquidità in eccesso",
+        "periods": [
+          "2026-12-13",
+          "2026-12-14",
+          "2026-12-15"
+        ],
+        "observations_sha256": "d7a3ca0c7fdd2799bd7d62e03ecf56bad6f995ea01acc6d77a8a9e6af3c6b5de"
+      },
+      {
+        "label": "M3",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "c1691d0c91aefec8cc332a0637d01692e191c1274f7851f5cac57a3687b6c685"
+      },
+      {
+        "label": "Prestiti imprese",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "6b5cb023b42dc22293b25e41f48eeab119c185a751130f46ea744fba0d426a73"
+      },
+      {
+        "label": "BLS — standard credito imprese",
+        "periods": [
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "be67f14757cb5659a924529a332d93f917c1bae1de4d8fc79db6bf26e534edb9"
+      }
+    ],
+    "GBP": [
+      {
+        "label": "BoE — reserve balances",
+        "periods": [
+          "2026-11-18",
+          "2026-11-25",
+          "2026-12-02"
+        ],
+        "observations_sha256": "a1379556dbffda758c72f5daef6db1960246267d14e5c19c4654780d773778f4"
+      },
+      {
+        "label": "Credito garantito / secured lending YoY",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "96a193908da4b194a2ca8483e493c6a74542d7b621da6b9ed3741b5d3fa86129"
+      },
+      {
+        "label": "Disponibilità credito corporate",
+        "periods": [
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "96ab7f8daa9ac1be2d88a33b661faaf778fd998d2123d42454e4059b2ffef36b"
+      }
+    ],
+    "JPY": [
+      {
+        "label": "BoJ — reserve balances",
+        "periods": [
+          "2026-09-01",
+          "2026-10-01",
+          "2026-11-01"
+        ],
+        "observations_sha256": "3676adfdc154f0ede549f86c6480f2f4d61b788fcfb6573fdc8df89e45dc57d8"
+      },
+      {
+        "label": "M3",
+        "periods": [
+          "2026-09-01",
+          "2026-10-01",
+          "2026-11-01"
+        ],
+        "observations_sha256": "c2bb5cecfc7954db7ddb1d1ae91627062ff1f3a5720124ea2007f972eb13794f"
+      },
+      {
+        "label": "Credito bancario",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "191a6e4ea3036dbe2a78ae763a0eeb2b5a933340a33a67c25432d3830c28facf"
+      },
+      {
+        "label": "Tankan — lending attitude",
+        "periods": [
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "ed14fc0847d42422ccbbe4f53b49971dffc04be5ca8e858002dd41c4e04c91b6"
+      }
+    ],
+    "CHF": [
+      {
+        "label": "SNB — sight deposits",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "5a59d7c59426544def3bb9727eaac1a8ebc76c73a04ebea09b5149f5ec981d11"
+      },
+      {
+        "label": "M3",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "231b81f43b185a9fe8b743db3bca6fb69a0b857ff534f835383c7839a1bc46c3"
+      },
+      {
+        "label": "Credito bancario",
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01"
+        ],
+        "observations_sha256": "9451165ae61f326737dc745a0fd58d31cb1c3ccad33fe1cd0bbe93321dcd17b0"
+      }
+    ],
+    "CAD": [
+      {
+        "label": "Settlement balances",
+        "periods": [
+          "2026-09-01",
+          "2026-10-01",
+          "2026-11-01"
+        ],
+        "observations_sha256": "c82fe61b2b035b0510b37e45a7cd32161c47eeb28ca987e73332960978ae4589"
+      },
+      {
+        "label": "M2++",
+        "periods": [
+          "2026-07-01",
+          "2026-08-01",
+          "2026-09-01"
+        ],
+        "observations_sha256": "934da23f5a8bdb19535abbdcd1b273e53beca4f25679001469b9dfc33b53f3d2"
+      },
+      {
+        "label": "Prestiti alle imprese",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "bdf4610c5644da5ed376d084c27b09e63e3c32bf9eb9d0ebfc3b10038a4023e0"
+      },
+      {
+        "label": "SLOS — condizioni credito imprese",
+        "periods": [
+          "2026-01-01",
+          "2026-04-01",
+          "2026-07-01"
+        ],
+        "observations_sha256": "7abe66e39d628035be2406c521e25c43bb41dae0a981142a3c5eb926212a27f1"
+      }
+    ],
+    "AUD": [
+      {
+        "label": "Exchange Settlement balances",
+        "periods": [
+          "2026-11-18",
+          "2026-11-25",
+          "2026-12-02"
+        ],
+        "observations_sha256": "2fa81697030292daaa36d269eae66838188c94ea490577504cb1f45391bf9642"
+      },
+      {
+        "label": "Broad money",
+        "periods": [
+          "2026-08-31",
+          "2026-09-30",
+          "2026-10-31"
+        ],
+        "observations_sha256": "c0213155d2b917d10c8a3176c79e91b6ef4fb6d7e63066cbc90c000473a24046"
+      },
+      {
+        "label": "Credito imprese",
+        "periods": [
+          "2026-08-31",
+          "2026-09-30",
+          "2026-10-31"
+        ],
+        "observations_sha256": "0a75c19635c7d025285e12e80bd584113c0e28d546180865acaaccabe32b453b"
+      }
+    ],
+    "NZD": [
+      {
+        "label": "Average settlement cash",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "7cbf9ae9af3d25d9fa1e5fd603b21ccbc6b4b996a41c84d1335bce79c77f1336"
+      },
+      {
+        "label": "Broad money",
+        "periods": [
+          "2026-08-01",
+          "2026-09-01",
+          "2026-10-01"
+        ],
+        "observations_sha256": "a07c82fd080f58fde7742ba63aa1b9b4ff927c2da4ca6e533c278f486e783350"
+      },
+      {
+        "label": "Private sector credit",
+        "periods": [
+          "2026-08",
+          "2026-09",
+          "2026-10"
+        ],
+        "observations_sha256": "3801d2103867be3f89a96e5b55d6dc9359e86442a4bfb2db365af7e9733404b7"
+      }
+    ]
+  },
+  "cross": {
+    "overview": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "prior_start": "2026-11-30",
+      "observations_sha256": "3a6e92766c6bca844929cad6a7ec5eb9dd528f018153d711ff52ca612a275570"
+    },
+    "equity": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "prior_start": "2026-12-01",
+      "observations_sha256": "48d52dff4186a2fa2393f8179a31c41461cd1f6d04f87ac6aab28edfcdecfe56"
+    },
+    "vol": {
+      "window": [
+        "2026-12-08",
+        "2026-12-15"
+      ],
+      "prior_start": "2026-12-01",
+      "observations_sha256": "f1f8c5c7fe5aaa3838568962596c894ef0e38fc20728b3d5514114f6ed82a3e2"
+    },
+    "credit": {
+      "window": [
+        "2026-12-07",
+        "2026-12-14"
+      ],
+      "prior_start": "2026-11-30",
+      "observations_sha256": "11484e377c9c514881ed5d6dfdf727e09cd20caebc988b0c189fd3c12142364a"
+    }
+  },
+  "calendar_editorial_events": [
+    "2026-12-17|AUD|Mercato del lavoro",
+    "2026-12-17|GBP|Decisione Bank of England",
+    "2026-12-17|EUR|Decisione BCE e proiezioni",
+    "2026-12-17|EUR|HICP · inflazione finale a/a",
+    "2026-12-18|JPY|Decisione Bank of Japan",
+    "2026-12-23|CAD|PIL mensile reale",
+    "2026-12-23|USD|Redditi, spesa e deflatore PCE",
+    "2026-12-30|USD|Verbali FOMC",
+    "2027-01-05|CHF|CPI · inflazione al consumo",
+    "2027-01-05|USD|ISM manifatturiero"
+  ]
+}
