@@ -19,7 +19,7 @@ def validate_edition(edition):
     if edition['schema'] != 1 or edition['status'] not in {'owner_approved_pilot','desk_draft'}:
         raise ValueError('Editorial edition schema/status')
     datetime.date.fromisoformat(edition['as_of'])
-    if not re.fullmatch(r'[0-9a-f]{64}', edition['snapshot_sha256']):
+    if any(not re.fullmatch(r'[0-9a-f]{64}', edition[k]) for k in ('snapshot_sha256','pricing_archive_sha256')):
         raise ValueError('Editorial snapshot hash')
     for section in ('control', *COUNTRIES):
         required = {'title','macro','policy','fx','watch'} | ({'lead'} if section == 'control' else set())
@@ -33,6 +33,11 @@ def validate_edition(edition):
             raise ValueError('Unapproved machine language or numeric prose')
     if set(edition['scope']) != {'control', *COUNTRIES}:
         raise ValueError('Unexpected edition scope')
+    if set(edition['banks']) != set(COUNTRIES):
+        raise ValueError('Editorial bank coverage')
+    for row in edition['banks'].values():
+        if set(row) != {'title','want','can','price','watch'} or any(not isinstance(v,str) or not v.strip() or re.search(r'\d|velocità normalizzata|diffusione del ciclo|punteggio|score|z-score',v,re.I) for v in row.values()):
+            raise ValueError('Editorial bank narrative')
     return edition
 
 def snapshot_hash(blob):
@@ -50,9 +55,9 @@ const fxqEditorialSignatureV1=(c=null)=>JSON.stringify(
  ])])
 );
 const fxqEditorialInitialV1=Object.fromEntries(Object.keys(fxqEditorialEditionV1.scope).map(k=>[k,fxqEditorialSignatureV1(k==='control'?null:k)]));
-function fxqEditorialStampV1(key){
+function fxqEditorialStampV1(key,bank=false){
  const e=fxqEditorialEditionV1, current=fxqEditorialSignatureV1(key==='control'?null:key);
- const changed=!e.archive_match||current!==fxqEditorialInitialV1[key];
+ const changed=!e.archive_match||current!==fxqEditorialInitialV1[key]||(bank&&!e.pricing_archive_match);
  const date=e.as_of.split('-').reverse().join('/');
  return 'Analisi del '+date+' · '+(changed?'Dati successivamente aggiornati o archivio differente: lettura storica, in attesa di revisione del desk.':'Edizione del desk basata sull’archivio verificato; non è un’analisi live.');
 }
@@ -105,6 +110,34 @@ portfolio=function(){
  fxqEditorialTextV1(t.content,'.c2-edition small','Analisi del '+fxqEditorialEditionV1.as_of.split('-').reverse().join('/'));
  return t.innerHTML;
 };
+// Preserve model outputs in quantitative panels; only replace the editorial
+// texts and dates in the existing bank hero, without changing its layout.
+const fxqEditorialPriorBankReadV1=fxqBankNarrativeV1;
+fxqBankNarrativeV1=function(c,b,m,p,archive){
+ const e=fxqEditorialEditionV1.banks[c];return e?{want:e.want,can:e.can,price:e.price,watch:e.watch}:fxqEditorialPriorBankReadV1(c,b,m,p,archive);
+};
+const fxqEditorialPriorSectionV1=section;
+section=function(id){
+ const html=fxqEditorialPriorSectionV1(id);
+ if(id!=='banks')return html;
+ const c=state.ccy,e=fxqEditorialEditionV1.banks[c],t=document.createElement('template');t.innerHTML=html;
+ if(!e)return html;
+ const hero=t.content.querySelector('.bv01-hero');
+ if(!hero)throw new Error('Editorial bank hero');
+ fxqEditorialTextV1(hero,'.mv02-title',e.title);
+ fxqEditorialTextV1(hero,'.mv03-date',fxqEditorialStampV1(c,true));
+ const watch=hero.querySelector('.bv01-watch');
+ if(!watch)throw new Error('Editorial bank watch');
+ const grid=watch.querySelector('.mv02-watch');
+ if(!grid)throw new Error('Editorial bank watch grid');
+ const items=fxqEditorialEditionV1.scope[c].watch;
+ grid.replaceChildren(...items.map(([label,name,why])=>{
+  const card=document.createElement('article'),title=document.createElement('strong'),p=document.createElement('p');
+  title.textContent=name;p.textContent=why;card.append(title,p);return card;
+ }));
+ watch.querySelector(':scope > p.note')?.remove();
+ return t.innerHTML;
+};
 // Prior integrations render before this extension. Render again using the
 // existing navigation and mount logic; no new intervals or requests.
 render();
@@ -122,7 +155,13 @@ def integrate_editorial(out, root=ROOT):
             for label, _, _why in edition['scope'][c]['watch']:
                 if labels.count(label) != 1:
                     raise ValueError(f'Editorial watch link is not unique: {c} {label}')
-    info = dict(edition, archive_match=initial == edition['snapshot_sha256'])
+    pricing_marker=b'const fxqArchivedPricingDeskV1='
+    if out.count(pricing_marker)!=1:
+        raise ValueError('Editorial archived pricing anchor')
+    pricing_text=out.split(pricing_marker,1)[1].decode('utf-8')
+    _,end=json.JSONDecoder().raw_decode(pricing_text)
+    pricing_hash=hashlib.sha256(pricing_text[:end].encode('utf-8')).hexdigest()
+    info = dict(edition, archive_match=initial == edition['snapshot_sha256'],pricing_archive_match=pricing_hash==edition['pricing_archive_sha256'])
     # Serialize as script-safe JSON; text is applied via textContent or existing esc.
     payload = (MARKER.decode()+json.dumps(info,ensure_ascii=False).replace('<','\\u003c')+';\n'+JS).encode('utf-8')
     css=(root/'visual28_editorial_typography_v1.css').read_bytes()
@@ -131,4 +170,4 @@ def integrate_editorial(out, root=ROOT):
     result=out.replace(ANCHOR,b'\n'+payload+b'\n'+ANCHOR,1).replace(b'</head>',b'<style>'+css+b'</style></head>',1)
     if snapshot_hash(result)!=initial:
         raise ValueError('Editorial layer altered data')
-    return result, {'as_of':edition['as_of'],'archive_match':info['archive_match'],'scope':sorted(edition['scope']),'automation':'edition_consumption_only'}
+    return result, {'as_of':edition['as_of'],'archive_match':info['archive_match'],'pricing_archive_match':info['pricing_archive_match'],'scope':sorted(edition['scope']),'banks':sorted(edition['banks']),'automation':'edition_consumption_only'}
