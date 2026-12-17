@@ -9,11 +9,11 @@ from tools.visual28_editorial_v1 import ANCHOR, COUNTRIES, MARKER, SNAP, integra
 
 ROOT=Path(__file__).resolve().parents[1]/'tools'
 def fixture(snapshot):
-    return b'<html><head><style>.hero{background:url(data:image/png;base64,abc)}</style></head><body><script id="snapshot" type="application/json">'+snapshot+b'</script><script>const fxqArchivedPricingDeskV1={};void 0;'+ANCHOR+b'\n</script></body></html>'
+    return b'<html><head><style>.hero{background:url(data:image/png;base64,abc)}</style></head><body><script id="snapshot" type="application/json">'+snapshot+b'</script><script>const fxqArchivedPricingDeskV1={};const fxqArchivedCurveDeskV1={};void 0;'+ANCHOR+b'\n</script></body></html>'
 
 def mock_snapshot():
     edition=json.loads((ROOT/'visual28_editorial_edition_v1.json').read_text())
-    return json.dumps({'macro':{c:[{'label':label} for label,_,_why in edition['scope'][c]['watch']] for c in COUNTRIES}}).encode()
+    return json.dumps({'macro':{c:[{'label':label} for label,_,_why in edition['scope'][c]['watch']] for c in COUNTRIES},'fx':{'pairs':edition['forex']['pairs']}}).encode()
 
 class EditorialTests(unittest.TestCase):
     def stage(self, directory, snapshot):
@@ -21,6 +21,7 @@ class EditorialTests(unittest.TestCase):
         edition=json.loads((ROOT/'visual28_editorial_edition_v1.json').read_text())
         edition['snapshot_sha256']=hashlib.sha256(snapshot).hexdigest()
         edition['pricing_archive_sha256']=hashlib.sha256(b'{}').hexdigest()
+        edition['curve_archive_sha256']=hashlib.sha256(b'{}').hexdigest()
         (root/'visual28_editorial_edition_v1.json').write_text(json.dumps(edition))
         (root/'visual28_editorial_typography_v1.css').write_bytes((ROOT/'visual28_editorial_typography_v1.css').read_bytes())
         return root
@@ -31,6 +32,9 @@ class EditorialTests(unittest.TestCase):
             out,receipt=integrate_editorial(src,root)
             self.assertTrue(receipt['archive_match'])
             self.assertTrue(receipt['pricing_archive_match'])
+            self.assertTrue(receipt['curve_archive_match'])
+            self.assertEqual(receipt['forex_pairs'],28)
+            self.assertEqual(set(receipt['rates']),{'global',*COUNTRIES})
             self.assertEqual(set(receipt['banks']),set(COUNTRIES))
             self.assertEqual(set(receipt['scope']), {'control', *COUNTRIES})
             self.assertEqual(SNAP.search(src)[1],SNAP.search(out)[1])
@@ -65,6 +69,14 @@ class EditorialTests(unittest.TestCase):
             self.assertTrue(receipt['archive_match'])
             self.assertFalse(receipt['pricing_archive_match'])
             self.assertIn(b'"pricing_archive_match": false',out)
+    def test_curve_only_change_is_flagged(self):
+        src=fixture(mock_snapshot()).replace(b'fxqArchivedCurveDeskV1={}',b'fxqArchivedCurveDeskV1={"changed":true}')
+        with tempfile.TemporaryDirectory() as d:
+            root=self.stage(d,SNAP.search(src)[1])
+            out,receipt=integrate_editorial(src,root)
+            self.assertTrue(receipt['archive_match'])
+            self.assertFalse(receipt['curve_archive_match'])
+            self.assertIn(b'"curve_archive_match": false',out)
     def test_missing_anchor_fails(self):
         with tempfile.TemporaryDirectory() as d:
             root=self.stage(d,b'{"macro":{}}')
