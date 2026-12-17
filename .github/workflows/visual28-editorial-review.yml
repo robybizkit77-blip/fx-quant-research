@@ -39,5 +39,12 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --disable-pip-version-check playwright==1.51.0
-          python -m validation.visual28_editorial_browser_v1 "$RUNNER_TEMP/visual28-editorial.html"
+          python -m validation.visual28_editorial_browser_v1 "$RUNNER_TEMP/visual28-editorial.html" --screenshots "$RUNNER_TEMP/editorial-evidence"
           python -m validation.visual28_dark_desk_browser_v1 --html "$RUNNER_TEMP/visual28-editorial.html"
+
+      - name: Save screenshot evidence (no HTML or data files)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-desk-editorial-evidence
+          path: ${{ runner.temp }}/editorial-evidence/*.png
+          retention-days: 1
