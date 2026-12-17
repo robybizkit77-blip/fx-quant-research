@@ -8,7 +8,8 @@ import threading
 from urllib.parse import quote
 from playwright.sync_api import sync_playwright
 
-def check(path):
+def check(path,screenshots=None):
+    if screenshots:screenshots.mkdir(parents=True,exist_ok=True)
     handler=functools.partial(SimpleHTTPRequestHandler,directory=str(path.resolve().parent))
     server=ThreadingHTTPServer(('127.0.0.1',0),handler)
     threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -27,6 +28,7 @@ def check(path):
                 assert 'Il dollaro tiene' in page.locator('.c2-open h2').inner_text()
                 assert '16/12/2026' in page.locator('.c2-open .c2-meta').inner_text()
                 assert page.locator('.c2-open h2').evaluate('e=>getComputedStyle(e).fontFamily').startswith('Inter')
+                if screenshots:page.screenshot(path=str(screenshots/f'Control-Room-{width}.png'),animations='disabled')
                 countries=['USD','EUR','GBP','JPY','CHF','CAD','AUD','NZD']
                 for c in countries:
                     page.evaluate("(c)=>{state.ccy=c;navigateSection('macro')}",c)
@@ -39,12 +41,14 @@ def check(path):
                     assert '16/12/2026' in page.locator('#macro-editorial .fxq-edition-stamp').inner_text()
                     assert 'data:image/' in page.locator('.m07.mv01>.mv-top').evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+                    if screenshots and c=='USD':page.screenshot(path=str(screenshots/f'Macro-USA-{width}.png'),animations='disabled')
                     page.evaluate("()=>navigateSection('banks')")
                     bank=page.evaluate("(c)=>fxqEditorialEditionV1.banks[c]",c)
                     assert page.locator('.bv01-hero .mv02-title').inner_text()==bank['title']
                     assert bank['want'] in page.locator('.bv01-drivers article').nth(0).inner_text()
                     assert bank['price'] in page.locator('.bv01-drivers article').nth(2).inner_text()
                     assert '16/12/2026' in page.locator('.bv01-hero .mv03-date').inner_text()
+                    if screenshots and c=='USD':page.screenshot(path=str(screenshots/f'Fed-{width}.png'),animations='disabled')
                     page.evaluate("()=>navigateSection('desk')")
                     assert page.locator('.c3-detail h3').inner_text()==edition['title']
                 page.evaluate("()=>{rv02.advanced=false;rv10UI.page='global';navigateSection('rates')}")
@@ -65,6 +69,7 @@ def check(path):
                     assert e['market'] in hero.inner_text()
                     assert e['price'] in hero.inner_text()
                     assert hero.locator('.fxq-edition-stamp').is_visible()
+                    if screenshots and pair=='EURUSD':page.screenshot(path=str(screenshots/f'EURUSD-{width}.png'),animations='disabled')
                 for c in countries:
                     page.evaluate("(c)=>{state.cotCurrency=c;navigateSection('cot')}",c)
                     e=page.evaluate("(c)=>fxqEditorialEditionV1.cot[c]",c)
@@ -96,4 +101,4 @@ def check(path):
     finally:
         server.shutdown();server.server_close()
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('html',type=Path);check(p.parse_args().html)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('html',type=Path);p.add_argument('--screenshots',type=Path);a=p.parse_args();check(a.html,a.screenshots)
