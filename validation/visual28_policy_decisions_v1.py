@@ -56,7 +56,7 @@ def apply(out,receipt):
         need(all(b.get(k)==v for k,v in p.items()),'previous decision mismatch')
         history=copy.deepcopy(b.get('policy_decision_history',[]))
         need(not history or history[-1]['last_date']<b['last_date'],'history chronology')
-        history.append({k:copy.deepcopy(b[k]) for k in FIELDS|EFFECTIVE_FIELDS|{'official_source_url'} if k in b})
+        history.append({k:copy.deepcopy(b[k]) for k in sorted(FIELDS|EFFECTIVE_FIELDS|{'official_source_url'}) if k in b})
         out['banks'][c]={**{k:v for k,v in b.items() if k not in EFFECTIVE_FIELDS},**want,'policy_decision_history':history}
         rows.append({'currency':c,'date':u['last_date'],'rate':want['rate'],'previous_date':p['last_date'],'source':u['policy_decision_source']})
     return {'added':len(rows),'rows':rows}
