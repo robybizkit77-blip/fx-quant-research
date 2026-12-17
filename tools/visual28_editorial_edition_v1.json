@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "as_of": "2026-12-16",
+  "snapshot_sha256": "4a746cb4b387382dbfb08a82ae374961e01feb21d7bb2943719cde456b064fda",
+  "status": "owner_approved_pilot",
+  "scope": {
+    "control": {
+      "title": "Il dollaro tiene, ma il quadro globale rimane selettivo",
+      "lead": "Dollaro e yen mostrano una buona tenuta relativa, mentre sterlina e dollaro australiano faticano. Non leggerei questa dinamica come una semplice corsa verso il dollaro: la debolezza delle azioni e l’aumento della volatilità suggeriscono anche una maggiore prudenza. Occorre capire quanto della forza delle singole valute dipenda dai tassi e quanto dal clima di rischio.",
+      "macro": "Negli Stati Uniti la crescita ha recuperato e la disoccupazione è scesa, ma l’immobiliare si sta indebolendo e l’ultimo dato sui consumi reali ha perso slancio. In Australia, le fragilità del lavoro e dell’immobiliare rendono la domanda interna più vulnerabile. Il punto è capire dove il costo del denaro stia iniziando a pesare maggiormente.",
+      "policy": "Il rallentamento di alcune componenti della domanda convive con pressioni sui prezzi ancora presenti. Una banca centrale può avere ragioni per valutare un allentamento senza avere ancora abbastanza margine per procedere. La prossima conferma arriverà dalla capacità dell’inflazione di moderarsi mentre il mercato del lavoro si raffredda.",
+      "fx": "Non basta individuare una divergenza economica per trasformarla in un’opportunità. Se il differenziale dei rendimenti a breve si muove contro una valuta e il cambio non conferma la tesi macro, non forzerei la lettura. Per distinguere la forza del dollaro da una semplice fase difensiva, osserverei se il vantaggio relativo dei tassi rimane anche quando il rischio si stabilizza.",
+      "watch": [
+        [
+          "Rendimenti a breve",
+          "Per capire se il mercato sta davvero cambiando le attese sulle banche centrali."
+        ],
+        [
+          "Azioni, volatilità e credito",
+          "Per verificare se la prudenza è diffusa oppure limitata a una parte del mercato."
+        ],
+        [
+          "Consumi e lavoro USA",
+          "Per distinguere una pausa della domanda da un rallentamento più persistente."
+        ]
+      ]
+    },
+    "USD": {
+      "title": "La crescita tiene, ma la domanda non è al riparo dal costo del denaro",
+      "macro": "Il recupero del PIL e il calo della disoccupazione indicano che l’economia americana non ha ancora ceduto. Tuttavia, l’ultimo dato dei consumi reali si è indebolito e la flessione dei permessi edilizi segnala una minore propensione a investire nel settore residenziale. È un quadro compatibile con il peso dei finanziamenti sulla domanda, non una prova che sia già iniziata una recessione. Lo stock di credito bancario continua ad aumentare: manca quindi un segnale generalizzato di contrazione del credito. La vera domanda è se l’indebolimento residenziale rimarrà circoscritto o comincerà a trasmettersi ai consumi e al lavoro.",
+      "policy": "La ripresa dell’attività e l’inflazione PCE ancora elevata limitano la libertà di allentare la politica monetaria. Il deterioramento dell’immobiliare rende però più costoso mantenere condizioni restrittive a lungo. Il bivio è questo: se domanda e occupazione perdessero forza mentre i prezzi rallentano, crescerebbe il margine per ridurre i tassi; se l’inflazione rimanesse persistente, un rallentamento della crescita non basterebbe da solo.",
+      "fx": "Per il dollaro sarà determinante capire se il mercato inizierà a prezzare il rallentamento attraverso i rendimenti a breve. Una moderazione dei prezzi accompagnata da un calo dei rendimenti relativi potrebbe ridimensionare il sostegno monetario alla valuta; il cambio deve confermare questa lettura.",
+      "watch": [
+        [
+          "Consumi reali",
+          "Sono il passaggio decisivo per capire se la debolezza degli altri settori si sta trasmettendo alle famiglie."
+        ],
+        [
+          "Permessi edilizi",
+          "Servono a verificare se l’indebolimento rimane circoscritto o si allarga al mercato del lavoro."
+        ],
+        [
+          "PCE headline",
+          "Una moderazione dei prezzi accompagnata da un calo dei rendimenti relativi potrebbe ridimensionare il sostegno monetario al dollaro."
+        ]
+      ]
+    }
+  }
+}
