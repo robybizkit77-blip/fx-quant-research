@@ -73,6 +73,31 @@ def reviewed_standalone_fred(c,x,y):
             and r.get("model_estimate_not_market_quote") is False
             and all(re.fullmatch(r"[a-f0-9]{64}",str(r.get(k,""))) for k in ("source_csv_sha256","source_metadata_sha256"))
             and type(r.get("overlap_exact")) is int and r["overlap_exact"]>0)
+# Exact identities already authenticated by guarded publisher acquisition.
+# For linked rows the canonical registry must validate both histories atomically.
+REVIEWED_PUBLISHER_CONTRACTS = {
+    ("EUR","EA_EUROSYSTEM_TOTAL_ASSETS_history_value","Eurosistema — totale attivi"):
+        ("ILM.W.U2.C.T000000.Z5.Z01","EUR millions","weekly",None,("source_csv_sha256",)),
+    ("GBP","UK_BOE_APF_LOAN_history_value","BoE — APF loan"):
+        ("RPWZ4TM","GBP millions","weekly",None,("source_csv_sha256",)),
+    ("GBP","UK_BOE_RESERVE_BALANCES_history_value","BoE — reserve balances"):
+        ("RPWB56A","GBP millions","weekly",("liq","liquidity"),("source_csv_sha256",)),
+    ("AUD","AU_FCMYGBAG5D_history_FCMYGBAG5D","Fcmygbag5D"):
+        ("FCMYGBAG5D","% p.a.","daily",None,("source_csv_sha256","source_xlsx_sha256")),
+    ("AUD","AU_FCMYGBAGID_history_FCMYGBAGID","Fcmygbagid"):
+        ("FCMYGBAGID","% p.a.","daily",("rates","real"),("source_csv_sha256","source_xlsx_sha256")),
+}
+def reviewed_publisher(c,x,y):
+    contract=REVIEWED_PUBLISHER_CONTRACTS.get((c,x.get("engine_series_id"),x.get("label")))
+    if not contract:return False
+    source,unit,frequency,_,hashes=contract
+    r=y.get("staging_update_receipt") or {}
+    return (x.get("unit")==unit and x.get("frequency")==frequency
+            and r.get("status")=="UNPUBLISHED_SHADOW"
+            and r.get("source_series_id")==source
+            and r.get("first_release_PIT_certified") is False
+            and all(re.fullmatch(r"[a-f0-9]{64}",str(r.get(k,""))) for k in hashes)
+            and type(r.get("overlap_exact")) is int and r["overlap_exact"]>=20)
 CAD_VECTOR = {"CAD_RATES_2016_2026_2Y":"v39051","CAD_RATES_2016_2026_10Y":"v39055",
     "CAD_RATES_2016_2026_5Y":"v39053","CAD_RATES_2016_2026_Long":"v39056","CAD_RATES_2016_2026_RealLong":"v39057"}
 def reviewed_source(c,x,y):
@@ -97,9 +122,13 @@ def reviewed_rate_update(raw,a,b,out,c,i,linked,regs):
     pin=REVIEWED_SHARED_RATES.get((c,x.get('engine_series_id'),x['label']))
     ident=(c,x.get('engine_series_id'),x['label'])
     fred=reviewed_standalone_fred(c,x,y)
-    if not (fred or reviewed_source(c,x,y)) or not strict_tail(x,y):return None
+    publisher=reviewed_publisher(c,x,y)
+    if ident in REVIEWED_PUBLISHER_CONTRACTS:
+        if not publisher:return None
+        pin=REVIEWED_PUBLISHER_CONTRACTS[ident][3]
+    if not (fred or publisher or reviewed_source(c,x,y)) or not strict_tail(x,y):return None
     if ident in REVIEWED_STANDALONE_FRED and not fred:return None
-    if ident in REVIEWED_STANDALONE_RATES or fred:
+    if ident in REVIEWED_STANDALONE_RATES or fred or (publisher and pin is None):
         if (c,i) in linked:return None
         def duplicated(obj):
             if isinstance(obj,dict):

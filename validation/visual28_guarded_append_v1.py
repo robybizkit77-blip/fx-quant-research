@@ -140,6 +140,7 @@ def euro_receipt(row,source,kind,cutoff,upstream_blob):
         need(p["status"]=="ECB_CURRENT_REVISED_HISTORY_NOT_PIT" and p["source_series_id"]==source and p["no_synthetic_dates"] is True,"ECB identity")
         need(u.hostname=="data-api.ecb.europa.eu" and u.path==path and q.get("format")==["csvdata"] and digest(p["source_csv_sha256"]),"ECB route/hash")
         result["source_csv_sha256"]=p["source_csv_sha256"]
+        result["source_series_id"]=source
     return result
 
 def update_euro_row(site,upstream,key,cutoff,upstream_blob):
