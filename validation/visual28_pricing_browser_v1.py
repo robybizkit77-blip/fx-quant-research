@@ -94,7 +94,7 @@ def check_http(url):
                 need(bank[c]["can"] in hero.locator(".bv01-drivers article").nth(1).inner_text(),"CAN alignment "+c)
                 need(hero.locator("details").filter(has=page.locator("summary",has_text="Lettura precedente")).count()==1,"bank archive "+c)
             if bank[c]["meeting_due"] is True:
-                need("verificare" in hero.locator(".bv01-decision").inner_text().casefold(),"meeting freshness guard "+c)
+                need("data scaduta: verificare decisione e calendario" in hero.locator(".bv01-policy").inner_text().casefold() if edition else "verificare" in hero.locator(".bv01-decision").inner_text().casefold(),"meeting freshness guard "+c)
         print("G8_BANK_PANEL_PASS "+json.dumps({"countries":8,"existing_model":True,"ranking_recomputed":False,"live_network_tested":False}))
         # Exercise the actual macro renderer for every currency; no additional scoring model.
         page.evaluate("navigateSection('macro')")
