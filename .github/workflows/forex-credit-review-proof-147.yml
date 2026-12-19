@@ -1,0 +1,93 @@
+name: Forex official credit review proof PR147 (isolated)
+on:
+  push:
+    branches: ['proof/forex-credit-review-147']
+    paths: ['.github/workflows/forex-credit-review-proof-147.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0 openpyxl==3.1.5 pypdf==5.9.0 xlrd==2.0.2
+      - run: python -m unittest validation.test_visual28_fx_credit_review_v1 -v
+      - name: Replay live publisher receipts through the canonical continuity gate
+        run: |
+          python - <<'PY'
+          import copy,io,json,os,zipfile,re
+          from pathlib import Path
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from validation.visual28_checkpoint_v1 import load_lock,acquire,checkpoint
+          from validation.visual28_continuity_v1 import merge,read,sha,links,count,PAT
+          from validation.visual28_fx_credit_review_v1 import URLS,fetch,receipt_from_raw
+          from tools.visual28_checkpoint_view import create
+          lock=load_lock(Path('validation/visual28_checkpoint_lock_v1.json'))
+          archive=acquire(lock['run'],lock['artifact'],lock['zip_sha256'],os.environ['GH_TOKEN'],lock['release_tag'],lock['asset_name'])
+          raw,previous=checkpoint(archive,lock['zip_sha256'],lock['html_sha256'])
+          data=read(raw)
+          review=datetime.now(ZoneInfo('Europe/Rome')).date().isoformat()
+          evidence=receipt_from_raw({k:fetch(k) for k in URLS},review)
+          receipt={'publication':False,'candidate_sha256':sha(raw),'shared_registry_passed':46,'observations_after':count(data),'fx_credit_review_v1':evidence}
+          changed,r=merge(raw,raw,receipt,sha(raw),sha(raw));fresh=read(changed)
+          assert r['fx_credit_review']['changed']==1,r['fx_credit_review']
+          assert count(fresh)==count(data) and links(raw,data)==links(changed,fresh)
+          assert all(fresh[k]==data[k] for k in data if k!='fxResearchInputs')
+          assert {k:v for k,v in fresh['fxResearchInputs'].items() if k!='reviewedCredit'}==data['fxResearchInputs']
+          assert fresh['fxResearchInputs']['reviewedCredit']['status']=='PARTIAL_DIAGNOSTIC_ONLY'
+          assert PAT.sub(b'',raw)==PAT.sub(b'',changed)
+          receipt['candidate_sha256']=sha(changed)
+          replay,r2=merge(changed,changed,receipt,sha(changed),sha(changed))
+          assert replay==changed and r2['fx_credit_review']['changed']==0
+          b=io.BytesIO()
+          with zipfile.ZipFile(b,'w',zipfile.ZIP_DEFLATED) as z:
+              z.writestr('visual28.html',changed)
+              z.writestr('receipt.json',json.dumps(r))
+          staged=copy.deepcopy(lock);staged.update(zip_sha256=sha(b.getvalue()),html_sha256=sha(changed))
+          before,before_report=create(archive,lock)
+          after,after_report=create(b.getvalue(),staged)
+          assert re.findall(rb'<style[^>]*>.*?</style>',before,re.S)==re.findall(rb'<style[^>]*>.*?</style>',after,re.S)
+          Path(os.environ['RUNNER_TEMP'],'fx-credit-proof.html').write_bytes(after)
+          print('FX_CREDIT_CONTINUITY_PASS',json.dumps({'credit':r['fx_credit_review'],'old':count(data),'new':count(fresh),'links':r['shared_registry_passed'],'css_identical':True,'build':after_report},default=str))
+          PY
+      - run: python -m validation.visual28_rates_desk_smoke_v1 --html "$RUNNER_TEMP/fx-credit-proof.html"
+      - run: python -m validation.visual28_pricing_panel_smoke_v1 --html "$RUNNER_TEMP/fx-credit-proof.html"
+      - run: python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/fx-credit-proof.html"
+      - name: Capture actual desktop and mobile preview
+        run: |
+          python - <<'PY'
+          import os,shutil
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          f=Path(os.environ['RUNNER_TEMP'],'fx-credit-proof.html')
+          with sync_playwright() as pw:
+              b=pw.chromium.launch(executable_path=shutil.which('google-chrome'),args=['--no-sandbox','--disable-dev-shm-usage'])
+              for width in (1440,390):
+                  p=b.new_page(viewport={'width':width,'height':1000})
+                  errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
+                  p.route('http**/*',lambda route:route.abort())
+                  p.goto(f.as_uri(),wait_until='load')
+                  p.evaluate("navigateSection('forex')")
+                  section=p.locator('.fx30-subset')
+                  section.wait_for(timeout=15000)
+                  assert not errors,errors
+                  assert not p.evaluate('document.documentElement.scrollWidth > innerWidth')
+                  section.screenshot(path=str(f.parent/f'fx-credit-{width}.png'))
+                  print('VIEWPORT_PASS',width,section.inner_text()[:2500])
+                  p.close()
+              b.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fx-credit-visual-proof
+          path: |
+            ${{ runner.temp }}/fx-credit-1440.png
+            ${{ runner.temp }}/fx-credit-390.png
+          retention-days: 7
