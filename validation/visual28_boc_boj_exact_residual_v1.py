@@ -68,7 +68,7 @@ def promote(d,current,receipt,linked,regs):
             b={k:q for k,q in v.items() if k>=min(a)};need(len(a)>=p["n"] and set(a)<=set(b),"complete overlap")
             delta=[k for k in a if a[k]!=b[k]]
             if delta and (c,i)==("CAD",14):
-                need(not p["linked"],"independent reviewed credit revision")
+                need(p["linked"] and p["registry"][0]["section"]=="liq" and p["registry"][0]["k"]=="money","registered M2++ revision")
                 approved("boc_boj_exact_residual:14",a,b,{"sha":r["sha"]})
             elif delta:
                 need((c,i)==("CAD",8) and not p["linked"] and fingerprint(a)==MORTGAGE_PIN["old"] and fingerprint(b)==MORTGAGE_PIN["current"] and r["sha"]==MORTGAGE_PIN["sha"] and delta==["2026-09"] and a[delta[0]]==1255300 and b[delta[0]]==1255313 and set(b)-set(a)=={"2026-10"},"full exact overlap or explicitly reviewed mortgage edition")
@@ -79,11 +79,21 @@ def promote(d,current,receipt,linked,regs):
                 sec,k=ref["section"],ref["k"];old=current[sec][c][k]
                 need(same(old,ref["view_identity"]) and d[sec][c][k]==old,"view identity")
                 h=hist(old,f);need(max(h)==max(a) and h=={k:q for k,q in a.items() if min(h)<=k<=max(h)},"view overlap")
-                views.append((sec,k,append(old,tail,f)))
+                view=append(old,tail,f)
+                if delta:
+                    need((c,i)==("CAD",14),"reviewed linked M2++ only")
+                    vh={k:q for k,q in b.items() if k>=min(h)}
+                    view["values"]=[float(vh[k]) for k in sorted(vh)]
+                    view["last_value"]=view["values"][-1]
+                    need(hist(view,f)==vh,"revised registered view exact roundtrip")
+                    view["staging_update_receipt"]={"status":"BOC_DEC18_REVIEWED_REVISION","reviewed_run":50538870525,"previous_site_history":{k:copy.deepcopy(old[k]) for k in ("dates","values","observation_count","last_date","last_value") if k in old},"prior_receipt":old.get("staging_update_receipt"),"first_release_PIT_certified":False,"source_sha256":r["sha"]}
+                views.append((sec,k,view))
             if delta:
-                need(not refs,"independent mortgage revision");out=copy.deepcopy(s);out["dates"] += [format_period(k,f,s["last_date"]) for k,q in tail];out["values"]=[float(b[k]) for k in sorted(b)];out.update(last_date=out["dates"][-1],last_value=out["values"][-1],observation_count=len(out["dates"]));need(hist(out,f)==b,"revision roundtrip")
+                need((c,i)==("CAD",14) and len(refs)==1 or (c,i)==("CAD",8) and not refs,"reviewed revision scope");out=copy.deepcopy(s);out["dates"] += [format_period(k,f,s["last_date"]) for k,q in tail];out["values"]=[float(b[k]) for k in sorted(b)];out.update(last_date=out["dates"][-1],last_value=out["values"][-1],observation_count=len(out["dates"]));need(hist(out,f)==b,"revision roundtrip")
                 out["staging_update_receipt"]={"status":"BOC_DEC18_REVIEWED_REVISION" if i==14 else "BOC_MORTGAGE_REVIEWED_REVISION","reviewed_run":50538870525 if i==14 else 49586425995,"source_url":r["url"],"source_sha256":r["sha"],"as_of":cutoff.isoformat(),"first_release_PIT_certified":False,"previous_site_history":{k:copy.deepcopy(s[k]) for k in ("dates","values","observation_count","last_date","last_value") if k in s},"prior_receipt":s.get("staging_update_receipt"),"added":len(tail),"revised":len(delta)}
-                d["macro"][c][i]=out;rows.append({"currency":c,"site_index":i,"label":p["label"],"state":"REVISED","reason":"BOC_DEC18_REVIEWED_REVISION" if i==14 else "BOC_MORTGAGE_REVIEWED_REVISION","added":len(tail),"revised":len(delta)})
+                d["macro"][c][i]=out
+                for sec,k,view in views:d[sec][c][k]=view
+                rows.append({"currency":c,"site_index":i,"label":p["label"],"state":"REVISED","reason":"BOC_DEC18_REVIEWED_REVISION" if i==14 else "BOC_MORTGAGE_REVIEWED_REVISION","added":len(tail),"revised":len(delta)})
             elif tail:
                 out=append(s,tail,f);out["staging_update_receipt"]={"status":"BOC_BOJ_EXACT_RESIDUAL_VERIFIED","source_url":r["url"],"source_sha256":r["sha"],"as_of":cutoff.isoformat(),"first_release_PIT_certified":False,"added":len(tail)}
                 if i==14 and s.get("staging_update_receipt",{}).get("previous_site_history"):
