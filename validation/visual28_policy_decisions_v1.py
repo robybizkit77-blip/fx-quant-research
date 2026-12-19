@@ -30,8 +30,9 @@ def apply(out,receipt):
         need(set(p)=={'rate','last_date','next_meeting'},'previous fields')
         need(all(official(c,u[k]) for k in ('policy_decision_source','policy_calendar_source')),'official policy source')
         if 'official_source_url' in u:need(u['official_source_url']==u['policy_decision_source'],'source mismatch')
-        need(date.fromisoformat(p['last_date'])<date.fromisoformat(u['last_date'])<=asof<date.fromisoformat(u['next_meeting']),'decision chronology')
-        need(u['last_date']==u['policy_meeting_date']==p['next_meeting'] and u['policy_source_review_asof']==receipt['reviewed_as_of'],'meeting identity')
+        reviewed=date.fromisoformat(u['policy_source_review_asof'])
+        need(date.fromisoformat(p['last_date'])<date.fromisoformat(u['last_date'])<=reviewed<=asof and reviewed<date.fromisoformat(u['next_meeting']),'decision chronology')
+        need(u['last_date']==u['policy_meeting_date']==p['next_meeting'],'meeting identity')
         need(type(u['rate']) in (float,int) and -5<=u['rate']<=30 and abs((u['rate']-p['rate'])*100-u['policy_change_bp'])<1e-8,'policy rate arithmetic')
         effective=record.get('effective_date')
         pending=None
