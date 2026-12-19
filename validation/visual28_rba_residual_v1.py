@@ -42,6 +42,13 @@ def values(ev,s,cutoff):
         if s["i"] in (94,95):
             y,q=d.split("-Q");start=date(int(y),(int(q)-1)*3+1,1)
             return start<=released
+        # GCONEXP is an end-quarter survey, not a realized quarterly aggregate.
+        # Admit a current-quarter figure only after its official release in
+        # the quarter's final month. Other series retain the exact prior guard.
+        if s["i"]==90 and f=="Q":
+            y,q=d.split("-Q")
+            if released.year==int(y) and released.month==int(q)*3:
+                return released<=cutoff
         return ending(d,f)<=cutoff
     need(all(eligible(d) for d in b),"unreleased or future observation")
     return b,released
