@@ -4,6 +4,7 @@ from datetime import date,datetime
 from decimal import Decimal
 from concurrent.futures import ThreadPoolExecutor
 from validation.visual28_continuity_v1 import need,sha
+from validation.visual28_reviewed_dec18_vintages_v1 import approved,preserve
 from validation.visual28_fred_direct_bulk_v1 import fetch,site_history,period,ending
 from validation.visual28_liquidity_batch_v1 import get
 SPECS=json.loads("[[0,\"PCEC96\",\"Consumi reali\",\"Billions of Chained 2017 Dollars SAAR\",\"monthly\",\"US_PCEC96_history_value\",\"US_PCEC96_history_value\",238,\"Real Personal Consumption Expenditures\",\"U.S. Bureau of Economic Analysis\",\"Billions of Chained 2017 Dollars\",\"Seasonally Adjusted Annual Rate\",\"Monthly\"],[3,\"DSPIC96\",\"Reddito disponibile reale\",\"Billions of Chained 2017 Dollars SAAR\",\"monthly\",\"US_DSPIC96_history_DSPIC96\",null,814,\"Real Disposable Personal Income\",\"U.S. Bureau of Economic Analysis\",\"Billions of Chained 2017 Dollars\",\"Seasonally Adjusted Annual Rate\",\"Monthly\"],[19,\"ICSA\",\"Sussidi disoccupazione iniziali\",\"Persons\",\"weekly\",\"US_ICSA_history_value\",null,3126,\"Initial Claims\",\"U.S. Employment and Training Administration\",\"Number\",\"Seasonally Adjusted\",\"Weekly, Ending Saturday\"],[25,\"DRTSCILM\",\"SLOOS — standard credito imprese\",\"Percent, not seasonally adjusted\",\"quarterly\",\"US_SLOOS_CI_LARGE_MIDDLE_history_value\",null,147,\"Net Percentage of Domestic Banks Tightening Standards for Commercial and Industrial Loans to Large and Middle-Market Firms\",\"Board of Governors of the Federal Reserve System (US)\",\"Percent\",\"Not Seasonally Adjusted\",\"Quarterly\"],[39,\"UNRATE\",\"Disoccupazione\",\"%\",\"monthly\",\"US_UNRATE_history_value\",\"UNRATE\",946,\"Unemployment Rate\",\"U.S. Bureau of Labor Statistics\",\"Percent\",\"Seasonally Adjusted\",\"Monthly\"]]")
@@ -59,10 +60,15 @@ def promote(data,current,receipt,linked,regs):
             need(sha(raw)==ev["source_sha256"] and re.fullmatch(r"[a-f0-9]{64}",ev["table_sha256"]),"receipt digest")
             hist=cf_history if i==38 else site_history
             a=hist(r);b={period(d,f):v for d,v in csv_values(raw,code).items()}
-            lo,hi=min(a),max(a);need(len(a)>=n and a=={d:v for d,v in b.items() if lo<=d<=hi},"full exact overlap")
+            lo,hi=min(a),max(a); overlap={d:v for d,v in b.items() if lo<=d<=hi}
+            need(len(a)>=n and set(a)==set(overlap),"full period coverage")
+            delta=[d for d in a if a[d]!=overlap[d]]
             released=survey_date(m,cutoff)
             def available(d):return date.fromisoformat(d)<=released if i in (25,74,75,76,77) else ending(d,f)<=cutoff
             need(available(hi),"future observation")
+            if delta:
+                need(i==19,"full exact overlap")
+                approved("fred_residual_us:19",a,{d:v for d,v in b.items() if available(d)},{"source_sha256":ev["source_sha256"],"table_sha256":ev["table_sha256"]})
             tail=sorted((d,v) for d,v in b.items() if d>hi and available(d))
             ref=[x for x in regs if x["c"]=="USD" and x["label"]==label and all(r.get(k)==v for k,v in x["macro_identity"].items())]
             need(len(ref)==(1 if i==25 else 0) and (("USD",i) in linked)==(i==25),"shared identity")
@@ -75,8 +81,18 @@ def promote(data,current,receipt,linked,regs):
                 if "observation_count" in old:out["observation_count"]=len(out["dates"])
                 need(hist(out)==a0|dict(tail),"append roundtrip")
                 return out
-            if tail:
-                out=append(r);out["staging_update_receipt"]={"status":"FRED_RESIDUAL_US_VERIFIED","fred_id":code,"source_sha256":ev["source_sha256"],"table_sha256":ev["table_sha256"],"added":len(tail),"first_release_PIT_certified":False}
+            if tail or delta:
+                if delta:
+                    need(not ref,"independent reviewed claims revision")
+                    out=copy.deepcopy(r);out["dates"] += [d for d,v in tail]
+                    out["values"]=[float(b[d]) for d in out["dates"]]
+                    out.update(last_date=out["dates"][-1],last_value=out["values"][-1],observation_count=len(out["dates"]))
+                    need(hist(out)==overlap|dict(tail),"revision roundtrip")
+                else:out=append(r)
+                out["staging_update_receipt"]={"status":"FRED_RESIDUAL_US_VERIFIED","fred_id":code,"source_sha256":ev["source_sha256"],"table_sha256":ev["table_sha256"],"added":len(tail),"first_release_PIT_certified":False}
+                if delta:out["staging_update_receipt"].update(preserve(r),revised=len(delta))
+                elif i==19 and r.get("staging_update_receipt",{}).get("previous_site_history"):
+                    out["staging_update_receipt"].update({k:copy.deepcopy(v) for k,v in r["staging_update_receipt"].items() if k in ("previous_site_history","prior_staging_update_receipt","reviewed_run")})
                 if ref:
                     x=ref[0];view=current[x["section"]]["USD"][x["k"]]
                     need(data[x["section"]]["USD"][x["k"]]==view and all(view.get(k)==v for k,v in x["view_identity"].items()),"shared view identity")
@@ -86,8 +102,8 @@ def promote(data,current,receipt,linked,regs):
                     if "observation_count" not in view:vo.pop("observation_count")
                     data[x["section"]]["USD"][x["k"]]=vo
                 data["macro"]["USD"][i]=out
-                rows.append({"currency":"USD","site_index":i,"label":label,"state":"APPENDED","reason":"FRED_RESIDUAL_US_VERIFIED","added":len(tail)})
-            reports.append({"i":i,"code":code,"status":"APPEND_VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a)})
+                rows.append({"currency":"USD","site_index":i,"label":label,"state":"REVISED" if delta else "APPENDED","reason":"FRED_RESIDUAL_US_VERIFIED","added":len(tail),"revised":len(delta)})
+            reports.append({"i":i,"code":code,"status":"REVISION_VERIFIED" if delta else "APPEND_VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a)})
         except Exception as e:reports.append({"i":i,"code":code,"status":"BLOCKED_REVIEW","added":0,"reason":str(e)[:250]})
     return rows,{"verified":sum(r["status"]!="BLOCKED_REVIEW" for r in reports),"added":sum(r["added"] for r in reports),"rows":reports}
 def acquire(cutoff):
