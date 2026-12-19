@@ -1,0 +1,60 @@
+name: Local editorial alternative model comparison 14B
+on:
+  push:
+    branches: [research-editorial-14b-comparison]
+    paths: ['.github/workflows/local-editorial-14b-comparison.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/research-editorial-14b-comparison' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch already published official evidence packet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/desk-pilot"
+          cd "$RUNNER_TEMP/desk-pilot"
+          gh run download 50546752318 --repo "$GITHUB_REPOSITORY" -n visual28-editorial-evidence-50546752318
+          echo "445b6cc921154e7b92c18bc4767b3ddbb3a5d62804359a8e11a4bb0fc29469a5  visual28-editorial-evidence.json" | sha256sum -c
+      - name: Retrieve pinned open weights and official local CPU runtime
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/desk-pilot"
+          df -h .
+          test "$(df -Pk . | awk 'NR==2 {print $4}')" -ge 10000000
+          curl -fL --retry 2 --max-time 600 https://huggingface.co/Qwen/Qwen3-14B-GGUF/resolve/main/Qwen3-14B-Q4_K_M.gguf -o model.gguf
+          echo "500a8806e85ee9c83f3ae08420295592451379b4f8cf2d0f41c15dffeb6b81f0  model.gguf" | sha256sum -c
+          curl -fL --retry 2 --max-time 60 https://github.com/ggml-org/llama.cpp/releases/download/b13504/llama-b13504-bin-ubuntu-x64.tar.gz -o runtime.tgz
+          echo "651c6e2004520c31a3dd2ef6dd37cf89c5ce434c28249bb85bc88e287000e354  runtime.tgz" | sha256sum -c
+          mkdir runtime
+          tar -xzf runtime.tgz -C runtime
+      - name: Inference entirely on the disposable runner, no external inference endpoint
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/desk-pilot"
+          exe=$(find runtime -type f -name llama-server -print -quit)
+          test -n "$exe"
+          LD_LIBRARY_PATH="$(dirname "$exe")" "$exe" --model model.gguf --host 127.0.0.1 --port 8899 -c 8192 -t 4 --jinja > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8899/health >/dev/null 2>&1; then break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then tail -30 server.log; exit 1; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8899/health
+          python "$GITHUB_WORKSPACE/validation/visual28_editorial_facts_pilot_v2.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-editorial-pilot-14b
+          path: ${{ runner.temp }}/desk-pilot/pilot-result-v2.json
+          retention-days: 7
+          if-no-files-found: error
