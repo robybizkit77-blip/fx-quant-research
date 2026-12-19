@@ -3,6 +3,8 @@ import urllib.request,calendar,copy,csv,io,html,re,urllib.error
 from urllib.parse import urljoin,urlsplit
 from decimal import Decimal,ROUND_HALF_UP
 from validation.visual28_continuity_v1 import need,sha
+from validation.visual28_reviewed_dec18_vintages_v1 import approved,preserve
+from validation.visual28_eurostat_direct_bulk_v1 import history
 from validation.visual28_liquidity_batch_v1 import get
 from validation.visual28_statsnz_cpi_v1 import quarter_add
 
@@ -38,6 +40,27 @@ def acquire(cutoff):
         return dict(url=url,sha=sha(b),direct=direct,levels=levels,last=t)
     raise ValueError("GDP release unavailable")
 
+def growth_matches_published_precision(y,level,base):
+    """Check the official one-decimal growth against the displayed levels.
+    Chain-volume levels are published in million-dollar units; an integer
+    display can conceal sub-million precision. Do not modify the official
+    growth series, infer extra precision, or waive whole-history checks.
+    """
+    now,prior=Decimal(level),Decimal(base)
+    quantum=Decimal("0.1")
+    if not all(x.is_finite() for x in (y,now,prior)) or min(now,prior)<=0 or y!=y.quantize(quantum):
+        return False
+    if y==((now/prior-1)*100).quantize(quantum,rounding=ROUND_HALF_UP):
+        return True
+    # Bound uncertainty to half the least displayed unit, capped at half
+    # a million dollars. Apply only to the independently published growth.
+    hn=min(Decimal("0.5"),Decimal(1).scaleb(now.as_tuple().exponent)/2)
+    hp=min(Decimal("0.5"),Decimal(1).scaleb(prior.as_tuple().exponent)/2)
+    if prior<=hp or now<=hn:return False
+    low=((now-hn)/(prior+hp)-1)*100
+    high=((now+hn)/(prior-hp)-1)*100
+    return low.quantize(quantum,rounding=ROUND_HALF_UP)<=y<=high.quantize(quantum,rounding=ROUND_HALF_UP)
+
 def promote(data,current,receipt,linked):
     try:
         ev=receipt["statsnz_gdp_v1"]
@@ -49,17 +72,23 @@ def promote(data,current,receipt,linked):
         for i,k in enumerate(sorted(t for t in z if t>="2016-Q1")):
             need(k==quarter_add("2016-Q1",i),"GDP gap")
             y=Decimal(z[k])
-            need(y.is_finite() and y==((Decimal(v[k])/Decimal(v[quarter_add(k,-4)])-1)*100).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP),"GDP invalid growth")
+            need(growth_matches_published_precision(y,v[k],v[quarter_add(k,-4)]),"GDP invalid growth")
             dates.append(k[:4]+"-"+str(int(k[-1])*3).zfill(2)+"-01");values.append(float(y))
         n=x["observation_count"]
-        need(len(dates)>=n>=42 and max(z)==max(v)==ev["last"] and x["dates"]==dates[:n] and x["values"]==values[:n] and x["last_value"]==values[n-1] and x["last_date"]==dates[n-1],"GDP history change")
+        need(len(dates)>=n>=42 and max(z)==max(v)==ev["last"] and x["dates"]==dates[:n] and x["last_date"]==dates[n-1],"GDP period history change")
+        old=history(x,"Q");source={k:Decimal(q) for k,q in z.items() if k>=min(old)}
+        delta=[k for k in old if old[k]!=source[k]]
+        if delta:approved("statsnz_gdp:0",old,source,{"sha":ev["sha"]})
+        else:need(x["values"]==values[:n] and x["last_value"]==values[n-1],"GDP history change")
         added=len(dates)-n
         rows=[]
-        if added:
+        if added or delta:
             a=copy.deepcopy(x)
-            a["dates"].extend(dates[n:]);a["values"].extend(values[n:])
+            a["dates"].extend(dates[n:]);a["values"]=values
             a.update(last_date=dates[-1],last_value=values[-1],observation_count=len(dates),staging_update_receipt=dict(status="STATSNZ_GDP_VERIFIED",source_url=ev["url"],source_sha256=ev["sha"],prior_receipt=x.get("staging_update_receipt"),added=added,first_release_PIT_certified=False))
-            rows.append(dict(currency="NZD",site_index=0,label=x["label"],state="APPENDED",reason="STATSNZ_GDP_VERIFIED",added=added))
+            if delta:a["staging_update_receipt"].update(preserve(x),revised=len(delta))
+            need(history(a,"Q")==source,"GDP exact roundtrip")
+            rows.append(dict(currency="NZD",site_index=0,label=x["label"],state="REVISED" if delta else "APPENDED",reason="STATSNZ_GDP_VERIFIED",added=added,revised=len(delta)))
             data["macro"]["NZD"][0]=a
         return rows,dict(verified=1,added=added,rows=[dict(currency="NZD",site_index=0,status="VERIFIED",added=added,overlap=n,latest=dates[-1],source=ev["url"],sha=ev["sha"])])
     except Exception as e:
