@@ -1,6 +1,6 @@
 {
   "schema": "FXQ_REVIEWED_POLICY_DECISIONS_V1",
-  "reviewed_as_of": "2026-12-17",
+  "reviewed_as_of": "2026-12-19",
   "source_mode": "reviewed_official_statements",
   "decisions": {
     "USD": {
@@ -181,6 +181,33 @@
       },
       "effective_date": "2026-12-23",
       "pending_rate_text": "Deposit 2.50% · 2.75% dal 23/12/2026"
+    },
+    "JPY": {
+      "previous": {
+        "last_date": "2026-10-30",
+        "rate": 1.25,
+        "next_meeting": "2026-12-18"
+      },
+      "update": {
+        "rate": 1.5,
+        "rate_text": "1.50%",
+        "last_date": "2026-12-18",
+        "next_meeting": "2027-01-22",
+        "policy_change_bp": 25,
+        "action": "RIALZO +25 pb (7–2) · efficace dal 21/12/2026",
+        "impulse": "TIGHTENING",
+        "stance": "Restrittiva · rialzo deliberato",
+        "context": "La BoJ ha deliberato un rialzo con efficacia differita. L’economia continua a recuperare moderatamente, ma non mancano fragilità; il costo degli input e la trasmissione dei salari ai prezzi mantengono alta l’attenzione sull’inflazione.",
+        "official_bias": "La banca indica ulteriori rialzi condizionati all’evoluzione di attività, prezzi e condizioni finanziarie.",
+        "official_next": "Tempi e intensità dei prossimi rialzi dipenderanno dai dati; nessuna decisione futura è garantita.",
+        "policy_decision_source": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf",
+        "policy_calendar_source": "https://www.boj.or.jp/en/mopo/mpmsche_minu/",
+        "policy_meeting_date": "2026-12-18",
+        "policy_source_review_asof": "2026-12-19",
+        "policy_rate_basis": "Uncollateralized overnight call rate guideline"
+      },
+      "effective_date": "2026-12-21",
+      "pending_rate_text": "1.25% · 1.50% dal 21/12/2026"
     }
   }
 }
