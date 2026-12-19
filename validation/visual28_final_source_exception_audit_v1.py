@@ -44,6 +44,34 @@ def diagnostic(module,msg,l):
             if Decimal(z[k])!=expected:bad.append([k,z[k],str(expected),v[k],v[prev]])
         row.update(i=0,currency="NZD",label="PIL reale YoY",growth_mismatch_count=len(bad),growth_mismatches=bad[-12:],
                    direct_source_last=max(z),source_sha=l["ev"]["sha"],source_url=l["ev"]["url"])
+    # Hash both numerical vintages at the exact point the original guard
+    # failed. Report bounded metadata only; no source files copied into git.
+    from validation.visual28_eurostat_full_revision_v1 import fingerprint
+    def pin(old,new):
+        if not (period_map(old) and period_map(new)):return None
+        new={k:q for k,q in new.items() if k>=min(old)}
+        if not set(old)<=set(new):return None
+        d=[k for k in old if Decimal(str(old[k]))!=Decimal(str(new[k]))]
+        tail=sorted(set(new)-set(old))
+        return {"old":fingerprint(old),"current":fingerprint(new),"revised":len(d),"added":len(tail),
+                "through":max(new),"old_last":max(old),"tail":[[k,str(new[k])] for k in tail[-20:]],
+                "first_revision":min(d) if d else None,"last_revision":max(d) if d else None}
+    if module!="rba_residual":
+        old,new=l.get(left),l.get(right)
+        if module=="statsnz_gdp":
+            from validation.visual28_eurostat_direct_bulk_v1 import history
+            old=history(l["x"],"Q")
+            new={k:Decimal(q) for k,q in l["z"].items() if k>=min(old)}
+            # Official growth is the stored series, not the rounded quotient.
+        row["vintage_pin"]=pin(old,new)
+        if module=="ecb_financial_reviewed" and row["vintage_pin"]:
+            row["vintage_pin"]["revised"]=len(l["delta"])
+        for name in ("ev","r","evidence"):
+            value=l.get(name)
+            if isinstance(value,dict):
+                row[name+"_digests"]={k:q for k,q in value.items() if isinstance(q,str) and len(q)==64 and all(t in "0123456789abcdef" for t in q)}
+        if module=="eurostat_core_residual":
+            row["source_digests"]={"tsv":l.get("h"),"json":l.get("jh")}
     return row
 def install(module):
     mod=importlib.import_module("validation.visual28_"+module+"_v1")
