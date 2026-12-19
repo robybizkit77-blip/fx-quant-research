@@ -3,6 +3,7 @@ import copy,json
 from datetime import date
 from decimal import Decimal,ROUND_HALF_UP
 from validation.visual28_continuity_v1 import need
+from validation.visual28_reviewed_dec18_vintages_v1 import approved,preserve
 from validation.visual28_eurostat_direct_bulk_v1 import history,ending,format_period,period
 from validation.visual28_statcan_direct_bulk_v1 import fetch,coord
 SPECS={
@@ -48,14 +49,19 @@ def promote(d,current,receipt,linked):
                     if prev in z and z[prev]>0:w[k]=((q/z[prev]-1)*100).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP)
                 z=w
             old=history(s,"M");z={k:q for k,q in z.items() if k>=min(old) and ending(k,"M")<=cutoff}
-            need({k:q for k,q in z.items() if k<=max(old)}==old,"complete exact overlap; revised release requires review")
+            overlap={k:q for k,q in z.items() if k<=max(old)};need(set(overlap)==set(old),"complete overlap")
+            delta=[k for k in old if old[k]!=overlap[k]]
+            if delta:
+                need(i==1,"revised release requires review")
+                approved("ca_labour_final:1",old,z,{"sha":r["sha"],"meta_sha":r["meta_sha"]})
             tail=sorted(k for k in z if k>max(old));ordinal=lambda k:int(k[:4])*12+int(k[-2:])
             need(all(ordinal(v)==ordinal(u)+1 for u,v in zip([max(old)]+tail,tail)),"month continuity")
-            if tail:
-                out=copy.deepcopy(s);out["dates"] += [format_period(k,"M",s["last_date"]) for k in tail];out["values"] += [float(z[k]) for k in tail]
+            if tail or delta:
+                out=copy.deepcopy(s);out["dates"] += [format_period(k,"M",s["last_date"]) for k in tail];out["values"]=[float(z[k]) for k in sorted(z)]
                 out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1]);need(history(out,"M")==z,"roundtrip")
                 out["staging_update_receipt"]={"status":STATUS,"as_of":ev["cutoff"],"vector":p["vector"],"source_sha256":r["sha"],"metadata_sha256":r["meta_sha"],"first_release_PIT_certified":False,"added":len(tail),"prior_staging_update_receipt":s.get("staging_update_receipt")}
-                d["macro"]["CAD"][i]=out;rows.append({"currency":"CAD","site_index":i,"label":s["label"],"state":"APPENDED","reason":STATUS,"added":len(tail)})
-            reports.append({"i":i,"status":"VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(old),"latest":max(z)})
+                if delta:out["staging_update_receipt"].update(preserve(s),revised=len(delta))
+                d["macro"]["CAD"][i]=out;rows.append({"currency":"CAD","site_index":i,"label":s["label"],"state":"REVISED" if delta else "APPENDED","reason":STATUS,"added":len(tail),"revised":len(delta)})
+            reports.append({"i":i,"status":"VERIFIED" if tail or delta else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(old),"latest":max(z)})
         except Exception as e:reports.append({"i":i,"status":"BLOCKED_REVIEW","reason":str(e)[:250],"added":0})
     return rows,{"verified":sum(r["status"]!="BLOCKED_REVIEW" for r in reports),"added":sum(r["added"] for r in reports),"rows":reports}
