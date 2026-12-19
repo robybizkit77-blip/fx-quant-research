@@ -140,6 +140,26 @@ def check_http(url):
             need(all(x["aligned"] and (("provvisoria" in x["label"])==x["hold"]) for x in atlas.values()),"atlas narrative and regime alignment")
         print("G8_ATLAS_PANEL_PASS "+json.dumps(atlas,ensure_ascii=False,sort_keys=True))
         page.evaluate("navigateSection('forex')")
+        # Observed price strength is independent of the model/vintage gate.
+        price=page.evaluate("""() => {
+          const element=document.querySelector('#fx-price-strength-v1'), asOf=calendarToday(),w=cr04FxWindows(asOf),d=w?.daily;
+          const rows=[...element.querySelectorAll('[data-price-currency]')].map(e=>({c:e.dataset.priceCurrency,v:Number(e.dataset.priceReturn)}));
+          const last=d&&D.prices.find(x=>x.Date===d.last),first=d&&D.prices.find(x=>x.Date===d.first);
+          const expected=d?currencies.map(c=>({c,v:currencies.filter(k=>k!==c).reduce((a,k)=>a+100*Math.log((last[k]/last[c])/(first[k]/first[c])),0)/7})):null;
+          const future=fxqPriceStrengthV1('2099-01-01');
+          return {present:!!element,rows,expected,last:d?.last||null,shown:element.dataset.fixing||null,old:element.parentElement.querySelector(':scope > h2')?.textContent,
+                  hold:!fv12Review().ok, archive:element.parentElement.classList.contains('fx29-archived'),staleRows:future.querySelectorAll('[data-price-currency]').length,staleCopy:future.textContent};
+        }""")
+        need(price["present"] and price["staleRows"]==0 and "non disponibile" in price["staleCopy"],"price strength stale guard")
+        if price["last"]:
+            need(price["shown"]==price["last"] and len(price["rows"])==8 and {r["c"] for r in price["rows"]}==set(G8),"price strength inventory and fixing date")
+            expected={r["c"]:r["v"] for r in price["expected"]}
+            need(all(abs(r["v"]-expected[r["c"]])<1e-10 for r in price["rows"]),"independent price strength calculation")
+            need(abs(sum(r["v"] for r in price["rows"]))<1e-10 and all(a["v"]>=b["v"] for a,b in zip(price["rows"],price["rows"][1:])),"price strength zero sum and order")
+        else:
+            need(not price["rows"] and price["shown"] is None,"no stale price values rendered as current")
+        need(not price["hold"] or price["archive"],"historic multifactor card kept separate")
+        print("G8_PRICE_STRENGTH_PASS "+json.dumps(price,ensure_ascii=False))
         fx=page.evaluate("""() => {
           const book=fxCurrentCountryBook(),pairs=Object.keys(D.fx.pairs),asOf=calendarToday();
           const rows=pairs.map(p=>{
