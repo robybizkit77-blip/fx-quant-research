@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from urllib.parse import urlencode
 from validation.visual28_continuity_v1 import need,sha
-from validation.visual28_reviewed_dec18_vintages_v1 import approved,PINS,REVIEW_RUN
+from validation.visual28_reviewed_dec18_vintages_v1 import approved,PINS,REVIEW_RUN,ARCHIVE_RUN,archived_row
 from validation.visual28_eurostat_ecb_v1 import history as daily_history,period,datestr
 from validation.visual28_eurostat_full_revision_v1 import fingerprint
 from validation.visual28_liquidity_batch_v1 import get
@@ -25,7 +25,7 @@ def acquire(d,cutoff):
             u=route(p,history(d["macro"]["EUR"][i]),cutoff);raw,h=get(u);need(0<len(raw)<=4000000 and sha(raw)==h,"source digest")
             rows[str(i)]={"status":"ACQUIRED","url":u,"sha":h,"b64":base64.b64encode(raw).decode()}
         except Exception as e:rows[str(i)]={"status":"SOURCE_UNAVAILABLE","reason":str(e)[:250]}
-    return {"cutoff":cutoff.isoformat(),"rows":rows}
+    return recover_exchange({"cutoff":cutoff.isoformat(),"rows":rows},d)
 def promote(d,current,receipt,linked):
     ev=receipt.get("ecb_financial_reviewed_v1") or {};rows=[];reports=[]
     if not ev:return rows,{"verified":0,"added":0,"revised":0,"rows":[]}
@@ -36,13 +36,18 @@ def promote(d,current,receipt,linked):
             s=current["macro"]["EUR"][i];need(d["macro"]["EUR"][i]==s and ("EUR",i) not in linked,"independent scope")
             need((s["label"],s["unit"],s["frequency"],s.get("source_series_id"),s.get("engine_series_id"),s["source_url"])==(p["label"],p["unit"],p["frequency"],p["id"],p["engine"],p["site_url"]),"site identity")
             need(s["current_vintage_provenance"]==p["provenance"],"pinned provenance")
-            a=history(s);r=ev["rows"][str(i)];need(r["status"]=="ACQUIRED" and r["url"]==route(p,a,cutoff),"source route")
+            a=history(s);r=ev["rows"][str(i)];source_cutoff=cutoff
+            if "archived_checkpoint_run" in r:
+                pin=PINS["ecb_financial_reviewed:16"]
+                need(i==16 and r["archived_checkpoint_run"]==ARCHIVE_RUN and r["archived_cutoff"]=="2026-12-18" and r["sha"]==pin["digests"]["sha"] and fingerprint(a)==pin["old"],"ECB archive provenance")
+                source_cutoff=date.fromisoformat(r["archived_cutoff"]);need(source_cutoff<=cutoff,"archive cutoff")
+            need(r["status"]=="ACQUIRED" and r["url"]==route(p,a,source_cutoff),"source route")
             raw=base64.b64decode(r["b64"],validate=True);need(0<len(raw)<=4000000 and sha(raw)==r["sha"],"source digest")
             v={}
             for x in csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))):
                 need(x["KEY"]==p["key"] and all(x.get(k)==q for k,q in p["meta"].items()),"publisher identity")
                 if not x["OBS_VALUE"]:continue
-                k=x["TIME_PERIOD"];q=Decimal(x["OBS_VALUE"]);need(k not in v and q.is_finite() and min(a)<=k and date.fromisoformat(k)<=cutoff,"unique eligible observation");v[k]=q
+                k=x["TIME_PERIOD"];q=Decimal(x["OBS_VALUE"]);need(k not in v and q.is_finite() and min(a)<=k and date.fromisoformat(k)<=source_cutoff,"unique eligible observation");v[k]=q
             normalized={k:Decimal(str(float(q))) for k,q in v.items()}
             b={k:q for k,q in normalized.items() if k<=max(a)};need(set(a)==set(b),"complete period coverage")
             delta=[k for k in a if a[k]!=b[k]];tail=sorted(k for k in v if k>max(a));prior=s.get("staging_update_receipt") or {};first=prior.get("status")!=STATUS
@@ -63,9 +68,21 @@ def promote(d,current,receipt,linked):
                 rec=copy.deepcopy(prior) if not first else {"status":STATUS,"reviewed_run":49018595904,"original_archive_bytes_verified":False,"first_release_PIT_certified":False,"previous_site_history":{k:copy.deepcopy(s[k]) for k in ("dates","values","observation_count","last_date","last_value")},"prior_staging_update_receipt":s.get("staging_update_receipt")}
                 if delta and not first:
                     rec.setdefault("reviewed_active_vintages",[]).append({"reviewed_run":REVIEW_RUN if dec18 else 49601848532 if pin is DEC15_EXR else 49586425995 if pin is ACTIVE_NEXT.get(i) else 49337845970,"previous_site_history":{k:copy.deepcopy(s[k]) for k in ("dates","values","observation_count","last_date","last_value")},"source_sha256":r["sha"]})
-                rec.setdefault("events",[]).append({"as_of":cutoff.isoformat(),"source_url":r["url"],"source_sha256":r["sha"],"raw_decimal_fingerprint":fingerprint(v),"added":len(tail),"revised":len(delta)})
+                rec.setdefault("events",[]).append({**({"archived_checkpoint_run":ARCHIVE_RUN,"source_archive_cutoff":source_cutoff.isoformat()} if "archived_checkpoint_run" in r else {}),"as_of":source_cutoff.isoformat(),"source_url":r["url"],"source_sha256":r["sha"],"raw_decimal_fingerprint":fingerprint(v),"added":len(tail),"revised":len(delta)})
                 out["staging_update_receipt"]=rec;d["macro"]["EUR"][i]=out
                 rows.append({"currency":"EUR","site_index":i,"label":p["label"],"state":"REVISED" if delta else "APPENDED","reason":STATUS,"added":len(tail),"revised":len(delta)})
             reports.append({"i":i,"status":"VERIFIED" if first or tail or delta else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"revised":len(delta),"overlap":len(a),"latest":max(v)})
         except Exception as e:reports.append({"i":i,"status":"BLOCKED_REVIEW","added":0,"revised":0,"reason":str(e)[:250]})
     return rows,{"verified":sum(r["status"]!="BLOCKED_REVIEW" for r in reports),"added":sum(r["added"] for r in reports),"revised":sum(r["revised"] for r in reports),"rows":reports}
+
+def recover_exchange(p,current):
+    if fingerprint(history(current["macro"]["EUR"][16]))!=PINS["ecb_financial_reviewed:16"]["old"]:return p
+    # Prefer the live source if its reviewed identity and exact prefix pass.
+    draft={"macro":{"EUR":list(current["macro"]["EUR"])}}
+    _,review=promote(draft,current,{"ecb_financial_reviewed_v1":p},set())
+    if not any(r["i"]==16 and r["status"]=="BLOCKED_REVIEW" for r in review["rows"]):return p
+    try:
+        p["rows"]["16"]=archived_row("ecb_financial_reviewed_v1",16)
+        print("PINNED_ECB_ARCHIVE_RECOVERED",ARCHIVE_RUN,flush=True)
+    except Exception as e:print("PINNED_ECB_ARCHIVE_UNAVAILABLE",str(e)[:200],flush=True)
+    return p
