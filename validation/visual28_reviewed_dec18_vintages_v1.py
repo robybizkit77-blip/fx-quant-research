@@ -27,3 +27,36 @@ def preserve(s,prior=None):
             "previous_site_history":{k:copy.deepcopy(s[k]) for k in
             ("dates","values","observation_count","last_date","last_value") if k in s},
             "prior_staging_update_receipt":copy.deepcopy(prior if prior is not None else s.get("staging_update_receipt"))}
+
+
+# The exact official receipts were already verified by PR139. Recover only the
+# two still-unapplied vintages, not a general automatic revision fallback.
+ARCHIVE_RUN=50321651200
+ARCHIVE_ZIP="14e5bad3714c5c5285af9bd5f7da5ed74b511f9f61a9f8f3c88c55dd6d88e2e7"
+ARCHIVE_HTML="77706d48a5412fdc2a4559cb769a126a385623f7eefedc437da08a28ed28036b"
+
+def archived_row(kind,index):
+    import io,os,zipfile
+    from validation.visual28_checkpoint_v1 import acquire,checkpoint
+    from validation.visual28_persist_v1 import MAX_ACQUISITION_RECEIPT
+    need((kind,index) in (("fred_residual_us_v1",19),("ecb_financial_reviewed_v1",16)),"archive fallback scope")
+    raw=acquire(ARCHIVE_RUN,17239545845,ARCHIVE_ZIP,os.environ["GH_TOKEN"],
+                "visual28-checkpoint-20261218-50321651200","visual28-verified-shadow-50321651200.zip")
+    checkpoint(raw,ARCHIVE_ZIP,ARCHIVE_HTML)
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        info=z.getinfo("acquisition_evidence/receipt.json")
+        need(0<info.file_size<=MAX_ACQUISITION_RECEIPT,"archive evidence size")
+        receipt=json.loads(z.read(info))
+    evidence=receipt[kind]
+    need(evidence["cutoff"]=="2026-12-18","exact archive cutoff")
+    row=copy.deepcopy(evidence["rows"][str(index)])
+    need(row["status"]=="ACQUIRED","approved archive row unavailable")
+    if kind=="fred_residual_us_v1":
+        pin=PINS["fred_residual_us:19"]
+        need(row["code"]=="ICSA" and row["source_sha256"]==pin["digests"]["source_sha256"] and row["table_sha256"]==pin["digests"]["table_sha256"],"claims source archive pin")
+    else:
+        pin=PINS["ecb_financial_reviewed:16"]
+        need(row["sha"]==pin["digests"]["sha"],"ECB source archive pin")
+    row["archived_cutoff"]=evidence["cutoff"]
+    row["archived_checkpoint_run"]=ARCHIVE_RUN
+    return row
