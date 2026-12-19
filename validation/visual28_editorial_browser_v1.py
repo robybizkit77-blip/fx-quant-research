@@ -1,5 +1,6 @@
 """Read-only browser acceptance test of the editorial edition."""
 import argparse
+import json
 import shutil
 from pathlib import Path
 import functools
@@ -9,6 +10,8 @@ from urllib.parse import quote
 from playwright.sync_api import sync_playwright
 
 def check(path,screenshots=None):
+    edition_expected=json.loads((Path(__file__).resolve().parents[1]/'tools'/'visual28_editorial_edition_v1.json').read_text(encoding='utf-8'))
+    date='/'.join(reversed(edition_expected['as_of'].split('-')))
     if screenshots:screenshots.mkdir(parents=True,exist_ok=True)
     handler=functools.partial(SimpleHTTPRequestHandler,directory=str(path.resolve().parent))
     server=ThreadingHTTPServer(('127.0.0.1',0),handler)
@@ -25,8 +28,8 @@ def check(path,screenshots=None):
                 page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(('http://127.0.0.1:','data:','blob:')) else r.abort())
                 page.goto(url+'#desk',wait_until='load')
                 page.locator('.c2-open').wait_for()
-                assert 'Il dollaro tiene' in page.locator('.c2-open h2').inner_text()
-                assert '16/12/2026' in page.locator('.c2-open .c2-meta').inner_text()
+                assert edition_expected['scope']['control']['title']==page.locator('.c2-open h2').inner_text()
+                assert date in page.locator('.c2-open .c2-meta').inner_text()
                 assert page.locator('.c2-open h2').evaluate('e=>getComputedStyle(e).fontFamily').startswith('Inter')
                 if screenshots:page.screenshot(path=str(screenshots/f'Control-Room-{width}.png'),animations='disabled')
                 countries=['USD','EUR','GBP','JPY','CHF','CAD','AUD','NZD']
@@ -38,7 +41,7 @@ def check(path,screenshots=None):
                     assert 'velocità normalizzata' not in page.locator('.mv02-copy').inner_text()
                     assert 'Regime descrittivo:' not in page.locator('.mv02-copy').inner_text()
                     assert 'Calcolo automatico' not in page.locator('#macro-editorial .mv03-date').inner_text()
-                    assert '16/12/2026' in page.locator('#macro-editorial .fxq-edition-stamp').inner_text()
+                    assert date in page.locator('#macro-editorial .fxq-edition-stamp').inner_text()
                     assert 'data:image/' in page.locator('.m07.mv01>.mv-top').evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
                     if screenshots and c=='USD':page.screenshot(path=str(screenshots/f'Macro-USA-{width}.png'),animations='disabled')
@@ -47,7 +50,7 @@ def check(path,screenshots=None):
                     assert page.locator('.bv01-hero .mv02-title').inner_text()==bank['title']
                     assert bank['want'] in page.locator('.bv01-drivers article').nth(0).inner_text()
                     assert bank['price'] in page.locator('.bv01-drivers article').nth(2).inner_text()
-                    assert '16/12/2026' in page.locator('.bv01-hero .mv03-date').inner_text()
+                    assert date in page.locator('.bv01-hero .mv03-date').inner_text()
                     if screenshots and c=='USD':page.screenshot(path=str(screenshots/f'Fed-{width}.png'),animations='disabled')
                     page.evaluate("()=>navigateSection('desk')")
                     assert page.locator('.c3-detail h3').inner_text()==edition['title']
@@ -60,7 +63,7 @@ def check(path,screenshots=None):
                 pairs=page.evaluate("Object.keys(fxqEditorialEditionV1.forex.pairs)")
                 assert len(pairs)==28
                 page.evaluate("()=>{fv01UI.view='overview';navigateSection('forex')}")
-                assert 'Il dollaro beneficia' in page.locator('.fv01-hero,.fv17-hold').first.inner_text()
+                assert edition_expected['forex']['overview'] in page.locator('.fv01-hero,.fv17-hold').first.inner_text()
                 for pair in pairs:
                     page.evaluate("(p)=>{state.pair=p;fv01UI.view='pair';navigateSection('forex')}",pair)
                     hero=page.locator('#fx-current-judgment,.fv17-hold').first

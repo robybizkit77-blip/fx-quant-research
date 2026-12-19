@@ -54,7 +54,7 @@ class EditorialTests(unittest.TestCase):
             root=self.stage(d,b'{"macro":{}}')
             out,receipt=integrate_editorial(src,root)
             self.assertFalse(receipt['archive_match'])
-            self.assertEqual(receipt['as_of'],'2026-12-16')
+            self.assertEqual(receipt['as_of'],json.loads((ROOT/'visual28_editorial_edition_v1.json').read_text())['as_of'])
             self.assertIn(b'"archive_match": false',out)
             self.assertIn(b'in attesa di revisione del desk',out)
             self.assertEqual(SNAP.search(src)[1],SNAP.search(out)[1])
