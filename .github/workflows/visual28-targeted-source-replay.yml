@@ -1,0 +1,27 @@
+name: FXQ targeted source guard replay
+on:
+  push:
+    branches: [final-source-chronology-rounding]
+    paths: ['.github/workflows/visual28-targeted-source-replay.yml', 'validation/visual28_chronology_rounding_replay_v1.py']
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/final-source-chronology-rounding'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check openpyxl==3.1.5 pypdf==5.9.0 xlrd==2.0.2
+      - name: Replay latest official receipts in memory
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lock=validation/visual28_checkpoint_lock_v1.json
+          test "$(jq -er .run "$lock")" = 50321651200
+          asset=$(jq -er .asset_name "$lock")
+          gh release download "$(jq -er .release_tag "$lock")" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$RUNNER_TEMP"
+          python -m validation.visual28_chronology_rounding_replay_v1 --zip "$RUNNER_TEMP/$asset" --lock "$lock"
