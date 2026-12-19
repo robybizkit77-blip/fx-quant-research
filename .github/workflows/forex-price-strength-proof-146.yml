@@ -28,7 +28,8 @@ jobs:
           lock=load_lock(Path('validation/visual28_checkpoint_lock_v1.json'))
           archive=acquire(lock['run'],lock['artifact'],lock['zip_sha256'],os.environ['GH_TOKEN'],lock['release_tag'],lock['asset_name'])
           out,report=create(archive,lock)
-          import base64\n          old=base64.b64decode(json.loads(subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/tools/visual28_fx_narrative_v1.py?ref=2cad666a6363216529d464fb1f156883257929af']))['content']).decode()
+          import base64
+          old=base64.b64decode(json.loads(subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/tools/visual28_fx_narrative_v1.py?ref=2cad666a6363216529d464fb1f156883257929af']))['content']).decode()
           prior=fx.integrate_fx_narrative
           exec(old,fx.__dict__)
           before,_=create(archive,lock)
