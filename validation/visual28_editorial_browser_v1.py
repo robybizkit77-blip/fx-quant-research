@@ -23,11 +23,17 @@ def check(path,screenshots=None):
             browser=pw.chromium.launch(executable_path=exe,args=['--no-sandbox','--disable-dev-shm-usage'])
             for width,height in [(1440,1000),(390,844)]:
                 page=browser.new_page(viewport={'width':width,'height':height})
-                errors=[]
+                errors=[]; upstream=[]
+                page.on("request",lambda r:upstream.append(r.url) if "api.github.com/repos/robybizkit77-blip/global-macro-fx-quant/" in r.url or "raw.githubusercontent.com/robybizkit77-blip/global-macro-fx-quant/" in r.url else None)
                 page.on('pageerror',lambda error:errors.append(str(error)))
                 page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(('http://127.0.0.1:','data:','blob:')) else r.abort())
                 page.goto(url+'#desk',wait_until='load')
                 page.locator('.c2-open').wait_for()
+                delivery=page.locator('#visual28-live-status.railfoot')
+                stamp=delivery.inner_text().removeprefix('Archivio ')
+                assert page.get_by_text('Archivio verificato · '+stamp,exact=True).count()==1
+                assert page.get_by_text('Coerenza e aggiornamento · 6 dicembre',exact=True).count()==0
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
                 assert edition_expected['scope']['control']['title']==page.locator('.c2-open h2').inner_text()
                 assert date in page.locator('.c2-open .c2-meta').inner_text()
                 assert page.locator('.c2-open h2').evaluate('e=>getComputedStyle(e).fontFamily').startswith('Inter')
@@ -97,6 +103,7 @@ def check(path,screenshots=None):
                 assert 'in attesa di revisione' in page.locator('#macro-editorial .fxq-edition-stamp').inner_text()
                 page.evaluate("()=>navigateSection('desk')")
                 assert 'in attesa di revisione' in page.locator('.c2-open .c2-meta').inner_text()
+                assert not upstream,upstream
                 assert not errors,errors
                 print(f'{width}x{height}: editorial, Inter, original photo and stale guard passed')
                 page.close()
