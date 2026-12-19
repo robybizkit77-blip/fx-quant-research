@@ -1,4 +1,4 @@
-"""Editorial only: preserve the full-G8 gate, historic archive, and model outputs."""
+"""Forex editorial and independent observed-price comparison; preserve the full-G8 gate and archive."""
 JS=r"""
 function fxqPairReadV1(q,x,full,bilateral){
  const v=Number.isFinite, a=q.a,b=q.b, name=a+'/'+b, fmt=n=>signed(n,2)+'%', fav=s=>s>0?a:b;
@@ -25,12 +25,43 @@ function fxqPairOverviewReadV1(qs,ready){
  const total=qs.length,n=qs.filter(z=>z.x.validMarket).length,p=qs.filter(z=>z.x.fxOK).length;
  return (ready?'Il modello G8 è disponibile.':'Il modello G8 è sospeso: l’ultima classifica resta nell’archivio, non è un ranking corrente.')+' Letture disponibili: '+p+'/'+total+' coppie con fixing recente; '+n+'/'+total+' con confronto 2Y e cambio su date comuni utilizzabili. La validità del prezzo non implica la validità del ranking né una tesi operativa. Apri la coppia per distinguere ciclo, tassi, fixing, posizionamento e cosa può cambiare il quadro.';
 }
+
+function fxqPriceStrengthV1(asOf=calendarToday()){
+ const w=cr04FxWindows(asOf), d=w?.daily, weekly=w?.weekly;
+ const el=document.createElement('section');el.id='fx-price-strength-v1';
+ const h=document.createElement('h3');h.textContent='Forza relativa di prezzo · ultimo fixing';el.append(h);
+ const p=document.createElement('p');el.append(p);
+ if(!d){p.textContent='Confronto corrente non disponibile: mancano fixing G8 comuni e recenti. Nessun dato storico presentato come attuale.';return el;}
+ const date=document.createElement('p');date.className='mv02-unit';date.textContent='Fixing BCE comuni: '+day(d.first)+' – '+day(d.last)+' · ultima seduta disponibile, non in tempo reale.';el.append(date);
+ const leaders=d.rows.filter(x=>x.v>0).slice(0,2).map(x=>x.c).join(' e '), lag=d.rows.filter(x=>x.v<0).slice(-2).reverse().map(x=>x.c).join(' e ');
+ const flat=Math.max(...d.rows.map(q=>Math.abs(q.v)))<.05;
+ p.textContent=flat?'I cambi mostrano movimenti relativi contenuti nell’ultima seduta.':(leaders&&lag?leaders+' guidano il confronto relativo; '+lag+' sono in coda.':'I cambi non mostrano un vantaggio relativo netto.');
+ const scale=Math.max(.1,...d.rows.map(x=>Math.abs(x.v)));
+ const chart=document.createElement('div');chart.className='fv21-rank';chart.setAttribute('role','group');chart.setAttribute('aria-label','Forza di prezzo G8 · rendimento logaritmico medio');
+ chart.innerHTML=d.rows.map((x,i)=>{
+  const width=50*Math.abs(x.v)/scale,left=x.v<0?50-width:50,tone=x.v>0?'#22c55e':x.v<0?'#ef4444':'#60a5fa';
+  return '<div class="fv21-rankrow" data-price-currency="'+esc(x.c)+'" data-price-return="'+x.v+'"><span class="fv21-rankname"><small>'+String(i+1).padStart(2,'0')+'</small> '+flag(x.c)+' <strong>'+esc(x.c)+'</strong></span><div class="fv21-track" aria-hidden="true"><div class="fv21-fill" style="position:absolute;left:'+left+'%;width:'+width+'%;background:'+tone+'"></div><i></i></div><strong class="fv21-pct" style="color:'+tone+'">'+signed(x.v,2)+'%</strong></div>';
+ }).join('');
+ el.append(chart);
+ const method=document.createElement('p');method.className='mv02-unit';method.textContent='Rendimento logaritmico medio dei sette cambi bilaterali, a pesi uguali. Zero al centro; barre su scala relativa alla seduta.';el.append(method);
+ if(weekly){
+  const q=document.createElement('p');const top=weekly.rows[0],bottom=weekly.rows.at(-1),small=Math.max(...weekly.rows.map(x=>Math.abs(x.v)))<.05;
+  q.textContent='Su cinque intervalli comuni ('+day(weekly.first)+' – '+day(weekly.last)+'), '+(small?'il profilo resta contenuto.':top.c+' è la valuta più forte e '+bottom.c+' la più debole nel solo prezzo.')+' '+(small||flat?'':top.c===d.rows[0].c?'La valuta in testa coincide sui due orizzonti.':'La leadership della seduta differisce da quella settimanale.');el.append(q);
+ }
+ const note=document.createElement('p');note.className='mv02-unit';note.textContent='Questa è una misura del solo cambio; non usa macro, tassi o COT e non sostituisce il punteggio multifattoriale sottostante. Una variazione di prezzo non dimostra un cambiamento dei fondamentali.';el.append(note);
+ el.dataset.fixing=d.last;return el;
+}
+
 const fxqPriorPairOverviewV1=fv01Overview,fxqPriorPairDetailV1=fv01Detail;
 fv01Overview=function(b,qs){
  const html=fxqPriorPairOverviewV1(b,qs),ready=fv12Review().ok,t=document.createElement('template');t.innerHTML=html;
  const hero=t.content.querySelector(ready?'.fv01-hero':'.fv17-hold'),p=hero?.querySelector(':scope > p');
  if(!p)throw new Error('Forex overview narrative anchor missing');
  p.textContent=fxqPairOverviewReadV1(qs,ready);
+ const strength=t.content.querySelector('.fv21-strength');
+ if(!strength)throw new Error('Forex strength anchor missing');
+ // Reuse the approved card and chart styles, preserving the original model and its archive.
+ strength.prepend(fxqPriceStrengthV1());
  return t.innerHTML;
 };
 fv01Detail=function(q,x){
