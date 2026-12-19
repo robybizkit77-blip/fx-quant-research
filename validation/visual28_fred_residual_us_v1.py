@@ -4,7 +4,8 @@ from datetime import date,datetime
 from decimal import Decimal
 from concurrent.futures import ThreadPoolExecutor
 from validation.visual28_continuity_v1 import need,sha
-from validation.visual28_reviewed_dec18_vintages_v1 import approved,preserve
+from validation.visual28_reviewed_dec18_vintages_v1 import approved,preserve,PINS,ARCHIVE_RUN,archived_row
+from validation.visual28_eurostat_full_revision_v1 import fingerprint
 from validation.visual28_fred_direct_bulk_v1 import fetch,site_history,period,ending
 from validation.visual28_liquidity_batch_v1 import get
 SPECS=json.loads("[[0,\"PCEC96\",\"Consumi reali\",\"Billions of Chained 2017 Dollars SAAR\",\"monthly\",\"US_PCEC96_history_value\",\"US_PCEC96_history_value\",238,\"Real Personal Consumption Expenditures\",\"U.S. Bureau of Economic Analysis\",\"Billions of Chained 2017 Dollars\",\"Seasonally Adjusted Annual Rate\",\"Monthly\"],[3,\"DSPIC96\",\"Reddito disponibile reale\",\"Billions of Chained 2017 Dollars SAAR\",\"monthly\",\"US_DSPIC96_history_DSPIC96\",null,814,\"Real Disposable Personal Income\",\"U.S. Bureau of Economic Analysis\",\"Billions of Chained 2017 Dollars\",\"Seasonally Adjusted Annual Rate\",\"Monthly\"],[19,\"ICSA\",\"Sussidi disoccupazione iniziali\",\"Persons\",\"weekly\",\"US_ICSA_history_value\",null,3126,\"Initial Claims\",\"U.S. Employment and Training Administration\",\"Number\",\"Seasonally Adjusted\",\"Weekly, Ending Saturday\"],[25,\"DRTSCILM\",\"SLOOS — standard credito imprese\",\"Percent, not seasonally adjusted\",\"quarterly\",\"US_SLOOS_CI_LARGE_MIDDLE_history_value\",null,147,\"Net Percentage of Domestic Banks Tightening Standards for Commercial and Industrial Loans to Large and Middle-Market Firms\",\"Board of Governors of the Federal Reserve System (US)\",\"Percent\",\"Not Seasonally Adjusted\",\"Quarterly\"],[39,\"UNRATE\",\"Disoccupazione\",\"%\",\"monthly\",\"US_UNRATE_history_value\",\"UNRATE\",946,\"Unemployment Rate\",\"U.S. Bureau of Labor Statistics\",\"Percent\",\"Seasonally Adjusted\",\"Monthly\"]]")
@@ -55,6 +56,10 @@ def promote(data,current,receipt,linked,regs):
             r=current["macro"]["USD"][i];need(data["macro"]["USD"][i]==r,"competing row")
             need((r["label"],r["unit"],r["frequency"],r.get("engine_series_id"),r.get("source_series_id"),r["source_url"])==(label,unit,f,engine,source_id,("https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json" if i==38 else "https://fred.stlouisfed.org/series/"+code)),"canonical identity")
             ev=p["rows"][str(i)];need(ev["status"]=="ACQUIRED" and ev["code"]==code,"source unavailable")
+            if "archived_checkpoint_run" in ev:
+                pin=PINS["fred_residual_us:19"]
+                need(i==19 and ev["archived_checkpoint_run"]==ARCHIVE_RUN and ev["archived_cutoff"]=="2026-12-18" and ev["source_sha256"]==pin["digests"]["source_sha256"] and ev["table_sha256"]==pin["digests"]["table_sha256"],"claims archive provenance")
+                need(fingerprint(site_history(r))==pin["old"],"claims archived predecessor")
             m=ev["meta"];need(tuple(m[k] for k in ("Series ID","Title","Source","Units","Seasonal Adjustment","Frequency"))==(code,title,publisher,live_unit,sa,live_f),"metadata contract")
             raw=base64.b64decode(ev["csv_b64"],validate=True)
             need(sha(raw)==ev["source_sha256"] and re.fullmatch(r"[a-f0-9]{64}",ev["table_sha256"]),"receipt digest")
@@ -91,6 +96,7 @@ def promote(data,current,receipt,linked,regs):
                 else:out=append(r)
                 out["staging_update_receipt"]={"status":"FRED_RESIDUAL_US_VERIFIED","fred_id":code,"source_sha256":ev["source_sha256"],"table_sha256":ev["table_sha256"],"added":len(tail),"first_release_PIT_certified":False}
                 if delta:out["staging_update_receipt"].update(preserve(r),revised=len(delta))
+                if "archived_checkpoint_run" in ev:out["staging_update_receipt"].update(archived_checkpoint_run=ev["archived_checkpoint_run"],source_archive_cutoff=ev["archived_cutoff"])
                 elif i==19 and r.get("staging_update_receipt",{}).get("previous_site_history"):
                     out["staging_update_receipt"].update({k:copy.deepcopy(v) for k,v in r["staging_update_receipt"].items() if k in ("previous_site_history","prior_staging_update_receipt","reviewed_run")})
                 if ref:
@@ -109,9 +115,22 @@ def promote(data,current,receipt,linked,regs):
 def acquire(cutoff):
     with ThreadPoolExecutor(max_workers=4) as pool:r=list(pool.map(acquire_one,SPECS))
     return {"status":"ACQUIRED","cutoff":cutoff.isoformat(),"rows":{str(x["i"]):x for x in r}}
+def recover_claims(p,current):
+    if p["rows"]["19"]["status"]=="ACQUIRED" or fingerprint(site_history(current["macro"]["USD"][19]))!=PINS["fred_residual_us:19"]["old"]:return p
+    try:
+        p["rows"]["19"]=archived_row("fred_residual_us_v1",19)
+        print("PINNED_CLAIMS_ARCHIVE_RECOVERED",ARCHIVE_RUN,flush=True)
+    except Exception as e:print("PINNED_CLAIMS_ARCHIVE_UNAVAILABLE",str(e)[:200],flush=True)
+    return p
+
 def main():
     import argparse
     from pathlib import Path
     p=argparse.ArgumentParser();p.add_argument("--receipt",type=Path,required=True);a=p.parse_args()
-    r=json.loads(a.receipt.read_text());r["fred_residual_us_v1"]=acquire(date.today());a.receipt.write_text(json.dumps(r,sort_keys=True,indent=2))
+    r=json.loads(a.receipt.read_text());p=acquire(date.today())
+    from validation.visual28_continuity_v1 import read
+    import os
+    previous=Path(os.environ["RUNNER_TEMP"])/"visual28-previous-verified"/"visual28.html"
+    if previous.is_file():p=recover_claims(p,read(previous.read_bytes()))
+    r["fred_residual_us_v1"]=p;a.receipt.write_text(json.dumps(r,sort_keys=True,indent=2))
 if __name__=="__main__":main()
