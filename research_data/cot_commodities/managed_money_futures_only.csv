@@ -2619,3 +2619,23 @@ report_date,contract_code,market,market_name,long,short,net,open_interest,delta_
 2026-12-08,084691,silver,SILVER - COMMODITY EXCHANGE INC.,15667,19067,-3400,114547,-847,1416,-2263,-0.02968214,2026-12-11,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
 2026-12-08,085692,copper,COPPER- #1 - COMMODITY EXCHANGE INC.,45895,22469,23426,288583,2614,-2471,5085,0.08117595,2026-12-11,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
 2026-12-08,088691,gold,GOLD - COMMODITY EXCHANGE INC.,124338,25487,98851,352525,3514,-3043,6557,0.28040848,2026-12-11,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-14,001602,wheat_chicago,WHEAT-SRW - CHICAGO BOARD OF TRADE,111787,187305,-75518,534171,13841,12730,1111,-0.1413742,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-14,002602,corn,CORN - CHICAGO BOARD OF TRADE,203637,353236,-149599,1844332,-3834,32027,-35861,-0.08111284,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-14,005602,soybeans,SOYBEANS - CHICAGO BOARD OF TRADE,171299,33279,138020,1028519,661,-3455,4116,0.13419295,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-14,023651,natural_gas,NAT GAS NYME - NEW YORK MERCANTILE EXCHANGE,148320,393262,-244942,1521579,-13377,-25913,12536,-0.16097883,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-14,067651,wti,WTI-PHYSICAL - NEW YORK MERCANTILE EXCHANGE,140312,147987,-7675,1846367,-76,1679,-1755,-0.00415681,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-14,073732,cocoa,COCOA - ICE FUTURES U.S.,17528,33508,-15980,166508,-136,479,-615,-0.09597136,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-14,083731,coffee_arabica,COFFEE C - ICE FUTURES U.S.,25644,22502,3142,137844,-980,-883,-97,0.02279388,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-14,084691,silver,SILVER - COMMODITY EXCHANGE INC.,14078,18506,-4428,114162,-1589,-561,-1028,-0.03878699,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-14,085692,copper,COPPER- #1 - COMMODITY EXCHANGE INC.,47767,24584,23183,295176,1872,2115,-243,0.07853958,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-14,088691,gold,GOLD - COMMODITY EXCHANGE INC.,132002,24373,107629,364820,7664,-1114,8778,0.29501946,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-16,001602,wheat_chicago,WHEAT-SRW - CHICAGO BOARD OF TRADE,109175,190640,-81465,549926,-2612,3335,-5947,-0.14813811,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-16,002602,corn,CORN - CHICAGO BOARD OF TRADE,199841,386031,-186190,1850368,-3796,32795,-36591,-0.10062323,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-16,005602,soybeans,SOYBEANS - CHICAGO BOARD OF TRADE,166299,41917,124382,1001737,-5000,8638,-13638,0.12416632,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-16,023651,natural_gas,NAT GAS NYME - NEW YORK MERCANTILE EXCHANGE,148662,387347,-238685,1511518,342,-5915,6257,-0.15791079,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-16,067651,wti,WTI-PHYSICAL - NEW YORK MERCANTILE EXCHANGE,142987,143632,-645,1832155,2675,-4355,7030,-0.00035204,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-16,073732,cocoa,COCOA - ICE FUTURES U.S.,16885,35416,-18531,169496,-643,1908,-2551,-0.10933001,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-16,083731,coffee_arabica,COFFEE C - ICE FUTURES U.S.,25768,23716,2052,138416,124,1214,-1090,0.01482488,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-16,084691,silver,SILVER - COMMODITY EXCHANGE INC.,14990,18249,-3259,112728,912,-257,1169,-0.0289103,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-16,085692,copper,COPPER- #1 - COMMODITY EXCHANGE INC.,48498,26609,21889,297642,731,2025,-1294,0.07354137,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-16,088691,gold,GOLD - COMMODITY EXCHANGE INC.,131231,24321,106910,365321,-771,-52,-719,0.29264674,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
