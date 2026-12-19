@@ -1,0 +1,44 @@
+name: December 18 desk edition read-only proof
+on:
+  push:
+    branches: [editorial-dec18-reviewed]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0
+      - name: Build from unchanged canonical checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lock=validation/visual28_checkpoint_lock_v1.json
+          test "$(jq -er .run "$lock")" = 50321651200
+          gh release download "$(jq -er .release_tag "$lock")" -p "$(jq -er .asset_name "$lock")" -O "$RUNNER_TEMP/desk-checkpoint.zip"
+          python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$RUNNER_TEMP/desk-checkpoint.zip" --output "$RUNNER_TEMP/desk-preview.html"
+          python -m tools.visual28_editorial_packet_v1 --html "$RUNNER_TEMP/desk-preview.html" --lock "$lock" --output "$RUNNER_TEMP/desk-evidence.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=json.loads((Path(os.environ['RUNNER_TEMP'])/'desk-evidence.json').read_text())
+          e=json.loads(Path('tools/visual28_editorial_edition_v1.json').read_text())
+          assert p['snapshot_sha256']==e['snapshot_sha256']
+          for name,field in [('fxqArchivedPricingDeskV1','pricing_archive_sha256'),('fxqArchivedCurveDeskV1','curve_archive_sha256'),('cotArchive','cot_archive_sha256'),('calendarEvents','calendar_archive_sha256'),('calendarCoverage','calendar_coverage_sha256')]:
+              assert p['marker_sha256'][name]==e[field],name
+          assert p['previous_edition']['as_of']==e['as_of']
+          print('Exact published snapshot and five archive digests match new desk edition.')
+          PY
+      - name: Validate edition guards and canonical numerical panels
+        run: |
+          python -m unittest validation.test_visual28_editorial_v1
+          python -m validation.visual28_rates_desk_smoke_v1 --html "$RUNNER_TEMP/desk-preview.html"
+          python -m validation.visual28_pricing_panel_smoke_v1 --html "$RUNNER_TEMP/desk-preview.html"
+      - name: Desktop and mobile editorial proof
+        run: python -m validation.visual28_editorial_browser_v1 "$RUNNER_TEMP/desk-preview.html"
