@@ -4,6 +4,7 @@ from datetime import date
 from decimal import Decimal
 from urllib.parse import urlencode
 from validation.visual28_continuity_v1 import need,sha
+from validation.visual28_reviewed_dec18_vintages_v1 import approved,PINS,REVIEW_RUN
 from validation.visual28_eurostat_ecb_v1 import history as daily_history,period,datestr
 from validation.visual28_eurostat_full_revision_v1 import fingerprint
 from validation.visual28_liquidity_batch_v1 import get
@@ -49,7 +50,10 @@ def promote(d,current,receipt,linked):
                 need(r["sha"]==p["source_sha"] and fingerprint(a)==p["old"] and fingerprint(v)==p["current"] and len(delta)==p["different"] and len(tail)==p["added"],"reviewed edition")
             else:
                 need(fingerprint(history(prior["previous_site_history"]))==p["old"],"original vintage preservation")
-                if delta:
+                dec18=False
+                if delta and fingerprint(a)==PINS["ecb_financial_reviewed:"+str(i)]["old"]:
+                    pin=approved("ecb_financial_reviewed:"+str(i),a,v,{"sha":r["sha"]},comparison=normalized);dec18=True
+                elif delta:
                     pin=ACTIVE_NEXT[i] if i in ACTIVE_NEXT and fingerprint(a)==ACTIVE_NEXT[i]["old"] else ACTIVE[i]
                     if i==16 and fingerprint(a)==DEC15_EXR["old"]:pin=DEC15_EXR
                     need(fingerprint(a)==pin["old"] and fingerprint(v)==pin["current"] and r["sha"]==pin["sha"] and len(delta)==pin["revised"] and len(tail)==pin["added"],"active revision requires review")
@@ -58,7 +62,7 @@ def promote(d,current,receipt,linked):
                 out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1]);need(history(out)==normalized,"float representation roundtrip")
                 rec=copy.deepcopy(prior) if not first else {"status":STATUS,"reviewed_run":49018595904,"original_archive_bytes_verified":False,"first_release_PIT_certified":False,"previous_site_history":{k:copy.deepcopy(s[k]) for k in ("dates","values","observation_count","last_date","last_value")},"prior_staging_update_receipt":s.get("staging_update_receipt")}
                 if delta and not first:
-                    rec.setdefault("reviewed_active_vintages",[]).append({"reviewed_run":49601848532 if pin is DEC15_EXR else 49586425995 if pin is ACTIVE_NEXT.get(i) else 49337845970,"previous_site_history":{k:copy.deepcopy(s[k]) for k in ("dates","values","observation_count","last_date","last_value")},"source_sha256":r["sha"]})
+                    rec.setdefault("reviewed_active_vintages",[]).append({"reviewed_run":REVIEW_RUN if dec18 else 49601848532 if pin is DEC15_EXR else 49586425995 if pin is ACTIVE_NEXT.get(i) else 49337845970,"previous_site_history":{k:copy.deepcopy(s[k]) for k in ("dates","values","observation_count","last_date","last_value")},"source_sha256":r["sha"]})
                 rec.setdefault("events",[]).append({"as_of":cutoff.isoformat(),"source_url":r["url"],"source_sha256":r["sha"],"raw_decimal_fingerprint":fingerprint(v),"added":len(tail),"revised":len(delta)})
                 out["staging_update_receipt"]=rec;d["macro"]["EUR"][i]=out
                 rows.append({"currency":"EUR","site_index":i,"label":p["label"],"state":"REVISED" if delta else "APPENDED","reason":STATUS,"added":len(tail),"revised":len(delta)})
