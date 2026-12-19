@@ -5,6 +5,7 @@ from decimal import Decimal
 from urllib.parse import urlencode
 from unittest.mock import patch
 from validation.visual28_continuity_v1 import need,sha
+from validation.visual28_reviewed_dec18_vintages_v1 import approved,preserve,REVIEW_RUN
 from validation.visual28_eurostat_direct_bulk_v1 import identity,history,period,ending,format_period
 from validation.visual28_eurostat_revision_crosscheck_v1 import extract
 from validation.visual28_liquidity_batch_v1 import get
@@ -74,7 +75,10 @@ def promote(data,current,receipt,linked):
             need(not any(set(flags[k].split())&{"b","d","u"} for k in delta+tail if k in flags),"definition/quality flags")
             prior=s.get("staging_update_receipt") or {}
             first=prior.get("status")!=STATUS
-            if first:
+            dec18=False
+            if delta and i==30:
+                approved("eurostat_core_residual:30",a,v,{"tsv":h,"json":jh});dec18=True
+            elif first:
                 if p["revised"]:
                     need(fingerprint(a)==p["old"] and fingerprint(v)==p["current"] and len(a)==p["n"] and len(delta)==p["revised"] and len(tail)==p["added"],"reviewed edition fingerprints")
                 else:
@@ -82,13 +86,14 @@ def promote(data,current,receipt,linked):
             else:
                 preserved=prior["previous_site_history"]
                 need((not p["revised"] or fingerprint(history(preserved,f))==p["old"]) and not delta,"active revision requires review")
-            if (first and delta) or tail:
+            if (first and delta) or dec18 or tail:
                 out=copy.deepcopy(s)
                 out["dates"]+= [format_period(k,f,s["last_date"]) for k in tail]
                 out["values"]=[float(v[period(k,f)]) for k in out["dates"]]
                 out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1])
                 need(history(out,f)==v,"numeric roundtrip")
                 r=copy.deepcopy(prior) if not first else {"status":STATUS,"reviewed_run":48870468001,"original_archive_bytes_verified":False,"first_release_PIT_certified":False,"previous_site_history":{k:copy.deepcopy(s[k]) for k in ("dates","values","observation_count","last_date","last_value")},"prior_staging_update_receipt":s.get("staging_update_receipt")}
+                if dec18:r.setdefault("reviewed_active_vintages",[]).append(preserve(s))
                 r.setdefault("events",[]).append({"as_of":cutoff.isoformat(),"tsv_url":url,"tsv_sha256":h,"json_url":ju,"json_sha256":jh,"added":len(tail),"revised":len(delta),"flags":{k:flags[k] for k in delta+tail if k in flags}})
                 out["staging_update_receipt"]=r
                 data["macro"]["EUR"][i]=out
