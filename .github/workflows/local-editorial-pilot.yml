@@ -1,0 +1,81 @@
+name: Local editorial inference read-only pilot
+on:
+  push:
+    branches: [research-local-editorial-pilot]
+    paths: ['.github/workflows/local-editorial-pilot.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/research-local-editorial-pilot' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch already published official evidence packet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/desk-pilot"
+          cd "$RUNNER_TEMP/desk-pilot"
+          gh run download 50546752318 --repo "$GITHUB_REPOSITORY" -n visual28-editorial-evidence-50546752318
+          echo "445b6cc921154e7b92c18bc4767b3ddbb3a5d62804359a8e11a4bb0fc29469a5  visual28-editorial-evidence.json" | sha256sum -c
+      - name: Retrieve pinned open weights and official local CPU runtime
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/desk-pilot"
+          curl -fL --retry 2 --max-time 300 https://huggingface.co/Qwen/Qwen3-8B-GGUF/resolve/6a569868d07d3bd59e8b97fb001bf8c0b254bb20/Qwen3-8B-Q4_K_M.gguf -o model.gguf
+          echo "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  model.gguf" | sha256sum -c
+          curl -fL --retry 2 --max-time 60 https://github.com/ggml-org/llama.cpp/releases/download/b13504/llama-b13504-bin-ubuntu-x64.tar.gz -o runtime.tgz
+          echo "651c6e2004520c31a3dd2ef6dd37cf89c5ce434c28249bb85bc88e287000e354  runtime.tgz" | sha256sum -c
+          mkdir runtime
+          tar -xzf runtime.tgz -C runtime
+      - name: Inference entirely on the disposable runner, no external inference endpoint
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/desk-pilot"
+          exe=$(find runtime -type f -name llama-server -print -quit)
+          test -n "$exe"
+          LD_LIBRARY_PATH="$(dirname "$exe")" "$exe" --model model.gguf --host 127.0.0.1 --port 8899 -c 8192 -t 4 --jinja > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8899/health >/dev/null 2>&1; then break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then tail -30 server.log; exit 1; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8899/health
+          python - <<'PY'
+          import json,urllib.request,re,time
+          from pathlib import Path
+          evidence=json.loads(Path("visual28-editorial-evidence.json").read_text())
+          assert evidence["snapshot_sha256"]=="7cbd57b4f7e763573c4c49590246f3d4a90842fef48746336314d8e1a8d70355"
+          rules="""Sei un analista Global Macro e Forex. Scrivi in italiano semplice, preciso, senza cifre nel testo. Non trasformare indicatori in elenchi meccanici. Spiega cosa cambia, perché conta, conseguenze e cosa osservare per confermare o invalidare la tesi. Distingui livello, direzione, velocità e svolta. Non inventare dati, cause, decisioni di politica monetaria, flussi individuali o probabilità. Usa soltanto l'evidenza fornita. Le osservazioni non contemporanee non dimostrano causalità. Non dare segnali operativi. Rispondi con un titolo e un paragrafo di analisi e uno di verifica, massimo 160 parole, senza cifre."""
+          def rows(c,names):
+              return [{k:r[k] for k in ("label","unit")}|{"observations":r["observations"][-4:]} for r in evidence["macro"][c] if r["label"] in names]
+          aud=rows("AUD",["Disoccupazione","Occupazione","CPI trimmed mean trimestrale","Aspettative inflazione famiglie 1Y · fine trimestre","PIL reale YoY"])
+          assert len(aud)==5
+          cot=evidence["cot_104w"]["AUD"]
+          cad=rows("CAD",["Retail volume","Disoccupazione","Occupazione"])
+          assert len(cad)==3
+          cases={"macro_AUD":{"macro":aud},"macro_CAD":{"macro":cad},"COT_AUD":{"positioning":{"report":"CFTC Noncommercial Legacy Futures Only",**{k:v[-3:] for k,v in cot.items()}}}}
+          result={}
+          for case,packet in cases.items():
+              body={"messages":[{"role":"system","content":rules},{"role":"user","content":"Analisi esclusivamente per il caso "+case+". Evidenza: "+json.dumps(packet,ensure_ascii=False)+" /no_think"}],"chat_template_kwargs":{"enable_thinking":False},"temperature":0.0,"max_tokens":500}
+              t=time.monotonic()
+              req=urllib.request.Request("http://127.0.0.1:8899/v1/chat/completions",data=json.dumps(body).encode(),headers={"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=180) as f: r=json.load(f)
+              choice=r["choices"][0]
+              msg=choice["message"]["content"].strip()
+              syntax_ok=bool(msg) and not re.search(r"\d|<think>|punteggio|score|velocità normalizzata",msg,re.I) and len(msg.split())<=180 and choice.get("finish_reason")!="length"
+              result[case]={"text":msg,"syntax_pass":syntax_ok,"seconds":round(time.monotonic()-t,1),"finish_reason":choice.get("finish_reason")}
+              print("EDITORIAL_PILOT",case,json.dumps(result[case],ensure_ascii=False),flush=True)
+          Path("pilot-result.json").write_text(json.dumps({"status":"RESEARCH_ONLY_HUMAN_REVIEW_REQUIRED","production":False,"cases":result},ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-editorial-pilot
+          path: ${{ runner.temp }}/desk-pilot/pilot-result.json
+          retention-days: 7
+          if-no-files-found: error
