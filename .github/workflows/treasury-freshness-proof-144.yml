@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python -m pip install --disable-pip-version-check playwright==1.51.0
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0 openpyxl==3.1.5 pypdf==5.9.0 xlrd==2.0.2
       - run: python -m unittest validation.test_visual28_treasury_pair_v1 -v
       - name: Replay official Treasury receipts through the production continuity gate
         run: |
