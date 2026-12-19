@@ -1,0 +1,37 @@
+name: FXQ final source exception read-only audit
+on:
+  push:
+    branches: [final-source-exception-audit]
+    paths: ['.github/workflows/visual28-final-source-audit.yml', 'validation/visual28_final_source_exception_audit_v1.py']
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/final-source-exception-audit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check openpyxl==3.1.5 pypdf==5.9.0 xlrd==2.0.2
+      - name: Replay exact archived evidence in read-only mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/final-exception-audit"
+          mkdir "$dir"
+          lock=validation/visual28_checkpoint_lock_v1.json
+          test "$(jq -er .run "$lock")" = 50321651200
+          old=visual28-verified-shadow-50110880992.zip
+          new=$(jq -er .asset_name "$lock")
+          gh release download visual28-checkpoint-20261217-50110880992 --repo "$GITHUB_REPOSITORY" --pattern "$old" --dir "$dir"
+          gh release download "$(jq -er .release_tag "$lock")" --repo "$GITHUB_REPOSITORY" --pattern "$new" --dir "$dir"
+          python -m validation.visual28_final_source_exception_audit_v1 --prior "$dir/$old" --latest "$dir/$new" --lock "$lock" --out "$dir/audit.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fxq-final-source-exceptions
+          path: ${{ runner.temp }}/final-exception-audit/audit.json
+          retention-days: 7
+          if-no-files-found: error
