@@ -1,0 +1,19 @@
+name: Reviewed two-source recovery proof
+on:
+  push:
+    branches: [dec18-pinned-source-recovery]
+    paths: ['.github/workflows/dec18-pinned-source-recovery.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m validation.visual28_dec18_archive_recovery_audit_v1
