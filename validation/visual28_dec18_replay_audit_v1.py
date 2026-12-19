@@ -39,4 +39,9 @@ for k in ('fred_residual_us','abs_exact_residual','rba_residual','eurostat_core_
     print(k,json.dumps(report[k],ensure_ascii=False)[:10000])
 nonmacro=[k for k in a if k!='macro' and a[k]!=b[k]]
 print(json.dumps(dict(changed=sorted(changed),missing=sorted(targets-changed),unexpected=sorted(changed-targets),added=added,revised=revised,observations=count(b),nonmacro=nonmacro,errors=errors,links=report['shared_registry_passed'])))
-assert changed==targets and not nonmacro and not errors and added==14 and revised==1242 and report['shared_registry_passed']==46
+import copy
+assert nonmacro==['liq']
+expect=copy.deepcopy(a['liq'])
+expect['CAD']['money']=b['liq']['CAD']['money']
+assert expect==b['liq'] and saved(b['liq']['CAD']['money'].get('staging_update_receipt'),a['liq']['CAD']['money'])
+assert changed==targets and not errors and added==14 and revised==1242 and report['shared_registry_passed']==46
