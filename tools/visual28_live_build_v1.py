@@ -24,8 +24,8 @@ BOOT=r"""
 })();
 """
 def sha(b):return hashlib.sha256(b).hexdigest()
-def build(raw,config,core):
-    if sha(raw)!=APPROVED:raise ValueError("unapproved baseline")
+def build(raw,config,core,*,boot=None,approved=None):
+    if sha(raw)!=(APPROVED if approved is None else approved):raise ValueError("unapproved baseline")
     matches=list(SNAP.finditer(raw))
     if len(matches)!=1:raise ValueError("snapshot marker")
     data=json.loads(matches[0].group(1))
@@ -36,7 +36,7 @@ def build(raw,config,core):
         if len(rows)!=1 or any(rows[0].get(k)!=v for k,v in r["site"].items()):raise ValueError("contract identity "+r["id"])
     config_bytes=json.dumps(config,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()
     bridge=b"(function(root){\n'use strict';\nconst repo='robybizkit77-blip/global-macro-fx-quant',contracts="+config_bytes+b";"+core
-    payload=bridge+b"\n"+BOOT.encode()
+    payload=bridge+b"\n"+(BOOT if boot is None else boot).encode()
     if b"</script" in payload.lower():raise ValueError("unsafe script")
     end=raw.rfind(b"</body>")
     if end<0:raise ValueError("closing body")

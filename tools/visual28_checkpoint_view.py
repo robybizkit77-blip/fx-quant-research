@@ -1,11 +1,29 @@
 """Build the same Visual 28 frontend from a digest-verified private checkpoint.
 The output is a downloadable HTML candidate, never a public deployment.
 """
-import argparse, json, os, re
+import argparse, html, json, os, re
 from pathlib import Path
 from validation.visual28_checkpoint_v1 import load_lock, checkpoint, acquire
 from validation.visual28_continuity_v1 import need, sha
 from tools import visual28_live_build_v1 as builder
+
+def archive_status(out, date, label):
+    """Replace only the redundant runtime status and obsolete hard-coded note.
+    The existing per-series date panel remains the authority for quote freshness.
+    """
+    rail = b'<div class="railfoot">Anteprima privata</div>'
+    need(out.count(rail)==1, 'archive status anchor')
+    title = html.escape(label+' · Aggiornamento tramite GitHub Actions; non in tempo reale.', quote=True)
+    visible = html.escape('Archivio '+date)
+    status = ('<div class="railfoot" id="visual28-live-status" role="status" title="'+title+'">'+visible+'</div>').encode('utf-8')
+    out = out.replace(rail, status, 1)
+    anchor = re.compile(rb"(?m)^const r02Section=section;\r?\nsection=function\(id\)\{const html=r02Section\(id\);[^\r\n]*\};")
+    matches = list(anchor.finditer(out))
+    need(len(matches)==1 and b'Coerenza e aggiornamento' in matches[0].group() and b'6 dicembre' in matches[0].group(), 'old freshness note anchor')
+    replacement = """const r02Section=section;
+section=function(id){const html=r02Section(id);if(!['desk','rates','forex','banks'].includes(id))return html;return html+panel('Archivio verificato · """+date+"""','<p>La data indica l’archivio pubblicato, non la data delle singole quotazioni. Le date del breve, del lungo e del pricing sono riportate nel controllo aggiornamento G8. Le scadenze non allineate non costituiscono un confronto attuale; i riferimenti forward e le probabilità indicative mantengono le proprie date e fonti.</p><p><a href="#rates">Tassi e pricing · date per valuta</a> · <a href="https://home.treasury.gov/">US Treasury</a> · <a href="https://www.bankofcanada.ca/rates/interest-rates/canadian-bonds/">Bank of Canada</a> · <a href="https://www.rbnz.govt.nz/en/statistics/series/exchange-and-interest-rates/wholesale-interest-rates">RBNZ B2</a></p>');};"""
+    m = matches[0]
+    return out[:m.start()] + replacement.encode('utf-8') + out[m.end():]
 
 def create(raw_zip, lock):
     raw, receipt = checkpoint(raw_zip, lock['zip_sha256'], lock['html_sha256'])
@@ -14,14 +32,14 @@ def create(raw_zip, lock):
     date = '/'.join(reversed(stamp.groups()))
     count = format(receipt['observations_after'], ',').replace(',', '.')
     label = 'Archivio GitHub verificato '+date+' · '+count+' osservazioni'
-    builder.APPROVED = lock['html_sha256']
-    builder.BOOT = builder.BOOT.replace("status.textContent='Verifica collegamento GitHub: serie macro'", "status.textContent="+json.dumps(label+'. Verifica collegamento macro',ensure_ascii=False))
-    builder.BOOT = builder.BOOT.replace("'Copertura parziale: '+total+'/1.240. Altri dati e giudizi archiviati. '",json.dumps(label+'. Live parziale: ',ensure_ascii=False)+"+total+'/1.240; altri dati e giudizi archiviati. '")
-    builder.BOOT = builder.BOOT.replace("'. Storico preservato.'",json.dumps('. '+label+' preservate.',ensure_ascii=False))
     root = Path(__file__).parent
     config = json.loads((root/'visual28_live_contracts_v1.json').read_text())
     core = (root/'visual28_live_bridge_core.js').read_bytes()
-    out = builder.build(raw, config, core)
+    # Canonical checkpoints are published by the existing authenticated Actions
+    # chain, not by an anonymous browser against the legacy upstream repository.
+    # Retain registry checks and bridge definitions; do not invoke the pilot.
+    out = builder.build(raw, config, core, boot="", approved=lock['html_sha256'])
+    out = archive_status(out, date, label)
     from tools.visual28_rates_desk_v1 import integrate
     out, rates_report = integrate(out, raw)
     from tools.visual28_pricing_panel_v1 import integrate_pricing
@@ -52,7 +70,7 @@ def create(raw_zip, lock):
     out = integrate_research_narrative(out)
     from tools.visual28_editorial_v1 import integrate_editorial
     out, editorial_report = integrate_editorial(out)
-    return out, {'editorial':editorial_report,'status':'PRIVATE_DOWNLOADABLE_VIEW','publication':False,'checkpoint':lock['release_tag'],'observations':receipt['observations_after'],'browser_contracts':len(config),'rates_desk':rates_report,'pricing_desk':pricing_report,'sha256':sha(out)}
+    return out, {'editorial':editorial_report,'status':'PRIVATE_DOWNLOADABLE_VIEW','publication':False,'checkpoint':lock['release_tag'],'observations':receipt['observations_after'],'browser_contracts':len(config),'browser_refresh':False,'delivery':'VERIFIED_CHECKPOINT','rates_desk':rates_report,'pricing_desk':pricing_report,'sha256':sha(out)}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
