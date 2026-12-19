@@ -1,0 +1,67 @@
+name: Treasury freshness proof 144 (isolated)
+on:
+  push:
+    branches: ['proof/treasury-freshness-144']
+    paths: ['.github/workflows/treasury-freshness-proof-144.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0
+      - run: python -m unittest validation.test_visual28_treasury_pair_v1 -v
+      - name: Replay official Treasury receipts through the production continuity gate
+        run: |
+          python - <<'PY'
+          import copy,io,json,os,zipfile
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_checkpoint_v1 import load_lock,acquire,checkpoint
+          from validation.visual28_continuity_v1 import merge,read,sha,links,count,PAT
+          from validation.visual28_daily_yields_residual_v1 import treasury_acquire
+          from tools.visual28_checkpoint_view import create
+          lock=load_lock(Path('validation/visual28_checkpoint_lock_v1.json'))
+          archive=acquire(lock['run'],lock['artifact'],lock['zip_sha256'],os.environ['GH_TOKEN'],lock['release_tag'],lock['asset_name'])
+          raw,previous=checkpoint(archive,lock['zip_sha256'],lock['html_sha256'])
+          data=read(raw)
+          cutoff=date(2026,12,19)
+          ev=treasury_acquire(data,cutoff)
+          assert ev['status']=='ACQUIRED',ev.get('reason')
+          receipt={'publication':False,'candidate_sha256':sha(raw),'shared_registry_passed':46,'observations_after':count(data),
+                   'daily_yields_residual_v1':{'cutoff':cutoff.isoformat(),'rows':{},'sources':{},'treasury':ev}}
+          changed,r=merge(raw,raw,receipt,sha(raw),sha(raw))
+          fresh=read(changed)
+          assert r['added']==20,r['daily_yields_residual']
+          assert count(fresh)==count(data)+20 and links(raw,data)==links(changed,fresh)
+          assert all(fresh['rates']['USD'][k]['last_date']=='2026-12-18' for k in ('history2','history10'))
+          assert PAT.sub(b'',raw)==PAT.sub(b'',changed)
+          for c in data['macro']:
+              for old,new in zip(data['macro'][c],fresh['macro'][c]):
+                  if c=='USD' and old.get('engine_series_id') in ('US_DGS2_history_DGS2','US_DGS10_history_DGS10'):
+                      assert new['dates'][:len(old['dates'])]==old['dates'] and new['values'][:len(old['values'])]==old['values']
+                  else: assert old==new
+          # Actual production builder, candidate only. No release, no deployment.
+          b=io.BytesIO()
+          with zipfile.ZipFile(b,'w',zipfile.ZIP_DEFLATED) as z:
+              z.writestr('visual28.html',changed)
+              z.writestr('receipt.json',json.dumps(r))
+          staged=copy.deepcopy(lock);staged.update(zip_sha256=sha(b.getvalue()),html_sha256=sha(changed))
+          before,before_report=create(archive,lock)
+          after,after_report=create(b.getvalue(),staged)
+          import re
+          assert re.findall(rb'<style[^>]*>.*?</style>',before,re.S)==re.findall(rb'<style[^>]*>.*?</style>',after,re.S)
+          out=Path(os.environ['RUNNER_TEMP'])/'treasury-proof.html'
+          out.write_bytes(after)
+          print('TREASURY_FULL_GATE',json.dumps({'source_report':r['daily_yields_residual'],'added':r['added'],'old':count(data),'new':count(fresh),'links':r['shared_registry_passed'],'css_identical':True,'build':after_report},default=str))
+          PY
+      - run: python -m validation.visual28_rates_desk_smoke_v1 --html "$RUNNER_TEMP/treasury-proof.html"
+      - run: python -m validation.visual28_pricing_panel_smoke_v1 --html "$RUNNER_TEMP/treasury-proof.html"
+      - run: python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/treasury-proof.html"
