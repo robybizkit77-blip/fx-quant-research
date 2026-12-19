@@ -5,6 +5,7 @@ from decimal import Decimal
 from urllib.parse import urljoin
 from openpyxl import load_workbook
 from validation.visual28_continuity_v1 import need,sha
+from validation.visual28_reviewed_dec18_vintages_v1 import approved,preserve
 from validation.visual28_abs_inventory_v1 import archive,Links,scan,HOST
 from validation.visual28_liquidity_batch_v1 import get
 from validation.visual28_eurostat_direct_bulk_v1 import history,ending,format_period
@@ -58,15 +59,22 @@ def promote(data,current,receipt,linked):
             for dt,v in x["values"]:
                 d=dt.strftime("%Y-%m") if f=="M" else str(dt.year)+"-Q"+str((dt.month-1)//3+1)
                 q=Decimal(str(v));need(q.is_finite() and d not in b,"unique finite period");b[d]=q
-            a=history(old,f);lo,hi=min(a),max(a);need(len(a)>=s["n"] and a=={d:v for d,v in b.items() if lo<=d<=hi},"full exact historical overlap")
+            a=history(old,f);lo,hi=min(a),max(a);overlap={d:v for d,v in b.items() if lo<=d<=hi}
+            need(len(a)>=s["n"] and set(a)==set(overlap),"complete historical overlap");delta=[d for d in a if a[d]!=overlap[d]]
+            if delta:
+                need(i in (6,7),"full exact historical overlap")
+                approved("abs_exact_residual:"+str(i),a,{d:v for d,v in b.items() if ending(d,f)<=cutoff},{"sha":ev["sha"],"page_sha":ev["page_sha"]})
             tail=sorted((d,v) for d,v in b.items() if d>hi and ending(d,f)<=cutoff);out=copy.deepcopy(old)
-            if tail:
+            if tail or delta:
                 out["dates"] += [format_period(d,f,old["last_date"]) for d,v in tail]
-                out["values"] += [float(v) for d,v in tail];out.update(last_date=out["dates"][-1],last_value=out["values"][-1],observation_count=len(out["dates"]))
-                need(history(out,f)==a|dict(tail),"append precision")
+                out["values"]=[float(overlap[d]) for d in sorted(a)]+[float(v) for d,v in tail];out.update(last_date=out["dates"][-1],last_value=out["values"][-1],observation_count=len(out["dates"]))
+                need(history(out,f)==overlap|dict(tail),"append precision")
                 out["staging_update_receipt"]={"status":"ABS_EXACT_RESIDUAL_VERIFIED","source_sha256":ev["sha"],"source_url":ev["url"],"release_page_sha256":ev["page_sha"],"first_release_PIT_certified":False,"added":len(tail),"observed_as_of":p["cutoff"]}
-                updates.append((i,out,{"currency":"AUD","site_index":i,"label":s["label"],"state":"APPENDED","reason":"ABS_EXACT_RESIDUAL_VERIFIED","added":len(tail)}))
-            reports.append({"i":i,"status":"APPEND_VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"source_sha":ev["sha"]})
+                if delta:out["staging_update_receipt"].update(preserve(old),revised=len(delta))
+                elif i in (6,7) and old.get("staging_update_receipt",{}).get("previous_site_history"):
+                    out["staging_update_receipt"].update({k:copy.deepcopy(v) for k,v in old["staging_update_receipt"].items() if k in ("previous_site_history","prior_staging_update_receipt","reviewed_run")})
+                updates.append((i,out,{"currency":"AUD","site_index":i,"label":s["label"],"state":"REVISED" if delta else "APPENDED","reason":"ABS_EXACT_RESIDUAL_VERIFIED","added":len(tail),"revised":len(delta)}))
+            reports.append({"i":i,"status":"REVISION_VERIFIED" if delta else "APPEND_VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"source_sha":ev["sha"]})
         except Exception as e:reports.append({"i":i,"status":"BLOCKED_REVIEW","reason":str(e)[:250],"added":0})
     rows=[]
     for i,out,r in updates:data["macro"]["AUD"][i]=out;rows.append(r)
