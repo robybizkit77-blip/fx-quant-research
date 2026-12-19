@@ -160,6 +160,24 @@ def check_http(url):
             need(not price["rows"] and price["shown"] is None,"no stale price values rendered as current")
         need(not price["hold"] or price["archive"],"historic multifactor card kept separate")
         print("G8_PRICE_STRENGTH_PASS "+json.dumps(price,ensure_ascii=False))
+        credit=page.evaluate("""() => {
+          const p=D.fxResearchInputs.reviewedCredit;
+          if(!p)return null;
+          const before=JSON.stringify(D.macro),config=JSON.stringify(macroPilotConfig),roles=JSON.stringify(macroPilotContextRoles);
+          const date=p.reviewed_as_of, m=Object.fromEntries(['EUR','CAD'].map(c=>[c,fx31CreditMacro(c,date)]));
+          const subset=fx30Subset(date);
+          const c=Object.fromEntries(['EUR','CAD'].map(c=>[c,{available:!!m[c],areas:m[c]?.areas?.filter(z=>z.area!=='Inflazione').map(z=>z.score),last:p[c].map(r=>r.last_date),count:p[c].map(r=>r.observation_count)}]));
+          const row=p.CAD[1],saved=row.values[0];row.values[0]=saved+1;
+          const tamper=fx31CreditMacro('CAD',date)===null;row.values[0]=saved;
+          return {c,review:date,subset:{ok:subset.ok,universe:subset.universe,excluded:subset.excluded,full:subset.full},tamper,
+                  expired:!fxqCreditReviewAvailableV1('2099-01-01'),same:before===JSON.stringify(D.macro)&&config===JSON.stringify(macroPilotConfig)&&roles===JSON.stringify(macroPilotContextRoles),full:fv12Review(date).ok,
+                  fixture:D.fxResearchInputs.status};
+        }""")
+        if credit:
+            need(credit["tamper"] and credit["expired"] and credit["same"] and credit["fixture"]=="BASELINE_FIXTURE_ONLY","reviewed credit guard and isolation")
+            need(all(v["available"] for v in credit["c"].values()),"reviewed credit calculation")
+            need(not credit["full"] and not credit["subset"]["full"] and "CHF" not in credit["subset"]["universe"],"no partial G8 promotion")
+            print("FX_REVIEWED_CREDIT_PASS "+json.dumps(credit,ensure_ascii=False))
         fx=page.evaluate("""() => {
           const book=fxCurrentCountryBook(),pairs=Object.keys(D.fx.pairs),asOf=calendarToday();
           const rows=pairs.map(p=>{
