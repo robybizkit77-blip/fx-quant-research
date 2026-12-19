@@ -4,9 +4,9 @@ class PolicyTests(unittest.TestCase):
  def setUp(self):
     self.receipt=json.loads(RECEIPT.read_text())
     self.data={'macro':{'USD':[{'dates':['2026-10-01'],'values':[1]}]},'rates':{'USD':{'date':'2026-12-04'}},'banks':{c:{**r['previous'],'market_pricing':{'as_of':'2026-11-27'},'context':'prior context'} for c,r in self.receipt['decisions'].items()}}
- def test_reviewed_seven_and_preserve(self):
+ def test_reviewed_eight_and_preserve(self):
     old=copy.deepcopy(self.data)
-    self.assertEqual(apply(self.data,self.receipt)['added'],7)
+    self.assertEqual(apply(self.data,self.receipt)['added'],8)
     for c,r in self.receipt['decisions'].items():
       self.assertEqual(self.data['banks'][c]['rate'],r['previous']['rate'] if 'effective_date' in r else r['update']['rate'])
       self.assertEqual(self.data['banks'][c]['policy_decision_history'][0]['context'],'prior context')
@@ -29,6 +29,15 @@ print(json.dumps([data,report],ensure_ascii=False,separators=(',',':')))
     self.assertEqual(self.data['banks']['EUR']['rate'],2.5)
     self.assertEqual(self.data['banks']['EUR']['policy_announced_rate'],2.75)
     history=copy.deepcopy(self.data['banks']['EUR']['policy_decision_history'])
+    self.receipt['processing_as_of']='2026-12-21'
+    self.assertEqual(self.data['banks']['JPY']['rate'],1.25)
+    self.assertEqual(self.data['banks']['JPY']['policy_announced_rate'],1.5)
+    jhistory=copy.deepcopy(self.data['banks']['JPY']['policy_decision_history'])
+    self.assertEqual(apply(self.data,self.receipt)['added'],1)
+    self.assertEqual(self.data['banks']['JPY']['rate'],1.5)
+    self.assertEqual(self.data['banks']['JPY']['policy_decision_history'],jhistory)
+    self.assertEqual(self.data['banks']['EUR']['rate'],2.5)
+    self.assertEqual(apply(self.data,self.receipt)['added'],0)
     self.receipt['processing_as_of']='2026-12-23'
     self.assertEqual(apply(self.data,self.receipt)['added'],1)
     self.assertEqual(self.data['banks']['EUR']['rate'],2.75)
