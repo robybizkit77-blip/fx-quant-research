@@ -1,0 +1,24 @@
+name: Publish tested Forex price strength PR146
+on:
+  push:
+    branches: [publish-forex-price-146]
+    paths: ['.github/workflows/publish-forex-price-146.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  dispatch:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && vars.FXQ_ENABLE_PUBLIC_UPDATES == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Dispatch the existing Pages workflow for the exact tested head and rotated checkpoint
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)" = 50981b927899ce0b97ea46008123452227aee56a
+          test "$(gh api "repos/$GITHUB_REPOSITORY/contents/validation/visual28_checkpoint_lock_v1.json?ref=main" --jq .content | base64 -d | jq -r .run)" = 50553840567
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/50554351746 --jq .conclusion)" = success
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/50553840567 --jq .conclusion)" = success
+          gh workflow run visual28-pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f acknowledge=true -f expected_run=50553840567
