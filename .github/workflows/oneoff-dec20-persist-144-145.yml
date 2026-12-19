@@ -1,0 +1,25 @@
+name: One-off existing acquisition dispatch after PR144 and PR145
+on:
+  push:
+    branches: [oneoff-dec20-persist-144-145]
+    paths: ['.github/workflows/oneoff-dec20-persist-144-145.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  dispatch:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && vars.FXQ_ENABLE_PUBLIC_UPDATES == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Run existing protected workflow once
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)" = 2cad666a6363216529d464fb1f156883257929af
+          test "$(gh api "repos/$GITHUB_REPOSITORY/contents/validation/visual28_checkpoint_lock_v1.json?ref=main" --jq .content | base64 -d | jq -r .run)" = 50545267588
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pricing-extended-acquisition-v2.yml/runs?branch=main&per_page=30" --jq '.workflow_runs[] | select(.status!="completed" and (.event=="workflow_dispatch" or .event=="schedule")) | .id' > /tmp/active
+          test ! -s /tmp/active
+          gh workflow run pricing-extended-acquisition-v2.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=persist -f scheduled_recovery=false
+          echo "Existing protected production acquisition dispatched."
