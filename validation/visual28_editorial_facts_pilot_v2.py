@@ -101,7 +101,7 @@ def main():
               "response_format":{"type":"json_object"}}
         t=time.monotonic()
         req=urllib.request.Request("http://127.0.0.1:8899/v1/chat/completions",data=json.dumps(body).encode(),headers={"Content-Type":"application/json"})
-        with urllib.request.urlopen(req,timeout=195) as f:r=json.load(f)
+        with urllib.request.urlopen(req,timeout=600) as f:r=json.load(f)
         choice=r["choices"][0];raw=choice["message"]["content"].strip()
         try:
             result=json.loads(raw);errors=check_output(result,expected)
@@ -112,5 +112,5 @@ def main():
              "seconds":round(time.monotonic()-t,1),"semantic_review":"REQUIRED"}
         cases_out[name]=row
         print("EDITORIAL_FACTS_PILOT",name,json.dumps(row,ensure_ascii=False),flush=True)
-    Path("pilot-result-v2.json").write_text(json.dumps({"production":False,"status":"RESEARCH_ONLY_HUMAN_REVIEW_REQUIRED","cases":cases_out},ensure_ascii=False,indent=2))
+    Path("pilot-result-v2.json").write_text(json.dumps({"production":False,"status":"RESEARCH_ONLY_HUMAN_REVIEW_REQUIRED","model":"Qwen3-14B-Q4_K_M","cases":cases_out},ensure_ascii=False,indent=2))
 if __name__=="__main__":main()
