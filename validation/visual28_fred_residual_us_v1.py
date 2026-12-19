@@ -96,9 +96,9 @@ def promote(data,current,receipt,linked,regs):
                 else:out=append(r)
                 out["staging_update_receipt"]={"status":"FRED_RESIDUAL_US_VERIFIED","fred_id":code,"source_sha256":ev["source_sha256"],"table_sha256":ev["table_sha256"],"added":len(tail),"first_release_PIT_certified":False}
                 if delta:out["staging_update_receipt"].update(preserve(r),revised=len(delta))
-                if "archived_checkpoint_run" in ev:out["staging_update_receipt"].update(archived_checkpoint_run=ev["archived_checkpoint_run"],source_archive_cutoff=ev["archived_cutoff"])
                 elif i==19 and r.get("staging_update_receipt",{}).get("previous_site_history"):
                     out["staging_update_receipt"].update({k:copy.deepcopy(v) for k,v in r["staging_update_receipt"].items() if k in ("previous_site_history","prior_staging_update_receipt","reviewed_run")})
+                if "archived_checkpoint_run" in ev:out["staging_update_receipt"].update(archived_checkpoint_run=ev["archived_checkpoint_run"],source_archive_cutoff=ev["archived_cutoff"])
                 if ref:
                     x=ref[0];view=current[x["section"]]["USD"][x["k"]]
                     need(data[x["section"]]["USD"][x["k"]]==view and all(view.get(k)==v for k,v in x["view_identity"].items()),"shared view identity")
