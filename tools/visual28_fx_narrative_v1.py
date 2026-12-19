@@ -1,5 +1,46 @@
 """Forex editorial and independent observed-price comparison; preserve the full-G8 gate and archive."""
 JS=r"""
+
+function fxqCreditReviewAvailableV1(asOf){
+ const p=D.fxResearchInputs?.reviewedCredit;
+ const iso=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s));
+ if(!p||p.schema!=='FXQ_REVIEWED_CREDIT_DIAGNOSTIC_V1'||p.status!=='PARTIAL_DIAGNOSTIC_ONLY'||!iso(asOf)||!iso(p.reviewed_as_of))return null;
+ const age=(Date.parse(asOf)-Date.parse(p.reviewed_as_of))/86400000;
+ return age>=0&&age<=4?p:null;
+}
+const fxqPriorCreditV1=fx31CreditMacro;
+fx31CreditMacro=function(c,asOf){
+ const p=fxqCreditReviewAvailableV1(asOf);
+ if(!p)return fxqPriorCreditV1(c,asOf);
+ const orig=D.fxResearchInputs[c],s=p[c],keys=c==='EUR'?['eur_hh','eur_nfc']:['cad_data','cad_data'];
+ if(!['EUR','CAD'].includes(c)||!Array.isArray(s)||!Array.isArray(orig)||s.length!==2||orig.length!==2)return null;
+ const month=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7));
+ if(!s.every((x,i)=>x.source_series_id===orig[i].source_series_id&&x.label===orig[i].label&&x.unit===orig[i].unit&&x.frequency==='monthly'
+ &&x.archive_sha256===p.source_sha256?.[keys[i]]&&/^[a-f0-9]{64}$/.test(x.archive_sha256)
+ &&x.dates.length===x.values.length&&x.observation_count===x.dates.length&&x.dates.length>=orig[i].dates.length
+ &&orig[i].dates.every((d,j)=>d===x.dates[j])&&x.dates.at(-1)===x.last_date&&x.last_date<=asOf.slice(0,7)&&x.values.at(-1)===x.last_value
+ &&x.dates.every((d,j)=>/^\d{4}-(0[1-9]|1[0-2])$/.test(d)&&(!j||month(d)===month(x.dates[j-1])+1))
+ &&x.values.every(Number.isFinite)&&fx31Fingerprint(x)===x.fingerprint))return null;
+ const selected=c==='EUR'?s:[s[1]],old=macroPilotConfig[c].Credito.Volume,roles=macroPilotContextRoles[c];
+ if(selected.some(x=>D.macro[c].some(y=>y.label===x.label)||Object.hasOwn(roles,x.label)))return null;
+ try{
+  D.macro[c].push(...selected);macroPilotConfig[c].Credito.Volume=selected.map(x=>({label:x.label,frequency:x.frequency,unit:x.unit,id:x.source_series_id,mode:c==='EUR'?'d':'p',sign:1}));
+  for(const r of macroPilotConfig[c].Credito.Volume)roles[r.label]={...r,area:'Credito',family:'Volume',reason:'Ricerca parziale: fonte riconfermata '+p.reviewed_as_of+', non PIT'};
+  return macroPilotEvaluate(c,asOf);
+ }finally{D.macro[c].splice(-selected.length);macroPilotConfig[c].Credito.Volume=old;for(const x of selected)delete roles[x.label];}
+};
+const fxqPriorSubsetPanelV1=fx30Panel;
+fx30Panel=function(r,pair=null){
+ const html=fxqPriorSubsetPanelV1(r,pair),old='EUR e CAD: credito alternativo riconfermato dalle fonti ufficiali l’8 dicembre, solo per questo confronto; ottobre BCE provvisorio.';
+ const p=fxqCreditReviewAvailableV1(r.asOf),cs=['EUR','CAD'].filter(c=>r.universe.includes(c));
+ if(p&&cs.length){
+  const copy=cs.join(' e ')+': credito alternativo riconfermato dalle fonti ufficiali il '+day(p.reviewed_as_of)+', solo per questo confronto. '+cs.map(c=>c+' al '+day(p[c][1].last_date)+(c==='EUR'&&p.EUR.some(x=>x.flags?.at(-1)==='P')?' (dato provvisorio)':'')).join(' · ')+'.';
+  return html.replace(old,esc(copy));
+ }
+ if(!cs.length)return html.replace(old,'Credito alternativo EUR e CAD non ammesso per questo confronto.');
+ return html;
+};
+
 function fxqPairReadV1(q,x,full,bilateral){
  const v=Number.isFinite, a=q.a,b=q.b, name=a+'/'+b, fmt=n=>signed(n,2)+'%', fav=s=>s>0?a:b;
  const macro=!v(q.gap)?'Copertura macro insufficiente per confrontare le due economie.':!q.side?'La diffusione del ciclo non distingue le due economie.':'La diffusione del ciclo favorisce '+q.fav+' relativamente a '+(q.fav===a?b:a)+'. '+(v(q.A.speed)&&v(q.B.speed)?(q.side*(q.A.speed-q.B.speed)>0?'La velocità del ciclo accompagna il vantaggio.':q.side*(q.A.speed-q.B.speed)<0?'La velocità del ciclo lo contraddice.':'La velocità non distingue le economie.'):'La velocità relativa non è valutabile.')+' '+(v(q.A.accel)&&v(q.B.accel)?(q.side*(q.A.accel-q.B.accel)>0?'Anche l’accelerazione relativa è favorevole.':q.side*(q.A.accel-q.B.accel)<0?'L’accelerazione relativa è sfavorevole.':'L’accelerazione relativa è neutrale.'):'');
