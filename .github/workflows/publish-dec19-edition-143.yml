@@ -1,0 +1,23 @@
+name: Publish tested December 19 desk edition
+on:
+  push:
+    branches: [publish-dec19-edition-143]
+    paths: ['.github/workflows/publish-dec19-edition-143.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  dispatch:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && vars.FXQ_ENABLE_PUBLIC_UPDATES == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Dispatch the existing Pages workflow for the exact tested checkpoint and head
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)" = 82245bd720f1e8bb29630f64732108863b6f4aba
+          test "$(gh api "repos/$GITHUB_REPOSITORY/contents/validation/visual28_checkpoint_lock_v1.json?ref=main" --jq .content | base64 -d | jq -r .run)" = 50545267588
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/50547266164 --jq .conclusion)" = success
+          gh workflow run visual28-pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f acknowledge=true -f expected_run=50545267588
