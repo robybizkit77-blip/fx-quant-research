@@ -1,0 +1,51 @@
+name: December 19 final desk proof
+on:
+  push:
+    branches: [editorial-dec19-final-reviewed]
+    paths: ['.github/workflows/dec19-final-desk-proof.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0
+      - name: Build old and candidate editions against the identical final lock
+        run: |
+          set -euo pipefail
+          lock=validation/visual28_checkpoint_lock_v1.json
+          test "$(jq -r .run "$lock")" = 50545267588
+          tag=$(jq -er .release_tag "$lock"); asset=$(jq -er .asset_name "$lock")
+          d="$RUNNER_TEMP/edition"; mkdir "$d"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$d"
+          cp tools/visual28_editorial_edition_v1.json "$d/new.json"
+          git show a4fa8206869b8e48841c8a5511a437b18f1b962c:tools/visual28_editorial_edition_v1.json > tools/visual28_editorial_edition_v1.json
+          python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$d/$asset" --output "$d/before.html"
+          cp "$d/new.json" tools/visual28_editorial_edition_v1.json
+          python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$d/$asset" --output "$d/after.html"
+          python - <<'PY'
+          import json,re,os
+          from pathlib import Path
+          from tools.visual28_editorial_v1 import SNAP
+          from validation.visual28_continuity_v1 import read,count,links
+          d=Path(os.environ["RUNNER_TEMP"])/"edition"
+          a,b=(d/"before.html").read_bytes(),(d/"after.html").read_bytes()
+          assert SNAP.search(a)[1]==SNAP.search(b)[1]
+          assert re.findall(rb'<style[^>]*>.*?</style>',a,re.S)==re.findall(rb'<style[^>]*>.*?</style>',b,re.S)
+          marker=b'const fxqEditorialEditionV1='
+          e,_=json.JSONDecoder().raw_decode(b.split(marker,1)[1].decode())
+          assert all(e[k] for k in ('archive_match','pricing_archive_match','curve_archive_match','cot_archive_match','calendar_archive_match','calendar_coverage_match'))
+          assert count(read(b))==566724 and len(links(b,read(b)))==46
+          print("EDITORIAL_FINAL_PROOF: exact snapshot, all six archive hashes, CSS byte identical, 566724 observations, 46 links")
+          PY
+      - run: python -m unittest validation.test_visual28_editorial_v1 validation.test_visual28_archive_delivery_v1 -v
+      - run: python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/edition/after.html"
+      - run: python -m validation.visual28_editorial_browser_v1 "$RUNNER_TEMP/edition/after.html"
