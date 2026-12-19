@@ -27,6 +27,105 @@ def urls(s,p,cutoff):
     root="https://data.snb.ch/api/cube/rendeiduebd/data/"
     q=urlencode({"dimSel":"D0(CHF),D1("+tenor+")","fromDate":min(hist(s)),"toDate":cutoff.isoformat()})
     return [root+"csv/en?"+q,root+"json/en?"+q]
+# US Treasury publishes the same nominal constant-maturity series as H.15.
+# This narrowly scoped fallback is independent of the FRED CSV route.
+def treasury_url(year):
+    return ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
+            f"daily-treasury-rates.csv/{year}/all?type=daily_treasury_yield_curve&field_tdr_date_value={year}&page&_format=csv")
+
+def treasury_years(cutoff, data):
+    # Cover the full displayed view and all intervening calendar years,
+    # including a year boundary. Never shorten an existing history.
+    start=min(date.fromisoformat(data["rates"]["USD"][k]["dates"][0]).year for k in ("history2","history10"))
+    need(0<=cutoff.year-start<=5,"Treasury window")
+    return range(start,cutoff.year+1)
+
+def treasury_acquire(data,cutoff):
+    try:
+        urls=[treasury_url(y) for y in treasury_years(cutoff,data)]
+        return {"status":"ACQUIRED","urls":urls,"sources":{u:pack(u) for u in urls}}
+    except Exception as e:
+        return {"status":"SOURCE_UNAVAILABLE","reason":str(e)[:250]}
+
+def treasury_parse(u,cache,cutoff,tenor):
+    vals={}
+    for url in u:
+        year=int(url.split("/daily-treasury-rates.csv/")[1].split("/")[0])
+        b=unpack(cache[url],url)
+        tab=csv.DictReader(io.StringIO(b.decode("utf-8-sig")))
+        key=f"{tenor} Yr"
+        need(tab.fieldnames and tab.fieldnames.count("Date")==1 and tab.fieldnames.count(key)==1
+             and len(tab.fieldnames)==len(set(tab.fieldnames)),"Treasury CMT header")
+        seen=set()
+        for row in tab:
+            dt=datetime.strptime(row["Date"],"%m/%d/%Y").date()
+            need(dt.year==year and dt<=cutoff and dt not in seen,"Treasury period")
+            seen.add(dt)
+            value=row[key].strip()
+            if value in ("","N/A","NA","--"):continue
+            q=Decimal(value)
+            need(q.is_finite(),"Treasury yield")
+            vals[dt.isoformat()]=q
+    need(vals,"Treasury complete CSV")
+    return vals
+
+def promote_treasury(data,current,ev,cutoff,linked,regs):
+    # Stage both nominal 2Y/10Y and their registered views first.
+    # An error in either leg must not publish the other.
+    try:
+        need(ev.get("status")=="ACQUIRED","Treasury source unavailable")
+        u=[treasury_url(y) for y in treasury_years(cutoff,current)]
+        need(ev["urls"]==u,"Treasury annual source identity")
+        pending=[]; reports=[]
+        for t in (2,10):
+            code=f"DGS{t}"; ident=f"US_{code}_history_{code}";key=f"history{t}"
+            hits=[(i,x) for i,x in enumerate(current["macro"]["USD"]) if x.get("engine_series_id")==ident]
+            need(len(hits)==1,"Treasury macro identity")
+            i,s=hits[0]; old=current["rates"]["USD"][key]
+            refs=[r for r in regs if r["c"]=="USD" and r["section"]=="rates" and r["k"]==key
+                  and same(s,r["macro_identity"]) and same(old,r["view_identity"])]
+            need((s["label"],s["unit"],s["frequency"],s["source_url"],s.get("fred_series_id"))==
+                 (f"Treasury {t}Y","Percent","daily",f"https://fred.stlouisfed.org/series/{code}",code)
+                 and ("USD",i) in linked and len(refs)==1,"Treasury registered identity")
+            need(data["macro"]["USD"][i]==s and data["rates"]["USD"][key]==old,
+                 "Treasury candidate already changed by another source")
+            a=hist(s);v=hist(old); official=treasury_parse(u,ev["sources"],cutoff,t)
+            # Compare the entire covered slice both ways; historical macro
+            # observations outside annual files remain byte-for-byte unchanged.
+            need(min(a)<=min(official)<=max(a) and min(official)<=min(v) and max(v)==max(a),
+                 "Treasury history coverage")
+            expected={k:q for k,q in a.items() if min(official)<=k<=max(a)}
+            need(len(expected)>=60 and expected=={k:q for k,q in official.items() if k<=max(a)},
+                 "Treasury official overlap")
+            need(all(a.get(k)==q for k,q in v.items()),"Treasury view overlap")
+            tail=sorted((k,q) for k,q in official.items() if k>max(a))
+            missing=sorted((k,q) for k,q in a.items() if min(v)<=k<=max(v) and k not in v)
+            need(all(official.get(k)==q for k,q in missing),"Treasury view gap evidence")
+            # Preserve existing macro and view observations; only add
+            # source-verified new dates and exact older view omissions.
+            if tail:
+                out=append(s,tail)
+                merged=dict(sorted((v|dict(missing)|dict(tail)).items()))
+                view=copy.deepcopy(old)
+                view.update(dates=list(merged),values=[float(q) for q in merged.values()],
+                            last_date=max(merged),last_value=float(merged[max(merged)]))
+                if "observation_count" in old:view["observation_count"]=len(merged)
+                need(hist(view)==merged and all(merged[k]==q for k,q in v.items()),"Treasury view conservation")
+                out["staging_update_receipt"]={"status":"US_TREASURY_CMT_VERIFIED","source_series_id":code,
+                    "source_urls":u,"source_sha256":[ev["sources"][x]["sha"] for x in u],
+                    "overlap":len(expected),"view_gaps_restored":[k for k,q in missing],
+                    "as_of":cutoff.isoformat(),"added":len(tail),"first_release_PIT_certified":False}
+                pending.append((i,key,out,view,{"currency":"USD","site_index":i,"label":s["label"],
+                                  "state":"APPENDED","reason":"US_TREASURY_CMT_VERIFIED","added":len(tail)}))
+            reports.append({"c":"USD","i":i,"tenor":t,"status":"VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD",
+                "added":len(tail),"overlap":len(expected),"view_gaps":len(missing),"last_source_date":max(official)})
+        need(len(pending) in (0,2),"Treasury paired promotion")
+        if pending:need(pending[0][2]["last_date"]==pending[1][2]["last_date"],"Treasury common date")
+        for i,k,out,view,r in pending:data["macro"]["USD"][i]=out;data["rates"]["USD"][k]=view
+        return [x[4] for x in pending],reports
+    except Exception as e:
+        return [],[{"c":"USD","status":"BLOCKED_REVIEW","reason":str(e)[:250],"added":0}]
+
 def acquire(data,cutoff):
     out={};cache={}
     for p in SPECS:
@@ -36,7 +135,7 @@ def acquire(data,cutoff):
                 if x not in cache:cache[x]=pack(x)
             out[p["c"]+str(p["i"])]={"status":"ACQUIRED","urls":u}
         except Exception as e:out[p["c"]+str(p["i"])]={"status":"SOURCE_UNAVAILABLE","reason":str(e)[:250]}
-    return {"cutoff":cutoff.isoformat(),"rows":out,"sources":cache}
+    return {"cutoff":cutoff.isoformat(),"rows":out,"sources":cache,"treasury":treasury_acquire(data,cutoff)}
 def parse(p,u,cache,cutoff):
     b=unpack(cache[u[0]],u[0]);v={}
     def add(d,x):
@@ -99,4 +198,7 @@ def promote(data,current,receipt,linked,regs):
                 rows.append({"currency":c,"site_index":i,"label":p["label"],"state":"APPENDED","reason":"DAILY_YIELDS_RESIDUAL_VERIFIED","added":len(tail)})
             reports.append({"c":c,"i":i,"status":"VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"last_source_date":max(v)})
         except Exception as e:reports.append({"c":c,"i":i,"status":"BLOCKED_REVIEW","reason":str(e)[:250],"added":0})
+    if "treasury" in ev:
+        us_rows,us_report=promote_treasury(data,current,ev["treasury"],cutoff,linked,regs)
+        rows.extend(us_rows);reports.extend(us_report)
     return rows,{"verified":sum(r["status"]!="BLOCKED_REVIEW" for r in reports),"added":sum(r["added"] for r in reports),"rows":reports}
