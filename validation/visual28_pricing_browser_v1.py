@@ -178,6 +178,24 @@ def check_http(url):
             need(all(v["available"] for v in credit["c"].values()),"reviewed credit calculation")
             need(not credit["full"] and not credit["subset"]["full"] and "CHF" not in credit["subset"]["universe"],"no partial G8 promotion")
             print("FX_REVIEWED_CREDIT_PASS "+json.dumps(credit,ensure_ascii=False))
+        chf=page.evaluate("""() => {
+          const asOf='2026-12-20',before=JSON.stringify(D.macro),holds=JSON.stringify(m18SeasonalityHold),config=JSON.stringify(macroPilotConfig);
+          const m=macroPilotEvaluate('CHF',asOf),old=macroPilotEvaluate('CHF','2026-12-08');
+          const certs=Object.values(fxqCHFSeasonalV1);
+          // Check exact reviewed vintages only; a different vintage must remain subject to normal admission.
+          const matches=certs.every(z=>{const s=D.macro.CHF.find(x=>x.label===z.label);return s&&s.dates.length===z.count&&fx31Fingerprint(s)===z.fp;});
+          const restored=m.areas.flatMap(a=>a.rows).filter(x=>x.sourceReview).map(r=>({label:r.label,ok:r.ok,reason:r.reason}));
+          const row=D.macro.CHF.find(x=>x.source_series_id==='CH_EMPLOYMENT_history_value'),v=row.values[0];row.values[0]=v+1;
+          const tamper=!macroPilotEvaluate('CHF',asOf).areas.flatMap(a=>a.rows).some(r=>r.label==='Occupazione'&&r.sourceReview);row.values[0]=v;
+          return {matches,restored,areas:m.areas.map(a=>[a.area,a.score,a.active,a.total]),old:old.areas.flatMap(a=>a.rows).filter(x=>x.sourceReview).length,tamper,
+            same:before===JSON.stringify(D.macro)&&holds===JSON.stringify(m18SeasonalityHold)&&config===JSON.stringify(macroPilotConfig),full:fv12Review(asOf).ok,score:m.score,excluded:fx30Subset(asOf).excluded.CHF};
+        }""")
+        need(chf["old"]==0 and chf["tamper"] and chf["same"],"Swiss reviewed series guarded and isolated")
+        if chf["matches"]:
+            need(len(chf["restored"])==3 and all(r["ok"] for r in chf["restored"]),"Swiss three official SA series admitted")
+            need(all(a[1] is not None for a in chf["areas"] if a[0] in ("Attività","Lavoro")),"Swiss activity and employment area restoration")
+            need(chf["score"] is None and not chf["full"] and chf["excluded"],"Swiss incomplete full model not promoted")
+        print("CHF_SA_REVIEW_PASS "+json.dumps(chf,ensure_ascii=False))
         fx=page.evaluate("""() => {
           const book=fxCurrentCountryBook(),pairs=Object.keys(D.fx.pairs),asOf=calendarToday();
           const rows=pairs.map(p=>{
