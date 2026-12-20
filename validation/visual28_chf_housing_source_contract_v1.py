@@ -31,10 +31,10 @@ def val(x):
         v=D(str(x).strip().replace("'","").replace("\u00a0","").replace(",","."))
         return v if v.is_finite() else None
     except Exception:return None
-def xlsx(raw):
+def xlsx(raw,sheet='T2'):
     w=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
-    assert "T2" in w.sheetnames,w.sheetnames
-    t=w["T2"];rows=list(t.values)
+    assert sheet in w.sheetnames,w.sheetnames
+    t=w[sheet];rows=list(t.values)
     out={}
     for row in rows:
         k=quarter(row[0]);v=val(row[1]) if len(row)>1 else None
@@ -105,7 +105,7 @@ def main():
         assert levels["2019-Q4"]==100 and abs(levels["2026-Q3"]-D("129.8226"))<=D(".0001")
         results["impi"]=compare(rows["Prezzi immobili residenziali · IMPI"],levels,D(".000001"))
         # Published YoY workbook and independent recomputation from the full index.
-        pub,diag=xlsx(impi_yoy);diagnostics["impi_yoy"]=diag
+        pub,diag=xlsx(impi_yoy,'T4');diagnostics["impi_yoy"]=diag
         calc=growth(levels,4)
         assert abs(calc["2026-Q3"]-D("4.42237853359555"))<=D(".000001")
         common=set(pub)&set(calc);assert common
