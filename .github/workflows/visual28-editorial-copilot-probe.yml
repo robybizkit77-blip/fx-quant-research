@@ -48,8 +48,18 @@ jobs:
                  'pricing':{c:e['pricing'][c] for c in ('USD','CHF','JPY')},
                  'BoJ':{k:e['banks']['JPY'][k] for k in ('action','rate','rate_text','policy_meeting_date','policy_effective_date','policy_change_bp','next_meeting')}}
           assert len(facts['macro']['USD'])==5 and len(facts['macro']['CHF'])==2
+          chf=e['curves']['CHF']
+          chf_latest=next(r for r in facts['macro']['CHF'] if r['label']=='Confed Spot 10Y')
+          assert chf_latest['last_date']>chf['to'] and chf['latest_individual_dates'][0]==chf['to']
+          assert chf_latest['last_value']<chf['latest_b']
+          usd=e['curves']['USD']
+          assert usd['delta_b_bp']>usd['delta_a_bp']>0 and usd['spread_change_bp']>0
+          facts['verified_comparisons']={
+              'USD': 'Nella finestra comune, il biennale E il decennale salgono; il decennale sale di più e la curva si irripidisce. Il rendimento reale e il breakeven hanno date diverse, non scomporre il decennale.',
+              'CHF': 'Il decennale più recente SCENDE rispetto al valore della precedente finestra comune. Il biennale NON è aggiornato. Non è possibile valutare la variazione della curva corrente o il differenziale contemporaneo. La curva della vecchia finestra si era appiattita.',
+              'JPY': 'Il rialzo è stato deliberato, ma non ancora efficace alla data dell’archivio. I futures precedono la decisione, non documentano la reazione né rappresentano attese ufficiali della banca centrale.'}
           pathlib.Path('facts.json').write_text(json.dumps(facts,ensure_ascii=False,indent=2))
-          prompt='''Sei il Senior Global Macro Strategist di FX Quant Research. Collaudo editoriale non produttivo. Usa solo evidenze archiviate qui sotto: nessuna ricerca, nessun accesso a file o strumenti, nessuna previsione inventata. Rispondi con un oggetto JSON puro, esattamente tre chiavi USD, CHF, JPY. Ognuna deve avere tre campi stringa: lettura, implicazione, controprova. Italiano naturale da analista: cosa cambia, perché conta, quale lettura condizionale e cosa smentirebbe la tesi. Nessuna cifra o formula nel testo, nessun punteggio, nessun segnale operativo, niente frasi seriali. Sul dollaro distingui movimento del breve e del lungo, non sommare rendimenti e breakeven di date differenti. Sul franco non dedurre la curva corrente dal solo lungo: indica chiaramente il limite del biennale. Sulla BoJ distingui decisione ufficiale ed efficacia differita, non inventare reazioni dopo l'annuncio o un nuovo pricing. Il pricing secondario non è OIS. Il test non equivale a revisione di intero sito. EVIDENZE:\n'''
+          prompt='''Scrivi un breve commento editoriale in italiano da Senior Global Macro Strategist per FX Quant Research. Usa esclusivamente le evidenze e i verified_comparisons: sono verificati, non invertirne la direzione e non aggiungere fatti assenti. Distinguere osservazione, ipotesi e controprova. Niente cifre, formule, punteggi, causalità certe, frasi seriali o trade. Per USD descrivi entrambe le scadenze e quale si muove di più; non sommare rendimenti e breakeven di date diverse. Per CHF afferma che il decennale è sceso rispetto alla precedente finestra e che il biennale è arretrato; non dedurre la curva corrente. Per JPY distingui annuncio, efficacia differita e futures precedenti, non chiamarli attese ufficiali. Rendi le implicazioni concrete e condizionali. Nessun accesso a file, strumenti o rete. Rispondi esattamente nove righe, senza markdown, nel formato valuta|campo|testo; ogni testo tra venti e trecentocinquanta caratteri. Chiavi: USD|lettura, USD|implicazione, USD|controprova, CHF|lettura, CHF|implicazione, CHF|controprova, JPY|lettura, JPY|implicazione, JPY|controprova. EVIDENZE:\n'''
           pathlib.Path('prompt.txt').write_text(prompt+json.dumps(facts,ensure_ascii=False,separators=(',',':')))
           PY
       - name: Install official CLI without repository access token
@@ -73,14 +83,25 @@ jobs:
           python - <<'PY'
           import json,re,pathlib
           raw=pathlib.Path('answer.txt').read_text().strip()
-          raw=re.sub(r'^\s*```(?:json)?\s*|\s*```\s*$','',raw)
-          answer=json.loads(raw)
+          answer={}
+          for line in raw.splitlines():
+              if not line.strip(): continue
+              currency,field,value=line.split('|',2)
+              assert currency in {'USD','CHF','JPY'}
+              assert field in {'lettura','implicazione','controprova'}
+              assert field not in answer.setdefault(currency,{})
+              value=value.strip()
+              assert 20<=len(value)<=350
+              assert not re.search(r'\d|punteggio|score|z-score|velocità normalizzata',value,re.I)
+              answer[currency][field]=value
           assert set(answer)=={'USD','CHF','JPY'}
-          for row in answer.values():
-              assert set(row)=={'lettura','implicazione','controprova'}
-              for x in row.values():
-                  assert isinstance(x,str) and 20<=len(x)<=1000
-                  assert not re.search(r'\d|punteggio|score|z-score|velocità normalizzata',x,re.I)
+          assert all(set(row)=={'lettura','implicazione','controprova'} for row in answer.values())
+          # Narrow, conservative guard for the specific failure in run 50620711184.
+          ch=answer['CHF']['lettura'].lower()
+          assert re.search(r'decennale|lungo',ch)
+          assert re.search(r'sces|scend|diminui|arretr|calat|calo|flession|riduz|ridott',ch)
+          assert re.search(r'biennale|breve',ch)
+          assert re.search(r'arretrat|datat|non.*aggiornat|meno recente|precedente|manca',ch)
           pathlib.Path('candidate.json').write_text(json.dumps(answer,ensure_ascii=False,indent=2))
           PY
           {
