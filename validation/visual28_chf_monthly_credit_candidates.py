@@ -16,8 +16,8 @@ def get(url):
     assert len(raw)<=8_000_000
     return raw
 
-def source(cube,dims):
-    query=urllib.parse.urlencode({"dimSel":",".join(k+"("+v+")" for k,v in dims.items()),"fromDate":"2015-01","toDate":CUTOFF})
+def source(cube,dims,cutoff=CUTOFF):
+    query=urllib.parse.urlencode({"dimSel":",".join(k+"("+v+")" for k,v in dims.items()),"fromDate":"2015-01","toDate":cutoff})
     root=BASE+cube+"/data/"
     urls={f:root+f+"/en?"+query for f in ("csv","json")}
     js=get(urls["json"]); rb=get(urls["csv"])
@@ -30,7 +30,7 @@ def source(cube,dims):
     for v in row["values"]:
         if v.get("value") is None:continue
         d,q=v["date"],v["value"]
-        assert re.fullmatch(r"\d{4}-\d{2}",d) and d<=CUTOFF and d not in x and q.is_finite() and q>0
+        assert re.fullmatch(r"\d{4}-\d{2}",d) and d<=cutoff and d not in x and q.is_finite() and q>0
         x[d]=q
     table=list(csv.reader(io.StringIO(rb.decode("utf-8-sig")),delimiter=";"))
     heads=[i for i,t in enumerate(table) if set(dims)|{"Date","Value"}<=set(t)]
