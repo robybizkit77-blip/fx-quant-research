@@ -1,0 +1,54 @@
+name: IMPI official route diagnostics
+on:
+  push:
+    branches: [proof/chf-impi-official-routes-20261220]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe official endpoints in parallel
+        run: |
+          python - <<'PY'
+          import urllib.request as u, concurrent.futures as cf, json, pathlib, hashlib, re
+          from urllib.parse import urlparse
+          p=pathlib.Path('impi-route-evidence');p.mkdir()
+          urls={
+            'direct_level':'https://dam-api.bfs.admin.ch/hub/api/dam/assets/36929507/master',
+            'direct_yoy':'https://dam-api.bfs.admin.ch/hub/api/dam/assets/36929506/master',
+            'legacy_level':'https://www.bfs.admin.ch/bfsstatic/dam/assets/36929507/master',
+            'legacy_yoy':'https://www.bfs.admin.ch/bfsstatic/dam/assets/36929506/master',
+            'chart_level':'https://statistik.admin.ch/en/asset/36893753',
+            'table_level':'https://statistik.admin.ch/en/asset/36929507',
+            'news':'https://statistik.admin.ch/en/news/2026-0321',
+            'eurostat':'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hpi_q?lang=EN&geo=CH&purchase=TOTAL',
+            'snb_dims':'https://data.snb.ch/api/cube/plimoinchq/dimensions/en',
+          }
+          def probe(item):
+            k,url=item
+            try:
+              with u.urlopen(u.Request(url,headers={'User-Agent':'Mozilla/5.0 (compatible; FXQuantResearch source validation)','Accept':'*/*'}),timeout=22) as r:
+                body=r.read(3_000_001)
+                assert len(body)<=3_000_000
+                assert urlparse(r.url).hostname.endswith(('.admin.ch','.europa.eu','.snb.ch'))
+                (p/k).write_bytes(body)
+                d={'route':k,'url':r.url,'status':r.status,'type':r.headers.get('Content-Type'),'size':len(body),'sha256':hashlib.sha256(body).hexdigest(),'xlsx':body[:4]==b'PK\x03\x04'}
+                if k in ('chart_level','table_level','news'):
+                  s=body.decode(errors='replace')
+                  d['matches']=[s[max(0,m.start()-120):m.end()+200] for m in list(re.finditer(r'datavis|36893753|129\.8226|129\.8|/api/|dam/assets/',s,re.I))[:20]]
+                if k in ('snb_dims','eurostat'):
+                  j=json.loads(body);d['summary']=j if k=='snb_dims' else {'id':j.get('id'),'size':j.get('size'),'value_count':len(j.get('value',{})),'label':j.get('label'),'error':j.get('error')}
+                return d
+            except Exception as e:return {'route':k,'url':url,'error':repr(e)}
+          with cf.ThreadPoolExecutor(max_workers=9) as ex: results=list(ex.map(probe,urls.items()))
+          (p/'results.json').write_text(json.dumps(results,indent=2))
+          print(json.dumps(results,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: impi-official-route-evidence
+          path: impi-route-evidence/
