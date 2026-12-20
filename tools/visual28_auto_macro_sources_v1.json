@@ -10,12 +10,12 @@
       "mode": "rate"
     },
     "inflation": {
-      "label": "CPI core",
-      "source_series_id": "CPILFESL",
+      "label": "Core PCE",
+      "source_series_id": "US_PCEPILFE_history_value",
       "frequency": "monthly",
-      "unit": "Index 1982-1984=100",
-      "source_name": "BLS · FRED",
-      "source_url": "https://fred.stlouisfed.org/series/CPILFESL",
+      "unit": "Index 2017=100 SA",
+      "source_name": "BEA · FRED",
+      "source_url": "https://fred.stlouisfed.org/series/PCEPILFE",
       "mode": "index_yoy"
     },
     "labour": {
@@ -39,12 +39,12 @@
       "mode": "rate"
     },
     "inflation": {
-      "label": "HICP core",
-      "source_series_id": "EA_HICP_CORE_YOY_history_value",
+      "label": "HICP headline",
+      "source_series_id": "CP0000EZCCM086NEST",
       "frequency": "monthly",
-      "unit": "Percent YoY",
-      "source_name": "Motore FX Quant (fonte primaria non esposta)",
-      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "unit": "% YoY",
+      "source_name": "Eurostat via FRED · HICP composizione variabile",
+      "source_url": "https://fred.stlouisfed.org/data/CP0000EZCCM086NEST",
       "mode": "rate"
     },
     "labour": {
@@ -97,12 +97,12 @@
       "mode": "rate"
     },
     "inflation": {
-      "label": "CPI core",
-      "source_series_id": "JP_CPI_CORE_YOY_history_value",
+      "label": "CPI headline",
+      "source_series_id": "CPALTT01JPM659N",
       "frequency": "monthly",
       "unit": "Percent YoY",
-      "source_name": "Motore FX Quant (fonte primaria non esposta)",
-      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "source_name": "OCSE via FRED + snapshot FX Quant",
+      "source_url": "https://fred.stlouisfed.org/data/CPALTT01JPM659N",
       "mode": "rate"
     },
     "labour": {
@@ -146,13 +146,13 @@
   },
   "CAD": {
     "growth": {
-      "label": "PIL reale mensile",
-      "source_series_id": "CA_REAL_GDP_M_history_value",
-      "frequency": "monthly",
-      "unit": "million chained 2017 CAD SAAR",
-      "source_name": "Statistics Canada · tabella 36-10-0434-01",
-      "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610043401",
-      "mode": "level"
+      "label": "PIL reale · crescita trimestrale",
+      "source_series_id": "NGDPRSAXDCCAQ",
+      "frequency": "quarterly",
+      "unit": "% QoQ SA",
+      "source_name": "Statistics Canada · tabella 36-10-0104-01",
+      "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610010401",
+      "mode": "rate"
     },
     "inflation": {
       "label": "CPI trim",
