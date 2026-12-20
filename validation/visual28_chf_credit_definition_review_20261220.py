@@ -1,7 +1,7 @@
 """Read-only CHF model input audit: verified official stocks vs adjusted growth.
 Never imports or modifies acquisition/scoring/frontend. No ranking is generated.
 Quarterly Bulletin table 5.1, publications 2/2026, 3/2026, 4/2026.
-August revisions retained explicitly; no invented February or missing history.
+Blank terminal months retained as missing; no inferred observations.
 """
 import hashlib, json, pathlib, sys, zipfile
 from decimal import Decimal as D
@@ -13,8 +13,8 @@ def bulletin(q):
 # [bank loans, total; mortgage claims] percentage changes YoY, adjusted for
 # bank classification changes. Latest documented vintage per observation.
 VINTAGES = {
-    "2026-Q2": {"source": bulletin(2), "rows": {"2026-03":[2.7,3.2],"2026-04":[2.9,3.1],"2026-05":[2.9,3.1]}},
-    "2026-Q3": {"source": bulletin(3), "rows": {"2026-06":[3.0,3.0],"2026-07":[3.0,3.1],"2026-08":[3.0,3.1]}},
+    "2026-Q2": {"source": bulletin(2), "rows": {"2026-03":[2.9,3.1],"2026-04":[2.9,3.1]}},
+    "2026-Q3": {"source": bulletin(3), "rows": {"2026-06":[3.0,3.1],"2026-07":[3.0,3.1]}},
     "2026-Q4": {"source": bulletin(4), "rows": {"2026-08":[3.3,3.1],"2026-09":[3.5,3.1],"2026-10":[3.2,3.1]}}
 }
 # Source calendar: https://data.snb.ch/en (next banking publication 21 Dec 09:00).
@@ -37,8 +37,8 @@ def audit(p):
             if month in latest and latest[month]["values"]!=vals:
                 revisions.append({"month":month,"before":latest[month],"after":{"vintage":vintage,"values":vals}})
             latest[month]={"vintage":vintage,"values":vals}
-    assert sorted(latest)==[f"2026-{x:02}" for x in range(3,11)]
-    assert len(revisions)==1 and revisions[0]["month"]=="2026-08"
+    assert sorted(latest)==[f"2026-{x:02}" for x in (3,4,6,7,8,9,10)]
+    assert not revisions
     results={}
     for label,(ident,key,definition) in SPECS.items():
         r=rows[label]
@@ -64,7 +64,7 @@ def audit(p):
             "canonical_stock_audit":results,
             "housing_alternative":{"definition":"Real construction investment, not mortgage finance; existing context series; methodology change requiring validation and approval",
                                    "source":housing["source_url"],"source_series_id":housing["source_series_id"],"recent_observations":q},
-            "remaining":"Only eight contiguous months of adjusted credit growth documented here. No robust historical percentiles, no point-in-time certification, no monthly automated equivalent verified. A substituted feature requires a separate methodological decision.",
+            "remaining":"Only seven non-contiguous months of adjusted credit growth documented in these three bulletins; May is missing. No robust historical percentiles, no point-in-time certification, no monthly automated equivalent verified. A substituted feature requires a separate methodological decision.",
             "next_banking_publication":"2026-12-21T09:00:00+01:00","next_yield_publication":"2027-01-04"}
 
 if __name__=="__main__":
