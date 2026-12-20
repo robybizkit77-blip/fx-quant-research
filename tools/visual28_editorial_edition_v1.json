@@ -672,8 +672,8 @@
     }
   },
   "cot_archive_sha256": "2728700b7be711c66d07a3d2ac3e38a501aa4465b4db08098eb23fc7dfcc7271",
-  "calendar_archive_sha256": "9e3bc0ed13d7cfefadcd69717980abc81d58b10c65c718c815cf6d70b5d60067",
-  "calendar_coverage_sha256": "c7045891444b01a52068d290b6388dc83a62573daabb29d8fd35fb8ccea24f57",
+  "calendar_archive_sha256": "39a5d40d2820cee18b379eb5ffc0d2d7c6ffa381e1cd81a39fb155cd68d1d932",
+  "calendar_coverage_sha256": "4b1d5d60ee2d33b046f925a8096fee51b307de3a23137b41566ec23f23c5b998",
   "cot": {
     "USD": {
       "title": "Il saldo lungo del dollaro resta quasi stabile",
@@ -796,7 +796,9 @@
       "2026-12-22|AUD|Verbali RBA": "Verificare come la banca pesa l’inflazione persistente rispetto alla fragilità della domanda. I verbali riguardano una decisione passata e non sostituiscono le nuove informazioni sul lavoro.",
       "2026-12-22|USD|Fiducia consumatori Conference Board": "La fiducia può anticipare una minore propensione a spendere, ma va confrontata con redditi reali e consumi effettivi. Una sola rilevazione non definisce una svolta.",
       "2026-12-23|USD|PIL reale · terza stima": "La crescita trimestrale già archiviata è robusta. Contano soprattutto eventuali revisioni della composizione e della domanda interna: non tutti i contributi alla crescita hanno lo stesso peso per il futuro.",
-      "2026-12-23|USD|Ordini beni durevoli": "Separare la componente volatile dai nuovi ordini legati agli investimenti. Una frenata diffusa rafforzerebbe l’ipotesi di una trasmissione restrittiva, non un singolo dato debole."
+      "2026-12-23|USD|Ordini beni durevoli": "Separare la componente volatile dai nuovi ordini legati agli investimenti. Una frenata diffusa rafforzerebbe l’ipotesi di una trasmissione restrittiva, non un singolo dato debole.",
+      "2026-12-22|GBP|Conti nazionali trimestrali · PIL rivisto": "Il PIL mensile si è fermato mentre lavoro e salari reali sono più fragili. La revisione trimestrale conta se modifica la composizione della domanda e la tenuta degli investimenti; non è una nuova misura dell’attività di dicembre.",
+      "2026-12-28|JPY|Sintesi delle opinioni BoJ": "Dopo il rialzo annunciato, conta quanto le opinioni dei membri rendano credibile un seguito della normalizzazione. Il quadro dei consumi rimane fragile: verificare la risposta dei rendimenti brevi, senza confondere opinioni della riunione passata con una nuova decisione."
     },
     "empty": "Il calendario archiviato non contiene altri eventi prioritari per la selezione. Non significa che non esistano catalizzatori fuori copertura.",
     "watch": "Confrontare ogni sorpresa con la composizione del dato e con il percorso già incorporato negli strumenti monetari. Poi osservare i rendimenti relativi e il cambio; non presumere una reazione prima di averla verificata."
