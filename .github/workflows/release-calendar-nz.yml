@@ -1,0 +1,23 @@
+name: Publish verified Stats NZ calendar integration
+on:
+  push:
+    branches: ['release/calendar-nz-20261220']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Confirm exact reviewed main and checkpoint before dispatch
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "404680541cb8072cb587bbadee3a7a2a59dccdaa"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50685256844" --jq .conclusion)" = success
+          gh api "repos/$GITHUB_REPOSITORY/contents/validation/visual28_checkpoint_lock_v1.json?ref=main" --jq .content | base64 -d | jq -e '.run|tostring == "50611115642"'
+          gh workflow run visual28-pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f acknowledge=true -f expected_run=50611115642
+          sleep 5
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow visual28-pages.yml --event workflow_dispatch --limit 1 --json url,headSha,status
