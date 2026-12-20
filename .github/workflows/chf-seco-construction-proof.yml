@@ -1,0 +1,25 @@
+name: SECO construction context proof
+on:
+  push:
+    branches: [proof/chf-seco-construction-20261220]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Replay official SECO source against authenticated checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m validation.test_visual28_chf_seco_construction_v1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seco-construction-proof
+          path: seco-construction-proof.json
