@@ -1,0 +1,26 @@
+name: FX Quant - publish verified Forex archive explanation once
+on:
+  push:
+    branches: [proof/publish-forex-source-lag-157]
+    paths: ['.github/workflows/visual28-fx-source-lag-publish-once.yml']
+permissions: {}
+jobs:
+  dispatch:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.event.head_commit.message == 'Dispatch verified Forex archive explanation once' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Confirm exact main and successful desktop/mobile proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = c6874a6ea7d647ee843e64bdde264199a0c4b6a1
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50638195253" --jq .conclusion)" = success
+          gh api "repos/$GITHUB_REPOSITORY/contents/validation/visual28_checkpoint_lock_v1.json?ref=main" --jq .content | base64 -d > lock.json
+          test "$(jq -r .run lock.json)" = 50611115642
+          test "$(jq -r .zip_sha256 lock.json)" = 0adf8bf0ba923662f82f610ea089c51f682ae2722b88089d003a35bb03f2ef50
+          gh workflow run visual28-pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f acknowledge=true -f expected_run=50611115642
