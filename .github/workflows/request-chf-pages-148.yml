@@ -1,0 +1,27 @@
+name: Request verified CHF frontend publication PR148
+on:
+  push:
+    branches: ['publish/chf-seasonality-148']
+    paths: ['.github/workflows/request-chf-pages-148.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OWNER_ENABLED: ${{ vars.FXQ_ENABLE_PUBLIC_UPDATES }}
+      RIGHTS_APPROVED: ${{ vars.FXQ_PUBLIC_DATA_APPROVED }}
+    steps:
+      - name: Gate exact merged commit and proof before requesting existing publisher
+        run: |
+          set -euo pipefail
+          test "$OWNER_ENABLED" = true || test "$RIGHTS_APPROVED" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "1f8ebef368401e27b4f9112c074157a75677f607"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50606853658" --jq .conclusion)" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/pulls/148" --jq .merged)" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/pulls/148" --jq .merge_commit_sha)" = "1f8ebef368401e27b4f9112c074157a75677f607"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/contents/validation/visual28_checkpoint_lock_v1.json?ref=main" --jq .content | base64 -d | jq -r .run)" = 50556280374
+          gh workflow run visual28-pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f acknowledge=true -f expected_run=50556280374
