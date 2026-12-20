@@ -1,0 +1,23 @@
+name: SNB adjusted lending history research
+on:
+  push:
+    branches: [proof/chf-snb-adjusted-history-v2-20261220]
+    paths: [.github/workflows/visual28-chf-snb-history-proof.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and parse official quarterly bulletins
+        run: |
+          command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils)
+          python validation/visual28_chf_snb_adjusted_history.py --output "$RUNNER_TEMP/snb-history"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snb-adjusted-credit-history-audit
+          path: ${{ runner.temp }}/snb-history/report.json
+          retention-days: 30
