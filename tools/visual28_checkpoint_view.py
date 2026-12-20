@@ -70,7 +70,7 @@ def create(raw_zip, lock):
     out = integrate_research_narrative(out)
     from tools.visual28_editorial_v1 import integrate_editorial
     credit_state=receipt.get('chf_credit_context_v1') or {}
-    out, editorial_report = integrate_editorial(out, credit_context=credit_state.get('context'))
+    out, editorial_report = integrate_editorial(out, credit_context=credit_state.get('context'), checkpoint_date='-'.join(stamp.groups()))
     return out, {'editorial':editorial_report,'status':'PRIVATE_DOWNLOADABLE_VIEW','publication':False,'checkpoint':lock['release_tag'],'observations':receipt['observations_after'],'browser_contracts':len(config),'browser_refresh':False,'delivery':'VERIFIED_CHECKPOINT','rates_desk':rates_report,'pricing_desk':pricing_report,'sha256':sha(out)}
 
 def main():
