@@ -1,0 +1,25 @@
+name: CHF housing and construction source audit
+on:
+  push:
+    branches: [proof/chf-housing-source-contract-20261220]
+    paths: [.github/workflows/visual28-chf-housing-source-proof.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install openpyxl==3.1.5
+      - name: Verify against authenticated checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m validation.visual28_chf_housing_source_contract_v1 --out "$RUNNER_TEMP/chf-housing.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chf-housing-source-audit
+          path: ${{ runner.temp }}/chf-housing.json
+          retention-days: 30
