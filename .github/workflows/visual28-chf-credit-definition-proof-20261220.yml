@@ -1,0 +1,26 @@
+name: CHF credit definition audit proof
+on:
+  push:
+    branches: [proof/chf-credit-housing-contracts-20261220]
+    paths: [.github/workflows/visual28-chf-credit-definition-proof-20261220.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replay published evidence archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17370099636/zip" > "$RUNNER_TEMP/packet.zip"
+          python validation/visual28_chf_credit_definition_review_20261220.py "$RUNNER_TEMP/packet.zip" > "$RUNNER_TEMP/chf-review.json"
+          cat "$RUNNER_TEMP/chf-review.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chf-credit-definition-review
+          path: ${{ runner.temp }}/chf-review.json
+          retention-days: 30
