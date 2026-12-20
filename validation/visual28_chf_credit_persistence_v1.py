@@ -66,7 +66,11 @@ def apply_context(previous_receipt,incoming_receipt,report):
     current={m:D(v) for m,v in evidence["observations"].items()}
     assert len(current)==evidence["source"]["two_format_observations"]
     assert isinstance(evidence["last_update_digest"],str) and len(evidence["last_update_digest"])==64
-    status,active=append_only(baseline,current,cutoff)
+    try:status,active=append_only(baseline,current,cutoff)
+    except (AssertionError,ValueError) as e:
+        if previous:report[KEY]=previous
+        report['chf_credit_context_result_v1']={'state':'BLOCKED_HISTORY_CONTRACT','changed':0,'added':0,'reason':str(e)[:160]}
+        return report
     if status["state"]=="BLOCKED_REVISION":
         if previous:report[KEY]=previous
         report["chf_credit_context_result_v1"]={**status,"changed":0}
