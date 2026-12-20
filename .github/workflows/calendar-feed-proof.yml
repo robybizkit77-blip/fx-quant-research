@@ -1,7 +1,7 @@
 name: Official calendar acquisition
 on:
   push:
-    branches: ['fix/calendar-g8-20261220']
+    branches: ['fix/calendar-nz-20261220']
   schedule:
     - cron: '35 12 * * 1-5'
   workflow_dispatch:
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   source-proof:
-    if: github.repository == 'robybizkit77-blip/fx-quant-research' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/calendar-g8-20261220')
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/calendar-nz-20261220')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
