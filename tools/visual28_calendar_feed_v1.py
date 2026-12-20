@@ -94,6 +94,56 @@ def collect(today):
         print(key, len(rows), "parsed events", json.dumps(rows,ensure_ascii=False))
     return result
 
+def apply_feed(out, root=Path(__file__).parent):
+    """Use a persisted, date-stamped receipt; never fetch during HTML build."""
+    path=root/"visual28_calendar_live_v1.json"
+    if not path.exists(): return out
+    receipt=json.loads(path.read_text())
+    checked=receipt["checked"]
+    if receipt["schema"]!=1 or checked<START or not checked<=receipt["end"]:
+        raise ValueError("Invalid calendar receipt date")
+    events,raw=get(out,KEYS[0]); coverage,craw=get(out,KEYS[1]); sources,sraw=get(out,KEYS[2])
+    if set(receipt["sources"])!={"cal_auto_bea"}: raise ValueError("Uncertified source")
+    if "cal_auto_bea" in sources: raise ValueError("Source collision")
+    rows=receipt["sources"]["cal_auto_bea"]["events"]
+    if not re.fullmatch(r"[a-f0-9]{64}",receipt["sources"]["cal_auto_bea"]["sha256"]): raise ValueError("Source digest")
+    def family_of(r):
+        if r[2]!="USD": return None
+        if r[3] in ("PIL reale · terza stima","PIL reale"): return BEA_KEYS[0]
+        if r[3]=="Redditi, spesa e deflatore PCE": return BEA_KEYS[1]
+        if r[3]=="Bilancia commerciale": return BEA_KEYS[2]
+        return None
+    seen=set()
+    for item in rows:
+        r=item["row"]; family=item["family"]; ident=(family,r[0],r[1])
+        if family not in BEA_KEYS or ident in seen or len(r)!=13 or not START<=r[0]<=receipt["end"] or r[2]!="USD" or r[5]!="cal_auto_bea" or r[7:10]!=[None,None,None] or not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]",r[1]) or r[3]!=FAMILIES[family][0]:
+            raise ValueError("Invalid BEA receipt row")
+        seen.add(ident)
+    # Keep every past manual event and every non-BEA event exactly as received.
+    remaining=[]; matched=set()
+    for r in events:
+        family=family_of(r)
+        ident=(family,r[0],r[1])
+        if r[0]<checked or r[5]!="cal20_bea" or not family:
+            remaining.append(r)
+            if ident in seen: matched.add(ident)
+        elif ident in seen:
+            remaining.append(r);matched.add(ident)
+        else:
+            # Date or time changed at the official source; only future BEA rows replaced.
+            continue
+    for item in rows:
+        r=item["row"]; ident=(item["family"],r[0],r[1])
+        if ident not in matched: remaining.append(r)
+    old_end=coverage["end"]
+    coverage={**coverage,"end":max(old_end,receipt["end"]),
+              "quality":coverage["quality"]+" Aggiornamento automatico limitato al BEA USA (PIL, redditi/PCE e commercio): controllo del "+checked+", fino al "+receipt["end"]+". Per le altre fonti resta valida soltanto la copertura precedente fino al "+old_end+"; BLS non automatizzato."}
+    values=(sorted(remaining,key=lambda r:(r[0],r[1],r[2])),coverage,{**sources,"cal_auto_bea":SOURCES["cal_auto_bea"]})
+    for name,before,value in zip(KEYS,(raw,craw,sraw),values):
+        marker=("const "+name+"=").encode()
+        out=out.replace(marker+before,marker+encode(value),1)
+    return out
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--output",required=True)
