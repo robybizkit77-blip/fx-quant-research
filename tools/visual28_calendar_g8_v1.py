@@ -15,6 +15,7 @@ CONFIG={
  "cal_auto_boj":("BoJ","https://www.boj.or.jp/en/about/calendar/index.htm","JPY"),
  "cal_auto_snb":("SNB","https://www.snb.ch/en/services-events/digital-services/event-schedule","CHF"),
  "cal_auto_statcan":("Statistics Canada","https://www150.statcan.gc.ca/n1/dai-quo/cal2-eng.htm","CAD"),
+ "cal_auto_statsnz":("Stats NZ","https://www.stats.govt.nz/release-calendar/calendar-export","NZD"),
 }
 # Fixed selection with Italian labels; patterns refer to the authority's original title.
 RULES={
@@ -60,6 +61,20 @@ RULES={
  (r"^Summary of monetary policy discussion","Sintesi della discussione di politica monetaria SNB","comunicazione",True),
  (r"^Monetary policy assessment.*press release","Decisione SNB","decisione",True),
  (r"^Speech by","Intervento SNB","comunicazione",False)],
+ "cal_auto_statsnz":[
+ (r"^Consumers price index:","CPI · inflazione al consumo","inflazione",True),
+ (r"^Selected price indexes:","Indici selezionati dei prezzi","inflazione",False),
+ (r"^Household living-costs price indexes:","Costi della vita delle famiglie","inflazione",False),
+ (r"^Labour market statistics:","Mercato del lavoro","lavoro",True),
+ (r"^Employment indicators:","Indicatori occupazionali","lavoro",False),
+ (r"^Building consents issued:","Permessi edilizi","crescita",False),
+ (r"^Business count indicators:","Indicatori demografia delle imprese","crescita",False),
+ (r"^Electronic card transactions:","Pagamenti elettronici","consumi",False),
+ (r"^Overseas merchandise trade:","Bilancia commerciale","crescita",False),
+ (r"^Gross domestic product:","PIL reale","crescita",True),
+ (r"^Retail trade survey:","Vendite al dettaglio","consumi",True),
+ (r"^Business price indexes:","Prezzi alla produzione e delle imprese","inflazione",False),
+ (r"^Balance of payments and international investment position:","Bilancia dei pagamenti","crescita",False)],
  "cal_auto_statcan":[
  (r"^Gross domestic product by industry","PIL mensile reale","crescita",True),
  (r"^Payroll employment, earnings and hours","Occupazione dipendente, salari e ore lavorate","lavoro",False),
@@ -114,6 +129,15 @@ def parse_ics(raw,key):
         elif "TZID=Europe/Luxembourg" in k or "TZID=Europe/Brussels" in k:
             d=dt.datetime.strptime(v,"%Y%m%dT%H%M%S")
             row=make(key,title,d.date(),d.time(),"Europe/Luxembourg")
+        elif key=="cal_auto_statsnz" and k=="DTSTART;TZID=Pacific/Auckland":
+            d=dt.datetime.strptime(v,"%Y%m%dT%H%M%S")
+            months=dict(zip(("January","February","March","April","May","June","July","August","September","October","November","December"),("gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre")))
+            period=title.split(":",1)[1].strip()
+            m=re.fullmatch(r"([A-Za-z]+) (\d{4})( quarter)?",period)
+            if m and m.group(1) in months:
+                period=("Trimestre concluso a " if m.group(3) else "")+months[m.group(1)]+" "+m.group(2)
+            else:period="Periodo da verificare"
+            row=make(key,title,d.date(),d.time(),"Pacific/Auckland",period=period)
         else:raise ValueError("Unverified DTSTART "+k+" "+v)
         rows.append(row)
     return rows
@@ -184,7 +208,7 @@ def parse_statcan(raw,key):
             row=make(key,title,d,dt.time(8,30),"America/Toronto",expected=True)
             if row:rows.append(row)
     return rows
-PARSERS={"cal_auto_ons":parse_ics,"cal_auto_eurostat":parse_ics,"cal_auto_rba":parse_rba,"cal_auto_boj":parse_boj,"cal_auto_snb":parse_snb,"cal_auto_statcan":parse_statcan}
+PARSERS={"cal_auto_ons":parse_ics,"cal_auto_eurostat":parse_ics,"cal_auto_rba":parse_rba,"cal_auto_boj":parse_boj,"cal_auto_snb":parse_snb,"cal_auto_statcan":parse_statcan,"cal_auto_statsnz":parse_ics}
 def collect_additional(today,end,download,previous):
     def one(key):
         try:
@@ -200,7 +224,7 @@ def collect_additional(today,end,download,previous):
         except Exception as e:
             print("G8_SOURCE_FAILED",key,type(e).__name__,str(e))
             return key,previous.get(key),type(e).__name__+": "+str(e)[:200]
-    with ThreadPoolExecutor(max_workers=6) as pool:results=list(pool.map(one,CONFIG))
+    with ThreadPoolExecutor(max_workers=7) as pool:results=list(pool.map(one,CONFIG))
     return {k:v for k,v,e in results if v is not None},{k:e for k,v,e in results if e}
 def apply_additional(out,receipt):
     additional=receipt.get("additional",{})
