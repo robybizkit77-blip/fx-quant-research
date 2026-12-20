@@ -121,7 +121,7 @@ def check(path,screenshots=None):
                 assert 'in attesa di revisione' in page.locator('#macro-editorial .fxq-edition-stamp').inner_text()
                 page.evaluate("()=>{fv01UI.view='overview';navigateSection('forex')}")
                 if not page.evaluate("fv12Review().ok"):
-                    assert 'Edizione precedente' in page.locator('.fxq-editorial-pairs .over').inner_text()
+                    assert 'edizione precedente' in page.locator('.fxq-editorial-pairs .over').inner_text().casefold(), page.locator('.fxq-editorial-pairs .over').inner_text()
                     assert 'in attesa di revisione' in page.locator('.fxq-editorial-pairs > p').inner_text()
 
                 page.evaluate("()=>navigateSection('desk')")
