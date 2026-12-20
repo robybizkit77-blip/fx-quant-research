@@ -702,12 +702,12 @@
     },
     "CAD": {
       "title": "I corti netti sul canadese continuano ad aumentare",
-      "body": "Aumentano i long, ma crescono ancora di più gli short. La pressione netta ribassista prosegue a ritmo simile alla rilevazione precedente, mentre la spesa reale rimane fragile.",
+      "body": "Aumentano i long, ma crescono ancora di più gli short. La pressione netta ribassista prosegue, ma il deterioramento del saldo rallenta nettamente rispetto alla rilevazione precedente. La spesa reale rimane fragile: il rallentamento dei nuovi corti netti non dimostra ancora una svolta.",
       "watch": "Il cambio deve confermare la debolezza del saldo; osservare produzione, domanda e tassi relativi."
     },
     "AUD": {
       "title": "Il recupero del saldo australiano si interrompe",
-      "body": "I long aumentano poco, mentre gli short aumentano con maggiore decisione: il saldo torna più negativo. Il rimbalzo dei fixing non coincide quindi con un miglioramento netto del posizionamento osservato.",
+      "body": "I long aumentano poco, mentre gli short aumentano con maggiore decisione: il saldo torna più negativo. Nella settimana della rilevazione anche il cambio si è indebolito; il recupero nei fixing successivi non ha ancora una conferma nel COT.",
       "watch": "Verificare se la stabilizzazione del lavoro e il recupero del rischio trovano seguito nella componente lunga."
     },
     "NZD": {
@@ -719,9 +719,9 @@
   "cot_date": "2026-12-16",
   "liquidity": {
     "USD": {
-      "system": "Le riserve bancarie si sono ridotte, mentre la moneta e lo stock di credito hanno continuato a crescere. Il movimento di riserve, conto del Tesoro e Reverse Repo non deve essere letto come un unico flusso di rischio: i saldi cambiano in tempi e per ragioni differenti. La liquidità bancaria più bassa non dimostra che le banche abbiano ridotto i prestiti. Il saldo del Reverse Repo è sceso marcatamente nell’ultima seduta. Non è sufficiente per attribuire un afflusso alle azioni né per stabilire un aumento equivalente delle riserve.",
+      "system": "Le riserve bancarie sono risalite nelle ultime due rilevazioni dopo la flessione di inizio dicembre, ma il recupero ha perso slancio. La moneta e lo stock di credito continuano a crescere. Il movimento di riserve, conto del Tesoro e Reverse Repo non deve essere letto come un unico flusso di rischio: i saldi cambiano in tempi e per ragioni differenti. Il recupero delle riserve non dimostra che le banche abbiano aumentato l’offerta di nuovi prestiti. Il saldo del Reverse Repo è sceso marcatamente nell’ultima seduta. Non è sufficiente per attribuire un afflusso alle azioni né per stabilire un aumento equivalente delle riserve.",
       "economy": "Il credito totale continua a salire, ma le indagini sulle grandi e medie imprese mostrano domanda più debole e standard leggermente più restrittivi. È possibile che lo stock cresca mentre i nuovi finanziamenti diventano meno interessanti. La flessione delle insolvenze sulle carte offre un contrappeso, ma si riferisce a un periodo precedente.",
-      "watch_system": "Seguire la persistenza della riduzione delle riserve e la composizione del bilancio della Fed, senza sommare saldi di giornate diverse.",
+      "watch_system": "Verificare se il recupero delle riserve prosegue e se la composizione del bilancio della Fed cambia, senza sommare saldi di giornate diverse.",
       "watch_economy": "Controllare se la domanda di prestiti ritorna positiva e se l’evoluzione delle condizioni si trasmette a consumi e investimenti."
     },
     "EUR": {
@@ -756,8 +756,8 @@
     },
     "AUD": {
       "system": "I saldi di regolamento hanno recuperato nelle ultime osservazioni, mentre la moneta ampia continua a crescere. Una maggiore disponibilità bancaria non implica necessariamente un allentamento del costo dei prestiti: la domanda e le condizioni del credito restano da seguire separatamente.",
-      "economy": "Il credito alle imprese e quello abitativo continuano a crescere su base annua, ma hanno perso slancio; il costo dei nuovi prestiti alle piccole imprese è aumentato. Con il lavoro che peggiora, questo rende più plausibile una trasmissione restrittiva ai settori sensibili al credito, senza dimostrare una contrazione già realizzata.",
-      "watch_system": "Verificare che il calo delle riserve non generi tensioni nei costi dei fondi bancari.",
+      "economy": "Il credito alle imprese e quello abitativo continuano a crescere su base annua, ma hanno perso slancio; il costo dei nuovi prestiti alle piccole imprese è aumentato. Il lavoro ha mostrato una prima stabilizzazione dopo il deterioramento dei mesi precedenti. Il costo crescente dei prestiti resta un freno per i settori sensibili al credito, senza dimostrare una contrazione già realizzata.",
+      "watch_system": "Verificare se il recupero dei saldi di regolamento prosegue e se attenua i costi dei fondi bancari.",
       "watch_economy": "Controllare se costo dei finanziamenti, permessi abitativi e lavoro continuano a muoversi in senso sfavorevole; sarebbe una conferma più concreta della fragilità della domanda."
     },
     "NZD": {
