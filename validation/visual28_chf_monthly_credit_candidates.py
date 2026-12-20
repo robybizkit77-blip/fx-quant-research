@@ -6,8 +6,8 @@ import csv, hashlib, io, json, math, pathlib, re, statistics, sys, urllib.parse,
 from decimal import Decimal as D
 
 BASE="https://data.snb.ch/api/cube/"
-CUTOFF="2026-09"
-VINTAGE={"2026-03":[2.9,3.1],"2026-04":[2.9,3.1],"2026-06":[3.0,3.1],"2026-07":[3.0,3.1],"2026-08":[3.3,3.1],"2026-09":[3.5,3.1]}
+CUTOFF="2026-11"
+VINTAGE={"2026-03":[2.9,3.1],"2026-04":[2.9,3.1],"2026-06":[3.0,3.1],"2026-07":[3.0,3.1],"2026-08":[3.3,3.1],"2026-09":[3.5,3.1],"2026-10":[3.2,3.1]}
 
 def get(url):
     with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"FXQuantResearch-official-source-audit/1.0"}),timeout=30) as r:
