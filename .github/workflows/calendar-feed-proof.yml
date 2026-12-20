@@ -1,7 +1,7 @@
 name: Official calendar acquisition
 on:
   push:
-    branches: ['fix/calendar-feeds-20261220']
+    branches: ['fix/calendar-g8-20261220']
   schedule:
     - cron: '35 12 * * 1-5'
   workflow_dispatch:
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   source-proof:
-    if: github.repository == 'robybizkit77-blip/fx-quant-research' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/calendar-feeds-20261220')
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/calendar-g8-20261220')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -20,7 +20,8 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v4
-      - run: python -m unittest -v validation.test_visual28_calendar_feed_v1 validation.test_visual28_calendar_review_v1
+      - run: python -m pip install beautifulsoup4==4.13.4
+      - run: python -m unittest -v validation.test_visual28_calendar_feed_v1 validation.test_visual28_calendar_review_v1 validation.test_visual28_calendar_g8_v1
       - name: Acquire and reconcile authoritative dates
         run: |
           set -euo pipefail
@@ -54,5 +55,5 @@ jobs:
           test "$(git diff --cached --name-only)" = "tools/visual28_calendar_live_v1.json"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update verified official BEA calendar receipt"
+          git commit -m "Update verified official calendar receipt"
           git push origin "HEAD:$GITHUB_REF"
