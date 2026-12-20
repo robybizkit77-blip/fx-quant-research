@@ -1,0 +1,73 @@
+name: CHF official seasonal series proof PR148 (isolated)
+on:
+  push:
+    branches: ['proof/chf-seasonality-148-v2']
+    paths: ['.github/workflows/chf-seasonality-proof-148.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0 openpyxl==3.1.5 pypdf==5.9.0 xlrd==2.0.2
+      - name: Build current verified checkpoint without writes
+        run: |
+          python - <<'PY'
+          import json,os,urllib.request,re
+          from pathlib import Path
+          from validation.visual28_checkpoint_v1 import load_lock,acquire,checkpoint
+          from validation.visual28_continuity_v1 import read,links,count,sha
+          from tools.visual28_checkpoint_view import create
+          lock=load_lock(Path('validation/visual28_checkpoint_lock_v1.json'))
+          archive=acquire(lock['run'],lock['artifact'],lock['zip_sha256'],os.environ['GH_TOKEN'],lock['release_tag'],lock['asset_name'])
+          raw,previous=checkpoint(archive,lock['zip_sha256'],lock['html_sha256'])
+          candidate,report=create(archive,lock)
+          live=urllib.request.urlopen('https://robybizkit77-blip.github.io/fx-quant-research/',timeout=60).read()
+          assert read(candidate)==read(live), 'published snapshot changed'
+          assert re.findall(rb'<style[^>]*>.*?</style>',candidate,re.S)==re.findall(rb'<style[^>]*>.*?</style>',live,re.S),'CSS changed'
+          assert count(read(raw))==count(read(candidate))
+          assert links(raw,read(raw))==links(candidate,read(candidate))
+          Path(os.environ['RUNNER_TEMP'],'chf-proof.html').write_bytes(candidate)
+          print('CHF_CONTINUITY_PASS',json.dumps({'observations':count(read(raw)),'css_identical':True,'live_sha':sha(live),'report':report},default=str))
+          PY
+      - run: python -m validation.visual28_rates_desk_smoke_v1 --html "$RUNNER_TEMP/chf-proof.html"
+      - run: python -m validation.visual28_pricing_panel_smoke_v1 --html "$RUNNER_TEMP/chf-proof.html"
+      - run: python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/chf-proof.html"
+      - name: Capture actual desktop and mobile preview
+        run: |
+          python - <<'PY'
+          import os,shutil
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          f=Path(os.environ['RUNNER_TEMP'],'chf-proof.html')
+          with sync_playwright() as pw:
+              b=pw.chromium.launch(executable_path=shutil.which('google-chrome'),args=['--no-sandbox','--disable-dev-shm-usage'])
+              for width in (1440,390):
+                  p=b.new_page(viewport={'width':width,'height':1000})
+                  errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
+                  p.route('http**/*',lambda route:route.abort())
+                  p.goto(f.as_uri(),wait_until='load')
+                  p.evaluate("navigateSection('forex')")
+                  section=p.locator('.fx30-subset')
+                  section.wait_for(timeout=15000)
+                  assert not errors,errors
+                  assert not p.evaluate('document.documentElement.scrollWidth > innerWidth')
+                  section.screenshot(path=str(f.parent/f'chf-{width}.png'))
+                  print('VIEWPORT_PASS',width,section.inner_text()[:2500])
+                  p.close()
+              b.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chf-visual-proof
+          path: |
+            ${{ runner.temp }}/chf-1440.png
+            ${{ runner.temp }}/chf-390.png
+          retention-days: 7
