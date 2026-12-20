@@ -1,0 +1,36 @@
+name: Forex overview proof 20 December
+on:
+  push:
+    branches: [proof/forex-overview-20261220]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Reconstruct authenticated checkpoint
+        run: python -m tools.visual28_checkpoint_view --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/index.html"
+      - name: Export evidence and verify dated editorial claims
+        run: |
+          mkdir -p "$RUNNER_TEMP/proof"
+          python -m tools.visual28_editorial_packet_v1 --html "$RUNNER_TEMP/index.html" --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/evidence.json"
+          python -m validation.visual28_editorial_semantics_v1 --edition tools/visual28_editorial_edition_v1.json --packet "$RUNNER_TEMP/evidence.json" --output "$RUNNER_TEMP/proof/semantic.json"
+          python -m unittest validation.test_visual28_editorial_v1 -v
+      - name: Desktop and mobile editorial rendering
+        run: python -m validation.visual28_editorial_browser_v1 "$RUNNER_TEMP/index.html" --screenshots "$RUNNER_TEMP/proof/screenshots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forex-overview-proof
+          path: ${{ runner.temp }}/proof
+          retention-days: 7
