@@ -1,0 +1,22 @@
+name: Official calendar feed proof
+on:
+  push:
+    branches: ['fix/calendar-feeds-20261220']
+permissions:
+  contents: read
+jobs:
+  source-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m unittest -v validation.test_visual28_calendar_feed_v1
+      - run: python -m tools.visual28_calendar_feed_v1 --output "$RUNNER_TEMP/calendar-receipt.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-calendar-source-receipt
+          path: ${{ runner.temp }}/calendar-receipt.json
+          if-no-files-found: error
+          retention-days: 7
