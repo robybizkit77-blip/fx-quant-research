@@ -1,0 +1,26 @@
+name: CHF credit context validation
+on:
+  push:
+    branches: [proof/chf-credit-context-20261220]
+    paths: [.github/workflows/visual28-chf-credit-context-proof.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replay verified artifacts and check live SNB source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17373537251/zip" > "$RUNNER_TEMP/credit.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17372524388/zip" > "$RUNNER_TEMP/history.zip"
+          python -m validation.visual28_chf_credit_context_v1 --baseline "$RUNNER_TEMP/credit.zip" --history "$RUNNER_TEMP/history.zip" --as-of 2026-12-20 --output "$RUNNER_TEMP/credit-context.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chf-credit-context-proof
+          path: ${{ runner.temp }}/credit-context.json
+          retention-days: 30
