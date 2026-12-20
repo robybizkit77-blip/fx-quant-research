@@ -1,5 +1,6 @@
 """Editorial-only calendar interpretation; never changes event records or pricing."""
 from tools.visual28_calendar_review_v1 import apply_review
+from tools.visual28_calendar_feed_v1 import apply_feed
 
 JS=r"""
 function fxqCalendarDriverV1(r){
@@ -42,7 +43,7 @@ function fxqCalendarDeskV1(priorities,events,today,coverage){
 }
 """
 def integrate_calendar_narrative(out):
-    out=apply_review(out)
+    out=apply_feed(apply_review(out))
     s=out.decode('utf-8')
     anchor='function calendarDesk(){'
     intro="const first=priorities[0];const intro=first?deskCall('Il prossimo test · '+first[3],calendarRead(first),'Confronta le sorprese relative fra economie e la reazione dei tassi brevi: una sorpresa non implica automaticamente un trade.'):'<p class=\"note\">Nessun evento prioritario futuro disponibile per questa selezione.</p>';"

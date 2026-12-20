@@ -1,0 +1,58 @@
+name: Official calendar acquisition
+on:
+  push:
+    branches: ['fix/calendar-feeds-20261220']
+  schedule:
+    - cron: '35 12 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: official-calendar-acquisition
+  cancel-in-progress: false
+jobs:
+  source-proof:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/calendar-feeds-20261220')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest -v validation.test_visual28_calendar_feed_v1 validation.test_visual28_calendar_review_v1
+      - name: Acquire and reconcile authoritative dates
+        run: |
+          set -euo pipefail
+          receipt=tools/visual28_calendar_live_v1.json
+          python -m tools.visual28_calendar_feed_v1 --previous "$receipt" --output "$RUNNER_TEMP/calendar-receipt.json"
+          cp "$RUNNER_TEMP/calendar-receipt.json" "$receipt"
+      - name: Validate overlay on actual canonical archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lock=validation/visual28_checkpoint_lock_v1.json
+          tag=$(jq -er .release_tag "$lock")
+          asset=$(jq -er .asset_name "$lock")
+          d=$(mktemp -d)
+          gh release download "$tag" --pattern "$asset" --dir "$d"
+          python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$d/$asset" --output "$RUNNER_TEMP/index.html"
+          python -m pip install --disable-pip-version-check playwright==1.51.0
+          python -m validation.visual28_calendar_feed_browser_v1 --html "$RUNNER_TEMP/index.html"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-calendar-source-receipt
+          path: ${{ runner.temp }}/calendar-receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Persist tested receipt only; existing acquisition publishes at its usual time
+        run: |
+          set -euo pipefail
+          git add -- tools/visual28_calendar_live_v1.json
+          if git diff --cached --quiet; then exit 0; fi
+          test "$(git diff --cached --name-only)" = "tools/visual28_calendar_live_v1.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update verified official BEA calendar receipt"
+          git push origin "HEAD:$GITHUB_REF"

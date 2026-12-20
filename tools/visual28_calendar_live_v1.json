@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "checked": "2026-12-20",
+  "end": "2027-02-03",
+  "sources": {
+    "cal_auto_bea": {
+      "sha256": "7779001870e21381b3221ef86fd4913d4e4038e56bee83ad0cab26d1a34f3519",
+      "events": [
+        {
+          "family": "Gross Domestic Product",
+          "row": [
+            "2026-12-23",
+            "14:30",
+            "USD",
+            "PIL reale",
+            "Periodo da verificare",
+            "cal_auto_bea",
+            true,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data e ora da calendario ufficiale; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Personal Income and Outlays",
+          "row": [
+            "2026-12-23",
+            "14:30",
+            "USD",
+            "Redditi, spesa e deflatore PCE",
+            "Periodo da verificare",
+            "cal_auto_bea",
+            true,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data e ora da calendario ufficiale; consenso non verificato"
+          ]
+        },
+        {
+          "family": "U.S. International Trade in Goods and Services",
+          "row": [
+            "2027-01-07",
+            "14:30",
+            "USD",
+            "Bilancia commerciale",
+            "Periodo da verificare",
+            "cal_auto_bea",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data e ora da calendario ufficiale; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Gross Domestic Product",
+          "row": [
+            "2027-01-28",
+            "14:30",
+            "USD",
+            "PIL reale",
+            "Periodo da verificare",
+            "cal_auto_bea",
+            true,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data e ora da calendario ufficiale; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Personal Income and Outlays",
+          "row": [
+            "2027-01-28",
+            "14:30",
+            "USD",
+            "Redditi, spesa e deflatore PCE",
+            "Periodo da verificare",
+            "cal_auto_bea",
+            true,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data e ora da calendario ufficiale; consenso non verificato"
+          ]
+        }
+      ]
+    }
+  },
+  "not_enabled": {
+    "BLS": "HTTP 403 on GitHub runner; not certified"
+  }
+}
