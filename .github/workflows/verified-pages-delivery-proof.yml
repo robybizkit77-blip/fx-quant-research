@@ -1,0 +1,39 @@
+name: Pages verified delivery proof
+on:
+  push:
+    branches: [proof/verified-pages-delivery-retest-20261220]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install pyyaml
+      - name: Test delivery and daily gate guards
+        run: python -m unittest validation.test_visual28_daily_gate_v1 validation.test_visual28_pages_delivery_v1 -v
+      - name: Validate workflow structure and shell scripts without dispatch or deploy
+        run: |
+          python - <<'PY'
+          import yaml,subprocess
+          from pathlib import Path
+          a=yaml.safe_load(Path(".github/workflows/pricing-extended-acquisition-v2.yml").read_text())
+          p=yaml.safe_load(Path(".github/workflows/visual28-pages.yml").read_text())
+          job=a["jobs"]["visual28_request_pages"]
+          assert job["needs"]==["visual28_daily_gate","visual28_persist_checkpoint"]
+          assert "recover_publication_run" in a["jobs"]["visual28_daily_gate"]["outputs"]
+          assert "PAGES_DELIVERY_VERIFIED" in job["steps"][0]["run"]
+          assert "site_sha256" in p["jobs"]["build"]["outputs"]
+          assert p["jobs"]["deploy"]["steps"][-1]["name"]=="Verify the actual public HTML equals the deployed file"
+          for step in [job["steps"][0]]+[s for s in p["jobs"]["build"]["steps"] if s.get("id") in ("gate","digest")]:
+              subprocess.run(["bash","-n"],input=step["run"],text=True,check=True)
+          print("DELIVERY_WORKFLOW_CONTRACT_PASS")
+          PY
+      - name: Verify the previously observed live HTML without republishing
+        run: python -m validation.visual28_pages_delivery_v1 --expected-sha a020789f5c0a4ee7462d6c08906ead69c5ce09259ed90b9c6b92b4935e0148e2
+      - name: Confirm workflow list response is readable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run list --repo "$GITHUB_REPOSITORY" --workflow visual28-pages.yml --event workflow_dispatch --branch main --limit 3 --json databaseId,displayTitle,createdAt
