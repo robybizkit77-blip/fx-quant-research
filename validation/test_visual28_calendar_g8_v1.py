@@ -20,11 +20,19 @@ class CalendarG8(unittest.TestCase):
     def test_statcan_timezone_and_period(self):
         raw=b'<p>December 21, 2026 to January 1, 2027. 8:30 a.m. Eastern</p><div class="calendar"><h3 class="hd1">December 23</h3><hr/><ol><li><div class="rtitle">Gross domestic product by industry, October 2026</div></li></ol></div>'
         self.assertEqual(parse_statcan(raw,"cal_auto_statcan")[0]["row"][:3],["2026-12-23","14:30","CAD"])
+    def test_statsnz_crosses_previous_rome_day_and_retains_period(self):
+        raw=b"BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:Consumers price index: December 2026 quarter\nDTSTART;TZID=Pacific/Auckland:20270127T104500\nEND:VEVENT\nEND:VCALENDAR"
+        row=parse_ics(raw,"cal_auto_statsnz")[0]["row"]
+        self.assertEqual(row[:5],["2027-01-26","22:45","NZD","CPI · inflazione al consumo","Trimestre concluso a dicembre 2026"])
+    def test_statsnz_winter_offset(self):
+        raw=b"BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:Employment indicators: May 2027\nDTSTART;TZID=Pacific/Auckland:20270610T104500\nEND:VEVENT\nEND:VCALENDAR"
+        row=parse_ics(raw,"cal_auto_statsnz")[0]["row"]
+        self.assertEqual(row[:3],["2027-06-10","00:45","NZD"])
     def test_source_failure_keeps_receipt(self):
         p={"cal_auto_snb":{"checked":"2026-12-20","end":"2027-01-07","events":[]}}
         def fail(url):raise OSError("blocked")
         rows,errors=collect_additional("2026-12-21","2027-02-04",fail,p)
-        self.assertEqual(rows,p);self.assertEqual(len(errors),6)
+        self.assertEqual(rows,p);self.assertEqual(len(errors),7)
     def test_overlay_does_not_duplicate_reviewed_rows(self):
         old=["2027-01-07","09:30","CHF","Sintesi della discussione di politica monetaria SNB","x","manual",True,None,None,None,"comunicazione","","x"]
         auto=old.copy();auto[5]="cal_auto_snb"
