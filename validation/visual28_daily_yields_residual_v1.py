@@ -126,6 +126,55 @@ def promote_treasury(data,current,ev,cutoff,linked,regs):
     except Exception as e:
         return [],[{"c":"USD","status":"BLOCKED_REVIEW","reason":str(e)[:250],"added":0}]
 
+# The SNB publishes the same 10-year spot rate daily in a rolling workbook
+# even while the full maturity cube is released on a slower schedule.
+SNB10_DAILY="https://www.snb.ch/public/rates/interestRates.xlsx"
+SNB10_PAGE="https://www.snb.ch/en/srv/current_interest_exchange_rates"
+def snb10_acquire():
+    try:return {"status":"ACQUIRED","source":pack(SNB10_DAILY)}
+    except Exception as e:return {"status":"SOURCE_UNAVAILABLE","reason":str(e)[:250]}
+
+def snb10_parse(ev,cutoff):
+    from openpyxl import load_workbook
+    need(ev["status"]=="ACQUIRED","SNB daily workbook unavailable")
+    raw=unpack(ev["source"],SNB10_DAILY)
+    w=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+    try:
+        need(w.sheetnames==["Interest_Rates"],"SNB workbook sheet")
+        tab=list(w.active.values)
+        need(200<=len(tab)<=400 and tab[8][0]=="R10" and "Yield on bonds of the Swiss Confederation" in tab[8][1]
+            and tab[9][8]=="R10" and list(tab[9]).count("R10")==1 and isinstance(tab[0][8],datetime),"SNB workbook definition")
+        pub=tab[0][8].date();need(pub<=cutoff,"SNB workbook future edition")
+        v={};prev=None
+        for row in tab[10:]:
+            dt,q=row[0],row[8]
+            if q is None or q=="":continue
+            need(isinstance(dt,datetime) and type(q) in (float,int),"SNB workbook observation")
+            dt=dt.date();d=dt.isoformat();q=Decimal(str(q))
+            need(dt<=pub and (prev is None or dt<prev) and d not in v and q.is_finite(),"SNB workbook ordered dated rates")
+            prev=dt;v[d]=q
+        need(len(v)>=200 and max(v)==pub.isoformat(),"SNB workbook recent inventory")
+        return v
+    finally:w.close()
+
+def snb10_union(a,cube,ev,cutoff):
+    # Compare every cube observation in the old history. Do not silently
+    # truncate canonical dates just because the next monthly cube lags.
+    through=min(max(a),max(cube))
+    need({k:q for k,q in a.items() if k<=through}=={k:q for k,q in cube.items() if min(a)<=k<=through},"SNB cube exact historical overlap")
+    book=snb10_parse(ev,cutoff)
+    overlap={k:q for k,q in cube.items() if min(book)<=k<=max(cube)}
+    need(len(overlap)>=60 and all(book.get(k)==q for k,q in overlap.items()),"SNB workbook/cube overlap")
+    oldslice={k:q for k,q in a.items() if min(book)<=k<=max(a)}
+    need(len(oldslice)>=60 and all(book.get(k)==q for k,q in oldslice.items()),"SNB workbook/canonical overlap")
+    need(all(k in book for k in a if k>max(cube)),"SNB workbook covers retained daily tail")
+    # 24 Dec 2025 is absent in the official curve cube but present in the
+    # daily workbook. Do not backfill that old gap into the canonical archive.
+    extras=[k for k in book if min(a)<=k<=max(a) and k not in a]
+    need(all(k=="2025-12-24" and book[k]==Decimal("0.348") and k not in cube for k in extras),"unreviewed historical workbook-only date")
+    need(max(book)>=max(cube),"SNB daily workbook lag")
+    return cube|{k:q for k,q in book.items() if k>max(cube)},len(oldslice),extras
+
 def acquire(data,cutoff):
     out={};cache={}
     for p in SPECS:
@@ -135,7 +184,7 @@ def acquire(data,cutoff):
                 if x not in cache:cache[x]=pack(x)
             out[p["c"]+str(p["i"])]={"status":"ACQUIRED","urls":u}
         except Exception as e:out[p["c"]+str(p["i"])]={"status":"SOURCE_UNAVAILABLE","reason":str(e)[:250]}
-    return {"cutoff":cutoff.isoformat(),"rows":out,"sources":cache,"treasury":treasury_acquire(data,cutoff)}
+    return {"cutoff":cutoff.isoformat(),"rows":out,"sources":cache,"treasury":treasury_acquire(data,cutoff),"snb10_daily":snb10_acquire()}
 def parse(p,u,cache,cutoff):
     b=unpack(cache[u[0]],u[0]);v={}
     def add(d,x):
@@ -181,7 +230,13 @@ def promote(data,current,receipt,linked,regs):
             need(((c,i) in linked)==p["linked"],"shared scope")
             r=ev["rows"][c+str(i)];u=urls(s,p,cutoff);need(r["status"]=="ACQUIRED" and r["urls"]==u,"source route")
             a=hist(s);v=parse(p,u,ev["sources"],cutoff)
-            need(len(a)>=p["n"] and a=={k:q for k,q in v.items() if min(a)<=k<=max(a)},"full exact overlap")
+            daily=None
+            if c=="CHF" and i==14 and ev.get("snb10_daily",{}).get("status")=="ACQUIRED":
+                v,overlap,gaps=snb10_union(a,v,ev["snb10_daily"],cutoff)
+                daily={"source_url":SNB10_DAILY,"source_sha256":ev["snb10_daily"]["source"]["sha"],"overlap":overlap,"historical_workbook_only_dates":gaps}
+            else:
+                need(len(a)>=p["n"] and a=={k:q for k,q in v.items() if min(a)<=k<=max(a)},"full exact overlap")
+            need(len(a)>=p["n"],"canonical minimum history")
             tail=sorted((k,q) for k,q in v.items() if k>max(a))
             refs=[x for x in regs if x["c"]==c and x["label"]==s["label"] and same(s,x["macro_identity"])]
             need(len(refs)==int(p["linked"]),"registered view count")
@@ -193,8 +248,15 @@ def promote(data,current,receipt,linked,regs):
                 views.append((sec,k,append(old,tail)))
             if tail:
                 out=append(s,tail);out["staging_update_receipt"]={"status":"DAILY_YIELDS_RESIDUAL_VERIFIED","source_sha256":ev["sources"][u[0]]["sha"],"source_url":u[0],"as_of":cutoff.isoformat(),"added":len(tail),"first_release_PIT_certified":False}
+                if daily:
+                    out["staging_update_receipt"].update(status="SNB_DAILY_10Y_VERIFIED",daily_workbook=daily)
                 data["macro"][c][i]=out
                 for sec,k,view in views:data[sec][c][k]=view
+                if daily:
+                    r10=data["rates"]["CHF"]; end,quote=tail[-1]
+                    previous=sorted((k,q) for k,q in v.items() if k<end)[-1]
+                    r10["separate_recent_10Y"]={"date":end,"value":float(quote),"unit":"%","source_url":SNB10_DAILY,"source":"SNB official daily 10-year Confederation spot rate","curve_eligible":False,"note":"Dato autonomo; la curva richiede scadenze della stessa seduta."}
+                    r10["latest_standalone_observations"]=[z for z in r10.get("latest_standalone_observations",[]) if z["tenor"]!="10Y"]+[{"tenor":"10Y","date":end,"value":float(quote),"unit":"%","source":"Swiss National Bank · Current interest rates and exchange rates","source_url":SNB10_DAILY,"status":"OFFICIAL_STANDALONE_NOT_CURVE","previous":{"date":previous[0],"value":float(previous[1])}}]
                 rows.append({"currency":c,"site_index":i,"label":p["label"],"state":"APPENDED","reason":"DAILY_YIELDS_RESIDUAL_VERIFIED","added":len(tail)})
             reports.append({"c":c,"i":i,"status":"VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"last_source_date":max(v)})
         except Exception as e:reports.append({"c":c,"i":i,"status":"BLOCKED_REVIEW","reason":str(e)[:250],"added":0})
