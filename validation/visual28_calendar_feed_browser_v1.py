@@ -15,6 +15,11 @@ def main():
     observed=[r for r in events if r[5]=="cal_auto_bea" and r[0]>receipt["checked"]]
     assert observed, "No future BEA rows in actual HTML"
     assert all(r[7:10]==[None,None,None] for r in observed)
+    extra=[r for r in events if r[5] in receipt.get("additional",{}) and r[0]>=receipt["checked"]]
+    if receipt.get("additional"):
+        assert extra,"No supplemental events rendered"
+        assert all(r[7:10]==[None,None,None] for r in extra)
+        assert len({(r[0],r[2],r[3]) for r in extra})==len(extra)
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox"])
         for width,height in ((1440,1000),(390,844)):
@@ -23,7 +28,9 @@ def main():
             page.wait_for_function("document.body.innerText.includes('BLS non automatizzato')")
             body=page.locator("body").inner_text()
             assert any(r[3] in body for r in observed), "BEA event not visible"
-            print("CALENDAR_FEED_RENDER_VERIFIED", width, len(observed))
+            for key in {r[5] for r in extra}:
+                assert any(r[5]==key and r[3] in body for r in extra), "Supplemental events not visible "+key
+            print("CALENDAR_FEED_RENDER_VERIFIED", width, len(observed), "supplemental",len(extra))
             page.close()
         browser.close()
 if __name__=="__main__": main()
