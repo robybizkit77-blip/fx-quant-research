@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 from tools.visual28_calendar_review_v1 import get, encode, KEYS
+from tools.visual28_calendar_g8_v1 import collect_additional, apply_additional
 
 ROME = ZoneInfo("Europe/Rome")
 NY = ZoneInfo("America/New_York")
@@ -137,12 +138,12 @@ def apply_feed(out, root=Path(__file__).parent):
         if ident not in matched: remaining.append(r)
     old_end=coverage["end"]
     coverage={**coverage,"end":max(old_end,receipt["end"]),
-              "quality":coverage["quality"]+" Aggiornamento automatico limitato al BEA USA (PIL, redditi/PCE e commercio): controllo del "+checked+", fino al "+receipt["end"]+". Per le altre fonti resta valida soltanto la copertura precedente fino al "+old_end+"; BLS non automatizzato."}
+              "quality":coverage["quality"]+" Aggiornamento automatico BEA USA (PIL, redditi/PCE e commercio): controllo del "+checked+", fino al "+receipt["end"]+". Copertura manuale precedente fino al "+old_end+"; BLS non automatizzato."}
     values=(sorted(remaining,key=lambda r:(r[0],r[1],r[2])),coverage,{**sources,"cal_auto_bea":SOURCES["cal_auto_bea"]})
     for name,before,value in zip(KEYS,(raw,craw,sraw),values):
         marker=("const "+name+"=").encode()
         out=out.replace(marker+before,marker+encode(value),1)
-    return out
+    return apply_additional(out,receipt)
 
 def main():
     p=argparse.ArgumentParser()
@@ -151,6 +152,7 @@ def main():
     args=p.parse_args()
     today=dt.datetime.now(ROME).date().isoformat()
     receipt=collect(today)
+    previous={}
     if args.previous and Path(args.previous).exists():
         previous=json.loads(Path(args.previous).read_text())
         if previous["checked"]>today: raise ValueError("Receipt date went backwards")
@@ -159,6 +161,7 @@ def main():
             past=[r for r in previous_rows if r["row"][0]<today]
             current=[r for r in value["events"] if r["row"][0]>=today]
             value["events"]=past+current
+    receipt["additional"],receipt["additional_errors"]=collect_additional(today,receipt["end"],download,previous.get("additional",{}))
     Path(args.output).write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+"\n")
 
 if __name__=="__main__": main()
