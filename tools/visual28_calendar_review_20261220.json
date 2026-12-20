@@ -1,0 +1,553 @@
+{
+  "schema": 1,
+  "reviewed": "2026-12-20",
+  "base_events_sha256": "9e3bc0ed13d7cfefadcd69717980abc81d58b10c65c718c815cf6d70b5d60067",
+  "base_coverage_sha256": "c7045891444b01a52068d290b6388dc83a62573daabb29d8fd35fb8ccea24f57",
+  "base_sources_sha256": "1d22137b4dc6c541dc55f84423789036c94b4c6e5b98e98216f7865147cfa8a5",
+  "coverage": {
+    "verified": "2026-12-20",
+    "start": "2026-12-07",
+    "end": "2027-01-05",
+    "quality": "Revisione del 20/12 delle 14 voci future già registrate e 8 integrazioni dalle fonti ufficiali; passato invariato. Selezione G8 non esaustiva fino al 05/01/2027. Orari festivi e consensi non confermati indicati esplicitamente.",
+    "horizon_days": 30
+  },
+  "sources": {
+    "cal20_rba": [
+      "RBA",
+      "https://www.rba.gov.au/coming-up/"
+    ],
+    "cal20_rba_schedule": [
+      "RBA",
+      "https://www.rba.gov.au/schedules-events/schedule.html"
+    ],
+    "cal20_snb": [
+      "SNB",
+      "https://www.snb.ch/en/services-events/digital-services/event-schedule"
+    ],
+    "cal20_nyf": [
+      "New York Fed",
+      "https://www.newyorkfed.org/research/calendars/i-dec26"
+    ],
+    "cal20_boj": [
+      "Bank of Japan",
+      "https://www.boj.or.jp/en/about/calendar/index.htm"
+    ],
+    "cal20_statcan_review": [
+      "Statistics Canada",
+      "https://www150.statcan.gc.ca/n1/dai-quo/cal2-eng.htm"
+    ],
+    "cal20_census": [
+      "US Census Bureau",
+      "https://www.census.gov/economic-indicators/calendar-listview-2026.html"
+    ],
+    "cal20_bea": [
+      "BEA",
+      "https://www.bea.gov/news/schedule"
+    ],
+    "cal20_fed": [
+      "Federal Reserve",
+      "https://www.federalreserve.gov/newsevents/2026-december.htm"
+    ],
+    "cal20_fso": [
+      "UST / FSO",
+      "https://dam-api.bfs.admin.ch/hub/api/dam/assets/36353839/master#page=2"
+    ],
+    "cal20_ism": [
+      "ISM",
+      "https://www.ismworld.org/supply-management-news-and-reports/reports/rob-report-calendar/"
+    ],
+    "cal20_ons_review": [
+      "ONS",
+      "https://www.ons.gov.uk/releasecalendar?release-type=type-upcoming"
+    ]
+  },
+  "future": [
+    {
+      "row": [
+        "2026-12-22",
+        "01:30",
+        "AUD",
+        "Verbali RBA",
+        "Dicembre",
+        "cal20_rba",
+        true,
+        null,
+        null,
+        null,
+        "comunicazione",
+        "",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-22",
+      "source_local_time": "11:30",
+      "timezone": "Australia/Sydney",
+      "reviewed": "2026-12-20",
+      "prior_key": "2026-12-22|AUD|Verbali RBA"
+    },
+    {
+      "row": [
+        "2026-12-22",
+        "09:00",
+        "CHF",
+        "Bilancia dei pagamenti",
+        "III trimestre",
+        "cal20_snb",
+        false,
+        null,
+        null,
+        null,
+        "crescita",
+        "",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-22",
+      "source_local_time": "09:00",
+      "timezone": "Europe/Zurich",
+      "reviewed": "2026-12-20",
+      "prior_key": "2026-12-22|CHF|Bilancia dei pagamenti"
+    },
+    {
+      "row": [
+        "2026-12-22",
+        "16:00",
+        "USD",
+        "Fiducia consumatori Conference Board",
+        "Ultima rilevazione",
+        "cal20_nyf",
+        false,
+        null,
+        null,
+        null,
+        "survey",
+        "",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-22",
+      "source_local_time": "10:00",
+      "timezone": "America/New_York",
+      "reviewed": "2026-12-20",
+      "prior_key": "2026-12-22|USD|Fiducia consumatori Conference Board"
+    },
+    {
+      "row": [
+        "2026-12-23",
+        "00:50",
+        "JPY",
+        "Verbali BoJ · riunione ottobre",
+        "Ottobre",
+        "cal20_boj",
+        false,
+        null,
+        null,
+        null,
+        "comunicazione",
+        "",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-23",
+      "source_local_time": "08:50",
+      "timezone": "Asia/Tokyo",
+      "reviewed": "2026-12-20",
+      "prior_key": "2026-12-23|JPY|Verbali BoJ · riunione ottobre"
+    },
+    {
+      "row": [
+        "2026-12-23",
+        "14:30",
+        "CAD",
+        "PIL mensile reale",
+        "Ottobre",
+        "cal20_statcan_review",
+        true,
+        null,
+        null,
+        null,
+        "crescita",
+        "Il dato aiuta a capire se la domanda canadese conferma i segnali del lavoro. Confronta la sorpresa con gli USA, che pubblicano nello stesso orario.",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-23",
+      "source_local_time": "08:30",
+      "timezone": "America/Toronto",
+      "reviewed": "2026-12-20",
+      "prior_key": "2026-12-23|CAD|PIL mensile reale"
+    },
+    {
+      "row": [
+        "2026-12-23",
+        "14:30",
+        "USD",
+        "Ordini beni durevoli",
+        "Novembre",
+        "cal20_census",
+        false,
+        null,
+        null,
+        null,
+        "crescita",
+        "",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-23",
+      "source_local_time": "08:30",
+      "timezone": "America/New_York",
+      "reviewed": "2026-12-20",
+      "prior_key": "2026-12-23|USD|Ordini beni durevoli"
+    },
+    {
+      "row": [
+        "2026-12-23",
+        "14:30",
+        "USD",
+        "PIL reale · terza stima",
+        "III trimestre",
+        "cal20_bea",
+        false,
+        null,
+        null,
+        null,
+        "crescita",
+        "",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-23",
+      "source_local_time": "08:30",
+      "timezone": "America/New_York",
+      "reviewed": "2026-12-20",
+      "prior_key": "2026-12-23|USD|PIL reale · terza stima"
+    },
+    {
+      "row": [
+        "2026-12-23",
+        "14:30",
+        "USD",
+        "Redditi, spesa e deflatore PCE",
+        "Novembre",
+        "cal20_bea",
+        true,
+        null,
+        null,
+        null,
+        "inflazione",
+        "Il deflatore PCE e la spesa reale aiutano a separare pressioni sui prezzi e domanda. In prossimità delle festività controlla anche liquidità e persistenza delle reazioni.",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-23",
+      "source_local_time": "08:30",
+      "timezone": "America/New_York",
+      "reviewed": "2026-12-20",
+      "prior_key": "2026-12-23|USD|Redditi, spesa e deflatore PCE"
+    },
+    {
+      "row": [
+        "2026-12-24",
+        "00:50",
+        "JPY",
+        "Prezzi alla produzione dei servizi",
+        "Novembre",
+        "cal20_boj",
+        false,
+        null,
+        null,
+        null,
+        "inflazione",
+        "",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-24",
+      "source_local_time": "08:50",
+      "timezone": "Asia/Tokyo",
+      "reviewed": "2026-12-20",
+      "prior_key": "2026-12-24|JPY|Prezzi alla produzione dei servizi"
+    },
+    {
+      "row": [
+        "2026-12-24",
+        "14:30",
+        "USD",
+        "Richieste iniziali di sussidio",
+        "Settimanale",
+        "cal20_nyf",
+        false,
+        null,
+        null,
+        null,
+        "lavoro",
+        "",
+        "Orario riportato NY Fed · da riconfermare per festività"
+      ],
+      "source_local_date": "2026-12-24",
+      "source_local_time": "08:30",
+      "timezone": "America/New_York",
+      "reviewed": "2026-12-20",
+      "prior_key": "2026-12-24|USD|Richieste iniziali di sussidio"
+    },
+    {
+      "row": [
+        "2026-12-28",
+        "00:50",
+        "JPY",
+        "Sintesi delle opinioni BoJ",
+        "Dicembre",
+        "cal20_boj",
+        true,
+        null,
+        null,
+        null,
+        "comunicazione",
+        "",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-28",
+      "source_local_time": "08:50",
+      "timezone": "Asia/Tokyo",
+      "reviewed": "2026-12-20",
+      "prior_key": "2026-12-28|JPY|Sintesi delle opinioni BoJ"
+    },
+    {
+      "row": [
+        "2026-12-30",
+        "20:00",
+        "USD",
+        "Verbali FOMC",
+        "Dicembre",
+        "cal20_fed",
+        true,
+        null,
+        null,
+        null,
+        "comunicazione",
+        "Verifica quanto fosse condiviso il percorso monetario indicato a dicembre. La liquidità di fine anno può amplificare movimenti non persistenti.",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-30",
+      "source_local_time": "14:00",
+      "timezone": "America/New_York",
+      "reviewed": "2026-12-20",
+      "prior_key": "2026-12-30|USD|Verbali FOMC"
+    },
+    {
+      "row": [
+        "2027-01-05",
+        "08:30",
+        "CHF",
+        "CPI · inflazione al consumo",
+        "Dicembre",
+        "cal20_fso",
+        true,
+        null,
+        null,
+        null,
+        "inflazione",
+        "Prima verifica dell’anno sulle pressioni dei prezzi svizzeri dopo la SNB. Osserva il differenziale con l’euro e il franco.",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2027-01-05",
+      "source_local_time": "08:30",
+      "timezone": "Europe/Zurich",
+      "reviewed": "2026-12-20",
+      "prior_key": "2027-01-05|CHF|CPI · inflazione al consumo"
+    },
+    {
+      "row": [
+        "2027-01-05",
+        "16:00",
+        "USD",
+        "ISM manifatturiero",
+        "Dicembre",
+        "cal20_ism",
+        true,
+        null,
+        null,
+        null,
+        "survey",
+        "Il primo test manifatturiero del nuovo anno: ordini, occupazione e prezzi aiutano a capire la direzione del ciclo e la risposta dei tassi USA.",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2027-01-05",
+      "source_local_time": "10:00",
+      "timezone": "America/New_York",
+      "reviewed": "2026-12-20",
+      "prior_key": "2027-01-05|USD|ISM manifatturiero"
+    },
+    {
+      "row": [
+        "2026-12-21",
+        "01:30",
+        "AUD",
+        "Aggregati finanziari RBA",
+        "Edizione dicembre",
+        "cal20_rba_schedule",
+        false,
+        null,
+        null,
+        null,
+        "credito",
+        "",
+        "Data anticipata per festività · periodo di riferimento da verificare"
+      ],
+      "source_local_date": "2026-12-21",
+      "source_local_time": "11:30",
+      "timezone": "Australia/Sydney",
+      "reviewed": "2026-12-20",
+      "prior_key": null
+    },
+    {
+      "row": [
+        "2026-12-22",
+        "08:00",
+        "GBP",
+        "Conti nazionali trimestrali · PIL rivisto",
+        "III trimestre",
+        "cal20_ons_review",
+        true,
+        null,
+        null,
+        null,
+        "crescita",
+        "",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-22",
+      "source_local_time": "07:00",
+      "timezone": "Europe/London",
+      "reviewed": "2026-12-20",
+      "prior_key": null
+    },
+    {
+      "row": [
+        "2026-12-22",
+        "08:00",
+        "GBP",
+        "Finanze pubbliche",
+        "Novembre",
+        "cal20_ons_review",
+        false,
+        null,
+        null,
+        null,
+        "credito",
+        "",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-22",
+      "source_local_time": "07:00",
+      "timezone": "Europe/London",
+      "reviewed": "2026-12-20",
+      "prior_key": null
+    },
+    {
+      "row": [
+        "2026-12-23",
+        "14:30",
+        "CAD",
+        "Occupazione dipendente, salari e ore lavorate",
+        "Ottobre",
+        "cal20_statcan_review",
+        false,
+        null,
+        null,
+        null,
+        "lavoro",
+        "",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-23",
+      "source_local_time": "08:30",
+      "timezone": "America/Toronto",
+      "reviewed": "2026-12-20",
+      "prior_key": null
+    },
+    {
+      "row": [
+        "2026-12-23",
+        "16:00",
+        "USD",
+        "Vendite di nuove abitazioni",
+        "Novembre",
+        "cal20_census",
+        false,
+        null,
+        null,
+        null,
+        "crescita",
+        "",
+        "Data e orario riconfermati il 20/12"
+      ],
+      "source_local_date": "2026-12-23",
+      "source_local_time": "10:00",
+      "timezone": "America/New_York",
+      "reviewed": "2026-12-20",
+      "prior_key": null
+    },
+    {
+      "row": [
+        "2026-12-24",
+        "Da definire",
+        "JPY",
+        "Intervento del governatore Ueda",
+        "Dicembre",
+        "cal20_boj",
+        false,
+        null,
+        null,
+        null,
+        "comunicazione",
+        "",
+        "Data pubblicata · orario non definito"
+      ],
+      "source_local_date": "2026-12-24",
+      "source_local_time": null,
+      "timezone": "Asia/Tokyo",
+      "reviewed": "2026-12-20",
+      "prior_key": null
+    },
+    {
+      "row": [
+        "2026-12-28",
+        "22:30",
+        "USD",
+        "Riserve bancarie e bilancio Fed (H.4.1)",
+        "Settimanale",
+        "cal20_fed",
+        false,
+        null,
+        null,
+        null,
+        "credito",
+        "",
+        "Pubblicazione rinviata per festività"
+      ],
+      "source_local_date": "2026-12-28",
+      "source_local_time": "16:30",
+      "timezone": "America/New_York",
+      "reviewed": "2026-12-20",
+      "prior_key": null
+    },
+    {
+      "row": [
+        "2026-12-31",
+        "14:30",
+        "USD",
+        "Richieste iniziali di sussidio",
+        "Settimanale",
+        "cal20_nyf",
+        false,
+        null,
+        null,
+        null,
+        "lavoro",
+        "",
+        "Orario riportato NY Fed · da riconfermare per festività"
+      ],
+      "source_local_date": "2026-12-31",
+      "source_local_time": "08:30",
+      "timezone": "America/New_York",
+      "reviewed": "2026-12-20",
+      "prior_key": null
+    }
+  ],
+  "limitations": "Review manuale datata, non servizio di calendario live; la selezione non è esaustiva, in particolare EUR/NZD; orari USA festivi da riconfermare.",
+  "result_events_sha256": "39a5d40d2820cee18b379eb5ffc0d2d7c6ffa381e1cd81a39fb155cd68d1d932",
+  "result_coverage_sha256": "4b1d5d60ee2d33b046f925a8096fee51b307de3a23137b41566ec23f23c5b998"
+}
