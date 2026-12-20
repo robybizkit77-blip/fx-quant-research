@@ -20,7 +20,7 @@ jobs:
           def fetch(u):
               with urlopen(Request(u,headers={'User-Agent':'FXQuantResearch calendar verification/1.0 calendar contact GitHub robybizkit77-blip'}),timeout=30) as r:
                   return r.read(12000001)
-          for key,link in [('NZ_ICS','https://www.stats.govt.nz/release-calendar/calendar-export'),('FRED_CPI','https://fred.stlouisfed.org/releases/calendar?rid=10&ve=2027-02-05&view=month&vs=2026-12-20'),('FRED_JAN','https://fred.stlouisfed.org/releases/calendar?m=1&y=2027')]:
+          for key,link in [('NZ_ICS','https://www.stats.govt.nz/release-calendar/calendar-export'),('FRED_CPI','https://fred.stlouisfed.org/releases/calendar?rid=10&ve=2027-02-05&view=month&vs=2026-12-20'),('FRED_JAN','https://fred.stlouisfed.org/releases/calendar?m=1&y=2027'),('FRED_CPI_JAN','https://fred.stlouisfed.org/releases/calendar?m=1&rid=10&y=2027'),('BLS_JAN','https://www.bls.gov/schedule/2027/01_sched.htm'),('BLS_CPI','https://www.bls.gov/schedule/news_release/cpi.htm')]:
               try:
                   raw=fetch(link)
                   print('LIVE_SOURCE',key,len(raw),raw[:250].decode('utf-8','replace'))
@@ -30,7 +30,7 @@ jobs:
                           print('NZ_EVENT',repr([x for x in block.splitlines() if x.startswith(('SUMMARY','DTSTART','STATUS','UID'))]))
                   else:
                       s=BeautifulSoup(raw,'html.parser')
-                      print('FRED_SAMPLE',key,repr([x.get_text(' ',strip=True) for x in s.find_all('tr')][:40]))
+                      print('FRED_SAMPLE',key,repr([x.get_text(' ',strip=True) for x in s.find_all('tr') if re.search(r'Employment Situation|Consumer Price Index|Producer Price Index|Job Openings|Employment Cost Index|January.*2027',x.get_text(' ',strip=True),re.I)][:100]))
               except Exception as e: print('LIVE_ERROR',key,repr(e))
           doc=BeautifulSoup(fetch(url),'html.parser')
           obj=json.loads(doc.select_one('#pageViewData')['data-value'])
