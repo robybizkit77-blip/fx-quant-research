@@ -65,15 +65,40 @@ def report(s,ref,definition):
             "comparison":comp,"mae_pp":round(statistics.mean(abs(v["difference_pp"]) for v in comp.values()),4) if comp else None,
             "eligible_for_original_model":False,"observations":{d:str(s[d]) for d in a}}
 
+def survey_specs():
+    # Discover exact published series and select only by official English headers.
+    q=urllib.parse.urlencode({"dimSel":"D0(AV1),D1(I)","fromDate":"2026-09","toDate":"2026-09"})
+    raw=get(BASE+"bakredinausbm/data/json/en?"+q)
+    found={}
+    catalogue=[]
+    for row in json.loads(raw)["timeseries"]:
+        m=row["metadata"]; h={x["dim"]:x["dimItem"] for x in row["header"]}
+        catalogue.append({"key":m["key"],"headers":h})
+        if h.get("Bank category")!="Banks in Switzerland" or h.get("Domestic and foreign")!="Domestic":continue
+        if h.get("Utilisation and credit lines","").casefold()!="utilisation":continue
+        label=h.get("Type of loan","").casefold()
+        code={"total loans":"survey_total","mortgage loans":"survey_mortgage","other loans":"survey_other"}.get(label)
+        if not code:continue
+        k=re.fullmatch(r"EPB@SNB\.bakredinausbm\{([^}]+)\}",m["key"])
+        assert k and code not in found
+        found[code]=("bakredinausbm",dict(zip(("D0","D1","D2","D3"),k.group(1).split(","))))
+    return found,catalogue
+
 def main(out):
     evidence={};series={};errors={}
-    for name,cube,dims in [
+    specs=[
         ("balance_mortgages","babilpobm",{"D0":"HYP","INLANDAUSLAND":"I","WAEHRUNG":"T","BANKENGRUPPE":"A40"}),
         ("balance_customer_claims","babilpobm",{"D0":"FKU","INLANDAUSLAND":"I","WAEHRUNG":"T","BANKENGRUPPE":"A40"}),
-        ("survey_total","bakredinausbm",{"D0":"AV1","D1":"I","D2":"T1","D3":"B"}),
-        ("survey_mortgage","bakredinausbm",{"D0":"AV1","D1":"I","D2":"H","D3":"B"}),
-        ("survey_other","bakredinausbm",{"D0":"AV1","D1":"I","D2":"T2","D3":"B"}),
-    ]:
+    ]
+    catalogue=[]
+    try:
+        found,catalogue=survey_specs()
+        specs.extend((name,*spec) for name,spec in found.items())
+        for name in ("survey_total","survey_mortgage","survey_other"):
+            if name not in found:errors[name]="No exact utilisation series found by official metadata"
+    except Exception as e:
+        errors["survey_catalogue"]=str(e)
+    for name,cube,dims in specs:
         try:
             s,m=source(cube,dims);series[name]=s;evidence[name]=m
         except Exception as e:
@@ -93,11 +118,11 @@ def main(out):
         common=set(a)&set(b)&set(c)
         identities["survey_total_vs_components"]={"overlap":len(common),"max_absolute_difference_million":str(max(abs(a[d]-b[d]-c[d]) for d in common)) if common else None}
     result={"status":"RESEARCH_ONLY_HOLD","model_changed":False,"published":False,"first_release_pit_certified":False,
-            "source_evidence":evidence,"errors":errors,"candidates":candidates,"component_check":identities,
+            "source_evidence":evidence,"survey_catalogue":catalogue,"errors":errors,"candidates":candidates,"component_check":identities,
             "note":"Published SNB quarterly bulletin comparison uses actual monthly cells, with missing months omitted. Raw YoY proximity is not equivalence or seasonal-adjustment certification."}
     out.write_text(json.dumps(result,indent=2,ensure_ascii=False,default=str))
     print(json.dumps({"errors":errors,"candidate_summary":{k:{j:v for j,v in x.items() if j!="observations"} for k,x in candidates.items()},"component_check":identities,
-                      "source_headers":{k:v["dimensions"] for k,v in evidence.items()}},indent=2,ensure_ascii=False))
+                      "source_headers":{k:v["dimensions"] for k,v in evidence.items()},"survey_catalogue":catalogue},indent=2,ensure_ascii=False))
     if "balance_domestic_sum" not in candidates:raise SystemExit("Required balance sheet source failed")
 
 if __name__=="__main__":
