@@ -81,8 +81,8 @@ def parse_bls(raw):
 
 def collect(today):
     end = (dt.date.fromisoformat(today)+dt.timedelta(days=45)).isoformat()
-    result = {"schema":1,"checked":today,"end":end,"sources":{}}
-    for key,url,parser,families in (("cal_auto_bea",BEA,parse_bea,BEA_KEYS),("cal_auto_bls",BLS,parse_bls,BLS_KEYS)):
+    result = {"schema":1,"checked":today,"end":end,"sources":{},"not_enabled":{"BLS":"HTTP 403 on GitHub runner; not certified"}}
+    for key,url,parser,families in (("cal_auto_bea",BEA,parse_bea,BEA_KEYS),):
         raw=download(url)
         rows=parser(raw)
         for family in families:
@@ -97,9 +97,18 @@ def collect(today):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--output",required=True)
+    p.add_argument("--previous")
     args=p.parse_args()
     today=dt.datetime.now(ROME).date().isoformat()
     receipt=collect(today)
+    if args.previous and Path(args.previous).exists():
+        previous=json.loads(Path(args.previous).read_text())
+        if previous["checked"]>today: raise ValueError("Receipt date went backwards")
+        for source, value in receipt["sources"].items():
+            previous_rows=previous["sources"][source]["events"]
+            past=[r for r in previous_rows if r["row"][0]<today]
+            current=[r for r in value["events"] if r["row"][0]>=today]
+            value["events"]=past+current
     Path(args.output).write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+"\n")
 
 if __name__=="__main__": main()
