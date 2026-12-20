@@ -1,6 +1,41 @@
 """Forex editorial and independent observed-price comparison; preserve the full-G8 gate and archive."""
 JS=r"""
 
+
+/* Official FSO seasonally-adjusted series reconciled in full 20 Dec 2026.
+   Restrict to reviewed current-vintage observations, never to historical PIT scores. */
+const fxqCHFSeasonalV1={
+ CH_PRODUCTION_history_value:{label:'Produzione industriale',unit:'Index 2021=100',frequency:'monthly',count:85,last:'2026-09',fp:'bc978971',source:'https://dam-api.bfs.admin.ch/hub/api/dam/assets/37030901/master',sha:'a63762cd86076a163e1d3289cf57488b051846609c48ce2ef81ecba15b740a22'},
+ CH_RETAIL_REAL_history_value:{label:'Retail reale',unit:'Index 2021=100',frequency:'monthly',count:85,last:'2026-10',fp:'bf5436a4',source:'https://dam-api.bfs.admin.ch/hub/api/dam/assets/37063394/master',sha:'08425778b628ae6e4365398aab759734a871b7396b4308dd327bd2439ce51f08'},
+ CH_EMPLOYMENT_history_value:{label:'Occupazione',unit:'Posti di lavoro',frequency:'quarterly',count:43,last:'2026Q3',fp:'8d011bce',source:'https://disseminate.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/B-S...Q?dimensionAtObservation=AllDimensions&startPeriod=2016-Q1',sha:'a8eb8ee01346db7cbfd30715121339fce08517c084ec8111bd72f53e22d2f61a'}
+};
+const fxqPriorCHFRuleV1=macroPilotRule;
+macroPilotRule=function(c,area,family,r,asOf){
+ const cert=c==='CHF'&&r.mode==='p'&&Object.hasOwn(fxqCHFSeasonalV1,r.id)?fxqCHFSeasonalV1[r.id]:null;
+ if(!cert||asOf<'2026-12-20'||r.label!==cert.label||r.frequency!==cert.frequency)return fxqPriorCHFRuleV1(c,area,family,r,asOf);
+ const rows=D.macro.CHF.filter(s=>s.label===cert.label),s=rows[0];
+ if(rows.length!==1||s.source_series_id!==r.id||s.engine_series_id!==r.id||s.unit!==cert.unit||s.frequency!==cert.frequency||
+ s.dates.length!==s.values.length||s.observation_count!==s.dates.length||s.dates.length<cert.count||s.dates[cert.count-1]!==cert.last||
+ s.dates.at(-1)!==s.last_date||s.values.at(-1)!==s.last_value||!s.values.every(Number.isFinite)||
+ fx31Fingerprint({dates:s.dates.slice(0,cert.count),values:s.values.slice(0,cert.count)})!==cert.fp)return fxqPriorCHFRuleV1(c,area,family,r,asOf);
+ const rec=s.staging_update_receipt;
+ // Further jobs observations are allowed only after the existing official SDMX verifier has appended them.
+ if(cert.frequency==='quarterly'){
+  const ev=rec?.events;
+  if(rec?.status!=='FSO_JOBS_SDMX_VINTAGE_VERIFIED'||rec.definition!=='Total jobs, seasonally adjusted, NOGA B-S (5-96), all sexes'||
+   !Array.isArray(ev)||!ev.length||!ev.every(e=>e.source_url===cert.source&&/^[a-f0-9]{64}$/.test(e.source_sha256)&&e.as_of<=asOf)||
+   JSON.stringify(ev.slice(1).flatMap(e=>e.added))!==JSON.stringify(s.dates.slice(cert.count).map(d=>d.replace(/Q/,'-Q'))))
+    return fxqPriorCHFRuleV1(c,area,family,r,asOf);
+ }else if(s.dates.length!==cert.count||
+   (r.id==='CH_RETAIL_REAL_history_value'&&(rec?.status!=='FSO_RESIDUAL_VERIFIED'||rec.source_url!==cert.source||rec.source_sha256!==cert.sha||rec.observed_as_of>asOf)))
+   return fxqPriorCHFRuleV1(c,area,family,r,asOf);
+ const hold=m18SeasonalityHold.CHF[r.id];
+ try{
+  delete m18SeasonalityHold.CHF[r.id];
+  return {...fxqPriorCHFRuleV1(c,area,family,{...r,unit:cert.unit},asOf),sourceReview:'FSO reviewed current vintage 2026-12-20; not first-release PIT'};
+ }finally{if(hold!==undefined)m18SeasonalityHold.CHF[r.id]=hold;}
+};
+
 function fxqCreditReviewAvailableV1(asOf){
  const p=D.fxResearchInputs?.reviewedCredit;
  const iso=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s));
