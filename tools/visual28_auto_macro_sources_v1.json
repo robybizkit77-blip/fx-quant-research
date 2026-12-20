@@ -1,0 +1,234 @@
+{
+  "USD": {
+    "growth": {
+      "label": "PIL reale · crescita trimestrale annualizzata",
+      "source_series_id": "A191RL1Q225SBEA",
+      "frequency": "quarterly",
+      "unit": "% QoQ SAAR",
+      "source_name": "BEA · FRED A191RL1Q225SBEA",
+      "source_url": "https://fred.stlouisfed.org/data/A191RL1Q225SBEA",
+      "mode": "rate"
+    },
+    "inflation": {
+      "label": "CPI core",
+      "source_series_id": "CPILFESL",
+      "frequency": "monthly",
+      "unit": "Index 1982-1984=100",
+      "source_name": "BLS · FRED",
+      "source_url": "https://fred.stlouisfed.org/series/CPILFESL",
+      "mode": "index_yoy"
+    },
+    "labour": {
+      "label": "Disoccupazione",
+      "source_series_id": "UNRATE",
+      "frequency": "monthly",
+      "unit": "%",
+      "source_name": "BLS · FRED",
+      "source_url": "https://fred.stlouisfed.org/series/UNRATE",
+      "mode": "rate"
+    }
+  },
+  "EUR": {
+    "growth": {
+      "label": "PIL reale EA21 · QoQ",
+      "source_series_id": "namq_10_gdp Q,CLV_PCH_PRE,SCA,B1GQ,EA21",
+      "frequency": "quarterly",
+      "unit": "% QoQ SA",
+      "source_name": "Eurostat · archivio TSV ufficiale EA21",
+      "source_url": "https://ec.europa.eu/eurostat/databrowser/view/namq_10_gdp/default/table?lang=en",
+      "mode": "rate"
+    },
+    "inflation": {
+      "label": "HICP core",
+      "source_series_id": "EA_HICP_CORE_YOY_history_value",
+      "frequency": "monthly",
+      "unit": "Percent YoY",
+      "source_name": "Motore FX Quant (fonte primaria non esposta)",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "mode": "rate"
+    },
+    "labour": {
+      "label": "Disoccupazione",
+      "source_series_id": "une_rt_m EA21 SA TOTAL T PC_ACT",
+      "frequency": "monthly",
+      "unit": "%",
+      "source_name": "Eurostat diretto (da 10/2019); Eurostat via worldstat.us (archivio precedente)",
+      "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?lang=EN&freq=M&s_adj=SA&age=TOTAL&unit=PC_ACT&sex=T&geo=EA21&sinceTimePeriod=2019-10",
+      "mode": "rate"
+    }
+  },
+  "GBP": {
+    "growth": {
+      "label": "PIL reale · crescita trimestrale",
+      "source_series_id": "IHYQ",
+      "frequency": "quarterly",
+      "unit": "% QoQ SA",
+      "source_name": "ONS · QNA · IHYQ",
+      "source_url": "https://www.ons.gov.uk/economy/grossdomesticproductgdp/datasets/quarterlynationalaccounts/current",
+      "mode": "rate"
+    },
+    "inflation": {
+      "label": "CPI core",
+      "source_series_id": "UK_CPI_CORE_YOY_history_value",
+      "frequency": "monthly",
+      "unit": "Percent",
+      "source_name": "ONS · MM23 · DKO8",
+      "source_url": "https://www.ons.gov.uk/economy/inflationandpriceindices/datasets/consumerpriceindices/current",
+      "mode": "rate"
+    },
+    "labour": {
+      "label": "Disoccupazione",
+      "source_series_id": "MGSX",
+      "frequency": "monthly",
+      "unit": "%",
+      "source_name": "ONS · LMS · MGSX",
+      "source_url": "https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/datasets/labourmarketstatistics/current",
+      "mode": "rate"
+    }
+  },
+  "JPY": {
+    "growth": {
+      "label": "PIL reale · crescita trimestrale",
+      "source_series_id": "ESRI_REAL_GDP_QOQ_SA",
+      "frequency": "quarterly",
+      "unit": "% QoQ SA",
+      "source_name": "Cabinet Office / ESRI · conti nazionali",
+      "source_url": "https://www.esri.cao.go.jp/jp/sna/data/data_list/sokuhou/files/2026/qe263/tables/gaku-jk2631.csv",
+      "mode": "rate"
+    },
+    "inflation": {
+      "label": "CPI core",
+      "source_series_id": "JP_CPI_CORE_YOY_history_value",
+      "frequency": "monthly",
+      "unit": "Percent YoY",
+      "source_name": "Motore FX Quant (fonte primaria non esposta)",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "mode": "rate"
+    },
+    "labour": {
+      "label": "Disoccupazione",
+      "source_series_id": "LRUNTTTTJPM156S",
+      "frequency": "monthly",
+      "unit": "%",
+      "source_name": "OCSE via FRED + snapshot FX Quant",
+      "source_url": "https://fred.stlouisfed.org/data/LRUNTTTTJPM156S",
+      "mode": "rate"
+    }
+  },
+  "CHF": {
+    "growth": {
+      "label": "PIL reale · crescita trimestrale standard",
+      "source_series_id": "gdp/real/csa",
+      "frequency": "quarterly",
+      "unit": "% QoQ SA",
+      "source_name": "SECO · conti nazionali trimestrali",
+      "source_url": "https://scheduler.swissdatas.ch/scheduled/ch-seco-gdp.csv",
+      "mode": "rate"
+    },
+    "inflation": {
+      "label": "CPI core",
+      "source_series_id": "CH_CPI_CORE1_YOY_history_value",
+      "frequency": "monthly",
+      "unit": "Percent YoY",
+      "source_name": "UST/FSO · archivio LIK25B25 VAR_m-12",
+      "source_url": "https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071038/master",
+      "mode": "rate"
+    },
+    "labour": {
+      "label": "Disoccupazione registrata · non destagionalizzata",
+      "source_series_id": "SECO tabella 17",
+      "frequency": "monthly",
+      "unit": "% NSA",
+      "source_name": "SECO · Arbeitsmarktstatistik, tabella 17",
+      "source_url": "https://www.seco.admin.ch/dam/de/sd-web/Adw9I97GOT7i/2026-10_Die_Lage_auf_dem_Arbeitsmarkt_DE.pdf",
+      "mode": "nsa_yoy_delta"
+    }
+  },
+  "CAD": {
+    "growth": {
+      "label": "PIL reale mensile",
+      "source_series_id": "CA_REAL_GDP_M_history_value",
+      "frequency": "monthly",
+      "unit": "million chained 2017 CAD SAAR",
+      "source_name": "Statistics Canada · tabella 36-10-0434-01",
+      "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610043401",
+      "mode": "level"
+    },
+    "inflation": {
+      "label": "CPI trim",
+      "source_series_id": "CA_CPI_TRIM_YOY_history_value",
+      "frequency": "monthly",
+      "unit": "percent YoY",
+      "source_name": "Statistics Canada · tabella 18-10-0256-01",
+      "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025601",
+      "mode": "rate"
+    },
+    "labour": {
+      "label": "Disoccupazione",
+      "source_series_id": "LRUNTTTTCAM156S",
+      "frequency": "monthly",
+      "unit": "%",
+      "source_name": "OCSE via FRED",
+      "source_url": "https://fred.stlouisfed.org/data/LRUNTTTTCAM156S",
+      "mode": "rate"
+    }
+  },
+  "AUD": {
+    "growth": {
+      "label": "PIL reale QoQ",
+      "source_series_id": "A2304370T",
+      "frequency": "quarterly",
+      "unit": "% QoQ, seasonally adjusted chain volume",
+      "source_name": "Australian Bureau of Statistics · archivio ufficiale",
+      "source_url": "https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/sep-2026/5206002_Expenditure_Volume_Measures.xlsx",
+      "mode": "rate"
+    },
+    "inflation": {
+      "label": "CPI trimmed mean trimestrale",
+      "source_series_id": "GCPIOCPMTMYP",
+      "frequency": "quarterly",
+      "unit": "percent YoY SA",
+      "source_name": "ABS/RBA · archivi caricati",
+      "source_url": "https://www.rba.gov.au/statistics/tables/csv/g1-data.csv",
+      "mode": "rate"
+    },
+    "labour": {
+      "label": "Disoccupazione",
+      "source_series_id": "A84423050A",
+      "frequency": "monthly",
+      "unit": "%",
+      "source_name": "ABS · A84423050A",
+      "source_url": "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/oct-2026/62020001.xlsx",
+      "mode": "rate"
+    }
+  },
+  "NZD": {
+    "growth": {
+      "label": "PIL reale · crescita trimestrale",
+      "source_series_id": "NAEXKP01NZQ657S",
+      "frequency": "quarterly",
+      "unit": "% QoQ SA",
+      "source_name": "OCSE / FRED",
+      "source_url": "https://fred.stlouisfed.org/data/NAEXKP01NZQ657S",
+      "mode": "rate"
+    },
+    "inflation": {
+      "label": "CPI headline",
+      "source_series_id": "CPALTT01NZQ659N",
+      "frequency": "quarterly",
+      "unit": "% YoY",
+      "source_name": "OCSE via FRED + snapshot FX Quant",
+      "source_url": "https://fred.stlouisfed.org/data/CPALTT01NZQ659N",
+      "mode": "rate"
+    },
+    "labour": {
+      "label": "Disoccupazione",
+      "source_series_id": "LRUNTTTTNZQ156S",
+      "frequency": "quarterly",
+      "unit": "%",
+      "source_name": "OCSE · Infra-Annual Labor Statistics / FRED",
+      "source_url": "https://fred.stlouisfed.org/data/LRUNTTTTNZQ156S",
+      "mode": "rate"
+    }
+  }
+}
