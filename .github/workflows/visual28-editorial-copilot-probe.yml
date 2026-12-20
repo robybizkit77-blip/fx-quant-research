@@ -1,6 +1,9 @@
 name: FX Quant - Copilot editorial capability probe
-# Manual-only quality pilot. No production write or publication.
+# One-shot proof branch; never merge. No production write or publication.
 on:
+  push:
+    branches: ['proof/editorial-economics-run-20261220']
+    paths: ['.github/workflows/visual28-editorial-copilot-probe.yml']
   workflow_dispatch:
     inputs:
       included_credit_only:
@@ -14,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   probe:
-    if: github.repository == 'robybizkit77-blip/fx-quant-research' && inputs.included_credit_only == true
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && ((github.event_name == 'workflow_dispatch' && inputs.included_credit_only == true) || (github.event_name == 'push' && github.ref == 'refs/heads/proof/editorial-economics-run-20261220' && github.event.head_commit.message == 'Run economics quality probe once'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
