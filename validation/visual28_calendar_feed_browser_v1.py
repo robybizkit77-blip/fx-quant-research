@@ -1,0 +1,29 @@
+"""Verify the actual rendered calendar at desktop and mobile widths."""
+import argparse
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from tools.visual28_calendar_review_v1 import get
+import json
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument("--html",required=True);a=p.parse_args()
+    file=Path(a.html)
+    events,_=get(file.read_bytes(),"calendarEvents")
+    coverage,_=get(file.read_bytes(),"calendarCoverage")
+    receipt=json.loads(Path("tools/visual28_calendar_live_v1.json").read_text())
+    assert receipt["checked"] in coverage["quality"] and "BLS non automatizzato" in coverage["quality"]
+    observed=[r for r in events if r[5]=="cal_auto_bea" and r[0]>receipt["checked"]]
+    assert observed, "No future BEA rows in actual HTML"
+    assert all(r[7:10]==[None,None,None] for r in observed)
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox"])
+        for width,height in ((1440,1000),(390,844)):
+            page=browser.new_page(viewport={"width":width,"height":height})
+            page.goto(file.resolve().as_uri()+"#calendar",wait_until="domcontentloaded")
+            page.wait_for_function("document.body.innerText.includes('BLS non automatizzato')")
+            body=page.locator("body").inner_text()
+            assert any(r[3] in body for r in observed), "BEA event not visible"
+            print("CALENDAR_FEED_RENDER_VERIFIED", width, len(observed))
+            page.close()
+        browser.close()
+if __name__=="__main__": main()
