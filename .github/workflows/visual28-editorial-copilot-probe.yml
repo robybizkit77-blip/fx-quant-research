@@ -1,5 +1,5 @@
 name: FX Quant - Copilot editorial capability probe
-# Manual-only, non-production. No scheduled inference, no publication, no repo checkout.
+# Manual-only quality pilot. No production write or publication.
 on:
   workflow_dispatch:
     inputs:
@@ -19,11 +19,42 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
       copilot-requests: write
     steps:
+      - name: Verify the exact public evidence from the December 20 checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fxq-copilot-evidence"
+          cd "$RUNNER_TEMP/fxq-copilot-evidence"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50613442657/jobs" --jq '.jobs[] | select(.name=="build" or .name=="deploy") | .conclusion' > jobs
+          test "$(grep -c '^success$' jobs)" = 2
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17360917313/zip" > evidence.zip
+          echo '0d955bc79d5b6cb277f7cfe751944c0e611babb352d236aec6bb207dabf5b86a  evidence.zip' | sha256sum --check
+          python - <<'PY'
+          import json, pathlib, zipfile
+          with zipfile.ZipFile('evidence.zip') as z:
+              assert z.namelist()==['visual28-editorial-evidence.json']
+              e=json.loads(z.read(z.namelist()[0]))
+          assert e['checkpoint']['run']==50611115642
+          assert e['snapshot_sha256']=='af8c34854b6c7a92731de47a49c6fbf0d5c39e0d95426c762b0de26f362a05b2'
+          assert sum(map(len,e['macro'].values()))==1240 and len(e['fx']['pairs'])==28
+          labels={'USD':{'Breakeven 10Y','Real yield 10Y','Treasury 2Y','Treasury 10Y','Breakeven 5Y'},'CHF':{'Confed Spot 2Y','Confed Spot 10Y'}}
+          facts={'curve':{c:e['curves'][c] for c in labels},
+                 'macro':{c:[{k:r[k] for k in ('label','last_date','last_value','unit')} for r in e['macro'][c] if r['label'] in labels[c]] for c in labels},
+                 'pricing':{c:e['pricing'][c] for c in ('USD','CHF','JPY')},
+                 'BoJ':{k:e['banks']['JPY'][k] for k in ('action','rate','rate_text','policy_meeting_date','policy_effective_date','policy_change_bp','next_meeting')}}
+          assert len(facts['macro']['USD'])==5 and len(facts['macro']['CHF'])==2
+          pathlib.Path('facts.json').write_text(json.dumps(facts,ensure_ascii=False,indent=2))
+          prompt='''Sei il Senior Global Macro Strategist di FX Quant Research. Collaudo editoriale non produttivo. Usa solo evidenze archiviate qui sotto: nessuna ricerca, nessun accesso a file o strumenti, nessuna previsione inventata. Rispondi con un oggetto JSON puro, esattamente tre chiavi USD, CHF, JPY. Ognuna deve avere tre campi stringa: lettura, implicazione, controprova. Italiano naturale da analista: cosa cambia, perché conta, quale lettura condizionale e cosa smentirebbe la tesi. Nessuna cifra o formula nel testo, nessun punteggio, nessun segnale operativo, niente frasi seriali. Sul dollaro distingui movimento del breve e del lungo, non sommare rendimenti e breakeven di date differenti. Sul franco non dedurre la curva corrente dal solo lungo: indica chiaramente il limite del biennale. Sulla BoJ distingui decisione ufficiale ed efficacia differita, non inventare reazioni dopo l'annuncio o un nuovo pricing. Il pricing secondario non è OIS. Il test non equivale a revisione di intero sito. EVIDENZE:\n'''
+          pathlib.Path('prompt.txt').write_text(prompt+json.dumps(facts,ensure_ascii=False,separators=(',',':')))
+          PY
       - name: Install official CLI without repository access token
         run: npm install --global @github/copilot
-      - name: One synthetic editorial capability request
+      - name: One real evidence editorial request
         env:
           GITHUB_TOKEN: ${{ github.token }}
           COPILOT_HOME: ${{ runner.temp }}/fxq-copilot-home
@@ -32,13 +63,41 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/fxq-copilot-probe" "$COPILOT_HOME"
           cd "$RUNNER_TEMP/fxq-copilot-probe"
-          # Synthetic data only. Do not invoke tools, edit code, or access real sources.
-          timeout 90s copilot -p 'Rispondi soltanto con un breve paragrafo in italiano da analista. ESEMPIO INVENTATO per collaudo: il rendimento a lungo sale, quello a breve è stabile, i consumi rallentano. Distingui osservazione, interpretazione condizionale e controprova. Non attribuire il movimento a una causa certa, non citare numeri, non usare strumenti e non accedere a file o rete.' -s --disable-builtin-mcps --deny-tool='shell,write,edit' > "$RUNNER_TEMP/fxq-copilot-answer.txt"
-          test -s "$RUNNER_TEMP/fxq-copilot-answer.txt"
+          timeout 90s copilot -p "$(cat "$RUNNER_TEMP/fxq-copilot-evidence/prompt.txt")" -s --disable-builtin-mcps --deny-tool='shell,write,edit' > "$RUNNER_TEMP/fxq-copilot-evidence/answer.txt"
+          test -s "$RUNNER_TEMP/fxq-copilot-evidence/answer.txt"
+      - name: Validate shape and retain auditable candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/fxq-copilot-evidence"
+          python - <<'PY'
+          import json,re,pathlib
+          raw=pathlib.Path('answer.txt').read_text().strip()
+          raw=re.sub(r'^\s*```(?:json)?\s*|\s*```\s*$','',raw)
+          answer=json.loads(raw)
+          assert set(answer)=={'USD','CHF','JPY'}
+          for row in answer.values():
+              assert set(row)=={'lettura','implicazione','controprova'}
+              for x in row.values():
+                  assert isinstance(x,str) and 20<=len(x)<=1000
+                  assert not re.search(r'\d|punteggio|score|z-score|velocità normalizzata',x,re.I)
+          pathlib.Path('candidate.json').write_text(json.dumps(answer,ensure_ascii=False,indent=2))
+          PY
           {
-            echo '## Copilot capability probe'
-            echo 'Synthetic-only test; inference response obtained. This does not certify narrative quality, quota or production.'
+            echo '## Real-evidence Copilot pilot'
+            echo 'Structural validation passed; factual and semantic review still required. No publication.'
             echo '~~~text'
-            cat "$RUNNER_TEMP/fxq-copilot-answer.txt"
+            cat candidate.json
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain evidence and output even if validation fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fxq-editorial-quality-probe-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/fxq-copilot-evidence/facts.json
+            ${{ runner.temp }}/fxq-copilot-evidence/answer.txt
+            ${{ runner.temp }}/fxq-copilot-evidence/candidate.json
+          if-no-files-found: warn
+          retention-days: 7
