@@ -76,6 +76,12 @@ def reviewed_standalone_fred(c,x,y):
 # Exact identities already authenticated by guarded publisher acquisition.
 # For linked rows the canonical registry must validate both histories atomically.
 REVIEWED_PUBLISHER_CONTRACTS = {
+    ("CHF","CH_MORTGAGE_CREDIT_DOMESTIC_history_value","Credito ipotecario domestico"):
+        ("EPB@SNB.babilpobm{HYP,I,T,A40}","CHF millions","monthly",None,("source_csv_sha256","source_metadata_sha256")),
+    ("CHF","CH_BANK_CREDIT_CUSTOMERS_history_value","Credito bancario"):
+        ("EPB@SNB.babilpobm{FKU,T,T,A40}","CHF millions","monthly",("liq","credit"),("source_csv_sha256","source_metadata_sha256")),
+    ("CHF","CH_MORTGAGE_RATE_FIXED_3_5Y_history_value","Tasso mutuo fisso 3–5Y"):
+        ("EPB@SNB.zikredlauf{FH,L35J,MP0}","Percent per annum","monthly",None,("source_csv_sha256","source_metadata_sha256")),
     ("EUR","EA_EUROSYSTEM_TOTAL_ASSETS_history_value","Eurosistema — totale attivi"):
         ("ILM.W.U2.C.T000000.Z5.Z01","EUR millions","weekly",None,("source_csv_sha256",)),
     ("GBP","UK_BOE_APF_LOAN_history_value","BoE — APF loan"):
@@ -92,6 +98,18 @@ def reviewed_publisher(c,x,y):
     if not contract:return False
     source,unit,frequency,_,hashes=contract
     r=y.get("staging_update_receipt") or {}
+    if c=="CHF":
+        from urllib.parse import urlparse,parse_qs
+        from validation.visual28_swiss_family_v1 import PUBLIC_MONTHLY
+        cube,dims,key,official_unit=PUBLIC_MONTHLY[x["engine_series_id"]]
+        u=urlparse(r.get("source_url",""));q=parse_qs(u.query)
+        if not (r.get("review_contract")=="SNB_PUBLIC_MONTHLY_V1" and r.get("direct_source_checked") is True
+                and r.get("official_overlap")==r.get("overlap_exact")==len(x["dates"])
+                and r.get("official_unit")==official_unit and r.get("source_scale")=="" and r.get("conversion")=="1"
+                and u.scheme=="https" and u.netloc=="data.snb.ch" and u.path=="/api/cube/"+cube+"/data/csv/en"
+                and q.get("dimSel")==[",".join(k+"("+v+")" for k,v in dims.items())]
+                and q.get("fromDate")==[x["dates"][0][:7]] and r.get("added")==len(y["dates"])-len(x["dates"])):
+            return False
     return (x.get("unit")==unit and x.get("frequency")==frequency
             and r.get("status")=="UNPUBLISHED_SHADOW"
             and r.get("source_series_id")==source
