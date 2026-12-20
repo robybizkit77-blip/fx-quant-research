@@ -1,4 +1,5 @@
 name: FX Quant Research - Publish Visual 28
+run-name: Visual28 Pages checkpoint ${{ inputs.expected_run || github.event.workflow_run.id || 'manual' }}
 # Manual deployment or automatic deployment of a newly persisted canonical checkpoint.
 # An owner acknowledgement does not certify third-party redistribution rights.
 on:
@@ -30,6 +31,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       publish: ${{ steps.gate.outputs.publish }}
+      site_sha256: ${{ steps.digest.outputs.site_sha256 }}
+      head_sha: ${{ steps.digest.outputs.head_sha }}
     permissions:
       contents: read
       actions: read
@@ -122,6 +125,12 @@ jobs:
           path: ${{ runner.temp }}/visual28-editorial-evidence.json
           retention-days: 7
           if-no-files-found: error
+      - name: Pin exact generated site digest
+        id: digest
+        if: steps.gate.outputs.publish == 'true'
+        run: |
+          echo "site_sha256=$(sha256sum "$RUNNER_TEMP/visual28-pages/index.html" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "head_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Upload only the site entry file
         if: steps.gate.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@v3
@@ -131,8 +140,9 @@ jobs:
     needs: build
     if: ${{ needs.build.outputs.publish == 'true' && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -142,3 +152,11 @@ jobs:
       - name: Publish to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.head_sha }}
+          persist-credentials: false
+      - name: Verify the actual public HTML equals the deployed file
+        env:
+          EXPECTED_SHA: ${{ needs.build.outputs.site_sha256 }}
+        run: python -m validation.visual28_pages_delivery_v1 --expected-sha "$EXPECTED_SHA"
