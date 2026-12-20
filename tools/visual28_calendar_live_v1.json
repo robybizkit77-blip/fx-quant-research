@@ -257,7 +257,7 @@
     "cal_auto_eurostat": {
       "checked": "2026-12-20",
       "end": "2027-02-02",
-      "sha256": "c6ec46067f499db27cbc674312f8e985399a726b0ed1a005196912d53a9e968e",
+      "sha256": "c9cfa31fc8db4caedb051feeb9ddfa086b2e2b2b9074ebc36f45d54ec1d2bb6a",
       "events": [
         {
           "family": "CPI · stima flash area euro",
@@ -807,7 +807,7 @@
     "cal_auto_statcan": {
       "checked": "2026-12-20",
       "end": "2026-12-23",
-      "sha256": "672c9188e56a505685e4140a3ceedcd2a1e9841e48eb4df5f7614781391c5608",
+      "sha256": "accaaa2753df1645648b0f00e327f8b02c01445550450ba39fe52533f78ab2d7",
       "events": [
         {
           "family": "Indicatore anticipato manifattura",
@@ -879,6 +879,229 @@
             "crescita",
             "",
             "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        }
+      ]
+    },
+    "cal_auto_statsnz": {
+      "checked": "2026-12-20",
+      "end": "2027-02-03",
+      "sha256": "97d48685b27f9571bc49adc8b03d166ae2c9e45ee0fcf360ad1173360503c124",
+      "events": [
+        {
+          "family": "Permessi edilizi",
+          "row": [
+            "2027-01-12",
+            "22:45",
+            "NZD",
+            "Permessi edilizi",
+            "novembre 2026",
+            "cal_auto_statsnz",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Indicatori demografia delle imprese",
+          "row": [
+            "2027-01-13",
+            "22:45",
+            "NZD",
+            "Indicatori demografia delle imprese",
+            "novembre 2026",
+            "cal_auto_statsnz",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Indicatori occupazionali",
+          "row": [
+            "2027-01-13",
+            "22:45",
+            "NZD",
+            "Indicatori occupazionali",
+            "novembre 2026",
+            "cal_auto_statsnz",
+            false,
+            null,
+            null,
+            null,
+            "lavoro",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Indici selezionati dei prezzi",
+          "row": [
+            "2027-01-18",
+            "22:45",
+            "NZD",
+            "Indici selezionati dei prezzi",
+            "dicembre 2026",
+            "cal_auto_statsnz",
+            false,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Pagamenti elettronici",
+          "row": [
+            "2027-01-25",
+            "22:45",
+            "NZD",
+            "Pagamenti elettronici",
+            "dicembre 2026",
+            "cal_auto_statsnz",
+            false,
+            null,
+            null,
+            null,
+            "consumi",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "CPI · inflazione al consumo",
+          "row": [
+            "2027-01-26",
+            "22:45",
+            "NZD",
+            "CPI · inflazione al consumo",
+            "Trimestre concluso a dicembre 2026",
+            "cal_auto_statsnz",
+            true,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Indicatori demografia delle imprese",
+          "row": [
+            "2027-01-27",
+            "22:45",
+            "NZD",
+            "Indicatori demografia delle imprese",
+            "dicembre 2026",
+            "cal_auto_statsnz",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Indicatori occupazionali",
+          "row": [
+            "2027-01-27",
+            "22:45",
+            "NZD",
+            "Indicatori occupazionali",
+            "dicembre 2026",
+            "cal_auto_statsnz",
+            false,
+            null,
+            null,
+            null,
+            "lavoro",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Bilancia commerciale",
+          "row": [
+            "2027-01-28",
+            "22:45",
+            "NZD",
+            "Bilancia commerciale",
+            "dicembre 2026",
+            "cal_auto_statsnz",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Permessi edilizi",
+          "row": [
+            "2027-02-01",
+            "22:45",
+            "NZD",
+            "Permessi edilizi",
+            "dicembre 2026",
+            "cal_auto_statsnz",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Mercato del lavoro",
+          "row": [
+            "2027-02-02",
+            "22:45",
+            "NZD",
+            "Mercato del lavoro",
+            "Trimestre concluso a dicembre 2026",
+            "cal_auto_statsnz",
+            true,
+            null,
+            null,
+            null,
+            "lavoro",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Costi della vita delle famiglie",
+          "row": [
+            "2027-02-03",
+            "22:45",
+            "NZD",
+            "Costi della vita delle famiglie",
+            "Trimestre concluso a dicembre 2026",
+            "cal_auto_statsnz",
+            false,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
           ]
         }
       ]
