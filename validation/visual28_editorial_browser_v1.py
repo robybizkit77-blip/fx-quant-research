@@ -113,6 +113,16 @@ def check(path,screenshots=None):
                     assert page.evaluate("(r)=>fxqEditorialEditionV1.cross[r]",route) in page.locator('#page').inner_text()
                 page.evaluate("()=>navigateSection('calendar')")
                 assert page.locator('.desk-call').first.is_visible()
+                if edition_expected['as_of']=='2026-12-20' and page.evaluate("fxqEditorialEditionV1.calendar_archive_match&&fxqEditorialEditionV1.calendar_coverage_match"):
+                    reviewed=page.evaluate("()=>({coverage:calendarCoverage,rows:calendarEvents.filter(r=>r[0]>='2026-12-20'),sources:calendarSources})")
+                    assert reviewed['coverage']['verified']=='2026-12-20'
+                    assert len(reviewed['rows'])==22
+                    assert len({(r[0],r[2],r[3]) for r in reviewed['rows']})==22
+                    assert all(r[7:10]==[None,None,None] for r in reviewed['rows'])
+                    assert all(r[5].startswith('cal20_') and reviewed['sources'][r[5]][1].startswith('https://') for r in reviewed['rows'])
+                    assert 'Verificato 20/12/2026' in page.locator('#page').inner_text()
+                    if screenshots:page.screenshot(path=str(screenshots/f'Calendar-{width}.png'),animations='disabled')
+
                 page.evaluate("()=>navigateSection('research')")
                 assert page.evaluate("fxqEditorialEditionV1.research.body") in page.locator('.desk-call').first.inner_text()
                 page.evaluate("()=>{state.ccy='USD';navigateSection('macro')}")
