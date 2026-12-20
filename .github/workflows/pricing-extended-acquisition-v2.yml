@@ -1397,6 +1397,8 @@ jobs:
           from validation.visual28_chf_credit_persistence_v1 import acquire as acquire_chf_credit_context
           previous_receipt=json.loads((root/"visual28-previous-verified"/"receipt.json").read_text())
           r["chf_credit_context_v1"]=acquire_chf_credit_context(previous_receipt,date.today())
+          from validation.visual28_chf_seco_construction_v1 import acquire as acquire_chf_construction
+          r["chf_seco_construction_v1"]=acquire_chf_construction(read((root/"visual28-previous-verified"/"visual28.html").read_bytes()),date.today())
           r["snb_expectations_v1"]=acquire_snb_expectations(date.today())
           r["kof_expectations_v1"]=acquire_kof_expectations(date.today())
           r["au_cli_reviewed_v1"]=acquire_au_cli(date.today())
