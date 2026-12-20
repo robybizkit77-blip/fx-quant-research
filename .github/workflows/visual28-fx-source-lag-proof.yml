@@ -1,0 +1,85 @@
+name: FX Quant - Forex archive source lag proof
+on:
+  push:
+    branches: [proof/forex-archive-source-lag]
+    paths: ['.github/workflows/visual28-fx-source-lag-proof.yml']
+permissions: {}
+jobs:
+  verify:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.event.head_commit.message == 'Test Forex archive explanation on actual checkpoint'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0
+      - name: Build exact canonical archive before and after the label-only patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/edition"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17360842054/zip" > "$RUNNER_TEMP/edition/checkpoint.zip"
+          echo "0adf8bf0ba923662f82f610ea089c51f682ae2722b88089d003a35bb03f2ef50  $RUNNER_TEMP/edition/checkpoint.zip" | sha256sum --check
+          cp tools/visual28_fx_narrative_v1.py "$RUNNER_TEMP/edition/new.py"
+          git show 68f9d2e72f21850f35e853ad6dfa1cd3ed5108f1:tools/visual28_fx_narrative_v1.py > tools/visual28_fx_narrative_v1.py
+          python -m tools.visual28_checkpoint_view --lock validation/visual28_checkpoint_lock_v1.json --zip "$RUNNER_TEMP/edition/checkpoint.zip" --output "$RUNNER_TEMP/edition/before.html"
+          cp "$RUNNER_TEMP/edition/new.py" tools/visual28_fx_narrative_v1.py
+          python -m tools.visual28_checkpoint_view --lock validation/visual28_checkpoint_lock_v1.json --zip "$RUNNER_TEMP/edition/checkpoint.zip" --output "$RUNNER_TEMP/edition/after.html"
+          echo "cfab2af26df3a4e3e1418d76a2c2e7f1b9f24d9fa556ab65a516e96909252101  $RUNNER_TEMP/edition/before.html" | sha256sum --check
+          python - <<'PY'
+          import pathlib,os
+          d=pathlib.Path(os.environ['RUNNER_TEMP'])/'edition'
+          a=(d/'before.html').read_bytes();b=(d/'after.html').read_bytes()
+          start=b' // Preserve the approved archive and chart; clarify'
+          end=b' // Reuse the approved card and chart styles'
+          assert b.count(start)==1
+          i=b.index(start);j=b.index(end,i)
+          assert b[:i]+b[j:]==a
+          print('All bytes identical outside the label-only insertion')
+          PY
+      - run: python -m unittest validation.test_visual28_editorial_v1 validation.test_visual28_archive_delivery_v1 -v
+      - run: python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/edition/after.html"
+      - name: Verify actual archive explanation and preserve prices and historical scores
+        run: |
+          python - <<'PY'
+          import os,pathlib,threading,functools,shutil
+          from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+          from playwright.sync_api import sync_playwright
+          d=pathlib.Path(os.environ['RUNNER_TEMP'])/'edition'
+          server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(SimpleHTTPRequestHandler,directory=str(d)))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+              for width,height in [(1440,1000),(390,844)]:
+                  page=browser.new_page(viewport={'width':width,'height':height})
+                  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+                  page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(('http://127.0.0.1:','data:','blob:')) else r.abort())
+                  page.goto(f'http://127.0.0.1:{server.server_port}/before.html#forex',wait_until='load')
+                  old=page.locator('.fv21-strength .fv21-rankrow').all_inner_texts()
+                  page.goto(f'http://127.0.0.1:{server.server_port}/after.html#forex',wait_until='load')
+                  assert page.locator('.fv21-strength h2').inner_text()=='Classifica multifattoriale storica · 06/12/2026'
+                  msg=page.locator('.fv21-strength > p').first.inner_text()
+                  assert '30/11/2026' in msg and '04/01/2027' in msg and '50% = neutralità' in msg,msg
+                  assert page.locator('.fv21-strength .fv21-rankrow').all_inner_texts()==old
+                  assert page.locator('#fx-price-strength-v1 [data-price-currency]').count()==8
+                  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+                  assert not errors,errors
+                  page.screenshot(path=str(d/f'Forex-{width}.png'),animations='disabled')
+                  print(width,'historical and current price ranks unchanged; actual source dates verified')
+                  page.close()
+              browser.close()
+          server.shutdown()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fxq-forex-source-lag-proof-${{ github.run_id }}
+          path: ${{ runner.temp }}/edition/Forex-*.png
+          if-no-files-found: warn
+          retention-days: 7
