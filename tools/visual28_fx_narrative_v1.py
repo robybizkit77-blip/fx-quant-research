@@ -136,6 +136,22 @@ fv01Overview=function(b,qs){
  p.textContent=fxqPairOverviewReadV1(qs,ready);
  const strength=t.content.querySelector('.fv21-strength');
  if(!strength)throw new Error('Forex strength anchor missing');
+ // Preserve the approved archive and chart; clarify that the archived score cannot be current.
+ if(!ready){
+  const title=strength.querySelector('h2'),description=strength.querySelector(':scope > p');
+  if(!title||!description)throw new Error('Forex archival label anchor missing');
+  title.textContent=title.textContent.replace('Forza relativa al ','Classifica multifattoriale storica · ');
+  // SNB official release calendar: https://data.snb.ch/de/topics/ziredev (checked 2026-12-20).
+  const original=description.textContent;
+  const chf=D.macro?.CHF?.find(s=>s.label==='Confed Spot 2Y');
+  const sourceDate=chf?.last_date;
+  const asOf=calendarToday();
+  if(sourceDate==='2026-11-30'&&asOf>='2026-12-20'&&asOf<'2027-01-04'){
+   description.textContent=original+' Classifica storica, non utilizzabile come giudizio corrente. Il biennale svizzero è fermo al '+day(sourceDate)+': la pubblicazione SNB del pacchetto di tassi è mensile. Prossima uscita prevista '+day('2027-01-04')+'. Il confronto di solo prezzo sopra è separato e aggiornato al fixing indicato.';
+  }else{
+   description.textContent=original+' Classifica storica, non utilizzabile come giudizio corrente. Il confronto di solo prezzo sopra è separato e aggiornato al fixing indicato; il modello integrato richiede tutte le valute sulla stessa finestra.';
+  }
+ }
  // Reuse the approved card and chart styles, preserving the original model and its archive.
  strength.prepend(fxqPriceStrengthV1());
  return t.innerHTML;
