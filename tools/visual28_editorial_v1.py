@@ -357,11 +357,11 @@ def integrate_editorial(out, root=ROOT, credit_context=None):
     coverage_hash=archived_json_hash(b'const calendarCoverage=')
     info = dict(edition, archive_match=initial == edition['snapshot_sha256'],pricing_archive_match=pricing_hash==edition['pricing_archive_sha256'],curve_archive_match=curve_hash==edition['curve_archive_sha256'],cot_archive_match=cot_hash==edition['cot_archive_sha256'],calendar_archive_match=calendar_hash==edition['calendar_archive_sha256'],calendar_coverage_match=coverage_hash==edition['calendar_coverage_sha256'])
     # Serialize as script-safe JSON; text is applied via textContent or existing esc.
-    payload = (MARKER.decode()+json.dumps(info,ensure_ascii=False).replace('<','\\u003c')+';\n'+JS).encode('utf-8')
     if credit_context is not None:
         if credit_context.get('currency')!='CHF' or credit_context.get('context_only') is not True or credit_context.get('score_eligible') is not False:
             raise ValueError('CHF credit context contract')
         info['chf_credit_context']={k:credit_context[k] for k in ('narrative','observation_month','official_publication')}
+    payload = (MARKER.decode()+json.dumps(info,ensure_ascii=False).replace('<','\\u003c')+';\n'+JS).encode('utf-8')
     css=(root/'visual28_editorial_typography_v1.css').read_bytes()
     if b'</style' in css.lower() or b'</script' in payload.lower():
         raise ValueError('Unsafe editorial payload')
