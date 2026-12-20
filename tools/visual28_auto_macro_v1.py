@@ -76,8 +76,8 @@ def growth_text(g):
 
 def inflation_text(c,i):
     if i is None:return "Non è disponibile un confronto recente dei prezzi sufficientemente verificato."
-    label="L’inflazione complessiva" if c=="NZD" else "L’inflazione di fondo"
-    return label+" "+{"up":"accelera","down":"rallenta","flat":"rimane sostanzialmente stabile"}[direction(i["change"])]+ " rispetto alla rilevazione precedente"+(", in termini annui." if i["mode"]=="index_yoy" else ".")
+    label="L’inflazione complessiva" if "headline" in i["label"] else "L’inflazione misurata dal PCE core" if i["label"]=="Core PCE" else "L’inflazione di fondo"
+    return label+" "+{"up":"accelera","down":"rallenta","flat":"rimane sostanzialmente stabile"}[direction(i["change"])]+ " rispetto alla rilevazione precedente, in termini annui."
 
 def labour_text(c,l):
     if l is None:return "Il dato sul lavoro non consente una lettura recente verificabile."
