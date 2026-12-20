@@ -52,15 +52,31 @@ class TestAtomic(unittest.TestCase):
             y["values"][0]=7.19
             self.assertIsNone(reviewed_rate_update(b"",a,b,a,"USD",0,set(),[]))
 
+    def snb_publisher_fixture(self,c,x,y,r):
+        if c!="CHF":return
+        from urllib.parse import urlencode
+        from validation.visual28_swiss_family_v1 import PUBLIC_MONTHLY
+        cube,dims,key,unit=PUBLIC_MONTHLY[x["engine_series_id"]]
+        x.update(dates=[f"{2024+i//12:04d}-{i%12+1:02d}-01" for i in range(20)],values=list(range(1,21)),last_date="2025-08-01",last_value=20,observation_count=20)
+        y.update(x,dates=x["dates"]+["2025-09-01"],values=x["values"]+[21],last_date="2025-09-01",last_value=21,observation_count=21)
+        query=urlencode({"dimSel":",".join(k+"("+v+")" for k,v in dims.items()),"fromDate":"2024-01","toDate":"2025-09"})
+        r.update(review_contract="SNB_PUBLIC_MONTHLY_V1",direct_source_checked=True,official_overlap=20,official_unit=unit,source_scale="",conversion="1",added=1,source_url="https://data.snb.ch/api/cube/"+cube+"/data/csv/en?"+query)
+        y["staging_update_receipt"]=r
+
     def test_publisher_exact_receipt(self):
         from validation.visual28_continuity_v1 import REVIEWED_PUBLISHER_CONTRACTS,reviewed_publisher
-        self.assertEqual(len(REVIEWED_PUBLISHER_CONTRACTS),5)
+        self.assertEqual(len(REVIEWED_PUBLISHER_CONTRACTS),8)
         for (c,i,label),(source,unit,freq,pin,hashes) in REVIEWED_PUBLISHER_CONTRACTS.items():
             a=dict(engine_series_id=i,label=label,unit=unit,frequency=freq)
             r=dict(status="UNPUBLISHED_SHADOW",source_series_id=source,first_release_PIT_certified=False,overlap_exact=20,**{k:"a"*64 for k in hashes})
-            self.assertTrue(reviewed_publisher(c,a,{"staging_update_receipt":r}))
+            y={"staging_update_receipt":r}
+            self.snb_publisher_fixture(c,a,y,r)
+            self.assertTrue(reviewed_publisher(c,a,y))
             for key in ("source_series_id",*hashes,"overlap_exact"):
-                self.assertFalse(reviewed_publisher(c,a,{"staging_update_receipt":{**r,key:"wrong"}}))
+                self.assertFalse(reviewed_publisher(c,a,{**y,"staging_update_receipt":{**r,key:"wrong"}}))
+            if c=="CHF":
+                for key in ("review_contract","source_url","official_overlap","added","official_unit"):
+                    self.assertFalse(reviewed_publisher(c,a,{**y,"staging_update_receipt":{**r,key:"wrong"}}))
     def test_publishers_atomic_links(self):
         import copy
         from unittest.mock import patch
@@ -68,6 +84,7 @@ class TestAtomic(unittest.TestCase):
         for (c,ident,label),(source,unit,freq,pin,hashes) in REVIEWED_PUBLISHER_CONTRACTS.items():
             x=self.row(["2026-12-02"],[1]);x.update(engine_series_id=ident,label=label,unit=unit,frequency=freq)
             y=copy.deepcopy(x);y.update(dates=["2026-12-02","2026-12-09"],values=[1,2],last_date="2026-12-09",last_value=2,observation_count=2,staging_update_receipt=dict(status="UNPUBLISHED_SHADOW",source_series_id=source,first_release_PIT_certified=False,overlap_exact=20,**{k:"a"*64 for k in hashes}))
+            self.snb_publisher_fixture(c,x,y,y["staging_update_receipt"])
             a={"macro":{c:[x]}};b={"macro":{c:[y]}};linked=set();regs=[]
             if pin:
                 sec,k=pin;a[sec]={c:{k:copy.deepcopy(x)}};b[sec]={c:{k:copy.deepcopy(y)}}
