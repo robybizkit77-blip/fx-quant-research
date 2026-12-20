@@ -103,6 +103,19 @@ function fxqEditorialStampV1(key,bank=false){
  const date=e.as_of.split('-').reverse().join('/');
  return 'Analisi del '+date+' · '+(changed?'Dati successivamente aggiornati o archivio differente: lettura storica, in attesa di revisione del desk.':'Edizione del desk basata sull’archivio verificato; non è un’analisi live.');
 }
+function fxqCurrentMacroV1(c){
+ const e=fxqEditorialEditionV1;
+ if(e.archive_match||fxqEditorialSignatureV1(c)!==fxqEditorialInitialV1[c])return null;
+ return e.current_macro?.countries?.[c]||null;
+}
+function fxqMacroEditionRowV1(c){return fxqCurrentMacroV1(c)||fxqEditorialEditionV1.scope[c];}
+function fxqMacroStampV1(c){
+ const r=fxqCurrentMacroV1(c);
+ if(!r)return fxqEditorialStampV1(c);
+ const e=fxqEditorialEditionV1.current_macro;
+ const periods=Object.entries(r.evidence).filter(([,v])=>v).map(([k,v])=>({growth:'PIL',inflation:'Prezzi',labour:'Lavoro'}[k]+' '+v.period));
+ return 'Lettura condizionata ai dati dell’archivio '+e.as_of.split('-').reverse().join('/')+' · '+(periods.length?periods.join(' · '):'Copertura recente insufficiente')+'. Non è un’edizione firmata dal desk.';
+}
 function fxqEditorialTextV1(node,selector,value){
  const target=node.querySelector(selector);if(!target)throw new Error('Editorial anchor: '+selector);
  target.textContent=value;
@@ -111,14 +124,14 @@ const fxqEditorialPriorAtlasV1=atlasRead06;
 atlasRead06=function(c,m){
  const q=fxqEditorialPriorAtlasV1(c,m);
  if(!Object.hasOwn(fxqEditorialEditionV1.scope,c))return q;
- const r=fxqEditorialEditionV1.scope[c];
- return {...q,title:r.title,macro:r.macro,bank:r.policy,watch:r.watch.map(w=>w[1]+': '+w[2]).join(' '),kind:'archived',note:fxqEditorialStampV1(c)};
+ const r=fxqMacroEditionRowV1(c);
+ return {...q,title:r.title,macro:r.macro,bank:r.policy,watch:r.watch.map(w=>w[1]+': '+w[2]).join(' '),kind:'archived',note:fxqMacroStampV1(c)};
 };
 const fxqEditorialPriorCountryV1=mv02Country;
 mv02Country=function(c,m){
  const q=fxqEditorialPriorCountryV1(c,m);
  if(!Object.hasOwn(fxqEditorialEditionV1.scope,c))return q;
- const r=fxqEditorialEditionV1.scope[c];
+ const r=fxqMacroEditionRowV1(c);
  return {...q,title:r.title,macro:r.macro,bank:r.policy,fx:r.fx,watch:r.watch.map(([label,name,why])=>({name,why,i:D.macro[c].filter(s=>s.label===label).length===1?D.macro[c].findIndex(s=>s.label===label):-1}))};
 };
 const fxqEditorialPriorMacroV1=macroDesk;
@@ -162,13 +175,13 @@ const fxqEditorialPriorSectionV1=section;
 section=function(id){
  const html=fxqEditorialPriorSectionV1(id);
  if(id==='macro'){
-  const c=state.ccy,e=fxqEditorialEditionV1.scope[c],t=document.createElement('template');t.innerHTML=html;
+  const c=state.ccy,e=fxqMacroEditionRowV1(c),t=document.createElement('template');t.innerHTML=html;
   const hero=t.content.querySelector('#macro-editorial.mv03-editorial');
   if(!hero||!e)throw new Error('Final editorial Macro hero');
   const stamp=hero.querySelector('.mv03-date'),copy=hero.querySelector('.mv02-copy');
   if(!stamp||!copy)throw new Error('Final editorial Macro anchors');
   fxqEditorialTextV1(hero,'.mv02-title',e.title);
-  stamp.textContent=fxqEditorialStampV1(c);stamp.classList.add('fxq-edition-stamp');
+  stamp.textContent=fxqMacroStampV1(c);stamp.classList.add('fxq-edition-stamp');
   copy.replaceChildren();
   const credit=c==='CHF'?fxqEditorialEditionV1.chf_credit_context:null;
   const paragraphs=[['',e.macro],...(credit?[['Credito domestico:',credit.narrative]]:[]),['Banca centrale:',e.policy],['La mia lettura FX:',e.fx]];
@@ -335,15 +348,17 @@ caFX=function(){
 // A dated calendar is not a current news feed. Keep factual rows, filters,
 // time and source status; display only authored context for matching events.
 const fxqEditorialCalendarKeyV1=r=>[r[0],r[2],r[3]].join('|');
+const fxqEditorialPriorCalendarDriverV1=fxqCalendarDriverV1;
 fxqCalendarDriverV1=function(r){
- return fxqEditorialEditionV1.calendar.events[fxqEditorialCalendarKeyV1(r)]||'Analisi specifica non ancora disponibile.';
+ const e=fxqEditorialEditionV1;
+ return (e.archive_match&&e.calendar_archive_match&&e.calendar_coverage_match&&e.calendar.events[fxqEditorialCalendarKeyV1(r)])||fxqEditorialPriorCalendarDriverV1(r);
 };
 const fxqEditorialPriorCalendarV1=fxqCalendarDeskV1;
 fxqCalendarDeskV1=function(priorities,events,today,coverage){
  if(today>coverage.end||today<coverage.start)return fxqEditorialPriorCalendarV1(priorities,events,today,coverage);
  const e=fxqEditorialEditionV1;
  if(!priorities.length)return {title:'Nessun evento prioritario nella selezione',body:e.calendar.empty,watch:e.calendar.watch};
- if(!e.calendar_archive_match||!e.calendar_coverage_match)return {title:'Agenda modificata, analisi da aggiornare',body:'Le voci del calendario sono cambiate rispetto all’edizione del desk: verificare le date e le fonti. Nessuna analisi precedente viene presentata come attuale.',watch:e.calendar.watch};
+ if(!e.archive_match||!e.calendar_archive_match||!e.calendar_coverage_match)return fxqEditorialPriorCalendarV1(priorities,events,today,coverage);
  const first=priorities[0],same=priorities.filter(r=>r[0]===first[0]);
  const lines=same.map(r=>e.calendar.events[fxqEditorialCalendarKeyV1(r)]).filter(Boolean);
  return {title:'I prossimi catalizzatori nell’agenda archiviata',body:(lines.length?lines.join(' '):'La lettura specifica degli eventi selezionati non è ancora disponibile.')+' Agenda verificata in precedenza, non notizie in diretta. Orari e attese da riconfermare dalle fonti ufficiali.',watch:e.calendar.watch};
@@ -357,7 +372,7 @@ fxqResearchBriefV1=function(asof,windows,pair,risk,later){
 render();
 """
 
-def integrate_editorial(out, root=ROOT, credit_context=None):
+def integrate_editorial(out, root=ROOT, credit_context=None, checkpoint_date=None):
     edition = validate_edition(json.loads((root/'visual28_editorial_edition_v1.json').read_text(encoding='utf-8')))
     if out.count(ANCHOR)!=1 or MARKER in out or out.count(b'</head>')!=1:
         raise ValueError('Canonical editorial anchors')
@@ -391,6 +406,9 @@ def integrate_editorial(out, root=ROOT, credit_context=None):
     calendar_hash=archived_json_hash(b'const calendarEvents=')
     coverage_hash=archived_json_hash(b'const calendarCoverage=')
     info = dict(edition, archive_match=initial == edition['snapshot_sha256'],pricing_archive_match=pricing_hash==edition['pricing_archive_sha256'],curve_archive_match=curve_hash==edition['curve_archive_sha256'],cot_archive_match=cot_hash==edition['cot_archive_sha256'],calendar_archive_match=calendar_hash==edition['calendar_archive_sha256'],calendar_coverage_match=coverage_hash==edition['calendar_coverage_sha256'])
+    if checkpoint_date is not None:
+        from tools.visual28_auto_macro_v1 import generate
+        info['current_macro']=generate(json.loads(SNAP.search(out)[1]),checkpoint_date,root=root)
     # Serialize as script-safe JSON; text is applied via textContent or existing esc.
     if credit_context is not None:
         if credit_context.get('currency')!='CHF' or credit_context.get('context_only') is not True or credit_context.get('score_eligible') is not False:
@@ -403,4 +421,4 @@ def integrate_editorial(out, root=ROOT, credit_context=None):
     result=out.replace(ANCHOR,b'\n'+payload+b'\n'+ANCHOR,1).replace(b'</head>',b'<style>'+css+b'</style></head>',1)
     if snapshot_hash(result)!=initial:
         raise ValueError('Editorial layer altered data')
-    return result, {'as_of':edition['as_of'],'archive_match':info['archive_match'],'pricing_archive_match':info['pricing_archive_match'],'scope':sorted(edition['scope']),'banks':sorted(edition['banks']),'rates':sorted(edition['rates']),'forex_pairs':len(edition['forex']['pairs']),'curve_archive_match':info['curve_archive_match'],'cot_archive_match':info['cot_archive_match'],'calendar_archive_match':info['calendar_archive_match'],'calendar_coverage_match':info['calendar_coverage_match'],'sections': ['control','macro','atlas','banks','rates','forex','cot','liquidity','cross','calendar','research'],'automation':'edition_consumption_only'}
+    return result, {'as_of':edition['as_of'],'archive_match':info['archive_match'],'pricing_archive_match':info['pricing_archive_match'],'scope':sorted(edition['scope']),'banks':sorted(edition['banks']),'rates':sorted(edition['rates']),'forex_pairs':len(edition['forex']['pairs']),'curve_archive_match':info['curve_archive_match'],'cot_archive_match':info['cot_archive_match'],'calendar_archive_match':info['calendar_archive_match'],'calendar_coverage_match':info['calendar_coverage_match'],'sections': ['control','macro','atlas','banks','rates','forex','cot','liquidity','cross','calendar','research'],'automation':'conditional_macro_and_calendar' if checkpoint_date is not None else 'edition_consumption_only','automatic_macro_active':checkpoint_date is not None and not info['archive_match']}
