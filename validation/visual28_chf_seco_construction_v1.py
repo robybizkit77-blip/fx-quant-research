@@ -46,6 +46,9 @@ def parse(raw,meta):
         q=date_q(r["date"]);v=D(r["value"])
         assert q not in s[key] and v.is_finite() and v>0
         s[key][q]=v
+    for z in s.values():
+        periods=sorted(z)
+        assert len(periods)>=2 and all(shift(a,1)==b for a,b in zip(periods,periods[1:])),"source gaps"
     return {k:{q:(v/z[shift(q,-1)]-1)*100 for q,v in z.items() if shift(q,-1) in z} for k,z in s.items()}
 def acquire(current,cutoff,force=False):
     """Only poll around next quarterly-release window; current vintage hash retained."""
@@ -90,7 +93,7 @@ def promote(d,current,receipt,linked):
                 out["values"] += [float(new[q]) for q in tail]
                 out.update(observation_count=len(out["dates"]),last_date=out["dates"][-1],last_value=out["values"][-1])
                 out["staging_update_receipt"]={"status":"SECO_CONSTRUCTION_APPEND_ONLY","source_url":SECO,"source_csv_sha256":ev["csv_sha256"],"source_metadata_sha256":ev["meta_sha256"],"source_series_id":r["source_series_id"],"first_release_PIT_certified":False,"context_only":True,"overlap_exact":len(a),"added":len(tail)}
-                assert history(out)|a==history(out) and all(history(out)[q]==a[q] for q in a)
+                assert all(history(out)[q]==a[q] for q in a)
                 d["macro"]["CHF"][i]=out
                 rows.append({"currency":"CHF","site_index":i,"label":r["label"],"state":"APPENDED","reason":"SECO_CONSTRUCTION_APPEND_ONLY","added":len(tail),"revised":0})
             reports.append({"label":r["label"],"state":"VERIFIED" if tail else "VERIFIED_NO_NEW_PERIOD","added":len(tail),"overlap":len(a),"latest":max(new)})
