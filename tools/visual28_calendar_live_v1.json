@@ -101,5 +101,788 @@
   },
   "not_enabled": {
     "BLS": "HTTP 403 on GitHub runner; not certified"
-  }
+  },
+  "additional": {
+    "cal_auto_ons": {
+      "checked": "2026-12-20",
+      "end": "2027-01-22",
+      "sha256": "c22c6c23e2d9479e0f22f518aaca6d0392956a91bcdbe8f68db8091de02b21e7",
+      "events": [
+        {
+          "family": "Bilancia dei pagamenti",
+          "row": [
+            "2026-12-22",
+            "08:00",
+            "GBP",
+            "Bilancia dei pagamenti",
+            "Periodo da verificare",
+            "cal_auto_ons",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Conti nazionali trimestrali · PIL rivisto",
+          "row": [
+            "2026-12-22",
+            "08:00",
+            "GBP",
+            "Conti nazionali trimestrali · PIL rivisto",
+            "Periodo da verificare",
+            "cal_auto_ons",
+            true,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Finanze pubbliche",
+          "row": [
+            "2026-12-22",
+            "08:00",
+            "GBP",
+            "Finanze pubbliche",
+            "Periodo da verificare",
+            "cal_auto_ons",
+            false,
+            null,
+            null,
+            null,
+            "fiscale",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Investimenti delle imprese",
+          "row": [
+            "2026-12-22",
+            "10:30",
+            "GBP",
+            "Investimenti delle imprese",
+            "Periodo da verificare",
+            "cal_auto_ons",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "PIL mensile reale",
+          "row": [
+            "2027-01-15",
+            "08:00",
+            "GBP",
+            "PIL mensile reale",
+            "Periodo da verificare",
+            "cal_auto_ons",
+            true,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "CPI · inflazione al consumo",
+          "row": [
+            "2027-01-20",
+            "08:00",
+            "GBP",
+            "CPI · inflazione al consumo",
+            "Periodo da verificare",
+            "cal_auto_ons",
+            true,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "PPI · prezzi alla produzione",
+          "row": [
+            "2027-01-20",
+            "08:00",
+            "GBP",
+            "PPI · prezzi alla produzione",
+            "Periodo da verificare",
+            "cal_auto_ons",
+            false,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Finanze pubbliche",
+          "row": [
+            "2027-01-22",
+            "08:00",
+            "GBP",
+            "Finanze pubbliche",
+            "Periodo da verificare",
+            "cal_auto_ons",
+            false,
+            null,
+            null,
+            null,
+            "fiscale",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        }
+      ]
+    },
+    "cal_auto_eurostat": {
+      "checked": "2026-12-20",
+      "end": "2027-02-02",
+      "sha256": "c6ec46067f499db27cbc674312f8e985399a726b0ed1a005196912d53a9e968e",
+      "events": [
+        {
+          "family": "CPI · stima flash area euro",
+          "row": [
+            "2027-01-06",
+            "Da definire",
+            "EUR",
+            "CPI · stima flash area euro",
+            "Periodo da verificare",
+            "cal_auto_eurostat",
+            true,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data da calendario ufficiale; orario da definire; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Disoccupazione",
+          "row": [
+            "2027-01-07",
+            "Da definire",
+            "EUR",
+            "Disoccupazione",
+            "Periodo da verificare",
+            "cal_auto_eurostat",
+            true,
+            null,
+            null,
+            null,
+            "lavoro",
+            "",
+            "Data da calendario ufficiale; orario da definire; consenso non verificato"
+          ]
+        },
+        {
+          "family": "PPI · prezzi alla produzione",
+          "row": [
+            "2027-01-07",
+            "Da definire",
+            "EUR",
+            "PPI · prezzi alla produzione",
+            "Periodo da verificare",
+            "cal_auto_eurostat",
+            false,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data da calendario ufficiale; orario da definire; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Vendite al dettaglio",
+          "row": [
+            "2027-01-08",
+            "Da definire",
+            "EUR",
+            "Vendite al dettaglio",
+            "Periodo da verificare",
+            "cal_auto_eurostat",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; orario da definire; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Produzione industriale",
+          "row": [
+            "2027-01-14",
+            "Da definire",
+            "EUR",
+            "Produzione industriale",
+            "Periodo da verificare",
+            "cal_auto_eurostat",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; orario da definire; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Bilancia commerciale",
+          "row": [
+            "2027-01-15",
+            "Da definire",
+            "EUR",
+            "Bilancia commerciale",
+            "Periodo da verificare",
+            "cal_auto_eurostat",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; orario da definire; consenso non verificato"
+          ]
+        },
+        {
+          "family": "PIL · stima flash",
+          "row": [
+            "2027-01-29",
+            "Da definire",
+            "EUR",
+            "PIL · stima flash",
+            "Periodo da verificare",
+            "cal_auto_eurostat",
+            true,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; orario da definire; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Disoccupazione",
+          "row": [
+            "2027-02-01",
+            "Da definire",
+            "EUR",
+            "Disoccupazione",
+            "Periodo da verificare",
+            "cal_auto_eurostat",
+            true,
+            null,
+            null,
+            null,
+            "lavoro",
+            "",
+            "Data da calendario ufficiale; orario da definire; consenso non verificato"
+          ]
+        },
+        {
+          "family": "CPI · stima flash area euro",
+          "row": [
+            "2027-02-02",
+            "Da definire",
+            "EUR",
+            "CPI · stima flash area euro",
+            "Periodo da verificare",
+            "cal_auto_eurostat",
+            true,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data da calendario ufficiale; orario da definire; consenso non verificato"
+          ]
+        }
+      ]
+    },
+    "cal_auto_rba": {
+      "checked": "2026-12-20",
+      "end": "2027-02-01",
+      "sha256": "d9d361af684bb9d80cd8fb9ab3043dec2b8ef24523ea946607b4e20427234e61",
+      "events": [
+        {
+          "family": "Aggregati finanziari RBA",
+          "row": [
+            "2026-12-21",
+            "01:30",
+            "AUD",
+            "Aggregati finanziari RBA",
+            "Periodo da verificare",
+            "cal_auto_rba",
+            false,
+            null,
+            null,
+            null,
+            "credito",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Verbali RBA",
+          "row": [
+            "2026-12-22",
+            "01:30",
+            "AUD",
+            "Verbali RBA",
+            "Periodo da verificare",
+            "cal_auto_rba",
+            true,
+            null,
+            null,
+            null,
+            "comunicazione",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Riserve internazionali e liquidità FX",
+          "row": [
+            "2026-12-31",
+            "06:30",
+            "AUD",
+            "Riserve internazionali e liquidità FX",
+            "Periodo da verificare",
+            "cal_auto_rba",
+            false,
+            null,
+            null,
+            null,
+            "liquidita",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Riserve ufficiali RBA",
+          "row": [
+            "2027-01-07",
+            "06:30",
+            "AUD",
+            "Riserve ufficiali RBA",
+            "Periodo da verificare",
+            "cal_auto_rba",
+            false,
+            null,
+            null,
+            null,
+            "liquidita",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Aggregati finanziari RBA",
+          "row": [
+            "2027-01-29",
+            "01:30",
+            "AUD",
+            "Aggregati finanziari RBA",
+            "Periodo da verificare",
+            "cal_auto_rba",
+            false,
+            null,
+            null,
+            null,
+            "credito",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Riserve internazionali e liquidità FX",
+          "row": [
+            "2027-01-29",
+            "06:30",
+            "AUD",
+            "Riserve internazionali e liquidità FX",
+            "Periodo da verificare",
+            "cal_auto_rba",
+            false,
+            null,
+            null,
+            null,
+            "liquidita",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Indice prezzi materie prime RBA",
+          "row": [
+            "2027-02-01",
+            "06:30",
+            "AUD",
+            "Indice prezzi materie prime RBA",
+            "Periodo da verificare",
+            "cal_auto_rba",
+            false,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        }
+      ]
+    },
+    "cal_auto_boj": {
+      "checked": "2026-12-20",
+      "end": "2027-01-14",
+      "sha256": "3adae9021c7a593ca11fe8864689faf330933906dfb9c3ec926bf99cad1851d9",
+      "events": [
+        {
+          "family": "Indicatori core CPI BoJ",
+          "row": [
+            "2026-12-22",
+            "06:00",
+            "JPY",
+            "Indicatori core CPI BoJ",
+            "Periodo da verificare",
+            "cal_auto_boj",
+            false,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Verbali BoJ · riunione ottobre",
+          "row": [
+            "2026-12-23",
+            "00:50",
+            "JPY",
+            "Verbali BoJ · riunione ottobre",
+            "Periodo da verificare",
+            "cal_auto_boj",
+            false,
+            null,
+            null,
+            null,
+            "comunicazione",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Prezzi alla produzione dei servizi",
+          "row": [
+            "2026-12-24",
+            "00:50",
+            "JPY",
+            "Prezzi alla produzione dei servizi",
+            "Periodo da verificare",
+            "cal_auto_boj",
+            false,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Intervento del governatore Ueda",
+          "row": [
+            "2026-12-24",
+            "Da definire",
+            "JPY",
+            "Intervento del governatore Ueda",
+            "Periodo da verificare",
+            "cal_auto_boj",
+            false,
+            null,
+            null,
+            null,
+            "comunicazione",
+            "",
+            "Data prevista dalla fonte ufficiale; orario da definire; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Sintesi delle opinioni BoJ",
+          "row": [
+            "2026-12-28",
+            "00:50",
+            "JPY",
+            "Sintesi delle opinioni BoJ",
+            "Periodo da verificare",
+            "cal_auto_boj",
+            true,
+            null,
+            null,
+            null,
+            "comunicazione",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Base monetaria",
+          "row": [
+            "2027-01-05",
+            "00:50",
+            "JPY",
+            "Base monetaria",
+            "Periodo da verificare",
+            "cal_auto_boj",
+            false,
+            null,
+            null,
+            null,
+            "liquidita",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Output gap e crescita potenziale BoJ",
+          "row": [
+            "2027-01-06",
+            "06:00",
+            "JPY",
+            "Output gap e crescita potenziale BoJ",
+            "Periodo da verificare",
+            "cal_auto_boj",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Indice attività dei consumi BoJ",
+          "row": [
+            "2027-01-08",
+            "Da definire",
+            "JPY",
+            "Indice attività dei consumi BoJ",
+            "Periodo da verificare",
+            "cal_auto_boj",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data prevista dalla fonte ufficiale; orario da definire; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Massa monetaria",
+          "row": [
+            "2027-01-13",
+            "00:50",
+            "JPY",
+            "Massa monetaria",
+            "Periodo da verificare",
+            "cal_auto_boj",
+            false,
+            null,
+            null,
+            null,
+            "liquidita",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "PPI · prezzi alla produzione",
+          "row": [
+            "2027-01-14",
+            "00:50",
+            "JPY",
+            "PPI · prezzi alla produzione",
+            "Periodo da verificare",
+            "cal_auto_boj",
+            false,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        }
+      ]
+    },
+    "cal_auto_snb": {
+      "checked": "2026-12-20",
+      "end": "2027-01-28",
+      "sha256": "c139b50c8b26c29bb06cd67ff849590011f6fbb88ff36ffabc029253cbe71e1e",
+      "events": [
+        {
+          "family": "Bilancia dei pagamenti",
+          "row": [
+            "2026-12-22",
+            "09:00",
+            "CHF",
+            "Bilancia dei pagamenti",
+            "Periodo da verificare",
+            "cal_auto_snb",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Sintesi della discussione di politica monetaria SNB",
+          "row": [
+            "2027-01-07",
+            "09:30",
+            "CHF",
+            "Sintesi della discussione di politica monetaria SNB",
+            "Periodo da verificare",
+            "cal_auto_snb",
+            true,
+            null,
+            null,
+            null,
+            "comunicazione",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Intervento SNB",
+          "row": [
+            "2027-01-28",
+            "17:30",
+            "CHF",
+            "Intervento SNB",
+            "Periodo da verificare",
+            "cal_auto_snb",
+            false,
+            null,
+            null,
+            null,
+            "comunicazione",
+            "",
+            "Data da calendario ufficiale; ora di Roma; consenso non verificato"
+          ]
+        }
+      ]
+    },
+    "cal_auto_statcan": {
+      "checked": "2026-12-20",
+      "end": "2026-12-23",
+      "sha256": "672c9188e56a505685e4140a3ceedcd2a1e9841e48eb4df5f7614781391c5608",
+      "events": [
+        {
+          "family": "Indicatore anticipato manifattura",
+          "row": [
+            "2026-12-22",
+            "14:30",
+            "CAD",
+            "Indicatore anticipato manifattura",
+            "Periodo da verificare",
+            "cal_auto_statcan",
+            false,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Prezzi nuove abitazioni",
+          "row": [
+            "2026-12-22",
+            "14:30",
+            "CAD",
+            "Prezzi nuove abitazioni",
+            "Periodo da verificare",
+            "cal_auto_statcan",
+            false,
+            null,
+            null,
+            null,
+            "inflazione",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "Occupazione dipendente, salari e ore lavorate",
+          "row": [
+            "2026-12-23",
+            "14:30",
+            "CAD",
+            "Occupazione dipendente, salari e ore lavorate",
+            "Periodo da verificare",
+            "cal_auto_statcan",
+            false,
+            null,
+            null,
+            null,
+            "lavoro",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        },
+        {
+          "family": "PIL mensile reale",
+          "row": [
+            "2026-12-23",
+            "14:30",
+            "CAD",
+            "PIL mensile reale",
+            "Periodo da verificare",
+            "cal_auto_statcan",
+            true,
+            null,
+            null,
+            null,
+            "crescita",
+            "",
+            "Data prevista dalla fonte ufficiale; ora di Roma; consenso non verificato"
+          ]
+        }
+      ]
+    }
+  },
+  "additional_errors": {}
 }
