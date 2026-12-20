@@ -32,7 +32,7 @@ def check(path):
                     assert "Non è un’edizione firmata dal desk" in page.locator("#macro-editorial .fxq-edition-stamp").inner_text()
                     assert 'data:image/' in page.locator('.m07.mv01>.mv-top').evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),c
-                    assert page.evaluate("(c)=>atlasRead06(c,D.macro[c]).title",c)==row["title"],c
+                    assert page.evaluate("(c)=>atlasRead06(c,macroPilotEvaluate(c)).title",c)==row["title"],c
                 assert page.evaluate("fxqEditorialEditionV1.current_macro.countries.NZD.holds.growth") is not None
                 page.evaluate("()=>navigateSection('calendar')")
                 assert page.locator(".desk-call").first.is_visible()
