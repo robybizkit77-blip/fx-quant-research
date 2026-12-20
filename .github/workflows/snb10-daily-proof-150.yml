@@ -1,0 +1,89 @@
+name: SNB daily 10Y official source and browser proof PR150
+on:
+  push:
+    branches: ['proof/snb10-daily-150']
+    paths: ['.github/workflows/snb10-daily-proof-150.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0 openpyxl==3.1.5 pypdf==5.9.0 xlrd==2.0.2
+      - run: python -m unittest validation.test_visual28_snb10_daily_v1 validation.test_visual28_treasury_pair_v1 -v
+      - name: Acquire SNB files and replay exact canonical checkpoint twice
+        run: |
+          python - <<'PY'
+          import copy,io,json,os,re,zipfile
+          from datetime import date
+          from pathlib import Path
+          from validation.visual28_checkpoint_v1 import load_lock,acquire,checkpoint
+          from validation.visual28_continuity_v1 import merge,read,sha,links,count,PAT
+          from validation import visual28_daily_yields_residual_v1 as m
+          from tools.visual28_checkpoint_view import create
+          lock=load_lock(Path('validation/visual28_checkpoint_lock_v1.json'))
+          archive=acquire(lock['run'],lock['artifact'],lock['zip_sha256'],os.environ['GH_TOKEN'],lock['release_tag'],lock['asset_name'])
+          raw,_=checkpoint(archive,lock['zip_sha256'],lock['html_sha256'])
+          data=read(raw);p=next(x for x in m.SPECS if (x["c"],x["i"])==("CHF",14))
+          cutoff=date.today()
+          u=m.urls(data["macro"]["CHF"][14],p,cutoff)
+          evidence={"cutoff":cutoff.isoformat(),"rows":{"CHF14":{"status":"ACQUIRED","urls":u}},"sources":{x:m.pack(x) for x in u},"snb10_daily":m.snb10_acquire()}
+          receipt={'publication':False,'candidate_sha256':sha(raw),'shared_registry_passed':46,'observations_after':count(data),'daily_yields_residual_v1':evidence}
+          changed,r=merge(raw,raw,receipt,sha(raw),sha(raw));fresh=read(changed)
+          assert count(fresh)==count(data)+14 and links(raw,data)==links(changed,fresh)
+          assert fresh["macro"]["CHF"][14]["last_date"]=="2026-12-18"
+          assert fresh["macro"]["CHF"][14]["last_value"]==0.525
+          assert fresh["rates"]["CHF"]["history10"]["last_date"]=="2026-12-18"
+          assert fresh["rates"]["CHF"]["history2"]==data["rates"]["CHF"]["history2"]
+          assert fresh["rates"]["CHF"]["date"]==data["rates"]["CHF"]["date"]
+          assert fresh["rates"]["CHF"]["separate_recent_10Y"]["date"]=="2026-12-18"
+          assert {k:v for k,v in fresh["rates"]["CHF"].items() if k not in ("history10","separate_recent_10Y","latest_standalone_observations")}=={k:v for k,v in data["rates"]["CHF"].items() if k not in ("history10","separate_recent_10Y","latest_standalone_observations")}
+          assert all(fresh[k]==data[k] for k in data if k not in ("macro","rates"))
+          assert PAT.sub(b'',raw)==PAT.sub(b'',changed)
+          receipt.update(candidate_sha256=sha(changed),observations_after=count(fresh))
+          replay,r2=merge(changed,changed,receipt,sha(changed),sha(changed))
+          assert replay==changed and r2["added"]==0
+          b=io.BytesIO()
+          with zipfile.ZipFile(b,'w',zipfile.ZIP_DEFLATED) as z:
+              z.writestr('visual28.html',changed)
+              z.writestr('receipt.json',json.dumps(r))
+          staged=copy.deepcopy(lock);staged.update(zip_sha256=sha(b.getvalue()),html_sha256=sha(changed))
+          before,before_report=create(archive,lock)
+          after,after_report=create(b.getvalue(),staged)
+          assert re.findall(rb'<style[^>]*>.*?</style>',before,re.S)==re.findall(rb'<style[^>]*>.*?</style>',after,re.S)
+          Path(os.environ['RUNNER_TEMP'],'snb10-proof.html').write_bytes(after)
+          print('SNB10_CONTINUITY_PASS',json.dumps({'old':count(data),'new':count(fresh),'links':r['shared_registry_passed'],'source':fresh["macro"]["CHF"][14]["staging_update_receipt"],'css_identical':True,'build':after_report},default=str))
+          PY
+      - run: python -m validation.visual28_rates_desk_smoke_v1 --html "$RUNNER_TEMP/snb10-proof.html"
+      - run: python -m validation.visual28_pricing_panel_smoke_v1 --html "$RUNNER_TEMP/snb10-proof.html"
+      - run: python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/snb10-proof.html"
+      - name: Check existing desktop and mobile layouts and CHF separate dates
+        run: |
+          python - <<'PY'
+          import os,shutil
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          f=Path(os.environ['RUNNER_TEMP'],'snb10-proof.html')
+          with sync_playwright() as pw:
+              b=pw.chromium.launch(executable_path=shutil.which('google-chrome'),args=['--no-sandbox','--disable-dev-shm-usage'])
+              for width in (1440,390):
+                  p=b.new_page(viewport={'width':width,'height':1000})
+                  errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
+                  p.route('http**/*',lambda route:route.abort())
+                  p.goto(f.as_uri(),wait_until='load')
+                  result=p.evaluate("""() => {let r=D.rates.CHF;return {short:r.history2.dates.at(-1),long:r.history10.dates.at(-1),common:r.history2.dates.filter(d=>r.history10.dates.includes(d)).at(-1),excluded:fx30Subset('2026-12-20').excluded.CHF,ready:fv12Review('2026-12-20').ok}}""")
+                  assert result['short']=='2026-11-30' and result['long']=='2026-12-18' and result['common']=='2026-11-30' and not result['ready'] and result['excluded'],result
+                  p.evaluate("navigateSection('rates')")
+                  assert not errors,errors
+                  assert not p.evaluate('document.documentElement.scrollWidth > innerWidth')
+                  print('VIEWPORT_PASS',width,result)
+                  p.close()
+              b.close()
+          PY
