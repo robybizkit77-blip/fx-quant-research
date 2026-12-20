@@ -119,7 +119,7 @@
     },
     "CHF": {
       "title": "La crescita svizzera rallenta; i prezzi interni non impongono una stretta",
-      "macro": "Il PIL ha perso gran parte dello slancio del trimestre precedente. La misura standard mostra persino una lieve contrazione, mentre quella alternativa rimane positiva: il messaggio comune è la frenata, non la certezza di una recessione. La produzione industriale ha recuperato solo una parte della caduta e il numero di posti di lavoro è diminuito. La disoccupazione resta contenuta e il credito continua a crescere, elementi che impediscono di estendere automaticamente la debolezza a tutta l’economia.",
+      "macro": "Il PIL ha perso gran parte dello slancio del trimestre precedente. La misura standard mostra persino una lieve contrazione, mentre quella alternativa rimane positiva: il messaggio comune è la frenata, non la certezza di una recessione. La produzione industriale ha recuperato solo una parte della caduta e il numero di posti di lavoro è diminuito. La disoccupazione resta contenuta, perciò non estenderei automaticamente la debolezza a tutta l’economia. Le serie di credito dell’edizione richiedono una distinzione tra esposizioni bancarie complessive e prestiti domestici: non sono una conferma della domanda interna.",
       "policy": "L’inflazione complessiva si è moderata e quella di fondo resta contenuta. I prezzi importati crescono più dei prezzi domestici: l’aumento del costo dei beni provenienti dall’estero non equivale necessariamente a una pressione interna tale da richiedere restrizione. La Banca nazionale svizzera può concentrarsi maggiormente sull’evoluzione dell’attività e del cambio, pur tenendo sotto osservazione la trasmissione dei prezzi importati.",
       "fx": "Il franco può mantenere una funzione di protezione nei portafogli anche quando l’economia domestica rallenta. Non attribuirei quindi la sua forza o debolezza soltanto alle prospettive della banca centrale. Se la valuta si rafforzasse in una fase di volatilità generalizzata, distinguerei la ricerca di protezione da un aumento dei rendimenti relativi svizzeri. Il rendimento decennale è sceso rispetto alla fine del mese precedente, mentre il biennale resta fermo alla vecchia rilevazione. Non sappiamo quindi se si sia modificato il differenziale monetario corrente.",
       "watch": [
@@ -702,7 +702,7 @@
     },
     "CAD": {
       "title": "I corti netti sul canadese continuano ad aumentare",
-      "body": "Aumentano i long, ma crescono ancora di più gli short. La pressione netta ribassista prosegue, ma il deterioramento del saldo rallenta nettamente rispetto alla rilevazione precedente. La spesa reale rimane fragile: il rallentamento dei nuovi corti netti non dimostra ancora una svolta.",
+      "body": "Aumentano i long, ma crescono ancora di più gli short. La pressione netta ribassista prosegue, ma il deterioramento del saldo rallenta nettamente rispetto alla rilevazione precedente. La spesa reale rimane fragile: il rallentamento del deterioramento del saldo non dimostra ancora una svolta.",
       "watch": "Il cambio deve confermare la debolezza del saldo; osservare produzione, domanda e tassi relativi."
     },
     "AUD": {
@@ -744,7 +744,7 @@
     },
     "CHF": {
       "system": "I depositi a vista presso la banca centrale sono aumentati e la moneta ampia ha recuperato dopo una flessione. Non possiamo attribuire l’aumento a interventi valutari o nuovi flussi di capitale senza informazioni sulla composizione del bilancio.",
-      "economy": "Il credito bancario e lo stock dei mutui crescono; il credito utilizzato dalle piccole e medie imprese si è quasi stabilizzato dopo un aumento. La debolezza dell’attività economica non si vede ancora come una contrazione generalizzata di questi stock, ma mancano informazioni sufficienti sulla domanda di nuovi prestiti.",
+      "economy": "Gli aggregati bancari disponibili aumentano, ma comprendono esposizioni che non coincidono con il credito all’economia domestica. Il credito utilizzato dalle piccole e medie imprese si è quasi stabilizzato dopo un aumento. Per valutare la trasmissione alla domanda reale servono serie domestiche confrontabili e informazioni sulle nuove erogazioni.",
       "watch_system": "Verificare il bilancio e le condizioni del mercato monetario prima di interpretare i depositi a vista come un allentamento attivo.",
       "watch_economy": "Seguire l’accesso delle imprese al credito e il costo dei nuovi mutui, distinguendo lo stock dalla domanda corrente."
     },
