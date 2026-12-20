@@ -1,0 +1,44 @@
+name: FX Quant - Copilot editorial capability probe
+# Manual-only, non-production. No scheduled inference, no publication, no repo checkout.
+on:
+  workflow_dispatch:
+    inputs:
+      included_credit_only:
+        description: "Confirm Copilot additional paid usage is disabled / hard budget zero"
+        type: boolean
+        default: false
+        required: true
+permissions: {}
+concurrency:
+  group: visual28-editorial-copilot-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && inputs.included_credit_only == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      copilot-requests: write
+    steps:
+      - name: Install official CLI without repository access token
+        run: npm install --global @github/copilot
+      - name: One synthetic editorial capability request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COPILOT_HOME: ${{ runner.temp }}/fxq-copilot-home
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fxq-copilot-probe" "$COPILOT_HOME"
+          cd "$RUNNER_TEMP/fxq-copilot-probe"
+          # Synthetic data only. Do not invoke tools, edit code, or access real sources.
+          timeout 90s copilot -p 'Rispondi soltanto con un breve paragrafo in italiano da analista. ESEMPIO INVENTATO per collaudo: il rendimento a lungo sale, quello a breve è stabile, i consumi rallentano. Distingui osservazione, interpretazione condizionale e controprova. Non attribuire il movimento a una causa certa, non citare numeri, non usare strumenti e non accedere a file o rete.' -s --disable-builtin-mcps --deny-tool='shell,write,edit' > "$RUNNER_TEMP/fxq-copilot-answer.txt"
+          test -s "$RUNNER_TEMP/fxq-copilot-answer.txt"
+          {
+            echo '## Copilot capability probe'
+            echo 'Synthetic-only test; inference response obtained. This does not certify narrative quality, quota or production.'
+            echo '~~~text'
+            cat "$RUNNER_TEMP/fxq-copilot-answer.txt"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
