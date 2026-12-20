@@ -90,6 +90,7 @@ def main():
     h,_=checkpoint(raw,lock["zip_sha256"],lock["html_sha256"])
     data=read(h);rows={s["label"]:s for s in data["macro"]["CHF"]}
     sources={};results={};diagnostics={};errors={}
+    impi=impi_yoy=seco_raw=meta=None
     for key,url in [("impi",FSO),("impi_yoy",FSO_YOY),("seco",SECO),("seco_meta",META)]:
         try:
             b=download(url);sources[key]={"url":url,"sha256":hash_(b),"bytes":len(b)}
@@ -99,6 +100,7 @@ def main():
             else:meta=b
         except Exception as e:errors[key]=str(e)
     try:
+        assert impi is not None and impi_yoy is not None,"IMPI official downloads unavailable"
         levels,diag=xlsx(impi);diagnostics["impi"]=diag
         assert levels["2019-Q4"]==100 and abs(levels["2026-Q3"]-D("129.8226"))<=D(".0001")
         results["impi"]=compare(rows["Prezzi immobili residenziali · IMPI"],levels,D(".000001"))
@@ -111,6 +113,7 @@ def main():
         results["impi_yoy"]=compare(rows["Prezzi immobili residenziali · IMPI YoY"],calc,D(".000001"))
     except Exception as e:errors["impi_parse"]=repr(e)
     try:
+        assert seco_raw is not None and meta is not None,"SECO official downloads unavailable"
         s,diag=seco(seco_raw,meta);diagnostics["seco"]=diag
         for key,label in [("inv_constr","Investimenti reali in costruzioni QoQ"),("constr","Valore aggiunto reale · Costruzioni QoQ")]:
             results[key]=compare(rows[label],growth(s[key],1),D(".000001"))
