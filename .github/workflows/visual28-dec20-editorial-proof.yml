@@ -1,0 +1,57 @@
+name: FX Quant - December 20 editorial browser proof
+on:
+  push:
+    branches: [proof/editorial-151-final-20261220]
+    paths: ['.github/workflows/visual28-dec20-editorial-proof.yml']
+permissions: {}
+jobs:
+  verify:
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.event.head_commit.message == 'Verify December 20 editorial edition on desktop and mobile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0
+      - name: Build old and candidate editions against identical verified lock
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/edition"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17360842054/zip" > "$RUNNER_TEMP/edition/checkpoint.zip"
+          echo "0adf8bf0ba923662f82f610ea089c51f682ae2722b88089d003a35bb03f2ef50  $RUNNER_TEMP/edition/checkpoint.zip" | sha256sum --check
+          cp tools/visual28_editorial_edition_v1.json "$RUNNER_TEMP/edition/candidate.json"
+          git show 53c4937ce6b0dc24de14f4e40f55f7f820e92e5e:tools/visual28_editorial_edition_v1.json > tools/visual28_editorial_edition_v1.json
+          python -m tools.visual28_checkpoint_view --lock validation/visual28_checkpoint_lock_v1.json --zip "$RUNNER_TEMP/edition/checkpoint.zip" --output "$RUNNER_TEMP/edition/before.html"
+          cp "$RUNNER_TEMP/edition/candidate.json" tools/visual28_editorial_edition_v1.json
+          python -m tools.visual28_checkpoint_view --lock validation/visual28_checkpoint_lock_v1.json --zip "$RUNNER_TEMP/edition/checkpoint.zip" --output "$RUNNER_TEMP/edition/after.html"
+          echo "9ae6cd7d09536010f7f970ef06240f338d260518e79167278f4f6dd3f84e79d8  $RUNNER_TEMP/edition/before.html" | sha256sum --check
+          echo "cfab2af26df3a4e3e1418d76a2c2e7f1b9f24d9fa556ab65a516e96909252101  $RUNNER_TEMP/edition/after.html" | sha256sum --check
+          python - <<'PY'
+          import os,pathlib,re
+          d=pathlib.Path(os.environ['RUNNER_TEMP'])/'edition'
+          def strip(p):
+              raw=p.read_bytes()
+              pattern=rb'(?m)^const fxqEditorialEditionV1=[^\r\n]*;'
+              out,n=re.subn(pattern,b'const fxqEditorialEditionV1=REMOVED;',raw)
+              assert n==1
+              return out
+          assert strip(d/'before.html')==strip(d/'after.html')
+          print('Byte equality outside editorial edition confirmed')
+          PY
+      - run: python -m unittest validation.test_visual28_editorial_v1 validation.test_visual28_archive_delivery_v1 -v
+      - run: python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/edition/after.html"
+      - run: python -m validation.visual28_editorial_browser_v1 "$RUNNER_TEMP/edition/after.html" --screenshots "$RUNNER_TEMP/edition/screenshots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fxq-dec20-editorial-browser-${{ github.run_id }}
+          path: ${{ runner.temp }}/edition/screenshots
+          if-no-files-found: warn
+          retention-days: 7
