@@ -16,7 +16,7 @@ MAX_ACQUISITION_RECEIPT = 224_000_000
 
 
 def verify_rotation(previous_zip, new_zip, lock, new_hash):
-    previous, _ = checkpoint(previous_zip, lock['zip_sha256'], lock['html_sha256'])
+    previous, previous_receipt = checkpoint(previous_zip, lock['zip_sha256'], lock['html_sha256'])
     need(len(new_zip)<=MAX_ZIP and sha(new_zip)==new_hash,'incoming archive fingerprint')
     with zipfile.ZipFile(io.BytesIO(new_zip)) as z:
         names=z.namelist();need(len(names)==len(set(names)),'duplicate ZIP entries')
@@ -29,6 +29,8 @@ def verify_rotation(previous_zip, new_zip, lock, new_hash):
         result_receipt=json.loads(member('receipt.json',MAX_RECEIPT))
     new_html,result=checkpoint(new_zip,new_hash,result_receipt['candidate_sha256'])
     expected,report=merge(previous,incoming,receipt,lock['html_sha256'],receipt['candidate_sha256'])
+    from validation.visual28_chf_credit_persistence_v1 import apply_context
+    report=apply_context(previous_receipt,receipt,report)
     if new_html!=expected or result!=report:
         # Keep the byte-for-byte guard. Report only bounded metadata, never raw history.
         print("CONTINUITY_REPLAY_DIAGNOSTIC",json.dumps({"expected_html":sha(expected),"actual_html":sha(new_html),"different_report_keys":sorted(k for k in set(result)|set(report) if result.get(k)!=report.get(k)),"ecfin_actual":{k:v for k,v in (result.get("ecfin_batch") or {}).items() if k!="rows"},"ecfin_replayed":{k:v for k,v in (report.get("ecfin_batch") or {}).items() if k!="rows"}},sort_keys=True),flush=True)
@@ -57,7 +59,7 @@ def main():
     old=acquire(lock['run'],lock['artifact'],lock['zip_sha256'],token,lock['release_tag'],lock['asset_name'])
     raw=acquire(run,artifact['id'],zh,token,tag,name);r=verify_rotation(old,raw,lock,zh)
     a.output.mkdir();(a.output/'report.json').write_text(json.dumps(r,ensure_ascii=False,indent=2))
-    if r['added']==0 and r.get('ecfin_batch',{}).get('revised',0)==0 and not any(x['state']=='REVISED' for x in r['rows']) and r.get('fx_fixings',{}).get('added',0)==0 and r.get('dxy_fixings',{}).get('added',0)==0 and r.get('cross_fixings',{}).get('added',0)==0 and r.get('cross_fixings',{}).get('revised',0)==0 and r.get('cot_fixings',{}).get('added',0)==0 and r.get('asx_pricing',{}).get('added',0)==0 and r.get('policy_decisions',{}).get('added',0)==0 and r.get('fx_credit_review',{}).get('changed',0)==0:
+    if r['added']==0 and r.get('ecfin_batch',{}).get('revised',0)==0 and not any(x['state']=='REVISED' for x in r['rows']) and r.get('fx_fixings',{}).get('added',0)==0 and r.get('dxy_fixings',{}).get('added',0)==0 and r.get('cross_fixings',{}).get('added',0)==0 and r.get('cross_fixings',{}).get('revised',0)==0 and r.get('cot_fixings',{}).get('added',0)==0 and r.get('asx_pricing',{}).get('added',0)==0 and r.get('policy_decisions',{}).get('added',0)==0 and r.get('fx_credit_review',{}).get('changed',0)==0 and r.get('chf_credit_context_result_v1',{}).get('changed',0)==0:
         print('NO_NEW_OBSERVATIONS: previous checkpoint retained');return
     next_lock=dict(lock,run=run,artifact=artifact['id'],zip_sha256=zh,html_sha256=r['candidate_sha256'],release_tag=tag,asset_name=name)
     (a.output/name).write_bytes(raw);(a.output/'next-lock.json').write_text(json.dumps(next_lock,indent=2)+'\n')
