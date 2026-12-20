@@ -1394,6 +1394,9 @@ jobs:
           r["uk_prices_residual_v1"]=acquire_uk_prices(date.today())
           r["ecb_credit_stocks_v1"]=acquire_ecb_credit_stocks(date.today())
           r["eurostat_ea21_context_v1"]=acquire_ea21_context(date.today())
+          from validation.visual28_chf_credit_persistence_v1 import acquire as acquire_chf_credit_context
+          previous_receipt=json.loads((root/"visual28-previous-verified"/"receipt.json").read_text())
+          r["chf_credit_context_v1"]=acquire_chf_credit_context(previous_receipt,date.today())
           r["snb_expectations_v1"]=acquire_snb_expectations(date.today())
           r["kof_expectations_v1"]=acquire_kof_expectations(date.today())
           r["au_cli_reviewed_v1"]=acquire_au_cli(date.today())
