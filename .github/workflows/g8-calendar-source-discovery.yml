@@ -21,7 +21,8 @@ jobs:
           'euro_ics':'https://ec.europa.eu/eurostat/o/calendars/eventsIcal?theme=&category=',
           'eurostat':'https://ec.europa.eu/eurostat/subscribe/ics.format',
           'euro_indicators':'https://ec.europa.eu/eurostat/en/news/euro-indicators/release-calendar',
-          'nz':'https://www.stats.govt.nz/release-calendar/',
+          'nz':'https://www.stats.govt.nz/release-calendar/?stage=Live',
+          'rbnz':'https://www.rbnz.govt.nz/en/news-and-events/how-we-release-information/ocr-decision-dates-and-financial-stability-report-dates-to-feb-2028',
           'rba':'https://www.rba.gov.au/schedules-events/schedule.html',
           'rba_upcoming':'https://www.rba.gov.au/coming-up/',
           'ons':'https://www.ons.gov.uk/releasecalendar?release-type=type-upcoming',
@@ -40,7 +41,7 @@ jobs:
                   if key in ('rba','boj'): print('TABLE_ROWS',key,repr([[c.get_text(' ',strip=True) for c in tr.find_all(['td','th'],recursive=False)] for tr in s.find_all('tr')][:100]))
                   if key=='canada': print('CANADA_STRUCTURE',repr([str(h.parent)[:4600] for h in s.find_all('h3')[:5]]))
                   if key=='eurostat': print('EURO_OPTIONS',repr([(select.get('id'),[(o.get('value'),o.get_text(strip=True)) for o in select.find_all('option')]) for select in s.find_all('select') if select.get('id') in ('theme','category')])); print('EURO_ICS',repr([raw[max(0,m.start()-250):m.start()+350].decode('utf-8','replace') for m in re.finditer(rb'(?i)\\.ics|icalendar|copyCalendar|calendarUrl',raw)][:30]))
-                  if key=='nz': print('NZ_STRUCTURE',repr([str(t)[:1000] for t in s.find_all('script')][-15:]))
+                  if key=='nz': print('NZ_MARKERS',repr([raw[max(0,m.start()-150):m.start()+250].decode('utf-8','replace') for m in re.finditer(rb'(?i)\.ics|icalendar|calendar|release-calendar',raw)][:35])); print('NZ_STRUCTURE',repr([str(t)[:1000] for t in s.find_all('script')][-15:]))
                   links=[(a.get_text(' ',strip=True),a.get('href')) for a in s.find_all('a',href=True) if re.search(r'\.ics|ical|rss|subscribe|calendar|release',a.get('href','')+' '+a.get_text(' ',strip=True),re.I)]
                   lines=[x.strip() for x in s.get_text('\n',strip=True).splitlines() if x.strip()]
                   markers=[(i,x) for i,x in enumerate(lines) if re.search(r'January|December|2027|2026-12|2027-01',x,re.I)]
