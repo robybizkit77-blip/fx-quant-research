@@ -105,7 +105,10 @@ def main():
     if a.incoming:
         b=(a.incoming/'visual28.html').read_bytes();receipt=json.loads((a.incoming/'receipt.json').read_text())
         # Incoming is the output of the authenticated source assembly in the same job.
+        previous_receipt=r
         html,r=merge(html,b,receipt,a.html_sha,receipt['candidate_sha256'])
+        from validation.visual28_chf_credit_persistence_v1 import apply_context
+        r=apply_context(previous_receipt,receipt,r)
     if a.archive_out:
         need(not a.archive_out.exists() and not any((x/'.git').exists() for x in a.archive_out.resolve().parents),'new archive outside Git worktree')
         with a.archive_out.open('xb') as f:f.write(raw)

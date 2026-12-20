@@ -170,7 +170,9 @@ section=function(id){
   fxqEditorialTextV1(hero,'.mv02-title',e.title);
   stamp.textContent=fxqEditorialStampV1(c);stamp.classList.add('fxq-edition-stamp');
   copy.replaceChildren();
-  for(const [label,value] of [['',e.macro],['Banca centrale:',e.policy],['La mia lettura FX:',e.fx]]){
+  const credit=c==='CHF'?fxqEditorialEditionV1.chf_credit_context:null;
+  const paragraphs=[['',e.macro],...(credit?[['Credito domestico:',credit.narrative]]:[]),['Banca centrale:',e.policy],['La mia lettura FX:',e.fx]];
+  for(const [label,value] of paragraphs){
    const p=document.createElement('p');if(label){const k=document.createElement('strong');k.textContent=label+' ';p.append(k);}
    p.append(document.createTextNode(value));copy.append(p);
   }
@@ -320,7 +322,7 @@ fxqResearchBriefV1=function(asof,windows,pair,risk,later){
 render();
 """
 
-def integrate_editorial(out, root=ROOT):
+def integrate_editorial(out, root=ROOT, credit_context=None):
     edition = validate_edition(json.loads((root/'visual28_editorial_edition_v1.json').read_text(encoding='utf-8')))
     if out.count(ANCHOR)!=1 or MARKER in out or out.count(b'</head>')!=1:
         raise ValueError('Canonical editorial anchors')
@@ -355,6 +357,10 @@ def integrate_editorial(out, root=ROOT):
     coverage_hash=archived_json_hash(b'const calendarCoverage=')
     info = dict(edition, archive_match=initial == edition['snapshot_sha256'],pricing_archive_match=pricing_hash==edition['pricing_archive_sha256'],curve_archive_match=curve_hash==edition['curve_archive_sha256'],cot_archive_match=cot_hash==edition['cot_archive_sha256'],calendar_archive_match=calendar_hash==edition['calendar_archive_sha256'],calendar_coverage_match=coverage_hash==edition['calendar_coverage_sha256'])
     # Serialize as script-safe JSON; text is applied via textContent or existing esc.
+    if credit_context is not None:
+        if credit_context.get('currency')!='CHF' or credit_context.get('context_only') is not True or credit_context.get('score_eligible') is not False:
+            raise ValueError('CHF credit context contract')
+        info['chf_credit_context']={k:credit_context[k] for k in ('narrative','observation_month','official_publication')}
     payload = (MARKER.decode()+json.dumps(info,ensure_ascii=False).replace('<','\\u003c')+';\n'+JS).encode('utf-8')
     css=(root/'visual28_editorial_typography_v1.css').read_bytes()
     if b'</style' in css.lower() or b'</script' in payload.lower():
