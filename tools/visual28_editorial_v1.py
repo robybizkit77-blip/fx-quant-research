@@ -228,6 +228,41 @@ fxqRatesPairReadV1=function(pair,rows,stale){
 fxqPairOverviewReadV1=function(qs,ready){
  return fxqEditorialEditionV1.forex.overview+' '+(ready?'':'Non è disponibile una conferma operativa completa. ')+fxqEditorialStampV1('control',true);
 };
+// Reuse the existing 28-row table. When the integrated G8 model is held,
+// do not carry the archived LONG/SHORT orientation into the reviewed edition.
+// The historical multifactor card and archived pair model remain untouched.
+const fxqEditorialPriorOverviewV1=fv01Overview;
+fv01Overview=function(b,qs){
+ const html=fxqEditorialPriorOverviewV1(b,qs);
+ if(fv12Review().ok)return html;
+ const t=document.createElement('template');t.innerHTML=html;
+ const card=t.content.querySelector('article.fx29-archived:not(.fv21-strength)');
+ if(!card)throw new Error('Editorial overview table missing');
+ const e=fxqEditorialEditionV1,rows=[...card.querySelectorAll('tbody tr')];
+ const changed=!e.archive_match||!e.pricing_archive_match||!e.curve_archive_match||fxqEditorialSignatureV1(null)!==fxqEditorialInitialV1.control;
+ if(rows.length!==28)throw new Error('Editorial overview incomplete');
+ card.classList.add('fxq-editorial-pairs');
+ fxqEditorialTextV1(card,'.over',(changed?'Edizione precedente · ':'Edizione del desk · ')+fxqEditorialDateV1(e.as_of));
+ fxqEditorialTextV1(card,'h2','Le 28 coppie — analisi del desk');
+ fxqEditorialTextV1(card,':scope > p',fxqEditorialStampV1('control',true)+' Il modello multifattoriale G8 non è completo: nessun orientamento operativo corrente. Le finestre dei tassi variano per coppia; apri il dettaglio per la tesi macro e i grafici.');
+ const headers=card.querySelectorAll('thead th');
+ headers[1].textContent='Date di riferimento';headers[3].textContent='Cosa monitorare';
+ const seen=new Set();
+ for(const row of rows){
+  const pair=row.querySelector('[data-fv01-pair]')?.dataset.fv01Pair,r=e.forex.pairs[pair];
+  if(!r||seen.has(pair))throw new Error('Editorial overview pair identity');
+  seen.add(pair);
+  const orient=row.querySelector('.fx28-orient'),label=document.createElement('strong'),date=document.createElement('small');
+  label.textContent='Tassi: '+fxqEditorialWindowV1(r.window);
+  date.textContent='Fixing: '+fxqEditorialDateV1(r.fixing);
+  orient.replaceChildren(label,date);
+  fxqEditorialTextV1(row,'.fx27-judgment',r.market+' '+r.price);
+  const watch=row.querySelector('.fx27-watch'),mobile=watch.querySelector('.fx28-mobile-label');
+  if(mobile){mobile.textContent='Cosa monitorare';watch.replaceChildren(mobile,document.createTextNode(r.watch));}
+  else watch.textContent=r.watch;
+ }
+ return t.innerHTML;
+};
 const fxqEditorialPriorPairReadV1=fxqPairReadV1;
 fxqPairReadV1=function(q,x,full,bilateral){
  const r=fxqEditorialEditionV1.forex.pairs[q.a+q.b];
