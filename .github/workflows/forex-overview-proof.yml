@@ -17,7 +17,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install playwright==1.51.0
-      - run: python -m playwright install --with-deps chromium
+      - name: Confirm runner's installed browser
+        run: google-chrome --version || chromium --version
       - name: Reconstruct authenticated checkpoint
         run: python -m tools.visual28_checkpoint_view --lock validation/visual28_checkpoint_lock_v1.json --output "$RUNNER_TEMP/index.html"
       - name: Export evidence and verify dated editorial claims
