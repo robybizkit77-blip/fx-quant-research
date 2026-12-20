@@ -70,6 +70,24 @@ def check(path,screenshots=None):
                 assert len(pairs)==28
                 page.evaluate("()=>{fv01UI.view='overview';navigateSection('forex')}")
                 assert edition_expected['forex']['overview'] in page.locator('.fv01-hero,.fv17-hold').first.inner_text()
+                if not page.evaluate("fv12Review().ok"):
+                    table=page.locator('.fxq-editorial-pairs')
+                    assert table.count()==1
+                    assert table.locator('tbody tr').count()==28
+                    assert 'nessun orientamento operativo corrente' in table.locator(':scope > p').inner_text()
+                    assert date in table.locator('.over').inner_text()
+                    assert page.locator('.fv21-strength.fx29-archived').count()==1
+                    for pair in pairs:
+                        row=table.locator('tbody tr').filter(has=page.locator(f'[data-fv01-pair="{pair}"]'))
+                        assert row.count()==1
+                        e=edition_expected['forex']['pairs'][pair]
+                        assert e['market'] in row.locator('.fx27-judgment').inner_text()
+                        assert e['price'] in row.locator('.fx27-judgment').inner_text()
+                        assert e['watch'] in row.locator('.fx27-watch').inner_text()
+                        assert 'Fixing: '+ '/'.join(reversed(e['fixing'].split('-'))) in row.locator('.fx28-orient').inner_text()
+                        assert row.locator('.fx29-historical-side').count()==0
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+                    if screenshots:page.screenshot(path=str(screenshots/f'Forex-overview-{width}.png'),animations='disabled')
                 for pair in pairs:
                     page.evaluate("(p)=>{state.pair=p;fv01UI.view='pair';navigateSection('forex')}",pair)
                     hero=page.locator('#fx-current-judgment,.fv17-hold').first
@@ -101,6 +119,11 @@ def check(path,screenshots=None):
                 # Simulate one append on an isolated browser copy only.
                 page.evaluate("()=>{const r=D.macro.USD.find(x=>x.label==='Consumi reali');r.dates.push('2026-11-01');r.values.push(r.values.at(-1));navigateSection('macro')}")
                 assert 'in attesa di revisione' in page.locator('#macro-editorial .fxq-edition-stamp').inner_text()
+                page.evaluate("()=>{fv01UI.view='overview';navigateSection('forex')}")
+                if not page.evaluate("fv12Review().ok"):
+                    assert 'Edizione precedente' in page.locator('.fxq-editorial-pairs .over').inner_text()
+                    assert 'in attesa di revisione' in page.locator('.fxq-editorial-pairs > p').inner_text()
+
                 page.evaluate("()=>navigateSection('desk')")
                 assert 'in attesa di revisione' in page.locator('.c2-open .c2-meta').inner_text()
                 assert not upstream,upstream
