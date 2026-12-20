@@ -1,0 +1,20 @@
+name: SNB monthly domestic credit candidate audit
+on:
+  push:
+    branches: [proof/chf-monthly-credit-candidates-20261220]
+    paths: [.github/workflows/visual28-chf-monthly-credit-candidates-proof.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python validation/visual28_chf_monthly_credit_candidates.py "$RUNNER_TEMP/snb-candidates.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snb-monthly-credit-candidates
+          path: ${{ runner.temp }}/snb-candidates.json
+          retention-days: 30
