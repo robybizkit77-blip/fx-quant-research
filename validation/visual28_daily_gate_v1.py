@@ -24,7 +24,8 @@ def previous_success(runs,get_jobs,day,current,afternoon_only=False):
         if r["id"]==current or r.get("head_branch")!="main" or not same_day(r,day):continue
         if afternoon_only and not in_afternoon(r,day):continue
         if r.get("status")!="completed" or r.get("conclusion")!="success":continue
-        if completed_persist(get_jobs(r["id"])):return r["id"]
+        js=get_jobs(r['id'])
+        if completed_persist(js) or any(j.get('name')=='visual28_request_pages' and j.get('status')=='completed' and j.get('conclusion')=='success' for j in js):return r['id']
     return None
 def api(path):
     req=urllib.request.Request("https://api.github.com/repos/"+REPO+path,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json","User-Agent":"FXQ daily acquisition guard","X-GitHub-Api-Version":"2022-11-28"})
@@ -52,7 +53,14 @@ def scheduled_decision(run,runs,get_jobs,current):
     if day.weekday()>=5 or local.time()<AFTERNOON:
         return False,None,"OUTSIDE_AFTERNOON_WINDOW"
     prior=previous_success(runs,get_jobs,day,current,afternoon_only=True)
-    return prior is None,prior,"ACQUIRE" if prior is None else "AFTERNOON_ALREADY_VERIFIED"
+    if prior is not None:return False,prior,"AFTERNOON_ALREADY_VERIFIED"
+    # Persistence succeeded but the final delivery did not. Reuse the locked
+    # checkpoint instead of downloading and updating all sources again.
+    for r in runs:
+        if r["id"]==current or r.get("head_branch")!="main" or not in_afternoon(r,day):continue
+        if r.get("status")=="completed" and r.get("conclusion")!="success" and completed_persist(get_jobs(r["id"])):
+            return False,r["id"],"RECOVER_PUBLICATION"
+    return True,None,"ACQUIRE"
 def main():
     if os.environ.get("GITHUB_REPOSITORY")!=REPO:raise RuntimeError("Repository identity")
     event=os.environ["GITHUB_EVENT_NAME"]
@@ -66,6 +74,8 @@ def main():
         run=api("/actions/runs/"+str(current))
         day=created_local(run).date()
         acquire,prior,reason=scheduled_decision(run,daily_runs(day),jobs,current)
-    with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("acquire="+str(acquire).lower()+"\n")
+    with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+        f.write("acquire="+str(acquire).lower()+"\n")
+        f.write("recover_publication_run="+(str(prior) if reason=="RECOVER_PUBLICATION" else "")+"\n")
     print("DAILY_GATE "+json.dumps({"event":event,"recovery":recovery,"acquire":acquire,"reason":reason,"previous_successful_persist_run":prior}))
 if __name__=="__main__":main()

@@ -154,6 +154,7 @@ jobs:
       actions: read
     outputs:
       acquire: ${{ steps.guard.outputs.acquire }}
+      recover_publication_run: ${{ steps.guard.outputs.recover_publication_run }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -177,7 +178,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check reviewed rate admission guards
-        run: python -m unittest validation.test_visual28_atomic_rates_v1 validation.test_visual28_daily_gate_v1 validation.test_visual28_ecb_fx_v1 validation.test_visual28_dxy_v1 validation.test_visual28_cross_v1 validation.test_visual28_cot_v1 validation.test_visual28_policy_decisions_v1 validation.test_visual28_fx_credit_review_v1 validation.test_visual28_asx_pricing_v1 validation.test_visual28_abs_reviewed_production_v1 validation.test_visual28_eurostat_revision_crosscheck_v1 validation.test_visual28_eurostat_reviewed_production_v1 validation.test_visual28_statsnz_cpi_v1 validation.test_visual28_statsnz_retail_v1 validation.test_visual28_statsnz_large_v1 validation.test_visual28_rbnz_batch_v1 validation.test_visual28_nz_completion_v1 -v
+        run: python -m unittest validation.test_visual28_atomic_rates_v1 validation.test_visual28_daily_gate_v1 validation.test_visual28_pages_delivery_v1 validation.test_visual28_ecb_fx_v1 validation.test_visual28_dxy_v1 validation.test_visual28_cross_v1 validation.test_visual28_cot_v1 validation.test_visual28_policy_decisions_v1 validation.test_visual28_fx_credit_review_v1 validation.test_visual28_asx_pricing_v1 validation.test_visual28_abs_reviewed_production_v1 validation.test_visual28_eurostat_revision_crosscheck_v1 validation.test_visual28_eurostat_reviewed_production_v1 validation.test_visual28_statsnz_cpi_v1 validation.test_visual28_statsnz_retail_v1 validation.test_visual28_statsnz_large_v1 validation.test_visual28_rbnz_batch_v1 validation.test_visual28_nz_completion_v1 -v
       - name: Install pinned browser test driver
         run: python -m pip install --disable-pip-version-check playwright==1.51.0
       - name: Verify protected current checkpoint and build without publication
@@ -1507,26 +1508,40 @@ jobs:
           echo "Private checkpoint rotated; stable download updated. No website published."
 
   visual28_request_pages:
-    needs: visual28_persist_checkpoint
-    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' && vars.FXQ_ENABLE_PUBLIC_UPDATES == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'persist') || (github.event_name == 'push' && (github.event.head_commit.message == 'Recover missed 2026-12-17 acquisition and admit reviewed bank decisions PR 131' || github.event.head_commit.message == 'Recover production with deterministic policy history PR 132' || github.event.head_commit.message == 'Replay all reviewed dependency admissions PR 135')))
+    needs: [visual28_daily_gate, visual28_persist_checkpoint]
+    if: always() && !cancelled() && needs.visual28_daily_gate.result == 'success' && (needs.visual28_persist_checkpoint.result == 'success' || needs.visual28_daily_gate.outputs.recover_publication_run != '') && github.repository == 'robybizkit77-blip/fx-quant-research' && github.ref == 'refs/heads/main' && vars.FXQ_ENABLE_PUBLIC_UPDATES == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'persist') || (github.event_name == 'push' && (github.event.head_commit.message == 'Recover missed 2026-12-17 acquisition and admit reviewed bank decisions PR 131' || github.event.head_commit.message == 'Recover production with deterministic policy history PR 132' || github.event.head_commit.message == 'Replay all reviewed dependency admissions PR 135')))
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 18
     permissions:
       contents: read
       actions: write
     env:
       GH_TOKEN: ${{ github.token }}
+      RECOVER_RUN: ${{ needs.visual28_daily_gate.outputs.recover_publication_run }}
     steps:
       - name: Request Pages explicitly after successful checkpoint persistence
         run: |
           set -euo pipefail
           lock=$(gh api "repos/$GITHUB_REPOSITORY/contents/validation/visual28_checkpoint_lock_v1.json?ref=main" --jq .content | base64 -d)
-          if [ "$(jq -er .run <<<"$lock")" != "$GITHUB_RUN_ID" ]; then
+          expected_run=${RECOVER_RUN:-$GITHUB_RUN_ID}
+          if [ "$(jq -er .run <<<"$lock")" != "$expected_run" ]; then
             echo "No newly rotated checkpoint from this run."
             exit 0
           fi
-          gh workflow run visual28-pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f acknowledge=true -f expected_run="$GITHUB_RUN_ID"
-          echo "PAGES_DISPATCH_ACCEPTED run=$GITHUB_RUN_ID"
+          since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run visual28-pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f acknowledge=true -f expected_run="$expected_run"
+          echo "PAGES_DISPATCH_ACCEPTED run=$expected_run"
+          title="Visual28 Pages checkpoint $expected_run"
+          pages_run=""
+          for attempt in $(seq 1 24); do
+            pages_run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow visual28-pages.yml --event workflow_dispatch --branch main --limit 30 --json databaseId,displayTitle,createdAt | jq -r --arg title "$title" --arg since "$since" '[.[] | select(.displayTitle==$title and .createdAt >= $since)] | sort_by(.createdAt) | last | .databaseId // empty')
+            [ -z "$pages_run" ] || break
+            sleep 5
+          done
+          test -n "$pages_run"
+          gh run watch "$pages_run" --repo "$GITHUB_REPOSITORY" --exit-status --interval 10
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$pages_run/jobs" --paginate --jq '.jobs[] | select(.name=="deploy" and .conclusion=="success") | .steps[] | select(.name=="Verify the actual public HTML equals the deployed file" and .conclusion=="success") | .number' | grep -Eq '^[0-9]+$'
+          echo "PAGES_DELIVERY_VERIFIED checkpoint=$expected_run pages_run=$pages_run"
 
   visual28_private_view:
     if: ${{ (github.event.repository.private == true || vars.FXQ_PUBLIC_DATA_APPROVED == 'true') && (inputs.mode == 'view' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'robybizkit77-blip/fx-quant-research') }}
