@@ -1,0 +1,25 @@
+name: Request guarded SNB 10Y production refresh PR150
+on:
+  push:
+    branches: ['publish/snb10-daily-150']
+    paths: ['.github/workflows/request-snb10-persist-150.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OWNER_ENABLED: ${{ vars.FXQ_ENABLE_PUBLIC_UPDATES }}
+      RIGHTS_APPROVED: ${{ vars.FXQ_PUBLIC_DATA_APPROVED }}
+    steps:
+      - name: Gate exact merged commit and official continuity/browser proof
+        run: |
+          set -euo pipefail
+          test "$OWNER_ENABLED" = true || test "$RIGHTS_APPROVED" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "4c8bdca36889fc624d74942133c533dbcee129b8"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50610917227" --jq .conclusion)" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/pulls/150" --jq .merge_commit_sha)" = "4c8bdca36889fc624d74942133c533dbcee129b8"
+          gh workflow run pricing-extended-acquisition-v2.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=persist
