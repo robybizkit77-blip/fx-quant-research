@@ -1,0 +1,23 @@
+name: Publish tested Macro editorial layer
+on:
+  push:
+    branches: [publish/editorial-macro-20261220]
+permissions:
+  contents: read
+  actions: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch exactly the tested canonical archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)" = "2b5344f1a33f97f1f5d6730e76b35863f69432f2"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/50687241469 --jq .conclusion)" = success
+          gh api "repos/$GITHUB_REPOSITORY/contents/validation/visual28_checkpoint_lock_v1.json?ref=main" --jq .content | base64 -d | jq -e '.run|tostring=="50611115642"'
+          gh workflow run visual28-pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f acknowledge=true -f expected_run=50611115642
+          sleep 5
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow visual28-pages.yml --limit 3 --json databaseId,status,conclusion,url,headSha
