@@ -1,0 +1,32 @@
+name: SNB direct monthly banking proof PR149 (isolated)
+on:
+  push:
+    branches: ['proof/snb-public-monthly-149-v2']
+    paths: ['.github/workflows/snb-public-monthly-proof-149.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check openpyxl==3.1.5 pypdf==5.9.0 xlrd==2.0.2
+      - name: Verify live source and synthetic monthly append on canonical checkpoint
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from validation.visual28_checkpoint_v1 import load_lock,acquire,checkpoint
+          lock=load_lock(Path('validation/visual28_checkpoint_lock_v1.json'))
+          archive=acquire(lock['run'],lock['artifact'],lock['zip_sha256'],os.environ['GH_TOKEN'],lock['release_tag'],lock['asset_name'])
+          raw,_=checkpoint(archive,lock['zip_sha256'],lock['html_sha256'])
+          Path(os.environ["RUNNER_TEMP"],"checkpoint.html").write_bytes(raw)
+          PY
+          python -m validation.visual28_snb_monthly_proof_v1 --html "$RUNNER_TEMP/checkpoint.html" --official
+      - run: python -m unittest validation.test_visual28_guarded_append_v1 validation.test_visual28_atomic_rates_v1 -v
