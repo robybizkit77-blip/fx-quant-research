@@ -1,0 +1,37 @@
+name: Discover authoritative Stats NZ calendar
+on:
+  push:
+    branches: ['proof/nz-calendar-20261220']
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: python -m pip install beautifulsoup4==4.13.4
+      - run: |
+          python - <<'PY'
+          from urllib.request import urlopen,Request
+          from urllib.parse import urljoin
+          from bs4 import BeautifulSoup
+          import json,re
+          url='https://www.stats.govt.nz/release-calendar/?stage=Live'
+          def fetch(u):
+              with urlopen(Request(u,headers={'User-Agent':'FXQuantResearch calendar verification/1.0 calendar contact GitHub robybizkit77-blip'}),timeout=30) as r:
+                  return r.read(12000001)
+          doc=BeautifulSoup(fetch(url),'html.parser')
+          obj=json.loads(doc.select_one('#pageViewData')['data-value'])
+          print('PAGE_KEYS',list(obj))
+          for k,v in obj.items():
+              if k not in ('Content','OtherPublications'): print('KEY',k,str(v)[:450])
+          for tag in doc.select('script[src]'):
+              path=tag['src']
+              if not re.search(r'dist/js/(?:parts/)?(?:app|main|manifest)\.js',path): continue
+              raw=fetch(urljoin(url,path)).decode('utf-8','replace')
+              print('JS_FILE',path,len(raw))
+              for pattern in [r'(?i)\.ics',r'(?i)icalendar',r'(?i)releasecalendar',r'(?i)release-calendar',r'(?i)calendarfile',r'(?i)upcomingreleases']:
+                  hits=list(re.finditer(pattern,raw))
+                  print('PATTERN',pattern,'COUNT',len(hits))
+                  for m in hits[:18]:print('JS_HIT',raw[max(0,m.start()-160):m.start()+190])
+          PY
