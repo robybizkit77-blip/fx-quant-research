@@ -48,7 +48,14 @@ jobs:
           (p/'results.json').write_text(json.dumps(results,indent=2))
           print(json.dumps(results,indent=2))
           PY
+      - name: Reconcile original FSO and SECO histories
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install openpyxl
+          python -m validation.visual28_chf_housing_source_contract_v1 --out impi-route-evidence/housing-audit.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: impi-official-route-evidence
           path: impi-route-evidence/
