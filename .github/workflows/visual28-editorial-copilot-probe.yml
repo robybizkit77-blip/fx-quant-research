@@ -1,19 +1,15 @@
 name: FX Quant - selective editorial draft proof
 on:
-  workflow_dispatch:
-    inputs:
-      included_credit_only:
-        description: "Confirm Copilot paid use disabled / hard budget zero"
-        type: boolean
-        default: false
-        required: true
+  push:
+    branches: [proof/editorial-delta-retest-20261220]
+    paths: ['.github/workflows/visual28-editorial-copilot-probe.yml']
 permissions: {}
 concurrency:
   group: visual28-editorial-copilot-probe
   cancel-in-progress: false
 jobs:
   probe:
-    if: github.repository == 'robybizkit77-blip/fx-quant-research' && inputs.included_credit_only == true && github.run_attempt == 1
+    if: github.repository == 'robybizkit77-blip/fx-quant-research' && github.event.head_commit.message == 'Run one revised included-credit editorial proof' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
