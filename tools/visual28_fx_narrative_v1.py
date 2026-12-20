@@ -31,7 +31,7 @@ macroPilotRule=function(c,area,family,r,asOf){
    return fxqPriorCHFRuleV1(c,area,family,r,asOf);
  const hold=m18SeasonalityHold.CHF[r.id];
  try{
-  delete m18SeasonalityHold.CHF[r.id];
+  if(hold!==undefined)m18SeasonalityHold.CHF[r.id]=null;
   return {...fxqPriorCHFRuleV1(c,area,family,{...r,unit:cert.unit},asOf),sourceReview:'FSO reviewed current vintage 2026-12-20; not first-release PIT'};
  }finally{if(hold!==undefined)m18SeasonalityHold.CHF[r.id]=hold;}
 };
