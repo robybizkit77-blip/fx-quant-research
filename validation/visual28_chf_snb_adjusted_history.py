@@ -61,27 +61,39 @@ def parse(raw, year, quarter):
     assert len(header)==1, "three month labels not found"
     header=header[0]
     matches=list(MONTH_RE.finditer(header))
-    # M1 has values in all monthly cells, establishes their right edges.
-    anchors=[v.end() for v in NUM.finditer(ref)][-3:]
-    assert len(anchors)==3 and min(b-a for a,b in zip(anchors, anchors[1:]))>=4
-    for hit,anchor in zip(matches,anchors):
-        assert abs(hit.end()-anchor)<=6, "month/column alignment"
-    def cell(line, anchor):
-        hits=[v for v in NUM.finditer(line) if abs(v.end()-anchor)<=2]
-        assert len(hits)<=1, "ambiguous cell"
-        if not hits:
-            return None
-        return float(hits[0].group().replace("−","-").replace("–","-"))
+    # PDF layout inserts different spacing for proportional negative values in
+    # M1. Use the actual month headers plus the five historical cells on each
+    # credit row, never the number of available months to infer dates.
+    header_ends=[h.end() for h in matches]
+    stride=header_ends[1]-header_ends[0]
+    assert 8<=stride<=16 and abs(header_ends[2]-header_ends[1]-stride)<=1
+    def cellmap(line):
+        nums=list(NUM.finditer(line))
+        assert 5<=len(nums)<=8, "unexpected historical/monthly column count"
+        history=nums[:5]
+        offset=history[-1].end()-(header_ends[0]-stride)
+        assert abs(offset)<=8, "historical anchor outside table"
+        anchors=[x+offset for x in header_ends]
+        cells=[None,None,None]
+        for n in nums[5:]:
+            hits=[j for j,a in enumerate(anchors) if abs(n.end()-a)<=2]
+            assert len(hits)==1, ("unassigned numeric monthly cell",line)
+            j=hits[0]
+            assert cells[j] is None, "duplicate numeric monthly cell"
+            cells[j]=float(n.group().replace("−","-").replace("–","-"))
+        return cells
+    bank_cells=cellmap(b)
+    mortgage_cells=cellmap(m)
     rows={}
     prev=-1
-    for hit,anchor in zip(matches,anchors):
+    for j,hit in enumerate(matches):
         month=MONTHS.index(hit.group())+1
         # Latest reference month cannot be later than quarter publication month.
         y=year-1 if month>quarter*3 else year
         seq=y*12+month
         assert seq>prev and (year*12+quarter*3)-seq<=5, "invalid header chronology"
         prev=seq
-        rows[f"{y:04}-{month:02}"]=[cell(b,anchor),cell(m,anchor)]
+        rows[f"{y:04}-{month:02}"]=[bank_cells[j],mortgage_cells[j]]
     actual={k:v for k,v in rows.items() if None not in v}
     if (year,quarter) in KNOWN:
         assert actual==KNOWN[year,quarter], (year,quarter,"official manual check mismatch",actual)
