@@ -58,8 +58,22 @@ jobs:
               'USD': 'Nella finestra comune, il biennale E il decennale salgono; il decennale sale di più e la curva si irripidisce. Il rendimento reale e il breakeven hanno date diverse, non scomporre il decennale.',
               'CHF': 'Il decennale più recente SCENDE rispetto al valore della precedente finestra comune. Il biennale NON è aggiornato. Non è possibile valutare la variazione della curva corrente o il differenziale contemporaneo. La curva della vecchia finestra si era appiattita.',
               'JPY': 'Il rialzo è stato deliberato, ma non ancora efficace alla data dell’archivio. I futures precedono la decisione, non documentano la reazione né rappresentano attese ufficiali della banca centrale.'}
+          # Add dated demand and price evidence so implications and counterproof are economic, not generic.
+          selected={'USD':['Consumi reali','Sussidi disoccupazione iniziali','Permessi edilizi'],
+                    'CHF':['PIL reale · crescita trimestrale standard','CPI prodotti domestici YoY','Produzione industriale'],
+                    'JPY':['Consumi reali famiglie · variazione annua','Salari reali · crescita annua','CPI servizi YoY']}
+          facts['economic_context']={}
+          for c,names in selected.items():
+              rows={r['label']:r for r in e['macro'][c]}
+              facts['economic_context'][c]=[]
+              for name in names:
+                  row=rows[name]
+                  obs=row['observations'][-4:]
+                  assert len(obs)>=2 and obs[-1][0]==row['last_date']
+                  assert obs[-1][1]==row['last_value']
+                  facts['economic_context'][c].append({'indicator':name,'unit':row['unit'],'frequency':row['frequency'],'observations':obs})
           pathlib.Path('facts.json').write_text(json.dumps(facts,ensure_ascii=False,indent=2))
-          prompt='''Scrivi un breve commento editoriale in italiano da Senior Global Macro Strategist per FX Quant Research. Usa esclusivamente le evidenze e i verified_comparisons: sono verificati, non invertirne la direzione e non aggiungere fatti assenti. Distinguere osservazione, ipotesi e controprova. Niente cifre, formule, punteggi, causalità certe, frasi seriali o trade. Per USD descrivi entrambe le scadenze e quale si muove di più; non sommare rendimenti e breakeven di date diverse. Per CHF afferma che il decennale è sceso rispetto alla precedente finestra e che il biennale è arretrato; non dedurre la curva corrente. Per JPY distingui annuncio, efficacia differita e futures precedenti, non chiamarli attese ufficiali. Rendi le implicazioni concrete e condizionali. Nessun accesso a file, strumenti o rete. Rispondi esattamente nove righe, senza markdown, nel formato valuta|campo|testo; ogni testo tra venti e trecentocinquanta caratteri. Chiavi: USD|lettura, USD|implicazione, USD|controprova, CHF|lettura, CHF|implicazione, CHF|controprova, JPY|lettura, JPY|implicazione, JPY|controprova. EVIDENZE:\n'''
+          prompt='''Sei l'analista senior italiano di FX Quant Research. Scrivi un commento leggibile da un trader, non un riepilogo del motore. Usa solo dati qui sotto, rispettando verified_comparisons e date. Ogni lettura descrive il fatto e la direzione; ogni implicazione spiega un canale economico concreto, non inventare flussi, cause, prezzi o correlazioni; ogni controprova nomina un dato o mercato osservabile, direzione e conseguenza sulla tesi. Non chiamare una mancanza di dati una controprova. Stile narrativo naturale, senza prefissi Osservazione/Ipotesi/Controprova né numeri nel testo. Evita gergo ibrido come differenziale termico, differenziale temporale, segnale netto, orizzonte opposto, prezzo secondario di curva; usa differenziale di rendimento, curva dei rendimenti e, soltanto se pertinente, premio a termine. Non confondere tasso di crescita YoY negativo con calo mensile. USD: rendimenti governativi breve e lungo salgono, il lungo di più; collega il costo del finanziamento agli ultimi consumi e permessi, senza determinare da ciò la direzione del dollaro; verifica futura differenziali relativi e domanda. CHF: il decennale è sceso rispetto alla precedente finestra e il biennale è arretrato; non dedurre la curva corrente né la direzione del franco. Collega in modo condizionale la frenata del PIL o della produzione e il ruolo dei prezzi domestici; osserva il nuovo biennale e una conferma sulla domanda. JPY: il rialzo è annunciato, non ancora efficace alla data dell'archivio; i futures precedono la decisione, non sono previsioni ufficiali e non dimostrano la reazione all'annuncio. Collega salari reali e consumi a/a; indica quale evoluzione di spesa o prezzi dei servizi metterebbe in dubbio ulteriori rialzi. Nessuna previsione certa, trade, cifre o accesso a strumenti. Rispondi esattamente nove righe, niente markdown, formato valuta|campo|testo; ciascun testo fra venti e quattrocentocinquanta caratteri. Chiavi: USD|lettura, USD|implicazione, USD|controprova, CHF|lettura, CHF|implicazione, CHF|controprova, JPY|lettura, JPY|implicazione, JPY|controprova. EVIDENZE:\n'''
           pathlib.Path('prompt.txt').write_text(prompt+json.dumps(facts,ensure_ascii=False,separators=(',',':')))
           PY
       - name: Install official CLI without repository access token
@@ -91,8 +105,9 @@ jobs:
               assert field in {'lettura','implicazione','controprova'}
               assert field not in answer.setdefault(currency,{})
               value=value.strip()
-              assert 20<=len(value)<=350
+              assert 20<=len(value)<=450
               assert not re.search(r'\d|punteggio|score|z-score|velocità normalizzata',value,re.I)
+              assert not re.search(r'differenziale termico|differenziale temporale|orizzonte opposto|prezzo secondario di curva|^(osservazione|ipotesi|controprova)\s*:',value,re.I)
               answer[currency][field]=value
           assert set(answer)=={'USD','CHF','JPY'}
           assert all(set(row)=={'lettura','implicazione','controprova'} for row in answer.values())
@@ -102,6 +117,11 @@ jobs:
           assert re.search(r'sces|scend|diminui|arretr|calat|calo|flession|riduz|ridott',ch)
           assert re.search(r'biennale|breve',ch)
           assert re.search(r'arretrat|datat|non.*aggiornat|meno recente|precedente|manca',ch)
+          # Regression filters are lexical only; semantic review remains separate.
+          for c,pattern in {'USD':r'consum|permes|edilizi|finanziament|mutui','CHF':r'pil|produzion|domanda|prezz','JPY':r'salar|consum|spesa'}.items():
+              assert re.search(pattern,answer[c]['implicazione'],re.I),c+' missing economic transmission'
+          for c,pattern in {'USD':r'differenzial|consum|permes|edilizi','CHF':r'biennale|breve|domanda|produzion|pil','JPY':r'consum|spesa|servizi|salar'}.items():
+              assert re.search(pattern,answer[c]['controprova'],re.I),c+' missing observable counterproof'
           pathlib.Path('candidate.json').write_text(json.dumps(answer,ensure_ascii=False,indent=2))
           PY
           {
