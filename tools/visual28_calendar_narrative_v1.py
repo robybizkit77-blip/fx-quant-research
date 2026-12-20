@@ -5,6 +5,17 @@ from tools.visual28_calendar_feed_v1 import apply_feed
 JS=r"""
 function fxqCalendarDriverV1(r){
  const e=r[3],cat=r[10],c=r[2];
+ if(/PCE/i.test(e))return 'Per gli Stati Uniti il test è doppio: separare prezzi core e spesa reale. Prezzi persistenti con consumi in frenata renderebbero più difficile la scelta della Fed.';
+ if(/PIL|conti nazionali/i.test(e))return 'Distinguere consumi e investimenti dalle scorte e dal commercio. Un dato sostenuto dalle scorte non conferma necessariamente una domanda privata robusta.';
+ if(/verbali|sintesi delle opinioni|discussione di politica monetaria/i.test(e))return 'Cercare un cambiamento nelle condizioni richieste per la prossima decisione. Un verbale può descrivere una riunione passata senza modificare le attese odierne.';
+ if(/permessi edilizi|prezzi nuove abitazioni/i.test(e))return 'Il settore abitativo è sensibile al credito: distinguere intenzioni di costruzione, attività reale e prezzi. Una singola pubblicazione non basta per dichiarare una svolta.';
+ if(/indicatori occupazionali|occupazione dipendente|mercato del lavoro|disoccupazione|payroll/i.test(e))return 'Il numero degli occupati va letto insieme a ore, salari e partecipazione, quando disponibili. Un aumento della disoccupazione può dipendere anche da più persone in cerca di lavoro.';
+ if(/prezzi alla produzione|PPI|prezzi materie prime/i.test(e))return 'La trasmissione dai costi delle imprese ai prezzi finali dipende da margini, domanda e composizione. Non trattare automaticamente il PPI come un segnale equivalente al CPI.';
+ if(/CPI|indici selezionati dei prezzi|costi della vita/i.test(e))return 'Separare beni, servizi e componenti volatili. Conta soprattutto se la pressione interna persiste e se cambia il percorso monetario, non soltanto il dato complessivo.';
+ if(/vendite al dettaglio|pagamenti elettronici/i.test(e))return 'Distinguere la spesa nominale dai volumi reali e dalle revisioni. Un aumento dei pagamenti può riflettere prezzi più elevati anziché maggiore domanda.';
+ if(/bilancia commerciale|bilancia dei pagamenti/i.test(e))return 'Separare esportazioni e importazioni, quantità e prezzi. Il miglioramento del saldo dovuto al calo delle importazioni può segnalare debolezza domestica, non maggiore competitività.';
+ if(/riserve|base monetaria|massa monetaria/i.test(e))return 'Distinguere movimenti del bilancio, cambi di valutazione e liquidità effettiva. Un aumento delle riserve non dimostra da solo che il credito all’economia stia accelerando.';
+ if(/finanze pubbliche/i.test(e))return 'Distinguere indebitamento, entrate e spese. Una maggiore offerta di debito può agire sui rendimenti lunghi anche senza modificare le attese della banca centrale.';
  if(cat==='decisione')return 'Conta la distanza tra decisione, guidance e percorso già incorporato nei tassi; un tasso invariato può comunque cambiare il pricing.';
  if(cat==='comunicazione')return 'Confrontare il messaggio con quello noto al momento della riunione: i verbali non sono necessariamente nuova informazione.';
  if(cat==='inflazione'){
@@ -34,11 +45,11 @@ function fxqCalendarDeskV1(priorities,events,today,coverage){
  const focus=same.map(r=>r[2]+' · '+r[3]).join('; ');
  const themes=[...new Set(same.map(fxqCalendarDriverV1))].join(' ');
  const sameTime=events.some(r=>r[0]===first[0]&&/^\d\d:\d\d$/.test(r[1])&&events.some(q=>q!==r&&q[0]===r[0]&&q[1]===r[1]&&q[2]!==r[2]));
- const unknown=whole.some(r=>!/^\d\d:\d\d$/.test(r[1])||/indicativo|usuale|non verificato|riconfermare/i.test(r[12]||''));
+ const unknown=whole.some(r=>!/^\d\d:\d\d$/.test(r[1])||/orari[oa].*(indicativo|usuale|non verificato|riconfermare|da definire)/i.test(r[12]||''));
  const missing=same.some(r=>r[7]==null||r[7]==='');
- const body='Prossima giornata prioritaria registrata: '+day(first[0])+'. '+focus+'. '+themes+' '+(missing?'Consenso non verificato per almeno un evento: non possiamo quantificare la sorpresa né dire cosa sia già prezzato.':'Confrontare il dato con il consenso riportato, distinto dal pricing dei tassi.')+(unknown?' Uno o più orari richiedono riconferma.':'');
+ const body='La prossima giornata da osservare è '+day(first[0])+'. '+focus+'. '+themes+' '+(missing?'Non disponiamo di un consenso verificato per tutte le pubblicazioni: la lettura è condizionata al dato effettivo e alla risposta del mercato.':'Confrontare il dato con il consenso riportato, distinto dal pricing dei tassi.')+(unknown?' Uno o più orari richiedono riconferma.':'');
  const joint=cc.length>1?' Nella stessa giornata sono registrati catalizzatori per '+cc.join(', ')+': confrontare i due lati delle coppie, non attribuire tutto a una valuta.':'';
- const watch=[...new Set(same.map(fxqCalendarContextV1))].join(' ')+' Verificare tassi a 2 anni e differenziali, poi il cambio e la persistenza della reazione.'+joint+(sameTime?' Pubblicazioni contemporanee: il movimento non è attribuibile con certezza a un solo dato.':'')+' Il 10Y può riflettere anche crescita, inflazione e premio a termine. Nessun segnale operativo prima di una conferma.';
+ const watch=[...new Set(same.map(fxqCalendarContextV1))].join(' ')+' Verificare tassi a 2 anni e differenziali, poi il cambio e la persistenza della reazione.'+joint+(sameTime?' Pubblicazioni contemporanee: il movimento non è attribuibile con certezza a un solo dato.':'')+' Il 10Y può riflettere anche crescita, inflazione e premio a termine. Il calendario anticipa i catalizzatori, non il loro esito.';
  return {title:same.length>1?'Catalizzatori della prossima giornata':'Il prossimo test · '+first[3],body,watch};
 }
 """
