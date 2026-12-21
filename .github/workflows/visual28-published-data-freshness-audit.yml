@@ -1,0 +1,73 @@
+name: Audit published data freshness (read only)
+on:
+  push:
+    branches: [audit/published-data-freshness-20261221]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare verified publication with acquired source candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lock=validation/visual28_checkpoint_lock_v1.json
+          gh release download "$(jq -r .release_tag "$lock")" --pattern "$(jq -r .asset_name "$lock")" --dir "$RUNNER_TEMP"
+          python - <<'PY'
+          import json, os, zipfile
+          from collections import Counter
+          from pathlib import Path
+          from validation.visual28_checkpoint_v1 import load_lock,checkpoint
+          from validation.visual28_continuity_v1 import read
+          lock=load_lock(Path('validation/visual28_checkpoint_lock_v1.json'))
+          archive=Path(os.environ['RUNNER_TEMP'])/lock['asset_name']
+          html,receipt=checkpoint(archive.read_bytes(),lock['zip_sha256'],lock['html_sha256'])
+          with zipfile.ZipFile(archive) as z:
+              name='acquisition_evidence/visual28.html'
+              assert name in z.namelist(),z.namelist()
+              assert z.getinfo(name).file_size<30_000_000
+              candidate=read(z.read(name))
+          published=read(html)
+          rows=[]
+          for c,series in published['macro'].items():
+              other=candidate['macro'][c]
+              assert len(series)==len(other),(c,len(series),len(other))
+              for idx,(p,q) in enumerate(zip(series,other)):
+                  assert p['label']==q['label'] and p.get('engine_series_id')==q.get('engine_series_id'),(c,idx)
+                  a,b=p['last_date'],q['last_date']
+                  status='newer_candidate' if b>a else 'published_newer' if a>b else 'same_latest_date'
+                  rows.append(dict(currency=c,index=idx,label=p['label'],frequency=p.get('frequency'),published=a,candidate=b,status=status,receipt=p.get('staging_update_receipt',{}).get('status'),candidate_receipt=q.get('staging_update_receipt',{}).get('status')))
+          assert len(rows)==1240
+          print('PUBLISHED_AUDIT_COUNTS',json.dumps(Counter(r['status'] for r in rows)))
+          for c in sorted(published['macro']):
+              sub=[r for r in rows if r['currency']==c]
+              print('PUBLISHED_AUDIT_COUNTRY',c,json.dumps(Counter(r['status'] for r in sub)))
+          for r in rows:
+              if r['status']=='newer_candidate':
+                  print('PUBLISHED_AUDIT_GAP',json.dumps(r,ensure_ascii=False))
+          for r in rows:
+              if r['frequency']=='daily' and r['published']<'2026-12-18':
+                  print('PUBLISHED_AUDIT_DAILY_LAG',json.dumps(r,ensure_ascii=False))
+          def walk(x, path):
+              if isinstance(x,dict):
+                  ds=x.get('dates')
+                  if isinstance(ds,list) and ds and isinstance(ds[-1],str):
+                      return [{'path':'.'.join(path),'last':ds[-1],'count':len(ds)}]
+                  return [r for k,v in x.items() for r in walk(v,path+[str(k)])]
+              return []
+          sections={k:walk(v,[k]) for k,v in published.items() if k!='macro'}
+          for k,v in sections.items():
+              if v:print('PUBLISHED_AUDIT_SECTION',k,json.dumps(v,ensure_ascii=False))
+          out=Path(os.environ['RUNNER_TEMP'])/'freshness-audit.json'
+          out.write_text(json.dumps({'checkpoint':lock,'rows':rows,'sections':sections},ensure_ascii=False,indent=2))
+          print('PUBLISHED_AUDIT_DONE',lock['release_tag'],len(rows))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: published-data-freshness-audit
+          path: ${{ runner.temp }}/freshness-audit.json
+          retention-days: 7
