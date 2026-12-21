@@ -27,4 +27,19 @@ const esc=s=>fxqPublicTextV1(s).replace""")
           "Classifica storica del '+day(fx29Archive.asOf)+' · fixing '+day(fx29Archive.p1)+' · rendimenti comuni G8 '+day(fx29Archive.rd)")
     patch("esc(day(s.last_date||book.raw.at(-1)?.[0]))","esc(fxqPublicPeriodV1(s.last_date||book.raw.at(-1)?.[0],s.frequency||e.freq))")
     patch("esc(day(last?.[0]))+(gap?","esc(fxqPublicPeriodV1(last?.[0],s.frequency||e.freq))+(gap?")
+    # Fixed UI labels only; preserve the distinction between an experimental model and verified data.
+    for old,new in (
+        ('Evidenze del motore macro','Evidenze macro'),
+        ('Il motore indica un vantaggio strutturale.','Il modello indica un vantaggio strutturale.'),
+        ('Stesso motore di Macro G8 e Banche Centrali.','Stesso modello di Macro G8 e Banche Centrali.'),
+        ('Dati e tesi del motore','Dati e ipotesi del modello'),
+        ('Motore macro · pilota di ricerca v2','Modello macro · ricerca sperimentale'),
+        ('Motore macro · punteggi e robustezza','Metodologia macro · punteggi e robustezza'),
+        ('serie percentili storica pubblicata dal motore.','serie storica dei percentili.'),
+        (r"x.source.replace(/;?\s*motore FX Quant/gi,'').trim()", 'fxqPublicTextV1(x.source)'),
+        (r"r.source.replace(/;?\s*motore FX Quant/gi,'').trim()", 'fxqPublicTextV1(r.source)'),
+    ):
+        # Some labels may already have been replaced by an earlier canonical module.
+        if old in s:
+            patch(old,new)
     return s.encode('utf-8')
