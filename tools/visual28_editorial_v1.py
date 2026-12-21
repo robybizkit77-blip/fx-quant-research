@@ -304,18 +304,27 @@ fxqCotReadV1=function(c,r,h,pair,proxy){
  const verified=fxqEditorialPriorCotReadV1(c,r,h,pair,proxy),e=fxqEditorialEditionV1;
  if(verified.title.startsWith('Posizionamento non riconciliato')||!e.cot[c])return verified;
  const v=e.cot[c],same=e.cot_archive_match&&r.m.date===e.cot_date;
- return {title:v.title,parts:[v.body],watch:v.watch+(same?'':' La rilevazione dei grafici è cambiata: il giudizio rimane quello dell’edizione precedente.')};
+ if(!same)return verified;
+ return {title:v.title,parts:[v.body],watch:v.watch};
 };
 const fxqEditorialPriorCotStoryV1=cotStory;
 cotStory=function(){
  const t=document.createElement('template');t.innerHTML=fxqEditorialPriorCotStoryV1();
  const e=fxqEditorialEditionV1,hero=t.content.querySelector('.cot-story');
  if(!hero)throw new Error('Editorial COT hero');
- const r=e.cot[state.cotCurrency],head=hero.querySelector('h2');
- if(r&&head&&!head.textContent.startsWith('Posizionamento non riconciliato')){
-  head.textContent=r.title;
+ const c=state.cotCurrency,r=e.cot[c],head=hero.querySelector('h2'),h=cotArchive[c],reading=cotArchiveReading(c);
+ const read=fxqCotReadV1(c,reading,h,referencePair[c],D.dxy?.history);
+ if(r&&head){
+  const valid=!read.title.startsWith('Posizionamento non riconciliato');
+  if(!valid){
+   head.textContent=read.title;
+   const watch=hero.querySelector('.cot-story-metrics + p');
+   if(watch)watch.textContent='Cosa monitorare. '+read.watch;
+  }else if(cotFreshness(reading.m)==='ultima rilevazione acquisita')head.textContent=read.title;
   const stamp=document.createElement('p');stamp.className='source fxq-edition-stamp';
-  stamp.textContent='Analisi della rilevazione '+fxqEditorialDateV1(e.cot_date)+' · '+(e.cot_archive_match?'Fotografia storica, non posizioni live.':'Archivio cambiato: lettura storica in attesa di revisione.');
+  const same=e.cot_archive_match&&reading.m.date===e.cot_date;
+  const a=h.dates.at(-2),b=h.dates.at(-1),days=(Date.parse(b)-Date.parse(a))/864e5;
+  stamp.textContent=valid?'Confronto fra rilevazioni '+fxqEditorialDateV1(a)+' e '+fxqEditorialDateV1(b)+' · '+(days<6||days>8?'Intervallo non settimanale. ':'')+(same?'Edizione del desk: fotografia storica.':'Lettura condizionata delle posizioni aggregate, non un’edizione firmata dal desk.'):'Date o variazioni non riconciliate; interpretazione sospesa.';
   hero.insertBefore(stamp,hero.querySelector('.cot-story-metrics'));
  }
  return t.innerHTML;
