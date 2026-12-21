@@ -113,7 +113,7 @@ function fxqMacroStampV1(c){
  const r=fxqCurrentMacroV1(c);
  if(!r)return fxqEditorialStampV1(c);
  const e=fxqEditorialEditionV1.current_macro;
- const periods=Object.entries(r.evidence).filter(([,v])=>v).map(([k,v])=>({growth:'PIL',inflation:'Prezzi',labour:'Lavoro'}[k]+' '+v.period));
+ const periods=Object.entries(r.evidence).filter(([,v])=>v).map(([k,v])=>({growth:'PIL',inflation:'Prezzi',labour:'Lavoro',demand:'Spesa',industry:'Industria/PMI'}[k]+' '+v.period));
  return 'Lettura condizionata ai dati dell’archivio '+e.as_of.split('-').reverse().join('/')+' · '+(periods.length?periods.join(' · '):'Copertura recente insufficiente')+'. Non è un’edizione firmata dal desk.';
 }
 function fxqEditorialTextV1(node,selector,value){
@@ -161,15 +161,20 @@ function fxqCurrentControlV1(){
  const inflationUp=collect('inflation',v=>v.change>tol), inflationDown=collect('inflation',v=>v.change< -tol);
  const inflationFlat=collect('inflation',v=>Math.abs(v.change)<=tol);
  const coverage=family=>collect(family,()=>true).length;
+ const spendingUp=collect('demand',v=>v.latest>tol),spendingDown=collect('demand',v=>v.latest< -tol);
+ const industryUp=collect('industry',v=>v.mode!=='pmi'&&v.latest>tol),industryDown=collect('industry',v=>v.mode!=='pmi'&&v.latest< -tol);
+ const surveys=collect('industry',v=>v.mode==='pmi');
+ const sectors=(clause('Spesa reale in crescita nei rispettivi periodi: ',spendingUp)+clause('Spesa reale in contrazione: ',spendingDown)+clause('Attività industriale in crescita: ',industryUp)+clause('Attività industriale in contrazione: ',industryDown)+clause('Indagine manifatturiera, da non confondere con la produzione: ',surveys)).trim();
+ const sectorImplication=spendingDown.length&&industryDown.length?' Il quadro mostra debolezza in entrambi i settori, senza dimostrare una contrazione sincronizzata.':spendingUp.length&&industryDown.length?' Il recupero della spesa in alcune economie non è una conferma di ripresa industriale generalizzata.':' Verificare che il movimento del PIL si estenda alla domanda e all’industria.';
  const macro=(clause('PIL reale in crescita: ',growth)+clause('In contrazione: ',contraction)+clause('Quasi fermo: ',stable)+clause('Crescita in decelerazione: ',slowing)+clause('Crescita in accelerazione: ',speeding)).trim();
  const prices=(clause('Inflazione annua in accelerazione: ',inflationUp)+clause('In rallentamento: ',inflationDown)+clause('Quasi invariata: ',inflationFlat)).trim();
  return {
   title:growth.length&&contraction.length?'Ciclo globale divergente: distinguere i paesi':'Il quadro globale va ricostruito dai dati più recenti',
   lead:'Lettura condizionata delle economie G8: le rilevazioni possono riferirsi a periodi e misure differenti. Non è un confronto quantitativo di forza relativa.',
-  macro:(macro||'Non è disponibile un confronto recente e verificabile del PIL.')+' Copertura PIL: '+coverage('growth')+'/8.',
+  macro:(macro||'Non è disponibile un confronto recente e verificabile del PIL.')+' Copertura PIL: '+coverage('growth')+'/8. '+(sectors||'I dati recenti della spesa e dell’industria sono insufficienti.')+sectorImplication,
   policy:(prices||'Non è disponibile un confronto recente e verificabile dei prezzi.')+' Copertura prezzi: '+coverage('inflation')+'/8. L’implicazione monetaria dipende anche da lavoro, salari e distanza dall’obiettivo; non attribuiamo una decisione alle banche centrali.',
   fx:'Il quadro macro non basta per individuare una valuta forte o debole. Serve una verifica di differenziali dei rendimenti, prezzo e posizionamento su date coerenti. La precedente tesi FX non viene riproposta come giudizio corrente.',
-  watch:[['Attività reale','Verificare se consumi e investimenti confermano i segnali del PIL.'],['Prezzi e lavoro','Confrontare persistenza dei prezzi, salari e disoccupazione prima di aggiornare la tesi monetaria.'],['Conferma di mercato','Confrontare 2Y, 10Y, cambio e COT sulle rispettive date; non assumere un nuovo orientamento operativo.']],
+  watch:[['Attività reale','Verificare se consumi, produzione e investimenti confermano i segnali del PIL sui rispettivi periodi.'],['Prezzi e lavoro','Confrontare persistenza dei prezzi, salari e disoccupazione prima di aggiornare la tesi monetaria.'],['Conferma di mercato','Confrontare 2Y, 10Y, cambio e COT sulle rispettive date; non assumere un nuovo orientamento operativo.']],
   date:m.as_of
  };
 }
