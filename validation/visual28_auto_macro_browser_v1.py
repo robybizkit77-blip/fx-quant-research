@@ -30,6 +30,10 @@ def check(path):
                     assert current and current["title"]==page.locator(".c2-open h2").inner_text()
                     assert current["fx"] in page.locator(".c2-open .c2-article").inner_text()
                     assert "Non è un’edizione firmata dal desk" in page.locator(".c2-open .c2-meta").inner_text()
+                    if flag in ["pricing_archive_match","curve_archive_match"]:
+                        page.evaluate("()=>{rv02.advanced=false;rv10UI.page='global';navigateSection('rates')}")
+                        assert page.evaluate("fxqCurrentRatesDateV1(null)") is not None
+                        assert "Lettura condizionata" in page.locator("article.rv10-summary .fxq-edition-stamp").first.inner_text()
                     page.evaluate("(f)=>{fxqEditorialEditionV1[f]=true;navigateSection('desk')}",flag)
                 assert page.locator(".c2-open h2").inner_text()==page.evaluate("fxqEditorialEditionV1.scope.control.title")
                 # Isolated simulation of an archive mismatch, not a new official data release.
@@ -62,6 +66,22 @@ def check(path):
                     assert bank["watch"] in hero.locator(".bv01-decision").inner_text(),c
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),c
 
+                page.evaluate("()=>{rv02.advanced=false;rv10UI.page='global';navigateSection('rates')}")
+                expected=page.evaluate("fxqRatesGlobalReadV1(fxqArchivedPricingDeskV1,fxqArchivedCurveDeskV1)")
+                hero=page.locator("article.rv10-summary").first
+                assert hero.locator("h2").inner_text()==expected["title"]
+                assert expected["text"] in hero.inner_text() and expected["pricing"] in hero.inner_text()
+                for c in ["USD","EUR","GBP","JPY","CHF","CAD","AUD","NZD"]:
+                    page.evaluate("(c)=>{state.ccy=c;rv10UI.page='country';navigateSection('rates')}",c)
+                    hero=page.locator("article.rv10-summary").first
+                    expected=page.evaluate("(c)=>{const g=fxqArchivedCurveDeskV1[c],q=fxqArchivedPricingDeskV1[c];return {p:fxqRatesPricingReadV1(q,g),curve:fxqRatesCurveReadV1(g,D.rates[c]),forward:fxqRatesForwardReadV1(pc09Series(c))}}",c)
+                    assert hero.locator("h2").inner_text()==expected["p"]["title"],c
+                    assert all(v in hero.inner_text() for v in [expected["p"]["text"],expected["p"]["link"],expected["curve"]["text"],expected["forward"]]),c
+                    assert "Lettura condizionata" in hero.locator(".fxq-edition-stamp").inner_text(),c
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),c
+                relative=page.evaluate("""()=>{state.spreadPair='EURUSD';const rows=matchedMarket('EURUSD'),stale=!rows.length||pairRatesStale('EURUSD',rows),expected=fxqEditorialPriorRatesPairV1('EURUSD',rows,stale),t=document.createElement('template');t.innerHTML=rv03Pair();return {expected,actual:t.content.querySelector('#rv03-relative > p')?.textContent};}""")
+                assert relative["expected"] in relative["actual"]
+                assert "Archivio " in relative["actual"]
                 assert page.evaluate("fxqEditorialEditionV1.current_macro.countries.NZD.holds.growth") is not None
                 page.evaluate("()=>navigateSection('calendar')")
                 assert page.locator(".desk-call").first.is_visible()
