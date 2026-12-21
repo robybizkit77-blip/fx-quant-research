@@ -1,10 +1,29 @@
 """Conservative editorial layer for the existing Rates & OIS main desk."""
 JS=r"""
-function fxqRatesCurveReadV1(g,r){
+function fxqRatesDateV1(d){return typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;}
+function fxqRatesRecentV1(d,asOf){return fxqRatesDateV1(d)&&fxqRatesDateV1(asOf)&&Date.parse(asOf)>=Date.parse(d)&&Date.parse(asOf)-Date.parse(d)<=7*864e5;}
+function fxqRatesCurveValidV1(g){return !!g&&g.status==='OK'&&fxqRatesDateV1(g.from)&&fxqRatesDateV1(g.to)&&g.from<g.to&&[g.delta_a_bp,g.delta_b_bp,g.spread_bp,g.spread_change_bp].every(Number.isFinite);}
+function fxqRatesSignV1(x){return x>.5?1:x<-.5?-1:0;}
+function fxqRatesCurveStateV1(g,asOf){
+ if(!fxqRatesCurveValidV1(g))return {valid:false,title:'Confronto governativo non disponibile'};
+ const a=fxqRatesSignV1(g.delta_a_bp),b=fxqRatesSignV1(g.delta_b_bp),d=fxqRatesSignV1(g.spread_change_bp),prior=fxqRatesSignV1(g.spread_bp-g.spread_change_bp),now=fxqRatesSignV1(g.spread_bp);
+ const shape=d>0?'irripidimento':d<0?'appiattimento':'pendenza quasi invariata';
+ const mode=a===1&&b===1?(d>0?'bear steepening (il lungo sale di più)':d<0?'bear flattening (il breve sale di più)':'rialzo quasi parallelo'):a===-1&&b===-1?(d>0?'bull steepening (il breve scende di più)':d<0?'bull flattening (il lungo scende di più)':'calo quasi parallelo'):a===0&&b===0?'rendimenti quasi invariati':a*b===-1?'breve e lungo in direzioni opposte':'una scadenza quasi stabile';
+ const crossing=prior>0&&now<0?'La curva passa da positiva a invertita.':prior<0&&now>0?'La curva torna positiva dopo l’inversione.':'';
+ const fresh=fxqRatesRecentV1(g.to,asOf||g.to);
+ const title=(fresh?'':'Lettura storica · ')+(a===0&&b===0?'Rendimenti quasi invariati':a===b?(a>0?'Rendimenti in rialzo':'Rendimenti in calo')+' · '+shape:a*b===-1?'Breve e lungo divergono · '+shape:(a===0?'Il lungo':'Il breve')+((a||b)>0?' sale':' scende')+' · '+shape);
+ return {valid:true,fresh,title,shape,mode,crossing};
+}
+function fxqRatesPricingWindowV1(q){
+ const arr=['3m','6m','12m'].map(k=>q?.nodes?.[k]);
+ return !!q?.weekly_comparison_verified&&arr.every(n=>n&&Number.isFinite(n.weekly_change_bp)&&fxqRatesDateV1(n.as_of)&&fxqRatesDateV1(n.weekly_reference)&&n.weekly_reference<n.as_of&&n.as_of===arr[0].as_of&&n.weekly_reference===arr[0].weekly_reference);
+}
+function fxqRatesCurveReadV1(g,r,asOf){
  const v=Number.isFinite, bp=x=>signed(x,1)+' pb', get=(s,d)=>s?.dates?.includes(d)?s.values[s.dates.indexOf(d)]:null;
- if(!g||g.status!=='OK'||![g.delta_a_bp,g.delta_b_bp,g.spread_bp,g.spread_change_bp].every(v))return {text:'Governativi: confronto 2Y/10Y non verificato.',watch:'Attendere dati della stessa seduta.'};
- const a=g.delta_a_bp,b=g.delta_b_bp,d=g.spread_change_bp, shape=Math.abs(d)<.5?'pendenza quasi invariata':d>0?'irripidimento':'appiattimento';
- const mode=a>0&&b>0?(d>.5?'bear steepening (il lungo sale di più)':d<-.5?'bear flattening (il breve sale di più)':'rialzo quasi parallelo'):a<0&&b<0?(d>.5?'bull steepening (il breve scende di più)':d<-.5?'bull flattening (il lungo scende di più)':'calo quasi parallelo'):'movimento misto o una scadenza stabile';
+ const state=fxqRatesCurveStateV1(g,asOf);
+ if(!state.valid)return {...state,text:'Governativi: confronto 2Y/10Y non verificato.',watch:'Attendere dati della stessa finestra.'};
+ const a=g.delta_a_bp,b=g.delta_b_bp,d=g.spread_change_bp;
+ const {shape,mode}=state;
  const lens=Math.abs(a)>Math.abs(b)+.5?'Il biennale si muove di più: verificare se le aspettative sui tassi ufficiali spiegano il movimento.':Math.abs(b)>Math.abs(a)+.5?'Il decennale si muove di più: non è sufficiente una spiegazione legata alla banca centrale.':'Le due scadenze si muovono di ampiezza simile.';
  const change=s=>{const x=get(s,g.from),y=get(s,g.to);return v(x)&&v(y)?100*(y-x):null;};
  const nom=change(r?.history10),real=change(r?.real),be=change(r?.breakeven),tp=change(r?.term_premium);
@@ -13,22 +32,22 @@ function fxqRatesCurveReadV1(g,r){
    long='Sulle stesse date: reale 10Y '+bp(real)+', breakeven '+bp(be)+'. '+(Math.abs(real)>Math.abs(be)+.5?'La componente reale si muove di più.':Math.abs(be)>Math.abs(real)+.5?'La compensazione per l’inflazione si muove di più.':'Movimenti di ampiezza simile.')+' Il breakeven include premi di rischio e liquidità, non solo inflazione attesa.';
  }
  if(v(tp))long+=' Stima del term premium: '+bp(tp)+' sulla stessa finestra; non è una terza componente da sommare al reale e al breakeven.';
- return {text:'Governativi: '+day(g.from)+'–'+day(g.to)+' ('+g.intervals+' intervalli comuni): 2Y '+bp(a)+', 10Y '+bp(b)+'. Pendenza 10Y meno 2Y: '+bp(g.spread_bp)+' ('+(g.spread_bp<0?'curva invertita':g.spread_bp>0?'curva positiva':'curva piatta')+'), variazione '+bp(d)+': '+shape+', '+mode+'. '+lens+' '+long,
+ return {...state,text:'Governativi: '+day(g.from)+'–'+day(g.to)+' ('+g.intervals+' intervalli comuni): 2Y '+bp(a)+', 10Y '+bp(b)+'. Pendenza 10Y meno 2Y: '+bp(g.spread_bp)+' ('+(fxqRatesSignV1(g.spread_bp)<0?'curva invertita':fxqRatesSignV1(g.spread_bp)>0?'curva positiva':'curva quasi piatta')+'), variazione '+bp(d)+': '+shape+', '+mode+'. '+(state.crossing?state.crossing+' ':'')+(!state.fresh?'Finestra storica rispetto all’archivio; non è una conferma corrente. ':'')+lens+' '+long,
  watch:'Un’inversione o una variazione della pendenza non dimostra una recessione. Controllare crescita, inflazione, premio a termine e domanda/offerta di duration, senza attribuire il movimento a un driver non misurato.'};
 }
-function fxqRatesPricingReadV1(q,g){
+function fxqRatesPricingReadV1(q,g,asOf){
  const v=Number.isFinite, nodes=q?.nodes||{}, arr=['3m','6m','12m'].map(k=>nodes[k]), moves=arr.map(n=>n?.weekly_change_bp);
- const comparable=!!q?.weekly_comparison_verified&&moves.every(v);
+ const comparable=fxqRatesPricingWindowV1(q),fresh=comparable&&fxqRatesRecentV1(arr[0].as_of,asOf||arr[0].as_of);
  const direct=comparable&&['OIS','FUTURES'].includes(q.kind);
- const up=comparable&&moves.every(x=>x>0),down=comparable&&moves.every(x=>x<0);
- const title=!comparable?'Repricing monetario da confermare':!direct?'Indicazioni del proxy, non repricing OIS':up?'Tassi impliciti in rialzo':down?'Tassi impliciti in calo':'Repricing non uniforme';
+ const up=comparable&&moves.every(x=>x>.5),down=comparable&&moves.every(x=>x<-.5),flat=comparable&&moves.every(x=>Math.abs(x)<=.5);
+ const title=(comparable&&!fresh?'Lettura storica · ':'')+(!comparable?'Repricing monetario da confermare':!direct?'Indicazioni del proxy, non repricing OIS':up?'Tassi impliciti in rialzo':down?'Tassi impliciti in calo':flat?'Tassi impliciti quasi invariati':'Repricing non uniforme');
  let link='Non attribuisco il movimento governativo al pricing senza una finestra comune e uno strumento confrontabile.';
- const same=direct&&g?.status==='OK'&&arr.every(n=>n.as_of===g.to&&n.weekly_reference===g.from);
+ const same=direct&&fresh&&fxqRatesCurveValidV1(g)&&arr.every(n=>n.as_of===g.to&&n.weekly_reference===g.from);
  if(same&&v(g.delta_a_bp)){
   const s=moves[1], y=g.delta_a_bp;
-  link=Math.abs(s)<.5||Math.abs(y)<.5?'Pricing a sei mesi e 2Y sulla stessa finestra, ma almeno un movimento è contenuto.':Math.sign(s)===Math.sign(y)?'Pricing a sei mesi e 2Y si muovono nella stessa direzione: riscontro coerente con le attese monetarie, non prova causale.':'Pricing a sei mesi e 2Y divergono: non attribuire il movimento esclusivamente alle attese monetarie.';
+  link=Math.abs(s)<=.5||Math.abs(y)<=.5?'Pricing a sei mesi e 2Y sulla stessa finestra, ma almeno un movimento è contenuto.':Math.sign(s)===Math.sign(y)?'Pricing a sei mesi e 2Y si muovono nella stessa direzione: riscontro coerente con le attese monetarie, non prova causale.':'Pricing a sei mesi e 2Y divergono: non attribuire il movimento esclusivamente alle attese monetarie.';
  }
- return {title,text:q?.narrative||'Pricing non validato.',link};
+ return {title,text:(q?.narrative||'Pricing non validato.')+(comparable&&!fresh?' Finestra storica rispetto all’archivio.':!comparable?' Confronto delle tre scadenze non omogeneo o non verificato.':''),link};
 }
 function fxqRatesForwardReadV1(s){
  const valid=Number.isFinite, last=s?.at(-1);
@@ -37,9 +56,9 @@ function fxqRatesForwardReadV1(s){
  const changes=[5,20].filter(n=>s.length>n&&valid(s.at(-1-n)[1])).map(n=>n+' intervalli osservati: '+signed(100*(last[1]-s.at(-1-n)[1]),1)+' pb dal '+day(s.at(-1-n)[0]));
  return body+' '+(changes.length?changes.join('; ')+'.':'Confronti a 5 e 20 intervalli non disponibili.')+' Serie Eurex omogenea; non una previsione puntuale del tasso ufficiale.';
 }
-function fxqRatesGlobalReadV1(evidence,curves){
- const groups={};for(const [c,g] of Object.entries(curves))if(g?.status==='OK'&&[g.delta_a_bp,g.delta_b_bp,g.spread_change_bp].every(Number.isFinite)){
-  const k=day(g.from)+'–'+day(g.to);(groups[k]??=[]).push([c,g]);
+function fxqRatesGlobalReadV1(evidence,curves,asOf){
+ const groups={};for(const [c,g] of Object.entries(curves))if(fxqRatesCurveValidV1(g)){
+  const k=(!fxqRatesRecentV1(g.to,asOf||g.to)?'Finestra storica · ':'')+day(g.from)+'–'+day(g.to);(groups[k]??=[]).push([c,g]);
  }
  const list=Object.entries(groups).sort((a,b)=>b[1].length-a[1].length).map(([k,rs])=>{
   const by=(f,test)=>rs.filter(([,g])=>test(g[f])).map(([c])=>c);
@@ -50,10 +69,9 @@ function fxqRatesGlobalReadV1(evidence,curves){
  const pricingGroups={};
  for(const [c,q] of Object.entries(evidence)){
   const nodes=['3m','6m','12m'].map(k=>q?.nodes?.[k]);
-  if(!q?.weekly_comparison_verified||!nodes.every(n=>n&&Number.isFinite(n.weekly_change_bp)&&n.as_of&&n.weekly_reference))continue;
-  if(!nodes.every(n=>n.as_of===nodes[0].as_of&&n.weekly_reference===nodes[0].weekly_reference))continue;
+  if(!fxqRatesPricingWindowV1(q))continue;
   const kind=q.kind==='OIS'?'OIS':q.kind==='FUTURES'?'Futures':'Proxy o riferimenti secondari';
-  const key=kind+' · '+day(nodes[0].weekly_reference)+'–'+day(nodes[0].as_of);
+  const key=(!fxqRatesRecentV1(nodes[0].as_of,asOf||nodes[0].as_of)?'Finestra storica · ':'')+kind+' · '+day(nodes[0].weekly_reference)+'–'+day(nodes[0].as_of);
   const moves=nodes.map(n=>n.weekly_change_bp);
   (pricingGroups[key]??=[]).push([c,moves.every(v=>v>.5)?'rialzo diffuso':moves.every(v=>v<-.5)?'calo diffuso':moves.every(v=>Math.abs(v)<=.5)?'quasi invariati':'non uniforme']);
  }
@@ -89,13 +107,14 @@ def integrate_rates_narrative(out):
     if any(s.count(x)!=1 for x in [anchor,start,end,glob,globend]):raise ValueError('Canonical rates editorial anchors changed')
     i,j=s.index(start),s.index(end)
     s=s[:i]+"""   const q=evidence[c],g=curves[c],r=D.rates[c];
-   const p=fxqRatesPricingReadV1(q,g),curve=fxqRatesCurveReadV1(g,r);
-   title.textContent=p.title;
-   para(p.text);para(curve.text);para(p.link);para(fxqRatesForwardReadV1(pc09Series(c)));
+   const asOf=fxqEditorialEditionV1.current_macro?.as_of||fxqEditorialEditionV1.as_of;
+   const p=fxqRatesPricingReadV1(q,g,asOf),curve=fxqRatesCurveReadV1(g,r,asOf);
+   title.textContent=curve.valid?curve.title:p.title;
+   para(p.title+'. '+p.text);para(curve.text);para(p.link);para(fxqRatesForwardReadV1(pc09Series(c)));
    guide('Cosa monitorare',curve.watch+' Per il Forex confrontare il 2Y con quello dell’altra valuta e verificare la reazione del cambio sulla stessa finestra.');
 """+s[j:]
     i,j=s.index(glob),s.index(globend)
-    s=s[:i]+"""   const read=fxqRatesGlobalReadV1(evidence,curves);
+    s=s[:i]+"""   const read=fxqRatesGlobalReadV1(evidence,curves,fxqEditorialEditionV1.current_macro?.as_of||fxqEditorialEditionV1.as_of);
    title.textContent=read.title;
    para(read.text);para(read.pricing);
 """+s[j:]
