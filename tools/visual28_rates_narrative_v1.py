@@ -38,15 +38,27 @@ function fxqRatesForwardReadV1(s){
  return body+' '+(changes.length?changes.join('; ')+'.':'Confronti a 5 e 20 intervalli non disponibili.')+' Serie Eurex omogenea; non una previsione puntuale del tasso ufficiale.';
 }
 function fxqRatesGlobalReadV1(evidence,curves){
- const groups={};for(const [c,g] of Object.entries(curves))if(g.status==='OK'&&Number.isFinite(g.delta_a_bp)&&Number.isFinite(g.delta_b_bp)){
+ const groups={};for(const [c,g] of Object.entries(curves))if(g?.status==='OK'&&[g.delta_a_bp,g.delta_b_bp,g.spread_change_bp].every(Number.isFinite)){
   const k=day(g.from)+'–'+day(g.to);(groups[k]??=[]).push([c,g]);
  }
  const list=Object.entries(groups).sort((a,b)=>b[1].length-a[1].length).map(([k,rs])=>{
-  const up=rs.filter(([,g])=>g.delta_a_bp>0).map(([c])=>c),down=rs.filter(([,g])=>g.delta_a_bp<0).map(([c])=>c),flat=rs.filter(([,g])=>g.delta_a_bp===0).map(([c])=>c);
-  return k+': '+[down.length?'2Y in calo '+down.join(', '):'',up.length?'2Y in rialzo '+up.join(', '):'',flat.length?'2Y stabile '+flat.join(', '):''].filter(Boolean).join('; ')+'.';
+  const by=(f,test)=>rs.filter(([,g])=>test(g[f])).map(([c])=>c);
+  const describe=(title,f,tol)=>[by(f,v=>v>tol),by(f,v=>v< -tol),by(f,v=>Math.abs(v)<=tol)].map((ccys,i)=>ccys.length?title+' '+['in rialzo','in calo','quasi stabile'][i]+' '+ccys.join(', '):'').filter(Boolean).join('; ');
+  const shapes=[by('spread_change_bp',v=>v>.5),by('spread_change_bp',v=>v<-.5),by('spread_change_bp',v=>Math.abs(v)<=.5)].map((ccys,i)=>ccys.length?['irripidimento','appiattimento','pendenza quasi invariata'][i]+': '+ccys.join(', '):'').filter(Boolean).join('; ');
+  return k+': '+describe('2Y','delta_a_bp',.5)+'. '+describe('10Y','delta_b_bp',.5)+'. '+shapes+'.';
  });
- const q=Object.entries(evidence).filter(([,x])=>x.weekly_comparison_verified),primary=q.filter(([,x])=>['OIS','FUTURES'].includes(x.kind)),other=q.filter(([,x])=>!['OIS','FUTURES'].includes(x.kind));
- return {title:'Il breve e il lungo vanno letti su date omogenee',text:'Governativi, finestre archiviate: '+(list.length?list.join(' '):'nessuna curva comparabile.')+' Le finestre diverse non permettono una graduatoria G8 unica.',pricing:'Pricing, confronto settimanale omogeneo: '+(primary.map(([c])=>c).join(', ')||'nessun OIS/futures verificato')+'. '+(other.length?'Riferimenti proxy o secondari, separati: '+other.map(([c])=>c).join(', ')+'. ':'')+'Le date e gli strumenti non coincidono necessariamente: nessuna conclusione relativa senza confronto comune.'};
+ const pricingGroups={};
+ for(const [c,q] of Object.entries(evidence)){
+  const nodes=['3m','6m','12m'].map(k=>q?.nodes?.[k]);
+  if(!q?.weekly_comparison_verified||!nodes.every(n=>n&&Number.isFinite(n.weekly_change_bp)&&n.as_of&&n.weekly_reference))continue;
+  if(!nodes.every(n=>n.as_of===nodes[0].as_of&&n.weekly_reference===nodes[0].weekly_reference))continue;
+  const kind=q.kind==='OIS'?'OIS':q.kind==='FUTURES'?'Futures':'Proxy o riferimenti secondari';
+  const key=kind+' · '+day(nodes[0].weekly_reference)+'–'+day(nodes[0].as_of);
+  const moves=nodes.map(n=>n.weekly_change_bp);
+  (pricingGroups[key]??=[]).push([c,moves.every(v=>v>.5)?'rialzo diffuso':moves.every(v=>v<-.5)?'calo diffuso':moves.every(v=>Math.abs(v)<=.5)?'quasi invariati':'non uniforme']);
+ }
+ const pricing=Object.entries(pricingGroups).map(([label,rows])=>label+': '+rows.map(([c,d])=>c+' '+d).join(', ')+'.');
+ return {title:'Il breve e il lungo vanno letti su date omogenee',text:'Governativi, finestre archiviate: '+(list.length?list.join(' '):'nessuna curva comparabile.')+' Il 2Y è sensibile al repricing monetario; il 10Y incorpora anche crescita, inflazione, premio a termine e domanda di duration. Le variazioni non dimostrano quale driver domini.',pricing:'Pricing sulle tre scadenze: '+(pricing.length?pricing.join(' '):'nessun confronto omogeneo verificato.')+' OIS, futures e proxy non sono intercambiabili; finestre differenti non permettono una graduatoria G8 unica né probabilità di decisione.'};
 }
 function fxqRatesPairReadV1(pair,rows,stale){
  const a=pair.slice(0,3),b=pair.slice(3),last=rows.at(-1),first=last?rows.filter(p=>Date.parse(p[0])<=Date.parse(last[0])-7*864e5).at(-1):null;
