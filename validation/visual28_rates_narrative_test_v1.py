@@ -3,14 +3,17 @@ from pathlib import Path
 from tools.visual28_rates_narrative_v1 import JS,integrate_rates_narrative
 def main():
     import argparse
-    p=argparse.ArgumentParser();p.add_argument('--html',type=Path,required=True);a=p.parse_args()
-    base=a.html.read_bytes();out=integrate_rates_narrative(base)
-    for pat in [rb'<style[^>]*>.*?</style>',rb'<script[^>]*id="snapshot"[^>]*>.*?</script>',rb'data:image/[^\s"\']+']:
-        assert re.findall(pat,base,re.S)==re.findall(pat,out,re.S)
-    assert out.count(b'function fxqRatesCurveReadV1')==1
-    try: integrate_rates_narrative(out)
-    except ValueError: pass
-    else: raise AssertionError('duplicate insertion accepted')
+    p=argparse.ArgumentParser();p.add_argument('--html',type=Path);p.add_argument('--unit-only',action='store_true');a=p.parse_args()
+    if not a.unit_only and a.html is None:p.error('--html or --unit-only is required')
+    out=None
+    if not a.unit_only:
+        base=a.html.read_bytes();out=integrate_rates_narrative(base)
+        for pat in [rb'<style[^>]*>.*?</style>',rb'<script[^>]*id="snapshot"[^>]*>.*?</script>',rb'data:image/[^\s"\']+']:
+            assert re.findall(pat,base,re.S)==re.findall(pat,out,re.S)
+        assert out.count(b'function fxqRatesCurveReadV1')==1
+        try: integrate_rates_narrative(out)
+        except ValueError: pass
+        else: raise AssertionError('duplicate insertion accepted')
     test=r"""
 const assert=require('node:assert/strict'), signed=(x,n)=>(x>=0?'+':'')+x.toFixed(n),num=(x,n)=>x.toFixed(n),day=x=>x;
 const g={status:'OK',from:'2026-12-08',to:'2026-12-15',intervals:5,delta_a_bp:-17,delta_b_bp:-13,spread_bp:48,spread_change_bp:4};
@@ -31,10 +34,18 @@ assert.match(fxqRatesPairReadV1('EURUSD',[[g.from,10,1],[g.to,15,1.02]],false),/
 assert.match(fxqRatesPairReadV1('EURUSD',[[g.from,10,1],[g.to,15,.98]],false),/diverge/);
 assert.match(fxqRatesPairReadV1('EURUSD',[[g.from,10,1],[g.to,15,1.02]],true),/non conferma corrente/);
 assert.match(fxqRatesForwardReadV1([[g.to,3]]),/non disponibili/);
-assert.match(fxqRatesGlobalReadV1({AUD:{...q,kind:'PROXY FUTURES'}},{GBP:g}).pricing,/separati: AUD/);
-console.log('15 RATE NARRATIVE ASSERTIONS PASSED');
+const global=fxqRatesGlobalReadV1({AUD:{...q,kind:'PROXY FUTURES'},USD:{...q,kind:'OIS'},CAD:q},{GBP:g});
+assert.match(global.pricing,/Proxy o riferimenti secondari[^.]*AUD calo diffuso/);
+assert.match(global.pricing,/OIS[^.]*USD calo diffuso/);
+assert.match(global.pricing,/Futures[^.]*CAD calo diffuso/);
+assert.match(global.text,/2Y in calo GBP/);assert.match(global.text,/10Y in calo GBP/);assert.match(global.text,/irripidimento: GBP/);
+const split=fxqRatesGlobalReadV1({AUD:{...q,nodes:{...q.nodes,'6m':{...n,as_of:'2026-12-14'}}}},{GBP:g});
+assert.match(split.pricing,/nessun confronto omogeneo verificato/);
+assert.doesNotMatch(split.pricing,/AUD/);
+console.log('22 RATE NARRATIVE ASSERTIONS PASSED');
 """
     subprocess.run(['node','-e',JS.split('const fxqPriorRatesPairV1=')[0]+test],check=True)
+    if a.unit_only:return
     with tempfile.TemporaryDirectory() as d:
         for i,x in enumerate(re.findall(rb'<script(?:\s[^>]*)?>(.*?)</script>',out,re.S)):
             if not x.strip() or x.lstrip().startswith(b'{'):continue
