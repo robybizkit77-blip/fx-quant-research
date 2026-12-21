@@ -127,7 +127,7 @@ def check(path):
                     expected=page.evaluate("(k)=>fxqCurrentCrossTabReadV1(k,fxqCurrentCrossDateV1())",keys)
                     assert expected in page.locator("#page").inner_text(),route
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),route
-                page.evaluate("()=>{caView='fx';navigateSection('cross')}")
+                page.evaluate("()=>{caView='credit';navigateSection('cross')}")
                 assert page.evaluate("fxqCurrentCrossFXReadV1(fxqCurrentCrossDateV1())") in page.locator("#page").inner_text()
                 page.evaluate("()=>navigateSection('research')")
                 assert "Lettura condizionata" in page.locator(".desk-call").first.inner_text()
