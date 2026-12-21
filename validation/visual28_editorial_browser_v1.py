@@ -29,6 +29,11 @@ def check(path,screenshots=None):
                 page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(('http://127.0.0.1:','data:','blob:')) else r.abort())
                 page.goto(url+'#desk',wait_until='load')
                 page.locator('.c2-open').wait_for()
+                assert page.evaluate("fxqPublicTextV1('FRED · Motore FX Quant')")== 'FRED'
+                assert page.evaluate("fxqPublicTextV1('Motore FX Quant (fonte primaria non esposta)')")=='Fonte primaria non documentata'
+                assert page.evaluate("fxqPublicPeriodV1('2026-07-01','quarterly')")=='T3 2026'
+                assert page.evaluate("fxqPublicPeriodV1('2026-11-01','monthly')")=='11/2026'
+                assert page.evaluate("fxqPublicPeriodV1('2026-12-18','daily')")=='18/12/2026'
                 delivery=page.locator('#visual28-live-status.railfoot')
                 stamp=delivery.inner_text().removeprefix('Archivio ')
                 assert page.get_by_text('Archivio verificato · '+stamp,exact=True).count()==1
@@ -77,6 +82,18 @@ def check(path,screenshots=None):
                     assert 'nessun orientamento operativo corrente' in table.locator(':scope > p').inner_text()
                     assert date in table.locator('.over').inner_text()
                     assert page.locator('.fv21-strength.fx29-archived').count()==1
+                    archived=page.locator('.fv21-strength.fx29-archived')
+                    assert archived.is_hidden()
+                    assert page.locator('#fx-price-strength-v1').is_visible()
+                    assert page.locator('#fx-price-strength-v1').count()==1
+                    assert page.locator('.fx29-archived #fx-price-strength-v1').count()==0
+                    fold=archived.locator('xpath=..')
+                    fold.locator(':scope > summary').click()
+                    assert archived.is_visible()
+                    fold.locator(':scope > summary').click()
+                    assert archived.is_hidden()
+                    assert page.locator('article.fx30-subset').is_hidden()
+                    assert 'Ultimo prezzo dell’analisi' not in page.locator('.fv17-hold').inner_text()
                     for pair in pairs:
                         row=table.locator('tbody tr').filter(has=page.locator(f'[data-fv01-pair="{pair}"]'))
                         assert row.count()==1
@@ -96,6 +113,17 @@ def check(path,screenshots=None):
                     assert e['market'] in hero.inner_text()
                     assert e['price'] in hero.inner_text()
                     assert hero.locator('.fxq-edition-stamp').is_visible()
+                    if not page.evaluate("fv12Review().ok"):
+                        old=page.locator('article.fv01-hero.fx29-archived')
+                        assert old.count()==1 and old.is_hidden(),pair
+                        assert page.locator('article.fx30-subset').is_hidden(),pair
+                        assert hero.is_visible(),pair
+                        if pair=='EURUSD':
+                            details=old.locator('xpath=..')
+                            details.locator(':scope > summary').click()
+                            assert old.is_visible()
+                            details.locator(':scope > summary').click()
+                            assert old.is_hidden()
                     if screenshots and pair=='EURUSD':page.screenshot(path=str(screenshots/f'EURUSD-{width}.png'),animations='disabled')
                 for c in countries:
                     page.evaluate("(c)=>{state.cotCurrency=c;navigateSection('cot')}",c)
@@ -145,3 +173,4 @@ def check(path,screenshots=None):
         server.shutdown();server.server_close()
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('html',type=Path);p.add_argument('--screenshots',type=Path);a=p.parse_args();check(a.html,a.screenshots)
+

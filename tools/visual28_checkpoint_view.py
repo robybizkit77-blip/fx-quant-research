@@ -73,6 +73,8 @@ def create(raw_zip, lock):
     out, editorial_report = integrate_editorial(out, credit_context=credit_state.get('context'), checkpoint_date='-'.join(stamp.groups()))
     from tools.visual28_explorer_visibility_v1 import integrate_explorer_visibility
     out = integrate_explorer_visibility(out)
+    from tools.visual28_public_presentation_v1 import integrate_public_presentation
+    out = integrate_public_presentation(out)
     return out, {'editorial':editorial_report,'status':'PRIVATE_DOWNLOADABLE_VIEW','publication':False,'checkpoint':lock['release_tag'],'observations':receipt['observations_after'],'browser_contracts':len(config),'browser_refresh':False,'delivery':'VERIFIED_CHECKPOINT','rates_desk':rates_report,'pricing_desk':pricing_report,'sha256':sha(out)}
 
 def main():
@@ -85,3 +87,4 @@ def main():
     with a.output.open('xb') as f:f.write(out)
     print(json.dumps(report,ensure_ascii=False))
 if __name__=='__main__':main()
+
