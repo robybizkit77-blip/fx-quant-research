@@ -48,7 +48,12 @@ def check_http(url):
         page.locator('[data-rv10-page="global"]').click()
         hero=page.locator("article.rv10-summary").first
         need("dati archiviati" in (hero.locator(".over").text_content() or "").casefold(),"global archival label: "+str(hero.locator(".over").text_content()))
-        if edition:
+        rates_current=bool(edition and edition.get("current_macro") and not (edition["archive_match"] and edition["pricing_archive_match"] and edition["curve_archive_match"]))
+        if rates_current:
+            expected=page.evaluate("fxqRatesGlobalReadV1(fxqArchivedPricingDeskV1,fxqArchivedCurveDeskV1)")
+            need(hero.locator("h2").inner_text()==expected["title"] and expected["text"] in hero.inner_text() and expected["pricing"] in hero.inner_text(),"global current rates narrative")
+            need("/".join(reversed(edition["current_macro"]["as_of"].split("-"))) in hero.locator(".fxq-edition-stamp").inner_text(),"global rates checkpoint")
+        elif edition:
             need(hero.locator("h2").inner_text()==edition["rates"]["global"]["title"] and edition["rates"]["global"]["curve"] in hero.inner_text(),"global approved narrative")
         else:
             need("confronto settimanale omogeneo" in hero.inner_text(),"global narrative")
@@ -57,7 +62,13 @@ def check_http(url):
             hero=page.locator("article.rv10-summary").first
             need(c in (hero.locator(".over").text_content() or ""),"country routing "+c)
             text=hero.inner_text().casefold()
-            if edition:
+            if rates_current:
+                e=page.evaluate("(c)=>{const g=fxqArchivedCurveDeskV1[c],q=fxqArchivedPricingDeskV1[c];return {p:fxqRatesPricingReadV1(q,g),curve:fxqRatesCurveReadV1(g,D.rates[c]),forward:fxqRatesForwardReadV1(pc09Series(c))}}",c)
+                need(hero.locator("h2").inner_text()==e["p"]["title"],"current rates title "+c)
+                need(all(v in hero.inner_text() for v in [e["p"]["text"],e["curve"]["text"],e["p"]["link"],e["forward"]]),"current curve, pricing and forward narrative "+c)
+                rate_stamp=hero.locator(".fxq-edition-stamp").inner_text()
+                need("Lettura condizionata" in rate_stamp and "/".join(reversed(edition["current_macro"]["as_of"].split("-"))) in rate_stamp,"current rates checkpoint "+c)
+            elif edition:
                 e=edition["rates"][c]
                 need(hero.locator("h2").inner_text()==e["title"] and e["curve"] in hero.inner_text() and e["pricing"] in hero.inner_text(),"approved rates narrative "+c)
                 need("Analisi del " in hero.locator(".fxq-edition-stamp").inner_text(),"dated rates archive "+c)
