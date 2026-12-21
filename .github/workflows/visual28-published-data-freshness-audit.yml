@@ -62,6 +62,31 @@ jobs:
           sections={k:walk(v,[k]) for k,v in published.items() if k!='macro'}
           for k,v in sections.items():
               if v:print('PUBLISHED_AUDIT_SECTION',k,json.dumps(v,ensure_ascii=False))
+          # Inspect the final continuity receipt, not the pre-merge shadow candidate.
+          evidence=[]
+          for group, value in receipt.items():
+              if not isinstance(value,dict):continue
+              rr=value.get('rows')
+              if not isinstance(rr,list):continue
+              status=Counter(str(x.get('status',x.get('state','UNKNOWN'))) for x in rr if isinstance(x,dict))
+              print('SOURCE_GROUP',group,json.dumps(status),flush=True)
+              for x in rr:
+                  if not isinstance(x,dict):continue
+                  st=str(x.get('status',x.get('state','UNKNOWN')))
+                  c=x.get('currency',x.get('c'));i=x.get('site_index',x.get('i'))
+                  y={'group':group,'status':st,'currency':c,'index':i, 'reason':str(x.get('reason',''))[:240]}
+                  if c in published['macro'] and type(i)==int and 0<=i<len(published['macro'][c]):
+                      p=published['macro'][c][i]
+                      y.update(label=p['label'],published=p['last_date'],frequency=p.get('frequency'))
+                  for k in ('last_source_date','source_latest','latest','added','new','prospective_new','overlap','revised'):
+                      if k in x:y[k]=x[k]
+                  evidence.append(y)
+                  if any(q in st.upper() for q in ('BLOCK','UNAVAILABLE','REVIEW','FAIL','ERROR','PENDING')):
+                      print('SOURCE_BLOCK',json.dumps(y,ensure_ascii=False),flush=True)
+          print('SOURCE_RECEIPT_KEYS',json.dumps(sorted(receipt)),flush=True)
+          print('SOURCE_EVIDENCE_TOTAL',len(evidence),flush=True)
+          source_rows=Path(os.environ['RUNNER_TEMP'])/'source-evidence.json'
+          source_rows.write_text(json.dumps(evidence,ensure_ascii=False,indent=2))
           out=Path(os.environ['RUNNER_TEMP'])/'freshness-audit.json'
           out.write_text(json.dumps({'checkpoint':lock,'rows':rows,'sections':sections},ensure_ascii=False,indent=2))
           print('PUBLISHED_AUDIT_DONE',lock['release_tag'],len(rows))
@@ -69,5 +94,36 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: published-data-freshness-audit
-          path: ${{ runner.temp }}/freshness-audit.json
+          path: |
+            ${{ runner.temp }}/freshness-audit.json
+            ${{ runner.temp }}/source-evidence.json
           retention-days: 7
+  live_rates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install openpyxl
+      - name: Replay direct official daily yields on the exact current checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lock=validation/visual28_checkpoint_lock_v1.json
+          gh release download "$(jq -r .release_tag "$lock")" --pattern "$(jq -r .asset_name "$lock")" --dir "$RUNNER_TEMP"
+          python - <<'PY'
+          import copy,json,os,re
+          from pathlib import Path
+          from datetime import date
+          from validation.visual28_checkpoint_v1 import load_lock,checkpoint
+          from validation.visual28_continuity_v1 import read,links,REG
+          from validation.visual28_daily_yields_residual_v1 import acquire,promote,SPECS
+          lock=load_lock(Path('validation/visual28_checkpoint_lock_v1.json'))
+          html,receipt=checkpoint((Path(os.environ['RUNNER_TEMP'])/lock['asset_name']).read_bytes(),lock['zip_sha256'],lock['html_sha256'])
+          data=read(html); out=copy.deepcopy(data)
+          ev=acquire(data,date.fromisoformat('2026-12-21'))
+          for k,r in ev['rows'].items():print('LIVE_ROUTE',k,json.dumps(r),flush=True)
+          rows,report=promote(out,data,{'daily_yields_residual_v1':ev},links(html,data),json.loads(REG.search(html)[1]))
+          for r in report['rows']:print('LIVE_RATE',json.dumps(r,ensure_ascii=False),flush=True)
+          print('LIVE_RATES_RESULT',json.dumps({'verified':report['verified'],'added':report['added'],'public_modified':False}),flush=True)
+          PY
