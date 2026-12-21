@@ -34,7 +34,7 @@ def check_http(url):
         need(delivery.count()==1,"canonical archive delivery status")
         stamp=delivery.inner_text().removeprefix("Archivio ")
         need(len(stamp)==10 and stamp[2]=="/" and stamp[5]=="/","archive checkpoint date")
-        need("Archivio GitHub verificato "+stamp in (delivery.get_attribute("title") or ""),"archive provenance")
+        need("Archivio verificato "+stamp in (delivery.get_attribute("title") or "") and "osservazioni" not in delivery.get_attribute("title"),"public archive provenance without inventory")
         need(page.get_by_text("Archivio verificato · "+stamp,exact=True).count()==1,"current checkpoint note")
         need(page.get_by_text("Coerenza e aggiornamento · 6 dicembre",exact=True).count()==0,"obsolete freshness note")
         try:

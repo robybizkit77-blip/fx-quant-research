@@ -103,4 +103,73 @@ function rv10Table(){return""")
           "Livelli in %, variazioni settimanali in punti base. Seleziona una valuta per leggere le curve e il giudizio.</p><p class=\"rv03-sub\">'+esc(fxqGovDateStatusV1())+'</p>")
     patch("esc(rv03Date(g.last?.[0]))+'</small></td><td><b>'+esc(fxqPolicyDisplayV1(b).value)",
           "esc(rv03Date(g.last?.[0]))+'</small>'+(g.prev?'<small>Confronto dal '+esc(day(g.prev[0]))+'</small>':'')+'</td><td><b>'+esc(fxqPolicyDisplayV1(b).value)")
+
+    # Public source labels do not need internal catalogue/engine identifiers.
+    patch("book.spec.sourceIdentity||s.source_series_id||s.engine_series_id||'Identificativo da verificare',view.unit,book.raw.length+' osservazioni',",
+          "view.unit,")
+    patch("book.spec.sourceIdentity||s.source_series_id||s.engine_series_id,book.raw.length+' osservazioni',",
+          "v.unit,")
+    patch("+' · ID: '+(book.spec.sourceIdentity||s.source_series_id||s.engine_series_id||'da verificare')",
+          "")
+    patch("esc(fxqPublicTextV1(r.source))+' · '+esc(r.sid)+' · ultimo periodo disponibile ",
+          "esc(fxqPublicTextV1(r.source))+' · ultimo periodo disponibile ")
+    patch("Quotazioni della pipeline · movimenti e copertura G8","Quotazioni · movimenti e copertura G8")
+    patch("WANT/CAN del pilota:","WANT/CAN:")
+    patch("EVIDENZE QUANTITATIVE · PILOTA","EVIDENZE QUANTITATIVE")
+    patch("['WANT del pilota',","['WANT',")
+    patch("['CAN del pilota',","['CAN',")
+    patch(' · <a href="https://github.com/robybizkit77-blip/global-macro-fx-quant">Repository dati</a>','')
+    # The computation and its original diagnostic renderers stay in GitHub.
+    # Do not publish administrative panels in the customer-facing section markup.
+    anchor="// Prior integrations render before this extension. Render again using the"
+    patch(anchor,r"""const fxqPublicInternalTitlesV1=[
+ 'Robustezza del modello e copertura residua',
+ 'Confronto ricalibrazione · candidati di ricerca',
+ 'Audit copertura storica e archivio vintage',
+ 'Validazione storica · V301',
+ 'Validazione storica · V297',
+ 'Validazione storica esplorativa G8',
+ 'Audit integrato Giappone',
+ 'Metodologia macro · punteggi e robustezza',
+ 'Modello macro · ricerca sperimentale',
+ 'Modello precedente · diagnostica e riferimenti',
+ 'Audit qualità dati · credito G8',
+ 'Stabilità della classifica macro',
+ 'Sincronizzazione · fonti e controlli',
+ 'Copertura quantitativa · fonti alternative in verifica',
+ 'Dati e ipotesi del modello',
+ 'Stato sincronizzazione · ricerca'
+];
+const fxqPublicInternalLabelV1=t=>fxqPublicInternalTitlesV1.some(q=>String(t??'').trim().startsWith(q));
+function fxqPublicCustomerSectionV1(html){
+ const t=document.createElement('template');t.innerHTML=html;
+ for(const d of t.content.querySelectorAll('details')){
+  if(fxqPublicInternalLabelV1(d.querySelector(':scope > summary')?.textContent))d.remove();
+ }
+ for(const h of t.content.querySelectorAll('h2,h3')){
+  if(fxqPublicInternalLabelV1(h.textContent)){
+   const panel=h.closest('section.panel,article.panel,article.mv02-card');
+   if(panel&&panel.querySelector(':scope > h2,:scope > h3')===h)panel.remove();
+  }
+  if(h.textContent.trim()==='Affidabilità della tesi Forex'){
+   const panel=h.closest('section.panel');
+   if(panel){
+    for(const table of panel.querySelectorAll('table'))(table.closest('.table-wrap')||table).remove();
+    const p=panel.querySelector('p.note');
+    if(p)p.textContent=p.textContent.replace('Le tesi importate non si aggiornano automaticamente con i dati macro del frontend.','La tesi storica richiede una nuova verifica sui dati correnti.');
+   }
+  }
+ }
+ return t.innerHTML;
+}
+const fxqPublicPriorSectionV1=section;
+section=function(id){return fxqPublicCustomerSectionV1(fxqPublicPriorSectionV1(id));};
+"""+anchor)
+
+    # A concise user-facing archive date, not the pipeline inventory in the tooltip.
+    import re
+    pattern=r'(?<=title=")Archivio GitHub verificato (\d{2}/\d{2}/\d{4}) · [\d.]+ osservazioni · Aggiornamento tramite GitHub Actions; non in tempo reale\.'
+    s,n=re.subn(pattern,r'Archivio verificato \1 · Dati non in tempo reale.',s)
+    if n!=1:
+        raise ValueError('Public archive tooltip anchor changed')
     return s.encode('utf-8')
