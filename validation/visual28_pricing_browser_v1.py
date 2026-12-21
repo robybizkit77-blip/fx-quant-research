@@ -90,11 +90,25 @@ def check_http(url):
             hero=page.locator(".bv01-hero")
             need(hero.locator(".mv03-date").count()==1,"bank date label "+c)
             if edition:
-                e=edition["banks"][c]
-                need("Analisi del " in hero.locator(".mv03-date").inner_text(),"bank edition label "+c)
-                need(e["want"] in hero.locator(".bv01-drivers article").nth(0).inner_text(),"approved WANT "+c)
-                need(e["can"] in hero.locator(".bv01-drivers article").nth(1).inner_text(),"approved CAN "+c)
-                need(e["price"] in hero.locator(".bv01-drivers article").nth(2).inner_text(),"approved pricing "+c)
+                active=bool(edition.get("current_macro") and not (edition["archive_match"] and edition["pricing_archive_match"] and edition["curve_archive_match"]))
+                if active:
+                    e=page.evaluate("(c)=>fxqCurrentBankV1(c)",c)
+                    need(e is not None,"current bank reading available "+c)
+                    need(e["date"]==edition["current_macro"]["as_of"],"bank checkpoint binding "+c)
+                    stamp=hero.locator(".mv03-date").inner_text()
+                    need("Lettura condizionata" in stamp and "/".join(reversed(e["date"].split("-"))) in stamp,"current bank date "+c)
+                    need("non comunicato ufficiale" in stamp,"bank qualitative label "+c)
+                    need(e["title"]==hero.locator(".mv02-title").inner_text(),"current bank title "+c)
+                    need(e["want"] in hero.locator(".bv01-drivers article").nth(0).inner_text(),"current WANT "+c)
+                    need(e["can"] in hero.locator(".bv01-drivers article").nth(1).inner_text(),"current CAN "+c)
+                    need(e["price"] in hero.locator(".bv01-drivers article").nth(2).inner_text(),"current pricing "+c)
+                    need(e["watch"] in hero.locator(".bv01-decision").inner_text(),"current invalidation "+c)
+                else:
+                    e=edition["banks"][c]
+                    need("Analisi del " in hero.locator(".mv03-date").inner_text(),"bank edition label "+c)
+                    need(e["want"] in hero.locator(".bv01-drivers article").nth(0).inner_text(),"approved WANT "+c)
+                    need(e["can"] in hero.locator(".bv01-drivers article").nth(1).inner_text(),"approved CAN "+c)
+                    need(e["price"] in hero.locator(".bv01-drivers article").nth(2).inner_text(),"approved pricing "+c)
             else:
                 need("calcolo automatico" in hero.locator(".mv03-date").inner_text().casefold(),"bank automatic label "+c)
                 need(bank[c]["want"] in hero.locator(".bv01-drivers article").nth(0).inner_text(),"WANT alignment "+c)
