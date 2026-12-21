@@ -313,8 +313,25 @@ fxqRatesPairReadV1=function(pair,rows,stale){
  const r=fxqEditorialEditionV1.forex.pairs[String(pair).replace('/','')];
  return r?r.market+' '+r.price+' '+fxqEditorialStampV1('control',true)+' · Tassi e cambio: '+fxqEditorialWindowV1(r.window)+'.':fxqEditorialPriorRatesPairV1(pair,rows,stale);
 };
+function fxqCurrentFXDateV1(){
+ const e=fxqEditorialEditionV1;
+ if(e.archive_match&&e.pricing_archive_match&&e.curve_archive_match&&e.cot_archive_match)return null;
+ if(!e.current_macro?.as_of||fxqEditorialSignatureV1(null)!==fxqEditorialInitialV1.control)return null;
+ return e.current_macro.as_of;
+}
+function fxqFXCurrentStampV1(date){
+ return 'Lettura condizionata ai dati dell’archivio '+fxqEditorialDateV1(date)+' · Date dei fixing e dei tassi indicate nel testo; controlli di disponibilità al '+fxqEditorialDateV1(calendarToday())+'. Non è un’edizione firmata dal desk né una quotazione live.';
+}
+function fxqFXHistoricalStampV1(){
+ const e=fxqEditorialEditionV1;
+ if(!e.cot_archive_match)return 'Analisi del '+fxqEditorialDateV1(e.as_of)+' · Archivio COT differente: lettura storica, in attesa di revisione del desk.';
+ return fxqEditorialStampV1('control',true);
+}
+const fxqEditorialPriorPairOverviewReadV1=fxqPairOverviewReadV1;
 fxqPairOverviewReadV1=function(qs,ready){
- return fxqEditorialEditionV1.forex.overview+' '+(ready?'':'Non è disponibile una conferma operativa completa. ')+fxqEditorialStampV1('control',true);
+ const current=fxqCurrentFXDateV1();
+ if(current)return fxqEditorialPriorPairOverviewReadV1(qs,ready)+' '+fxqFXCurrentStampV1(current);
+ return fxqEditorialEditionV1.forex.overview+' '+(ready?'':'Non è disponibile una conferma operativa completa. ')+fxqFXHistoricalStampV1();
 };
 // Reuse the existing 28-row table. When the integrated G8 model is held,
 // do not carry the archived LONG/SHORT orientation into the reviewed edition.
@@ -327,12 +344,13 @@ fv01Overview=function(b,qs){
  const card=t.content.querySelector('article.fx29-archived:not(.fv21-strength)');
  if(!card)throw new Error('Editorial overview table missing');
  const e=fxqEditorialEditionV1,rows=[...card.querySelectorAll('tbody tr')];
- const changed=!e.archive_match||!e.pricing_archive_match||!e.curve_archive_match||fxqEditorialSignatureV1(null)!==fxqEditorialInitialV1.control;
+ const current=fxqCurrentFXDateV1(),book=current?fxCurrentCountryBook():null;
+ const changed=!e.archive_match||!e.pricing_archive_match||!e.curve_archive_match||!e.cot_archive_match||fxqEditorialSignatureV1(null)!==fxqEditorialInitialV1.control;
  if(rows.length!==28)throw new Error('Editorial overview incomplete');
  card.classList.add('fxq-editorial-pairs');
- fxqEditorialTextV1(card,'.over',(changed?'Edizione precedente · ':'Edizione del desk · ')+fxqEditorialDateV1(e.as_of));
+ fxqEditorialTextV1(card,'.over',current?'Lettura condizionata · '+fxqEditorialDateV1(current):(changed?'Edizione precedente · ':'Edizione del desk · ')+fxqEditorialDateV1(e.as_of));
  fxqEditorialTextV1(card,'h2','Le 28 coppie — analisi del desk');
- fxqEditorialTextV1(card,':scope > p',fxqEditorialStampV1('control',true)+' Il modello multifattoriale G8 non è completo: nessun orientamento operativo corrente. Le finestre dei tassi variano per coppia; apri il dettaglio per la tesi macro e i grafici.');
+ fxqEditorialTextV1(card,':scope > p',(current?fxqFXCurrentStampV1(current):fxqFXHistoricalStampV1())+' Il modello multifattoriale G8 non è completo: nessun orientamento operativo corrente. Le finestre dei tassi variano per coppia; apri il dettaglio per la tesi macro e i grafici.');
  const headers=card.querySelectorAll('thead th');
  headers[1].textContent='Date di riferimento';headers[3].textContent='Cosa monitorare';
  const seen=new Set();
@@ -341,20 +359,28 @@ fv01Overview=function(b,qs){
   if(!r||seen.has(pair))throw new Error('Editorial overview pair identity');
   seen.add(pair);
   const orient=row.querySelector('.fx28-orient'),label=document.createElement('strong'),date=document.createElement('small');
-  label.textContent='Tassi: '+fxqEditorialWindowV1(r.window);
-  date.textContent='Fixing: '+fxqEditorialDateV1(r.fixing);
+  let read=r;
+  if(current){
+   const q=fxCurrentPairEvidence(pair,book),x=fx11Assess(q,calendarToday());
+   read=fxqEditorialPriorPairReadV1(q,x,{ok:false},fx26Bilateral(pair));
+   label.textContent=x.validMarket&&q.w?.last?.[0]?'Tassi: '+fxqEditorialDateV1(q.w.last[0]):'Tassi: confronto non validato';
+   date.textContent=x.fxOK&&q.m?.last?.[0]?'Fixing: '+fxqEditorialDateV1(q.m.last[0]):'Fixing: confronto non validato';
+  }else{
+   label.textContent='Tassi: '+fxqEditorialWindowV1(r.window);
+   date.textContent='Fixing: '+fxqEditorialDateV1(r.fixing);
+  }
   orient.replaceChildren(label,date);
-  fxqEditorialTextV1(row,'.fx27-judgment',r.market+' '+r.price);
+  fxqEditorialTextV1(row,'.fx27-judgment',read.market+' '+read.price);
   const watch=row.querySelector('.fx27-watch'),mobile=watch.querySelector('.fx28-mobile-label');
-  if(mobile){mobile.textContent='Cosa monitorare';watch.replaceChildren(mobile,document.createTextNode(r.watch));}
-  else watch.textContent=r.watch;
+  if(mobile){mobile.textContent='Cosa monitorare';watch.replaceChildren(mobile,document.createTextNode(read.watch));}
+  else watch.textContent=read.watch;
  }
  return t.innerHTML;
 };
 const fxqEditorialPriorPairReadV1=fxqPairReadV1;
 fxqPairReadV1=function(q,x,full,bilateral){
  const r=fxqEditorialEditionV1.forex.pairs[q.a+q.b];
- if(!r)return fxqEditorialPriorPairReadV1(q,x,full,bilateral);
+ if(!r||fxqCurrentFXDateV1())return fxqEditorialPriorPairReadV1(q,x,full,bilateral);
  return {thesis:!full?.ok?'Lettura storica, senza conferma operativa corrente.':'Lettura storica della tesi relativa.',macro:r.macro,policy:'',market:r.market,price:r.price,cot:'',forward:'',watch:r.watch};
 };
 const fxqEditorialPriorPairDetailV1=fv01Detail;
@@ -364,11 +390,12 @@ fv01Detail=function(q,x){
  const t=document.createElement('template');t.innerHTML=html;
  const hero=t.content.querySelector('#fx-current-judgment,.fv17-hold');
  if(!hero)throw new Error('Editorial pair hero');
+ const current=fxqCurrentFXDateV1();
  const oldWatch=hero.querySelector(':scope > .mv02-reading:not(.fx26-bilateral) p');
- if(oldWatch)oldWatch.textContent=r.watch;
+ if(oldWatch&&!current)oldWatch.textContent=r.watch;
  for(const p of hero.querySelectorAll(':scope > p'))if(!p.textContent.trim())p.remove();
  const stamp=document.createElement('p');stamp.className='mv02-unit fxq-edition-stamp';
- stamp.textContent=fxqEditorialStampV1('control',true)+' · Finestra tassi/cambio '+fxqEditorialWindowV1(r.window)+' · Fixing '+fxqEditorialDateV1(r.fixing);
+ stamp.textContent=current?fxqFXCurrentStampV1(current):fxqFXHistoricalStampV1()+' · Finestra tassi/cambio '+fxqEditorialWindowV1(r.window)+' · Fixing '+fxqEditorialDateV1(r.fixing);
  hero.appendChild(stamp);
  return t.innerHTML;
 };
