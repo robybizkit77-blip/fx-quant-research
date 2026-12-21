@@ -212,6 +212,33 @@ def check(path):
                     control=page.evaluate("fxqCurrentControlV1()")
                     assert control and control['macro'] in page.locator('.c2-open .c2-article').inner_text()
                     assert 'spesa' in control['macro'].lower() and 'industria' in control['macro'].lower()
+                    # Both classification edge cases and the visible eight-country desk.
+                    page.evaluate("""()=>{
+                      const g={status:'OK',from:'2026-12-11',to:'2026-12-18',delta_a_bp:7,delta_b_bp:1,spread_bp:-3,spread_change_bp:-6,intervals:5};
+                      const require=(ok,label)=>{if(!ok)throw new Error(label)};
+                      const x=fxqRatesCurveStateV1(g,'2026-12-21');
+                      require(x.valid&&x.fresh&&x.crossing.includes('invertita')&&x.mode.includes('bear flattening'),'inversion crossing');
+                      require(!fxqRatesCurveStateV1(g,'2026-12-30').fresh,'stale window');
+                      require(!fxqRatesCurveStateV1({...g,to:'2026-02-30'},'2026-12-21').valid,'invalid day');
+                      require(fxqRatesCurveStateV1({...g,delta_a_bp:.1,delta_b_bp:.2,spread_change_bp:.1},'2026-12-21').mode==='rendimenti quasi invariati','noise tolerance');
+                      const n={as_of:g.to,weekly_reference:g.from,weekly_change_bp:2};
+                      const q={kind:'OIS',weekly_comparison_verified:true,nodes:{'3m':n,'6m':n,'12m':n}};
+                      require(fxqRatesPricingReadV1(q,g,'2026-12-21').link.includes('non prova causale'),'same window');
+                      require(!fxqRatesPricingReadV1({...q,kind:'PROXY FUTURES'},g,'2026-12-21').link.includes('stessa direzione'),'proxy excluded');
+                      require(!fxqRatesPricingWindowV1({...q,nodes:{...q.nodes,'12m':{...n,as_of:'2026-12-17'}}}),'mixed windows excluded');
+                      require(!fxqRatesPricingReadV1(q,g,'2026-12-30').link.includes('stessa direzione'),'historical confirmation excluded');
+                    }""")
+                    page.evaluate("()=>{rv02.advanced=false;rv10UI.page='country';navigateSection('rates')}")
+                    for c in ['USD','EUR','GBP','JPY','CHF','CAD','AUD','NZD']:
+                        page.locator('[data-rv10-country="'+c+'"]').click(timeout=5000)
+                        expected=page.evaluate("""c=>{const d=fxqEditorialEditionV1.current_macro.as_of,g=fxqArchivedCurveDeskV1[c],q=fxqArchivedPricingDeskV1[c],curve=fxqRatesCurveReadV1(g,D.rates[c],d),p=fxqRatesPricingReadV1(q,g,d);return {title:curve.valid?curve.title:p.title,curve:curve.text,pricing:p.title+'. '+p.text,link:p.link}}""",c)
+                        hero=page.locator('article.rv10-summary').first
+                        assert hero.locator('h2').inner_text()==expected['title'],(width,c)
+                        for key in ['curve','pricing','link']:
+                            assert expected[key] in hero.inner_text(),(width,c,key)
+                        assert 'Lettura condizionata' in hero.locator('.fxq-edition-stamp').inner_text(),(width,c)
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+2"),(width,c)
+                    print(f"{width}: automatic Rates eight countries, inversion, dates, proxy and stale safeguards PASS",flush=True)
                     assert page.evaluate("fxqEditorialSignatureV1(null)")==snapshot_before
                     print(f"{width}: automatic next-checkpoint Macro, Atlas and Control Room sector evidence PASS",flush=True)
                 finally:
