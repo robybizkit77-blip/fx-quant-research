@@ -151,6 +151,17 @@ function fxqPublicCustomerSectionV1(html){
    const panel=h.closest('section.panel,article.panel,article.mv02-card');
    if(panel&&panel.querySelector(':scope > h2,:scope > h3')===h)panel.remove();
   }
+  if(/^Archivio verificato · \d{2}\/\d{2}\/\d{4}$/.test(h.textContent.trim())){
+   const panel=h.closest('section.panel');
+   if(panel&&panel.querySelector(':scope > h2')===h){
+    const details=document.createElement('details');details.className=panel.className;
+    const summary=document.createElement('summary');summary.textContent=h.textContent;
+    const note=document.createElement('p');note.className='source';note.textContent='Data dell’archivio, non delle singole quotazioni.';
+    details.append(summary);
+    for(const child of [...panel.children])if(child!==h)details.append(child);
+    panel.replaceWith(details,note);
+   }
+  }
   if(h.textContent.trim()==='Affidabilità della tesi Forex'){
    const panel=h.closest('section.panel');
    if(panel){
@@ -165,6 +176,20 @@ function fxqPublicCustomerSectionV1(html){
 const fxqPublicPriorSectionV1=section;
 section=function(id){return fxqPublicCustomerSectionV1(fxqPublicPriorSectionV1(id));};
 """+anchor)
+
+    # Show each observed rate on its own date and the precise comparison interval.
+    patch("function rv03Gov(c){",r"""function fxqRateMetricNoteV1(date,reference,delta){
+ if(!date)return 'Data non disponibile';
+ return day(date)+(reference&&Number.isFinite(delta)?' · dal '+day(reference)+': '+rv03Bp(delta):' · confronto non disponibile');
+}
+function rv03Gov(c){""")
+    patch("rv03Metric('2 anni',rv03Pct(g.last?.[1],2),'Δ sett. '+rv03Bp(g.w2),rv03Col(g.w2))",
+          "rv03Metric('2 anni',rv03Pct(g.last?.[1],2),fxqRateMetricNoteV1(g.last?.[0],g.prev?.[0],g.w2),rv03Col(g.w2))")
+    patch("rv03Metric('10 anni',rv03Pct(g.last?.[2],2),'Δ sett. '+rv03Bp(g.w10),rv03Col(g.w10))",
+          "rv03Metric('10 anni',rv03Pct(g.last?.[2],2),fxqRateMetricNoteV1(g.last?.[0],g.prev?.[0],g.w10),rv03Col(g.w10))")
+    patch("rv03Metric('Attese 6 mesi',rv03Pct(p?.rate,3),'Δ sett. '+rv03Bp(p?.delta),rv03Col(p?.delta))",
+          "rv03Metric('Attese 6 mesi',rv03Pct(p?.rate,3),fxqRateMetricNoteV1(p?.as_of,p?.reference,p?.delta),rv03Col(p?.delta))")
+    patch("⌕ Cerca un indicatore · Research Explorer →","Cerca un indicatore")
 
     # A concise user-facing archive date, not the pipeline inventory in the tooltip.
     import re
