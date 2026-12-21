@@ -171,6 +171,31 @@ def check(path):
                     page.locator('#rx-list [data-rx-id]').first.click()
                     assert '_history_value' not in page.locator('#rx-detail').text_content()
                 print(f"{width}: administrative panels absent; research data remain usable PASS",flush=True)
+                # Exercise the next-checkpoint code path even if this build still
+                # matches the signed edition. Change only the test's in-memory flag.
+                original=page.evaluate("fxqEditorialEditionV1.archive_match")
+                snapshot_before=page.evaluate("fxqEditorialSignatureV1(null)")
+                try:
+                    page.evaluate("()=>{fxqEditorialEditionV1.archive_match=false}")
+                    for c in ['USD','EUR','GBP','JPY','CHF','CAD','AUD','NZD']:
+                        page.evaluate("(c)=>{state.ccy=c;navigateSection('macro')}",c)
+                        current=page.evaluate("(c)=>fxqCurrentMacroV1(c)",c)
+                        assert current and set(current['evidence'])=={'growth','inflation','labour','demand','industry'},(width,c)
+                        assert page.locator('#macro-editorial .mv02-title').inner_text()==current['title'],(width,c)
+                        assert current['macro'] in page.locator('#macro-editorial .mv02-copy').inner_text(),(width,c)
+                        stamp=page.locator('#macro-editorial .fxq-edition-stamp').inner_text()
+                        assert 'Lettura condizionata' in stamp and 'undefined' not in stamp,(width,c)
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+2"),(width,c)
+                        page.evaluate("()=>navigateSection('desk')")
+                        assert page.locator('.c3-detail h3').inner_text()==current['title'],(width,c)
+                        assert current['macro'] in page.locator('.c3-detail').inner_text(),(width,c)
+                    control=page.evaluate("fxqCurrentControlV1()")
+                    assert control and control['macro'] in page.locator('.c2-open .c2-article').inner_text()
+                    assert 'spesa' in control['macro'].lower() and 'industria' in control['macro'].lower()
+                    assert page.evaluate("fxqEditorialSignatureV1(null)")==snapshot_before
+                    print(f"{width}: automatic next-checkpoint Macro, Atlas and Control Room sector evidence PASS",flush=True)
+                finally:
+                    page.evaluate("(v)=>{fxqEditorialEditionV1.archive_match=v;navigateSection('desk')}",original)
                 assert not errors,errors
                 print(f"{width}: direct owner navigation and native Macro explorer PASS",flush=True)
                 page.close()
