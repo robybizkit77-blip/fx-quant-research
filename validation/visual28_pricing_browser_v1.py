@@ -287,7 +287,7 @@ def check_http(url):
                 page.evaluate("()=>{caView='credit';navigateSection('cross')}")
                 expected=page.evaluate("fxqCurrentCrossTabReadV1(['IG_OAS','HY_OAS'],fxqCurrentCrossDateV1())")
                 need(expected in page.locator("#page").inner_text(),"cross credit dated reading")
-                page.evaluate("()=>{caView='fx';navigateSection('cross')}")
+                page.evaluate("()=>{caView='credit';navigateSection('cross')}")
                 expected=page.evaluate("fxqCurrentCrossFXReadV1(fxqCurrentCrossDateV1())")
                 need(expected in page.locator("#page").inner_text(),"cross FX dated reading")
             page.evaluate("navigateSection('research')")
