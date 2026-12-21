@@ -65,6 +65,26 @@ def check(path):
                 assert "Forex" in page.locator("#page h1").inner_text()
                 page.evaluate("()=>navigateSection('macro')")
                 assert page.locator("#mv02-search").is_visible()
+
+                # Fixed month boundaries, inclusive rolling horizon and explicit partial coverage.
+                sample=page.evaluate("""()=>['30','next','7','1','all'].map(h=>fxqCalendarWindowV1('2026-12-21',h,{end:'2027-02-03'}))""")
+                assert sample==[{'start':'2026-12-21','end':'2026-12-31'},{'start':'2027-01-01','end':'2027-01-31'},{'start':'2026-12-21','end':'2026-12-27'},{'start':'2026-12-21','end':'2026-12-22'},{'start':'2026-12-21','end':'2027-02-03'}]
+                page.evaluate("()=>{state.calendar='ALL';state.calendarHorizon='30';state.calendarPriority=false;navigateSection('calendar')}")
+                for choice in ['30','next','7','1','all']:
+                    page.locator('#calendarHorizon').select_option(choice)
+                    expected=page.evaluate("""h=>{const w=fxqCalendarWindowV1(calendarToday(),h,calendarCoverage);return [...new Set(calendarFuture().filter(r=>r[0]>=w.start&&r[0]<=w.end).map(r=>day(r[0])))].sort()}""",choice)
+                    headings=page.locator('#page h2').all_inner_texts()
+                    import re
+                    actual=sorted([m.group(1) for h in headings if (m:=re.search(r' · (\d{2}/\d{2}/\d{4})$',h))])
+                    assert actual==expected,(width,choice,actual,expected)
+                    assert page.locator('#calendarHorizon').input_value()==choice
+                assert page.get_by_text('Copertura e fonti del calendario',exact=True).is_visible()
+                policy=page.evaluate("""()=>{const p={rate:1.25,rate_text:'1.25% · 1.50% dal 21/12/2026',last_date:'2026-12-18',policy_effective_date:'2026-12-21',policy_announced_rate:1.5,policy_effective_rate_text:'1.50%'};const before=JSON.stringify(p),early=fxqPolicyDisplayV1(p,'2026-12-20'),late=fxqPolicyDisplayV1(p,'2026-12-21');return {early,late,unchanged:before===JSON.stringify(p)}}""")
+                assert policy['early']['value']=='1.25%' and 'Annunciato 1.50%' in policy['early']['effect']
+                assert policy['late']['value']=='1.50%' and 'Efficacia dal 21/12/2026'==policy['late']['effect'] and policy['unchanged']
+                page.evaluate("()=>{rv02.advanced=false;rv10UI.page='global';navigateSection('rates')}")
+                assert page.get_by_text(page.evaluate('fxqGovDateStatusV1()'),exact=True).is_visible()
+                print(f"{width}: calendar date windows, policy effective date, and G8 date alignment PASS",flush=True)
                 assert not errors,errors
                 print(f"{width}: direct owner navigation and native Macro explorer PASS",flush=True)
                 page.close()
