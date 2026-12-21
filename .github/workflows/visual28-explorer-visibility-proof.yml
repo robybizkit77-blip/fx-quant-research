@@ -1,7 +1,7 @@
 name: On-demand Research Explorer proof
 on:
   push:
-    branches: [fix/on-demand-research-explorer-20261221, fix/customer-presentation-20261221]
+    branches: [fix/on-demand-research-explorer-20261221, fix/customer-presentation-20261221, fix/customer-publication-guard-20261221]
 permissions:
   contents: read
 jobs:
@@ -28,4 +28,5 @@ jobs:
           python -m pip install playwright==1.51.0
           python -m validation.visual28_explorer_visibility_browser_v1 "$RUNNER_TEMP/index.html"
           python -m validation.visual28_editorial_browser_v1 "$RUNNER_TEMP/index.html"
+          python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/index.html"
 

@@ -177,7 +177,7 @@ def check_http(url):
           const expected=d?currencies.map(c=>({c,v:currencies.filter(k=>k!==c).reduce((a,k)=>a+100*Math.log((last[k]/last[c])/(first[k]/first[c])),0)/7})):null;
           const future=fxqPriceStrengthV1('2099-01-01');
           return {present:!!element,rows,expected,last:d?.last||null,shown:element.dataset.fixing||null,old:element.parentElement.querySelector(':scope > h2')?.textContent,
-                  hold:!fv12Review().ok, archive:element.parentElement.classList.contains('fx29-archived'),staleRows:future.querySelectorAll('[data-price-currency]').length,staleCopy:future.textContent};
+                  hold:!fv12Review().ok, archive:!element.closest('.fx29-archived')&&!!document.querySelector('details.fxq-history-fold:not([open]) .fv21-strength.fx29-archived'),staleRows:future.querySelectorAll('[data-price-currency]').length,staleCopy:future.textContent};
         }""")
         need(price["present"] and price["staleRows"]==0 and "non disponibile" in price["staleCopy"],"price strength stale guard")
         if price["last"]:
