@@ -4,8 +4,30 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+class StartupProofHandler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if '?startup-proof=1' not in self.path:
+            return super().do_GET()
+        first,tail=self.server.startup_parts
+        self.send_response(200)
+        self.send_header('Content-Type','text/html; charset=utf-8')
+        self.send_header('Content-Length',str(len(first)+len(tail)))
+        self.end_headers()
+        self.wfile.write(first)
+        self.wfile.flush()
+        # Simulate the connection stalling after the former initial renderer,
+        # before the remaining scripts, stylesheet and final renderer arrive.
+        self.server.startup_release.wait(90)
+        self.wfile.write(tail)
+        self.wfile.flush()
+
 def check(path):
-    server=ThreadingHTTPServer(("127.0.0.1",0),functools.partial(SimpleHTTPRequestHandler,directory=str(path.parent.resolve())))
+    raw=path.read_bytes()
+    snapshot=raw.index(b'</script>',raw.index(b'<script id="snapshot"'))
+    boundary=raw.index(b'</script>',snapshot+len(b'</script>'))+len(b'</script>')
+    server=ThreadingHTTPServer(("127.0.0.1",0),functools.partial(StartupProofHandler,directory=str(path.parent.resolve())))
+    server.startup_parts=(raw[:boundary],raw[boundary:])
+    server.startup_release=threading.Event()
     threading.Thread(target=server.serve_forever,daemon=True).start()
     try:
         with sync_playwright() as pw:
@@ -16,7 +38,27 @@ def check(path):
                 errors=[]
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.route("**/*",lambda r:r.continue_() if r.request.url.startswith(("http://127.0.0.1:","data:","blob:")) else r.abort())
-                page.goto(f"http://127.0.0.1:{server.server_port}/{path.name}#desk",wait_until="load")
+                # A real streamed initial load, paused at the old flash point.
+                server.startup_release.clear()
+                route='desk' if width>500 else 'forex'
+                try:
+                    page.goto(f"http://127.0.0.1:{server.server_port}/{path.name}?startup-proof=1#{route}",wait_until="commit")
+                    page.wait_for_function("typeof fv01Overview==='function'",timeout=60000)
+                    assert page.locator('#fxq-startup-status').is_visible(),width
+                    assert page.locator('#page').is_hidden() and page.locator('#rail').is_hidden(),width
+                    assert page.locator('#page > *').count()==0,width
+                    assert page.locator('#nav > *').count()==0,width
+                finally:
+                    server.startup_release.set()
+                page.wait_for_load_state('load',timeout=60000)
+                assert page.locator('html').get_attribute('data-fxq-boot')=='ready',width
+                assert page.locator('#fxq-startup-status').count()==0,width
+                assert page.locator('#rail').is_visible() and page.locator('#page').is_visible(),width
+                assert page.locator('#page h1').count()==1,width
+                assert page.locator('#nav a[aria-current="page"]').get_attribute('href')=='#'+route,width
+                assert not errors,errors
+                print(f"{width} {route}: streamed startup exposes only loading state and final desk PASS",flush=True)
+                page.evaluate("()=>navigateSection('desk')")
                 for route in ["banks","rates","liquidity","forex","cross"]:
                     page.evaluate("(r)=>navigateSection(r)",route)
                     panel=page.locator("#rx-panel")

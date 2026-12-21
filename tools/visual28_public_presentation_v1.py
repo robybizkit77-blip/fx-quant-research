@@ -197,4 +197,34 @@ function rv03Gov(c){""")
     s,n=re.subn(pattern,r'Archivio verificato \1 · Dati non in tempo reale.',s)
     if n!=1:
         raise ValueError('Public archive tooltip anchor changed')
+    # Atomic first paint: do not run the legacy intermediate desk renderer.
+    # All integrations and styles are installed before the sole startup render.
+    patch("\nrender();\n\n// Visual Rates 06:", "\n// Startup render deferred until all desk integrations are installed.\n\n// Visual Rates 06:")
+    patch("// existing navigation and mount logic; no new intervals or requests.\nrender();",
+          "// existing navigation and mount logic; no new intervals or requests.\nconst fxqStartupReadyV1=true;")
+    patch('<html lang="it">','<html lang="it" data-fxq-boot="loading">')
+    patch('<title>FX Quant Research</title>',r"""<title>FX Quant Research</title>
+<style id="fxq-startup-style">
+html[data-fxq-boot="loading"] #rail,html[data-fxq-boot="loading"] body>main{visibility:hidden;pointer-events:none}
+#fxq-startup-status{position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;background:#0a1019;color:#a1afc0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;text-align:center;padding:24px}
+#fxq-startup-status strong{color:#e8eef5;font-size:18px}
+#fxq-startup-status a{color:#80d1c4}
+</style>""")
+    patch('<body>','<body><div id="fxq-startup-status" role="status"><strong>FX Quant Research</strong><span>Caricamento…</span><noscript>Attiva JavaScript per aprire il sito.</noscript></div>')
+    patch('</body></html>',r"""<script id="fxq-startup-final">
+(function(){
+ const status=document.getElementById('fxq-startup-status');
+ try{
+  if(typeof fxqStartupReadyV1==='undefined'||!fxqStartupReadyV1)throw new Error('Desk initialization incomplete');
+  render();
+  if(!document.querySelector('#page h1')||!document.querySelector('#nav a'))throw new Error('Desk initialization incomplete');
+  document.documentElement.dataset.fxqBoot='ready';
+  status.remove();
+ }catch(error){
+  console.error(error);
+  status.innerHTML='<strong>FX Quant Research</strong><span>Impossibile caricare il sito.</span><a href="">Riprova</a>';
+ }
+})();
+</script>
+</body></html>""")
     return s.encode('utf-8')
