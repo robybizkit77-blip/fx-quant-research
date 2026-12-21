@@ -118,7 +118,10 @@ def check_http(url):
         }""")
         need(set(macro)==set(G8),"macro inventory")
         if edition:
-            need(all(x["title"]==edition["scope"][c]["title"] and edition["scope"][c]["macro"] in x["copy"] and edition["scope"][c]["policy"] in x["copy"] and x["watch"]==3 and "Analisi del " in x["stamp"] for c,x in macro.items()),"macro approved narrative and watch alignment")
+            current=edition.get("current_macro",{}).get("countries") if not edition["archive_match"] else None
+            expected=current or edition["scope"]
+            label="Lettura condizionata ai dati dell’archivio" if current else "Analisi del "
+            need(all(x["title"]==expected[c]["title"] and expected[c]["macro"] in x["copy"] and expected[c]["policy"] in x["copy"] and x["watch"]==3 and label in x["stamp"] for c,x in macro.items()),"macro exact dated narrative and watch alignment")
         else:
             need(all(x["automatic"] and x["aligned"] and x["watch"]==3 for x in macro.values()),"macro model-panel alignment")
         print("G8_MACRO_PANEL_PASS "+json.dumps(macro,ensure_ascii=False,sort_keys=True))
@@ -135,7 +138,8 @@ def check_http(url):
         }""")
         need(set(atlas)==set(G8),"atlas inventory")
         if edition:
-            need(all(x["title"]==edition["scope"][c]["title"] and edition["scope"][c]["macro"] in x["copy"] and edition["scope"][c]["policy"] in x["copy"] for c,x in atlas.items()),"atlas approved macro and policy narrative")
+            expected=(edition.get("current_macro",{}).get("countries") if not edition["archive_match"] else None) or edition["scope"]
+            need(all(x["title"]==expected[c]["title"] and expected[c]["macro"] in x["copy"] and expected[c]["policy"] in x["copy"] for c,x in atlas.items()),"atlas exact dated macro and policy narrative")
         else:
             need(all(x["aligned"] and (("provvisoria" in x["label"])==x["hold"]) for x in atlas.values()),"atlas narrative and regime alignment")
         print("G8_ATLAS_PANEL_PASS "+json.dumps(atlas,ensure_ascii=False,sort_keys=True))
@@ -235,13 +239,23 @@ def check_http(url):
             const h=cotArchive[c],r=cotArchiveReading(c),m=r.m;
             const t=document.createElement('template');t.innerHTML=section('cot');
             const hero=t.content.querySelector('.cot-story');
-            out[c]={date:m.date,net:m.net,weekly:m.weekly,percentile:m.p,z:m.z,history:h.dates.length,accounting:m.net===h.long.at(-1)-h.short.at(-1)&&m.weekly===r.long-r.short,archiveMatch:D.cot.currencies[c].net===m.net&&D.cot.currencies[c].date===m.date,hasSource:hero?.textContent?.includes('Non-commercial'),copy:hero?.textContent,freshness:cotFreshness(m)};
+            out[c]={date:m.date,net:m.net,weekly:m.weekly,percentile:m.p,z:m.z,history:h.dates.length,accounting:m.net===h.long.at(-1)-h.short.at(-1)&&m.weekly===r.long-r.short,archiveMatch:D.cot.currencies[c].net===m.net&&D.cot.currencies[c].date===m.date,hasSource:hero?.textContent?.includes('Non-commercial'),copy:hero?.textContent,freshness:cotFreshness(m),previous:h.dates.at(-2),dateStamp:hero?.querySelector('.fxq-edition-stamp')?.textContent,read:typeof fxqCotReadV1==='function'?fxqCotReadV1(c,r,h,referencePair[c],D.dxy?.history):null};
           }return out;
         }""")
         need(set(cot)==set(G8),"COT inventory")
         need(all(x["accounting"] and x["history"]>=104 and 0<=x["percentile"]<=100 for x in cot.values()),"COT history accounting: "+json.dumps(cot))
         if edition:
-            need(all(edition["cot"][c]["body"] in x["copy"] and "Analisi della rilevazione" in x["copy"] for c,x in cot.items()),"approved COT narrative")
+            for c,x in cot.items():
+                previous="/".join(reversed(x["previous"].split("-")))
+                latest="/".join(reversed(x["date"].split("-")))
+                need(previous in x["dateStamp"] and latest in x["dateStamp"],"COT exact comparison dates "+c)
+                import datetime as dt
+                gap=(dt.date.fromisoformat(x["date"])-dt.date.fromisoformat(x["previous"])).days
+                need(("Intervallo non settimanale" in x["dateStamp"]) == (not 6<=gap<=8),"COT interval classification "+c)
+                if edition["cot_archive_match"] and x["date"]==edition["cot_date"]:
+                    need(edition["cot"][c]["body"] in x["copy"] and "Edizione del desk" in x["dateStamp"],"approved COT narrative "+c)
+                else:
+                    need("Lettura condizionata" in x["dateStamp"] and all(p in x["copy"] for p in x["read"]["parts"]),"COT current reconciled reading "+c)
         else:
             need(all(x["hasSource"] for x in cot.values()),"COT category source")
         need(all(x["archiveMatch"] for x in cot.values()),"COT archive snapshot mismatch: "+json.dumps(cot))
