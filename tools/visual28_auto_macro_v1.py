@@ -77,7 +77,7 @@ def growth_text(g):
 
 def inflation_text(c,i):
     if i is None:return "Non è disponibile un confronto recente dei prezzi sufficientemente verificato."
-    label="L’inflazione complessiva" if "headline" in i["label"] else "L’inflazione misurata dal PCE core" if i["label"]=="Core PCE" else "L’inflazione di fondo"
+    label="L’inflazione complessiva" if "headline" in i["label"] else "L’inflazione misurata dal PCE core" if i["label"]=="Core PCE" else "L’inflazione a media troncata" if "trim" in i["label"].lower() else "L’inflazione di fondo"
     return label+" "+{"up":"accelera","down":"rallenta","flat":"rimane sostanzialmente stabile"}[direction(i["change"])]+ " rispetto alla rilevazione precedente, in termini annui."
 
 def labour_text(c,l):
@@ -107,7 +107,7 @@ def sector_text(x,spec):
         move={"up":"l’indice risale","down":"l’indice scende","flat":"l’indice è quasi invariato"}[d]
         crossing=(a>50+TOL and b<50-TOL) or (a<50-TOL and b>50+TOL)
         return prefix+"l’indagine segnala "+level+"; "+move+". "+("Il passaggio della soglia richiede conferma. " if crossing else "")+"Il PMI non misura direttamente la produzione."
-    horizon=spec["horizon"]
+    horizon="annua" if spec["horizon"]=="annuo" else spec["horizon"]
     if a>TOL and b<-TOL:read="la variazione "+horizon+" torna positiva dopo una flessione; il recupero richiede conferma."
     elif a<-TOL and b>TOL:read="la variazione "+horizon+" torna negativa dopo la crescita; non è ancora una svolta accertata."
     elif abs(a)<=TOL:read="la variazione "+horizon+" è pressoché nulla."
