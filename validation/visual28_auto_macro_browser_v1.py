@@ -90,7 +90,7 @@ def check(path):
                     table=page.locator(".fxq-editorial-pairs")
                     assert table.locator("tbody tr").count()==28
                     assert "nessun orientamento operativo corrente" in table.locator(":scope > p").inner_text()
-                    assert "Lettura condizionata" in table.locator(".over").inner_text()
+                    assert "lettura condizionata" in table.locator(".over").inner_text().casefold(),table.locator(".over").inner_text()
                     expected=page.evaluate("""()=>{const book=fxCurrentCountryBook(),out={};for(const p of Object.keys(fxqEditorialEditionV1.forex.pairs)){const q=fxCurrentPairEvidence(p,book),x=fx11Assess(q,calendarToday());out[p]=fxqEditorialPriorPairReadV1(q,x,{ok:false},fx26Bilateral(p));}return out;}""")
                     for pair in pairs:
                         row=table.locator("tbody tr").filter(has=page.locator(f'[data-fv01-pair="{pair}"]'))
