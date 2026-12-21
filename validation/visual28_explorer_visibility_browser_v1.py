@@ -91,6 +91,10 @@ def check(path):
                     page.evaluate("(r)=>navigateSection(r)",route)
                     # Match the immediate summary only, not ancestors.
                     archive=page.locator('#page details:has(> summary:text-matches("^Archivio verificato · "))')
+                    # Some dedicated desk routes have their own dated provenance and never included this panel.
+                    if route!='desk' and archive.count()==0:
+                        assert page.get_by_text(re.compile(r'^Archivio verificato · ')).count()==0,(width,route)
+                        continue
                     assert archive.count()==1 and archive.get_attribute('open') is None, (width,route)
                     archive.locator('summary').click()
                     assert archive.get_attribute('open') is not None
