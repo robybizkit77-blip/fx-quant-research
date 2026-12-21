@@ -263,15 +263,38 @@ def check_http(url):
             const hero=t.content.querySelector('.desk-call');
             const rows=['system','economy','risk'].flatMap(a=>lrRows(c,a));
             const chosen=[lrRows(c,'system')[0],lrRows(c,'economy')[0]].filter(Boolean);
-            out[c]={activeRenderer:liquidityDesk===lrDesk,aligned:chosen.every(r=>hero?.textContent?.includes(lrText(r))),obs:rows.map(r=>({key:r.key,to:lrPoints(r.item).at(-1)?.[0],delta:lrDelta(r),unit:lrMeasure(r)})),noCausalClaim:hero?.textContent?.includes('non basta per concludere'),copy:hero?.textContent};
+            const read=typeof fxqCurrentLiquidityDateV1==='function'&&fxqCurrentLiquidityDateV1(c,'system')?fxqLiqReadV1(c,'system',calendarToday()):null;
+            out[c]={activeRenderer:liquidityDesk===lrDesk,aligned:chosen.every(r=>hero?.textContent?.includes(lrText(r))),obs:rows.map(r=>({key:r.key,to:lrPoints(r.item).at(-1)?.[0],delta:lrDelta(r),unit:lrMeasure(r)})),noCausalClaim:hero?.textContent?.includes('non basta per concludere'),copy:hero?.textContent,currentParts:read?.parts,currentWatch:read?.watch};
           }return out;
         }""")
         need(set(liq)==set(G8) and all(x["activeRenderer"] for x in liq.values()),"active liquidity data renderer")
-        if edition:
+        if edition and edition.get("current_macro") and not edition["archive_match"]:
+            need(all(x.get("currentParts") and all(p in x["copy"] for p in x["currentParts"]) and x["currentWatch"] in x["copy"] for x in liq.values()),"current liquidity narrative exact match")
+        elif edition:
             need(all(edition["liquidity"][c]["system"] in x["copy"] for c,x in liq.items()),"approved liquidity narrative")
         else:
             need(all(x["aligned"] and x["noCausalClaim"] for x in liq.values()),"active liquidity narrative alignment: "+json.dumps(liq))
         print("G8_LIQUIDITY_PANEL_PASS "+json.dumps(liq,ensure_ascii=False,sort_keys=True))
+        if edition:
+            page.evaluate("()=>{caView='overview';navigateSection('cross')}")
+            cross_read=page.evaluate("fxqCrossOverviewV1(calendarToday())")
+            hero=page.locator(".desk-call").first
+            need(cross_read["body"] in hero.inner_text() and cross_read["watch"] in hero.inner_text(),"active cross-asset narrative")
+            current_cross=bool(edition.get("current_macro") and not (edition["archive_match"] and edition["curve_archive_match"]))
+            need(bool(page.evaluate("fxqCurrentCrossDateV1()"))==current_cross,"cross mode follows verified dependencies")
+            if current_cross:
+                need("Lettura condizionata" in hero.inner_text(),"conditional cross archive label")
+                page.evaluate("()=>{caView='credit';navigateSection('cross')}")
+                expected=page.evaluate("fxqCurrentCrossTabReadV1(['IG_OAS','HY_OAS'],fxqCurrentCrossDateV1())")
+                need(expected in page.locator("#page").inner_text(),"cross credit dated reading")
+                page.evaluate("()=>{caView='fx';navigateSection('cross')}")
+                expected=page.evaluate("fxqCurrentCrossFXReadV1(fxqCurrentCrossDateV1())")
+                need(expected in page.locator("#page").inner_text(),"cross FX dated reading")
+            page.evaluate("navigateSection('research')")
+            if current_fx:
+                need("Lettura condizionata" in page.locator(".desk-call").first.inner_text() and "non un notiziario live" in page.locator(".desk-call").first.inner_text(),"current research summary is not a report publication")
+            else:
+                need(edition["research"]["body"] in page.locator(".desk-call").first.inner_text(),"approved research summary")
         page.evaluate("navigateSection('cot')")
         cot=page.evaluate("""() => {
           const out={};
