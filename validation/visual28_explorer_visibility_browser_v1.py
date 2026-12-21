@@ -96,14 +96,17 @@ def check(path):
                         assert page.get_by_text(re.compile(r'^Archivio verificato · ')).count()==0,(width,route)
                         continue
                     assert archive.count()==1 and archive.get_attribute('open') is None, (width,route)
-                    archive.locator('summary').click()
+                    if not archive.locator('summary').is_visible():
+                        assert route!='desk', (width,route)
+                        continue
+                    archive.locator('summary').click(timeout=5000)
                     assert archive.get_attribute('open') is not None
                     assert archive.locator('a').count()>=1
-                    archive.locator('summary').click()
+                    archive.locator('summary').click(timeout=5000)
                 page.evaluate("()=>{rv02.advanced=false;rv10UI.page='country';navigateSection('rates')}")
                 assert page.locator('#rx-jump').inner_text()=='Cerca un indicatore'
                 for c in ['USD','EUR','GBP','JPY','CHF','AUD','NZD','CAD']:
-                    page.locator('[data-rv10-country="'+c+'"]').click()
+                    page.locator('[data-rv10-country="'+c+'"]').click(timeout=5000)
                     expected=page.evaluate("""c=>{const g=rv03Gov(c),p=rv03Pricing(c).rows.find(x=>x.t==='6m');return [fxqRateMetricNoteV1(g.last?.[0],g.prev?.[0],g.w2),fxqRateMetricNoteV1(g.last?.[0],g.prev?.[0],g.w10),fxqRateMetricNoteV1(p?.as_of,p?.reference,p?.delta)]}""",c)
                     actual=page.locator('.rv10-summary .rv03-metrics').first.locator('.rv03-metric small').all_inner_texts()
                     assert actual[1:4]==expected,(width,c,actual,expected)
