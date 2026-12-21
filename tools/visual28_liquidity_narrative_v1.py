@@ -10,7 +10,8 @@ function fxqLiqTrendV1(r,asOf){
  const delta=d(prev[1],last[1]),old=prior?d(prior[1],prev[1]):null;
  const mo=(x,y)=>12*(+y.slice(0,4)- +x.slice(0,4))+(+y.slice(5,7)- +x.slice(5,7));
  const step=(x,y)=>{const k=ratesDateAge(x,y);return freq==='daily'?k>=1&&k<=4:freq==='weekly'?k>=5&&k<=9:freq==='monthly'?mo(x,y)===1:freq==='quarterly'?mo(x,y)===3:freq==='semiannual'?mo(x,y)===6:false;};
- const regular=!!prior&&step(prior[0],prev[0])&&step(prev[0],last[0]);
+ const latestStep=step(prev[0],last[0]);
+ const regular=!!prior&&step(prior[0],prev[0])&&latestStep;
  const stale=!v(late)||!v(lim)||late<0||late>lim;
  if(!v(delta))return {ok:false,text:'Variazione non calcolabile.'};
  const eps=.00001,sg=n=>Math.abs(n)<eps?0:Math.sign(n);
@@ -26,7 +27,7 @@ function fxqLiqTrendV1(r,asOf){
  else if(r.type==='survey')meaning='Il saldo deve essere letto secondo la convenzione della singola survey; non indica direttamente erogazioni.';
  else if(/tasso/i.test(l)&&r.type==='rate')meaning=delta>0?'Il costo osservato dei nuovi prestiti aumenta: possibile freno alla domanda.':delta<0?'Il costo osservato dei nuovi prestiti diminuisce: possibile sollievo per nuovi debitori.':'Il costo osservato dei nuovi prestiti è invariato.';
  const level=(r.type==='rate'||r.type==='spread')&&/percent|%/i.test(u)?'Livello '+num(last[1],2)+'% al '+day(last[0])+'. ':r.type==='survey'?'Saldo o indice '+num(last[1],2)+' al '+day(last[0])+'. ':'';
- return {ok:!stale,delta,last:last[0],text:(stale?'Dato storico o frequenza non verificata: non estrapolare. ':'')+level+pace+(meaning?' '+meaning:'')};
+ return {ok:!stale&&latestStep,delta,last:last[0],previous:prev[0],frequency:freq,text:(stale?'Dato storico o frequenza non verificata: non estrapolare. ':'')+(!latestStep?'Intervallo non confrontabile: non interpretare come variazione periodica. ':'')+level+pace+(meaning?' '+meaning:'')};
 }
 function fxqLiqRiskV1(risk,asOf){
  const v=Number.isFinite,maps=risk.map(r=>new Map(lrPoints(r.item).filter(x=>x[0]<=asOf&&v(x[1])))),dates=maps.length===2?[...maps[0].keys()].filter(d=>maps[1].has(d)).sort():[],end=dates.at(-1),start=dates.at(-6),old=dates.at(-11),age=end?ratesDateAge(end,asOf):null;
@@ -50,7 +51,8 @@ function fxqLiqReadV1(c,area,asOf){
  const separate='Le date e le misure sono diverse: non basta per concludere che le condizioni finanziarie si siano allentate o irrigidite.';
  if(area==='risk')return {body:'Riferimento di mercato USA, non indicatore locale di tutte le economie. '+risk.map(r=>r.item.label+': '+lrText(r)).join(' ')+' '+fxqLiqRiskV1(risk,asOf),parts:['Riferimento di mercato USA, non indicatore locale di tutte le economie. '+risk.map(r=>r.item.label+': '+lrText(r)).join(' '),fxqLiqRiskV1(risk,asOf)],watch:'Un ampliamento persistente degli spread può rendere più costoso rifinanziarsi; verificare se è accompagnato da maggiore volatilità e debolezza azionaria. Un restringimento coerente può ridurre lo stress, ma non dimostra nuova domanda di credito né flussi effettivi. Nessun segnale FX automatico.'};
  const a=fxqLiqTrendV1(primary,asOf),b=fxqLiqTrendV1(loan,asOf);
- const relationship=a.ok&&b.ok?(Math.sign(a.delta)!==Math.sign(b.delta)?'Le ultime variazioni delle due misure non hanno la stessa direzione: risorse e credito possono divergere.':'Le ultime variazioni hanno lo stesso segno; questo non dimostra trasmissione dalle riserve ai prestiti.'):'Non c’è copertura temporale sufficiente per giudicare la trasmissione.';
+ const comparable=a.ok&&b.ok&&a.frequency===b.frequency&&a.last===b.last&&a.previous===b.previous;
+ const relationship=comparable?(Math.sign(a.delta)!==Math.sign(b.delta)?'Le variazioni sulla stessa finestra non hanno la stessa direzione: risorse e credito possono divergere.':'Le variazioni sulla stessa finestra hanno lo stesso segno; questo non dimostra trasmissione dalle riserve ai prestiti.'):a.ok&&b.ok?'Riserve e credito hanno frequenze o periodi differenti: non confronto il segno delle variazioni come se fossero simultanee.':'Non c’è copertura temporale sufficiente per giudicare la trasmissione.';
  const system=area==='system'?[primary,money,balance].filter(Boolean).map(fact).join(' '):fact(primary);
  const finance=area==='economy'?[loan,costs,standard,demand].filter(Boolean).map(fact).join(' '):fact(loan);
  return {body:[system,finance,relationship,separate].filter(Boolean).join(' '),parts:[system,finance,relationship+' '+separate].filter(Boolean),
