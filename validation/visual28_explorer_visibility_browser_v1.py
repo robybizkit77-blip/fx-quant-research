@@ -85,6 +85,24 @@ def check(path):
                 page.evaluate("()=>{rv02.advanced=false;rv10UI.page='global';navigateSection('rates')}")
                 assert page.get_by_text(page.evaluate('fxqGovDateStatusV1()'),exact=True).is_visible()
                 print(f"{width}: calendar date windows, policy effective date, and G8 date alignment PASS",flush=True)
+
+                # No administrative diagnostics even in closed disclosure panels.
+                for route in ['desk','macro','banks','rates','liquidity','forex','cross','cot','calendar','research']:
+                    page.evaluate("(r)=>{state.ccy='JPY';navigateSection(r)}",route)
+                    bad=page.evaluate("""()=>[...document.querySelectorAll('#page summary,#page h2,#page h3')].map(e=>e.textContent).filter(fxqPublicInternalLabelV1)""")
+                    assert not bad,(width,route,bad)
+                    assert page.get_by_text('Repository dati',exact=True).count()==0
+                page.evaluate("()=>{state.ccy='JPY';navigateSection('macro')}")
+                assert page.locator('#mv02-search').is_visible()
+                assert page.evaluate("typeof macroPilotEvaluate('JPY')==='object'")
+                page.evaluate("()=>{rv02.advanced=true;navigateSection('rates')}")
+                assert not page.evaluate("""()=>[...document.querySelectorAll('#page summary,#page h2,#page h3')].map(e=>e.textContent).filter(fxqPublicInternalLabelV1)""")
+                page.evaluate("()=>{rv02.advanced=false;rv10UI.page='global';navigateSection('rates')}")
+                page.locator('#rx-jump').click()
+                if page.locator('#rx-list [data-rx-id]').count():
+                    page.locator('#rx-list [data-rx-id]').first.click()
+                    assert '_history_value' not in page.locator('#rx-detail').text_content()
+                print(f"{width}: administrative panels absent; research data remain usable PASS",flush=True)
                 assert not errors,errors
                 print(f"{width}: direct owner navigation and native Macro explorer PASS",flush=True)
                 page.close()
