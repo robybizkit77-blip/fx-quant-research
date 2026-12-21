@@ -21,8 +21,26 @@ def check(path):
                 assert page.evaluate("fxqEditorialEditionV1.archive_match")
                 page.evaluate("()=>{state.ccy='USD';navigateSection('macro')}")
                 assert page.locator("#macro-editorial .mv02-title").inner_text()==page.evaluate("fxqEditorialEditionV1.scope.USD.title")
+                page.evaluate("()=>navigateSection('desk')")
+                assert page.locator(".c2-open h2").inner_text()==page.evaluate("fxqEditorialEditionV1.scope.control.title")
+                assert page.evaluate("fxqCurrentControlV1()===null")
+                for flag in ["pricing_archive_match","curve_archive_match","cot_archive_match"]:
+                    page.evaluate("(f)=>{fxqEditorialEditionV1[f]=false;navigateSection('desk')}",flag)
+                    current=page.evaluate("fxqCurrentControlV1()")
+                    assert current and current["title"]==page.locator(".c2-open h2").inner_text()
+                    assert current["fx"] in page.locator(".c2-open .c2-article").inner_text()
+                    assert "Non è un’edizione firmata dal desk" in page.locator(".c2-open .c2-meta").inner_text()
+                    page.evaluate("(f)=>{fxqEditorialEditionV1[f]=true;navigateSection('desk')}",flag)
+                assert page.locator(".c2-open h2").inner_text()==page.evaluate("fxqEditorialEditionV1.scope.control.title")
                 # Isolated simulation of an archive mismatch, not a new official data release.
                 page.evaluate("()=>{fxqEditorialEditionV1.archive_match=false;}")
+                page.evaluate("()=>navigateSection('desk')")
+                current=page.evaluate("fxqCurrentControlV1()")
+                assert current["title"]==page.locator(".c2-open h2").inner_text()
+                for key in ["macro","policy","fx"]:
+                    assert current[key] in page.locator(".c2-open .c2-article").inner_text(),key
+                assert "Non è un’edizione firmata dal desk" in page.locator(".c2-open .c2-meta").inner_text()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
                 for c in ["USD","EUR","GBP","JPY","CHF","CAD","AUD","NZD"]:
                     page.evaluate("(c)=>{state.ccy=c;navigateSection('macro')}",c)
                     row=page.evaluate("(c)=>fxqEditorialEditionV1.current_macro.countries[c]",c)
