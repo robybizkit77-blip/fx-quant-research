@@ -3,14 +3,17 @@ from pathlib import Path
 from tools.visual28_liquidity_narrative_v1 import JS,integrate_liquidity_narrative
 def main():
     import argparse
-    p=argparse.ArgumentParser();p.add_argument('--html',type=Path,required=True);a=p.parse_args()
-    base=a.html.read_bytes();out=integrate_liquidity_narrative(base)
-    for pat in [rb'<style[^>]*>.*?</style>',rb'<script[^>]*id="snapshot"[^>]*>.*?</script>',rb'data:image/[^\s"\']+']:
-        assert re.findall(pat,base,re.S)==re.findall(pat,out,re.S)
-    assert out.count(b'function fxqLiqReadV1')==1
-    try:integrate_liquidity_narrative(out)
-    except ValueError:pass
-    else:raise AssertionError('duplicate insertion accepted')
+    p=argparse.ArgumentParser();p.add_argument('--html',type=Path);p.add_argument('--unit-only',action='store_true');a=p.parse_args()
+    if not a.unit_only and a.html is None:p.error('--html or --unit-only is required')
+    out=None
+    if not a.unit_only:
+        base=a.html.read_bytes();out=integrate_liquidity_narrative(base)
+        for pat in [rb'<style[^>]*>.*?</style>',rb'<script[^>]*id="snapshot"[^>]*>.*?</script>',rb'data:image/[^\s"\']+']:
+            assert re.findall(pat,base,re.S)==re.findall(pat,out,re.S)
+        assert out.count(b'function fxqLiqReadV1')==1
+        try:integrate_liquidity_narrative(out)
+        except ValueError:pass
+        else:raise AssertionError('duplicate insertion accepted')
     test=r"""
 const assert=require('node:assert/strict'),lrPoints=x=>x.p,day=x=>x,signed=(x,n)=>(x>=0?'+':'')+x.toFixed(n),num=(x,n)=>x.toFixed(n),ratesDateAge=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000;
 const asOf='2026-12-16',mk=(label,type,values,f='monthly',unit='%')=>({type,item:{label,frequency:f,unit,p:values.map((v,i)=>['2026-'+('0'+(8+i)).slice(-2)+'-01',v])}});
@@ -31,9 +34,15 @@ assert.match(fxqLiqRiskV1([mkRisk(.01),mkRisk(.03)],'2027-01-01'),/non deduco/);
 const lrRows=(c,a)=>a==='system'?[reserve]:a==='economy'?[growth,cost,std,dem]:[],lrText=()=> 'VERIFIED_TEXT';
 const r=fxqLiqReadV1('USD','economy',asOf);
 assert.match(r.body,/VERIFIED_TEXT/);assert.match(r.body,/non basta per concludere/);assert.match(r.body,/Costo|Tasso/);assert.match(r.watch,/attività reale/);
-console.log('15 LIQUIDITY NARRATIVE ASSERTIONS PASSED');
+const gap={...growth,item:{...growth.item,p:[['2026-08-01',11],['2026-10-01',12]]}};
+assert.equal(fxqLiqTrendV1(gap,asOf).ok,false);
+assert.match(fxqLiqTrendV1(gap,asOf).text,/Intervallo non confrontabile/);
+const duplicate=mkRisk(.01);duplicate.item.p.push(duplicate.item.p.at(-1));
+assert.match(fxqLiqRiskV1([duplicate,mkRisk(.03)],asOf),/duplicate/);
+console.log('18 LIQUIDITY NARRATIVE ASSERTIONS PASSED');
 """
     subprocess.run(['node','-e',JS+test],check=True)
+    if a.unit_only:return
     with tempfile.TemporaryDirectory() as d:
         for i,x in enumerate(re.findall(rb'<script(?:\s[^>]*)?>(.*?)</script>',out,re.S)):
             if not x.strip() or x.lstrip().startswith(b'{'):continue
