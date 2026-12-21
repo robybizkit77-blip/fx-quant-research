@@ -144,10 +144,45 @@ macroDesk=function(c){
  // Final section wrapper dates the existing stamp after all older renderers.
  return t.innerHTML;
 };
+// Keep the signed desk edition on its original evidence. On a new verified
+// checkpoint, synthesize only the available national macro observations.
+function fxqCurrentControlV1(){
+ const e=fxqEditorialEditionV1,m=e.current_macro;
+ if(e.archive_match&&e.pricing_archive_match&&e.curve_archive_match&&e.cot_archive_match)return null;
+ if(!m?.countries||fxqEditorialSignatureV1(null)!==fxqEditorialInitialV1.control)return null;
+ const rows=Object.entries(m.countries);
+ const tol=0.05; // Same wording tolerance as the national macro engine.
+ const collect=(family,rule)=>rows.filter(([,r])=>r.evidence?.[family]&&rule(r.evidence[family])).map(([c])=>c);
+ const clause=(label,ccys)=>ccys.length?label+ccys.join(', ')+'. ':'';
+ const growth=collect('growth',v=>v.latest>tol), contraction=collect('growth',v=>v.latest< -tol);
+ const stable=collect('growth',v=>Math.abs(v.latest)<=tol);
+ const slowing=collect('growth',v=>v.latest>tol&&v.change< -tol);
+ const speeding=collect('growth',v=>v.latest>tol&&v.change>tol);
+ const inflationUp=collect('inflation',v=>v.change>tol), inflationDown=collect('inflation',v=>v.change< -tol);
+ const inflationFlat=collect('inflation',v=>Math.abs(v.change)<=tol);
+ const coverage=family=>collect(family,()=>true).length;
+ const macro=(clause('PIL reale in crescita: ',growth)+clause('In contrazione: ',contraction)+clause('Quasi fermo: ',stable)+clause('Crescita in decelerazione: ',slowing)+clause('Crescita in accelerazione: ',speeding)).trim();
+ const prices=(clause('Inflazione annua in accelerazione: ',inflationUp)+clause('In rallentamento: ',inflationDown)+clause('Quasi invariata: ',inflationFlat)).trim();
+ return {
+  title:growth.length&&contraction.length?'Ciclo globale divergente: distinguere i paesi':'Il quadro globale va ricostruito dai dati più recenti',
+  lead:'Lettura condizionata delle economie G8: le rilevazioni possono riferirsi a periodi e misure differenti. Non è un confronto quantitativo di forza relativa.',
+  macro:(macro||'Non è disponibile un confronto recente e verificabile del PIL.')+' Copertura PIL: '+coverage('growth')+'/8.',
+  policy:(prices||'Non è disponibile un confronto recente e verificabile dei prezzi.')+' Copertura prezzi: '+coverage('inflation')+'/8. L’implicazione monetaria dipende anche da lavoro, salari e distanza dall’obiettivo; non attribuiamo una decisione alle banche centrali.',
+  fx:'Il quadro macro non basta per individuare una valuta forte o debole. Serve una verifica di differenziali dei rendimenti, prezzo e posizionamento su date coerenti. La precedente tesi FX non viene riproposta come giudizio corrente.',
+  watch:[['Attività reale','Verificare se consumi e investimenti confermano i segnali del PIL.'],['Prezzi e lavoro','Confrontare persistenza dei prezzi, salari e disoccupazione prima di aggiornare la tesi monetaria.'],['Conferma di mercato','Confrontare 2Y, 10Y, cambio e COT sulle rispettive date; non assumere un nuovo orientamento operativo.']],
+  date:m.as_of
+ };
+}
+function fxqControlStampV1(r){
+ const e=fxqEditorialEditionV1;
+ if(r)return 'Lettura condizionata ai dati dell’archivio '+r.date.split('-').reverse().join('/')+' · Non è un’edizione firmata dal desk.';
+ if(!e.pricing_archive_match||!e.curve_archive_match||!e.cot_archive_match)return 'Analisi del '+e.as_of.split('-').reverse().join('/')+' · Archivio di mercato differente: lettura storica, in attesa di revisione del desk.';
+ return fxqEditorialStampV1('control');
+}
 const fxqEditorialPriorPortfolioV1=portfolio;
 portfolio=function(){
  const t=document.createElement('template');t.innerHTML=fxqEditorialPriorPortfolioV1();
- const e=fxqEditorialEditionV1.scope.control,open=t.content.querySelector('.c2-open');
+ const current=fxqCurrentControlV1(),e=current||fxqEditorialEditionV1.scope.control,open=t.content.querySelector('.c2-open');
  if(!open)throw new Error('Editorial Control Room opening');
  fxqEditorialTextV1(open,'h2',e.title);
  fxqEditorialTextV1(open,'.c2-lead',e.lead);
@@ -161,8 +196,8 @@ portfolio=function(){
  e.watch.forEach(([title,why],i)=>{
   fxqEditorialTextV1(side[i],'b',title);fxqEditorialTextV1(side[i],'p',why);
  });
- fxqEditorialTextV1(open,'.c2-meta',fxqEditorialStampV1('control'));
- fxqEditorialTextV1(t.content,'.c2-edition small','Analisi del '+fxqEditorialEditionV1.as_of.split('-').reverse().join('/'));
+ fxqEditorialTextV1(open,'.c2-meta',fxqControlStampV1(current));
+ fxqEditorialTextV1(t.content,'.c2-edition small',(current?'Archivio del ':'Analisi del ')+(current?.date||fxqEditorialEditionV1.as_of).split('-').reverse().join('/'));
  return t.innerHTML;
 };
 // Preserve model outputs in quantitative panels; only replace the editorial
