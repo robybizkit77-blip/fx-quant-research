@@ -238,6 +238,22 @@ def check_http(url):
         need(len(fx["rank"])==8 and all(x["consistent"] for x in fx["rows"]),"shared macro score alignment")
         need(all(x["fav"] is None for x in fx["rows"] if x["gap"] is None),"missing macro not a direction")
         print("G8_FX_EXISTING_MODEL_AUDIT "+json.dumps(fx,ensure_ascii=False,sort_keys=True))
+        if edition:
+            current_fx=bool(edition.get("current_macro") and not (edition["archive_match"] and edition["pricing_archive_match"] and edition["curve_archive_match"] and edition["cot_archive_match"]))
+            need(bool(page.evaluate("fxqCurrentFXDateV1()"))==current_fx,"FX mode follows verified dependencies")
+            if current_fx:
+                if not page.evaluate("fv12Review().ok"):
+                    table=page.locator(".fxq-editorial-pairs")
+                    need(table.locator("tbody tr").count()==28,"current FX table inventory")
+                    need("nessun orientamento operativo corrente" in table.locator(":scope > p").inner_text(),"current FX hold remains explicit")
+                    need("lettura condizionata" in table.locator(".over").inner_text().casefold(),"current FX table date")
+                    need(table.locator(".fx29-historical-side").count()==0,"no historical orientation in current FX table")
+                page.evaluate("()=>{state.pair='EURUSD';fv01UI.view='pair';navigateSection('forex')}")
+                expected=page.evaluate("""()=>{const p='EURUSD',q=fxCurrentPairEvidence(p,fxCurrentCountryBook()),x=fx11Assess(q,calendarToday()),r=fv12Review(),v=fv13Review(),ready=r.ok&&v.ok,z=ready?v.rows.find(z=>z.p===p):null;return fxqEditorialPriorPairReadV1(q,x,{ok:ready&&!!z,z},fx26Bilateral(p));}""")
+                hero=page.locator("#fx-current-judgment,.fv17-hold").first
+                need(all(expected[k] in hero.inner_text() for k in ["macro","policy","market","price","cot","forward","watch"]),"current FX detail narrative exact match")
+                need("/".join(reversed(edition["current_macro"]["as_of"].split("-"))) in hero.locator(".fxq-edition-stamp").inner_text(),"FX detail checkpoint date")
+                page.evaluate("()=>{fv01UI.view='overview';navigateSection('forex')}")
         page.evaluate("navigateSection('liquidity')")
         liq=page.evaluate("""() => {
           const out={};

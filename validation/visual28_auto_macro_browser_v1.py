@@ -82,6 +82,30 @@ def check(path):
                 relative=page.evaluate("""()=>{state.spreadPair='EURUSD';const rows=matchedMarket('EURUSD'),stale=!rows.length||pairRatesStale('EURUSD',rows),expected=fxqEditorialPriorRatesPairV1('EURUSD',rows,stale),t=document.createElement('template');t.innerHTML=rv03Pair();return {expected,actual:t.content.querySelector('#rv03-relative > p')?.textContent};}""")
                 assert relative["expected"] in relative["actual"]
                 assert "Archivio " in relative["actual"]
+                pairs=page.evaluate("Object.keys(fxqEditorialEditionV1.forex.pairs)")
+                assert len(pairs)==28
+                page.evaluate("()=>{fv01UI.view='overview';navigateSection('forex')}")
+                assert page.evaluate("fxqCurrentFXDateV1()") is not None
+                if not page.evaluate("fv12Review().ok"):
+                    table=page.locator(".fxq-editorial-pairs")
+                    assert table.locator("tbody tr").count()==28
+                    assert "nessun orientamento operativo corrente" in table.locator(":scope > p").inner_text()
+                    assert "lettura condizionata" in table.locator(".over").inner_text().casefold(),table.locator(".over").inner_text()
+                    expected=page.evaluate("""()=>{const book=fxCurrentCountryBook(),out={};for(const p of Object.keys(fxqEditorialEditionV1.forex.pairs)){const q=fxCurrentPairEvidence(p,book),x=fx11Assess(q,calendarToday());out[p]=fxqEditorialPriorPairReadV1(q,x,{ok:false},fx26Bilateral(p));}return out;}""")
+                    for pair in pairs:
+                        row=table.locator("tbody tr").filter(has=page.locator(f'[data-fv01-pair="{pair}"]'))
+                        assert expected[pair]["market"] in row.locator(".fx27-judgment").inner_text(),pair
+                        assert expected[pair]["price"] in row.locator(".fx27-judgment").inner_text(),pair
+                        assert expected[pair]["watch"] in row.locator(".fx27-watch").inner_text(),pair
+                        assert row.locator(".fx29-historical-side").count()==0,pair
+                for pair in pairs:
+                    page.evaluate("(p)=>{state.pair=p;fv01UI.view='pair';navigateSection('forex')}",pair)
+                    expected=page.evaluate("""p=>{const q=fxCurrentPairEvidence(p,fxCurrentCountryBook()),x=fx11Assess(q,calendarToday()),r=fv12Review(),v=fv13Review(),ready=r.ok&&v.ok,z=ready?v.rows.find(z=>z.p===p):null;return fxqEditorialPriorPairReadV1(q,x,{ok:ready&&!!z,z},fx26Bilateral(p));}""",pair)
+                    hero=page.locator("#fx-current-judgment,.fv17-hold").first
+                    for k in ["macro","policy","market","price","cot","forward","watch"]:
+                        assert expected[k] in hero.inner_text(),(pair,k)
+                    assert "Lettura condizionata" in hero.locator(".fxq-edition-stamp").inner_text(),pair
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),pair
                 assert page.evaluate("fxqEditorialEditionV1.current_macro.countries.NZD.holds.growth") is not None
                 page.evaluate("()=>navigateSection('calendar')")
                 assert page.locator(".desk-call").first.is_visible()

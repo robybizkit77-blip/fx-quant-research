@@ -92,7 +92,13 @@ function fxqPairReadV1(q,x,full,bilateral){
  const hold=!full?.ok;
  const thesis=hold?'La lettura è descrittiva; il confronto completo G8 resta sospeso. Non attribuisco un LONG o SHORT corrente.':
  'La direzione del modello G8 resta distinta dal solo confronto macro e dal timing. '+(full.z?.stable&&full.z?.aligned&&!full.z?.wrong?'Il confronto integrato è coerente, ma non determina una probabilità di successo.':'Le conferme del modello integrato non sono complete.');
- const watch=hold?'Prima di rivalutare la tesi occorrono copertura G8 valida e tassi e prezzo coerenti sulle stesse sedute. Un cambio di direzione del ciclo o una divergenza persistente tra spread e fixing richiedono un riesame.':
+ const holdWatch=[
+  v(q.gap)&&q.side&&q.fav?'Verificare se il vantaggio ciclico di '+q.fav+' rispetto a '+(q.fav===a?b:a)+' persiste nelle prossime rilevazioni.':'Riconfermare la copertura e la direzione macro di '+a+' e '+b+'.',
+  x.validMarket?'Controllare se il differenziale '+a+' meno '+b+' e il fixing restano coerenti su date comuni.':'Attendere un nuovo confronto 2Y e fixing su date comuni.',
+  x.fxOK&&[p5,p20].every(v)&&Math.sign(p5)!==Math.sign(p20)?'I due orizzonti di prezzo divergono: verificare quale movimento persiste.':'',
+  'Il modello integrato G8 resta sospeso: nessun orientamento operativo corrente.'
+ ].filter(Boolean).join(' ');
+ const watch=hold?holdWatch:
  !full.z?.d?'Prima di formulare uno scenario direzionale serve un vantaggio relativo netto.':
  'Per confermare l’orientamento del modello, verificare che la forza relativa di '+fav(full.z.d)+' persista, i tassi brevi e il cambio concordino e gli eventi non alterino il quadro. Una perdita del vantaggio ciclico o una divergenza persistente tra tassi e prezzo invalida la conferma, non implica automaticamente il segnale opposto.';
  return {macro,policy,market,price,cot,forward,thesis,watch};
