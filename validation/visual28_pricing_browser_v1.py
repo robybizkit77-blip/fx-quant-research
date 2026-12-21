@@ -246,7 +246,7 @@ def check_http(url):
                     table=page.locator(".fxq-editorial-pairs")
                     need(table.locator("tbody tr").count()==28,"current FX table inventory")
                     need("nessun orientamento operativo corrente" in table.locator(":scope > p").inner_text(),"current FX hold remains explicit")
-                    need("Lettura condizionata" in table.locator(".over").inner_text(),"current FX table date")
+                    need("lettura condizionata" in table.locator(".over").inner_text().casefold(),"current FX table date")
                     need(table.locator(".fx29-historical-side").count()==0,"no historical orientation in current FX table")
                 page.evaluate("()=>{state.pair='EURUSD';fv01UI.view='pair';navigateSection('forex')}")
                 expected=page.evaluate("""()=>{const p='EURUSD',q=fxCurrentPairEvidence(p,fxCurrentCountryBook()),x=fx11Assess(q,calendarToday()),r=fv12Review(),v=fv13Review(),ready=r.ok&&v.ok,z=ready?v.rows.find(z=>z.p===p):null;return fxqEditorialPriorPairReadV1(q,x,{ok:ready&&!!z,z},fx26Bilateral(p));}""")
