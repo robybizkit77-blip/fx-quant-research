@@ -88,9 +88,9 @@ def check(path,screenshots=None):
                     assert page.locator('#fx-price-strength-v1').count()==1
                     assert page.locator('.fx29-archived #fx-price-strength-v1').count()==0
                     fold=archived.locator('xpath=..')
-                    fold.locator('summary').click()
+                    fold.locator(':scope > summary').click()
                     assert archived.is_visible()
-                    fold.locator('summary').click()
+                    fold.locator(':scope > summary').click()
                     assert archived.is_hidden()
                     assert page.locator('article.fx30-subset').is_hidden()
                     assert 'Ultimo prezzo dell’analisi' not in page.locator('.fv17-hold').inner_text()
@@ -120,9 +120,9 @@ def check(path,screenshots=None):
                         assert hero.is_visible(),pair
                         if pair=='EURUSD':
                             details=old.locator('xpath=..')
-                            details.locator('summary').click()
+                            details.locator(':scope > summary').click()
                             assert old.is_visible()
-                            details.locator('summary').click()
+                            details.locator(':scope > summary').click()
                             assert old.is_hidden()
                     if screenshots and pair=='EURUSD':page.screenshot(path=str(screenshots/f'EURUSD-{width}.png'),animations='disabled')
                 for c in countries:
