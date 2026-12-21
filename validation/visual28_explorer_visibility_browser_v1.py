@@ -23,6 +23,26 @@ class StartupProofHandler(SimpleHTTPRequestHandler):
 
 def check(path):
     raw=path.read_bytes()
+    # Deterministic generation and fail-closed cases use the actual delivered
+    # snapshot without modifying its observations.
+    import json, re, datetime
+    from tools.visual28_auto_macro_v1 import generate, observe, sector_text
+    payload=json.loads(re.search(rb'<script id="snapshot" type="application/json">(.*?)</script>',raw,re.S)[1])
+    edition=json.JSONDecoder().raw_decode(raw.split(b'const fxqEditorialEditionV1=',1)[1].decode('utf-8'))[0]
+    asof=edition['current_macro']['as_of']
+    assert generate(payload,asof)==edition['current_macro']
+    future=(datetime.date.fromisoformat(asof)+datetime.timedelta(days=365)).isoformat()
+    stale=generate(payload,future)
+    for country in stale['countries'].values():
+        assert all(v is None for v in country['evidence'].values())
+        assert 'manca un confronto recente verificabile' in country['macro']
+    cfg={'label':'PMI test','source_series_id':'official-test','unit':'index','frequency':'monthly','source_url':'https://example.invalid','source_name':'Test fixture','mode':'pmi','display':'PMI','horizon':'mensile'}
+    fixture=dict(cfg,dates=['2026-10','2026-11'],values=[49,52],last_date='2026-11',last_value=52)
+    v,reason=observe([fixture],cfg,'2026-12-20')
+    assert not reason and 'passaggio della soglia' in sector_text(v,cfg) and 'non misura direttamente la produzione' in sector_text(v,cfg)
+    assert observe([dict(fixture,source_url='different')],cfg,'2026-12-20')[0] is None
+    assert observe([dict(fixture,dates=['2026-09','2026-11'])],cfg,'2026-12-20')[0] is None
+    assert observe([dict(fixture,values=[49,102],last_value=102)],cfg,'2026-12-20')[0] is None
     snapshot=raw.index(b'</script>',raw.index(b'<script id="snapshot"'))
     boundary=raw.index(b'</script>',snapshot+len(b'</script>'))+len(b'</script>')
     server=ThreadingHTTPServer(("127.0.0.1",0),functools.partial(StartupProofHandler,directory=str(path.parent.resolve())))
