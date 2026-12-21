@@ -26,6 +26,28 @@
       "source_name": "BLS · FRED",
       "source_url": "https://fred.stlouisfed.org/series/UNRATE",
       "mode": "rate"
+    },
+    "demand": {
+      "label": "Consumi reali",
+      "source_series_id": "US_PCEC96_history_value",
+      "frequency": "monthly",
+      "unit": "Billions of Chained 2017 Dollars SAAR",
+      "source_name": "BEA · FRED",
+      "source_url": "https://fred.stlouisfed.org/series/PCEC96",
+      "mode": "level",
+      "display": "Consumi reali",
+      "horizon": "mensile"
+    },
+    "industry": {
+      "label": "Produzione industriale",
+      "source_series_id": "US_INDPRO_history_value",
+      "frequency": "monthly",
+      "unit": "Index 2022=100",
+      "source_name": "FRED · Motore FX Quant",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "mode": "level",
+      "display": "Produzione industriale",
+      "horizon": "mensile"
     }
   },
   "EUR": {
@@ -55,6 +77,28 @@
       "source_name": "Eurostat diretto (da 10/2019); Eurostat via worldstat.us (archivio precedente)",
       "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?lang=EN&freq=M&s_adj=SA&age=TOTAL&unit=PC_ACT&sex=T&geo=EA21&sinceTimePeriod=2019-10",
       "mode": "rate"
+    },
+    "demand": {
+      "label": "Consumi reali famiglie e NPISH EA21 · QoQ",
+      "source_series_id": "namq_10_gdp Q,CLV_PCH_PRE,SCA,P31_S14_S15,EA21",
+      "frequency": "quarterly",
+      "unit": "% QoQ SA",
+      "source_name": "Eurostat · archivio TSV ufficiale EA21",
+      "source_url": "https://ec.europa.eu/eurostat/databrowser/view/namq_10_gdp/default/table?lang=en",
+      "mode": "rate",
+      "display": "Consumi reali delle famiglie",
+      "horizon": "trimestrale"
+    },
+    "industry": {
+      "label": "Valore aggiunto reale Manifattura QoQ · EA21",
+      "source_series_id": "namq_10_a10 Q,CLV_PCH_PRE,SCA,C,B1G,EA21",
+      "frequency": "quarterly",
+      "unit": "% QoQ SA",
+      "source_name": "Eurostat · archivio TSV ufficiale EA21",
+      "source_url": "https://ec.europa.eu/eurostat/databrowser/view/namq_10_a10/default/table?lang=en",
+      "mode": "rate",
+      "display": "Valore aggiunto manifatturiero reale",
+      "horizon": "trimestrale"
     }
   },
   "GBP": {
@@ -84,6 +128,28 @@
       "source_name": "ONS · LMS · MGSX",
       "source_url": "https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/datasets/labourmarketstatistics/current",
       "mode": "rate"
+    },
+    "demand": {
+      "label": "Retail volume",
+      "source_series_id": "UK_RETAIL_VOL_history_value",
+      "frequency": "monthly",
+      "unit": "Index",
+      "source_name": "ONS · DRSI · J5EK",
+      "source_url": "https://www.ons.gov.uk/businessindustryandtrade/retailindustry/datasets/retailsales/current",
+      "mode": "level",
+      "display": "Volume delle vendite al dettaglio",
+      "horizon": "mensile"
+    },
+    "industry": {
+      "label": "Produzione industriale MoM",
+      "source_series_id": "ECYZ",
+      "frequency": "monthly",
+      "unit": "% MoM SA",
+      "source_name": "ONS · MGDP · ECYZ",
+      "source_url": "https://www.ons.gov.uk/economy/grossdomesticproductgdp/datasets/gdpmonthlyestimateuktimeseriesdataset/current",
+      "mode": "rate",
+      "display": "Produzione industriale",
+      "horizon": "mensile"
     }
   },
   "JPY": {
@@ -113,6 +179,28 @@
       "source_name": "OCSE via FRED + snapshot FX Quant",
       "source_url": "https://fred.stlouisfed.org/data/LRUNTTTTJPM156S",
       "mode": "rate"
+    },
+    "demand": {
+      "label": "Consumi reali famiglie · variazione annua",
+      "source_series_id": null,
+      "frequency": "monthly",
+      "unit": "% a/a reale",
+      "source_name": "Statistics Bureau of Japan · FIES",
+      "source_url": "https://www.stat.go.jp/english/data/kakei/156.htm?os=__",
+      "mode": "rate",
+      "display": "Consumi reali delle famiglie",
+      "horizon": "annuo"
+    },
+    "industry": {
+      "label": "Produzione industriale",
+      "source_series_id": "JP_IIP_history_value",
+      "frequency": "monthly",
+      "unit": "Index 2020=100",
+      "source_name": "METI · Motore FX Quant",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "mode": "index_yoy",
+      "display": "Produzione industriale",
+      "horizon": "annuo"
     }
   },
   "CHF": {
@@ -142,6 +230,28 @@
       "source_name": "SECO · Arbeitsmarktstatistik, tabella 17",
       "source_url": "https://www.seco.admin.ch/dam/de/sd-web/Adw9I97GOT7i/2026-10_Die_Lage_auf_dem_Arbeitsmarkt_DE.pdf",
       "mode": "nsa_yoy_delta"
+    },
+    "demand": {
+      "label": "Consumi privati reali YoY",
+      "source_series_id": "cons_priv/real/csa:YoY",
+      "frequency": "quarterly",
+      "unit": "% YoY SA",
+      "source_name": "SECO · conti nazionali",
+      "source_url": "https://www.seco.admin.ch/en/gross-domestic-product",
+      "mode": "rate",
+      "display": "Consumi privati reali",
+      "horizon": "annuo"
+    },
+    "industry": {
+      "label": "Valore aggiunto reale · Manifattura QoQ",
+      "source_series_id": "manu/real/csa:QoQ",
+      "frequency": "quarterly",
+      "unit": "% QoQ SA",
+      "source_name": "SECO · conti nazionali",
+      "source_url": "https://www.seco.admin.ch/en/gross-domestic-product",
+      "mode": "rate",
+      "display": "Valore aggiunto manifatturiero reale",
+      "horizon": "trimestrale"
     }
   },
   "CAD": {
@@ -171,6 +281,28 @@
       "source_name": "OCSE via FRED",
       "source_url": "https://fred.stlouisfed.org/data/LRUNTTTTCAM156S",
       "mode": "rate"
+    },
+    "demand": {
+      "label": "Consumi reali famiglie · livello",
+      "source_series_id": "v62305724",
+      "frequency": "quarterly",
+      "unit": "Milioni CAD concatenati 2017, SAAR",
+      "source_name": "Statistics Canada · tabella 36-10-0104-01",
+      "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610010401",
+      "mode": "level",
+      "display": "Consumi reali delle famiglie",
+      "horizon": "trimestrale"
+    },
+    "industry": {
+      "label": "PIL reale mensile · Produzione industriale",
+      "source_series_id": "v65201219",
+      "frequency": "monthly",
+      "unit": "Milioni CAD concatenati 2017, SAAR",
+      "source_name": "Statistics Canada · tabella 36-10-0434-01",
+      "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610043401",
+      "mode": "level",
+      "display": "Produzione industriale reale",
+      "horizon": "mensile"
     }
   },
   "AUD": {
@@ -200,6 +332,28 @@
       "source_name": "ABS · A84423050A",
       "source_url": "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/oct-2026/62020001.xlsx",
       "mode": "rate"
+    },
+    "demand": {
+      "label": "Consumi privati reali · crescita trimestrale (conti nazionali)",
+      "source_series_id": "DERIVED_A2304081W_QoQ",
+      "frequency": "quarterly",
+      "unit": "% QoQ, SA",
+      "source_name": "Australian Bureau of Statistics · archivio ufficiale",
+      "source_url": "https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/jun-2026/5206002_Expenditure_Volume_Measures.xlsx",
+      "mode": "rate",
+      "display": "Consumi privati reali",
+      "horizon": "trimestrale"
+    },
+    "industry": {
+      "label": "Produzione industriale totale QoQ",
+      "source_series_id": "A2298672A",
+      "frequency": "quarterly",
+      "unit": "% QoQ SA",
+      "source_name": "Australian Bureau of Statistics · archivio ufficiale",
+      "source_url": "https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/jun-2026/5206041_Industry_Indexes.xlsx",
+      "mode": "rate",
+      "display": "Produzione industriale",
+      "horizon": "trimestrale"
     }
   },
   "NZD": {
@@ -229,6 +383,28 @@
       "source_name": "OCSE · Infra-Annual Labor Statistics / FRED",
       "source_url": "https://fred.stlouisfed.org/data/LRUNTTTTNZQ156S",
       "mode": "rate"
+    },
+    "demand": {
+      "label": "Retail volume",
+      "source_series_id": "NZ_RETAIL_VOLUME_Q_history_value",
+      "frequency": "quarterly",
+      "unit": "NZD million, deflated Sep 2010 quarter prices, SA",
+      "source_name": "Stats NZ · motore FX Quant",
+      "source_url": "https://github.com/robybizkit77-blip/global-macro-fx-quant/blob/main/live_data/sections/MACRO_SERIES.json",
+      "mode": "level",
+      "display": "Volume delle vendite al dettaglio",
+      "horizon": "trimestrale"
+    },
+    "industry": {
+      "label": "BNZ — PMI manifatturiero",
+      "source_series_id": "BNZ_PMI_SA",
+      "frequency": "monthly",
+      "unit": "Punti indice",
+      "source_name": "BNZ / BusinessNZ",
+      "source_url": "https://businessnz.org.nz/pmi/over-the-top-for-now",
+      "mode": "pmi",
+      "display": "PMI manifatturiero",
+      "horizon": "mensile"
     }
   }
 }
