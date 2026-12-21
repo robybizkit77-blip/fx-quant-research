@@ -86,6 +86,55 @@ def check(path):
                 assert page.get_by_text(page.evaluate('fxqGovDateStatusV1()'),exact=True).is_visible()
                 print(f"{width}: calendar date windows, policy effective date, and G8 date alignment PASS",flush=True)
 
+                # Provenance remains available, but not repeated as a full open panel.
+                for route in ['desk','rates','forex','banks']:
+                    page.evaluate("(r)=>navigateSection(r)",route)
+                    archive=page.locator('#page details').filter(has=page.locator('summary',has_text=re.compile(r'^Archivio verificato · \d{2}/\d{2}/\d{4}
+                for route in ['desk','macro','banks','rates','liquidity','forex','cross','cot','calendar','research']:
+                    page.evaluate("(r)=>{state.ccy='JPY';navigateSection(r)}",route)
+                    bad=page.evaluate("""()=>[...document.querySelectorAll('#page summary,#page h2,#page h3')].map(e=>e.textContent).filter(fxqPublicInternalLabelV1)""")
+                    assert not bad,(width,route,bad)
+                    assert page.get_by_text('Repository dati',exact=True).count()==0
+                page.evaluate("()=>{state.ccy='JPY';navigateSection('macro')}")
+                assert page.locator('#mv02-search').is_visible()
+                assert page.evaluate("typeof macroPilotEvaluate('JPY')==='object'")
+                page.evaluate("()=>{rv02.advanced=true;navigateSection('rates')}")
+                assert not page.evaluate("""()=>[...document.querySelectorAll('#page summary,#page h2,#page h3')].map(e=>e.textContent).filter(fxqPublicInternalLabelV1)""")
+                page.evaluate("()=>{rv02.advanced=false;rv10UI.page='global';navigateSection('rates')}")
+                page.locator('#rx-jump').click()
+                if page.locator('#rx-list [data-rx-id]').count():
+                    page.locator('#rx-list [data-rx-id]').first.click()
+                    assert '_history_value' not in page.locator('#rx-detail').text_content()
+                print(f"{width}: administrative panels absent; research data remain usable PASS",flush=True)
+                assert not errors,errors
+                print(f"{width}: direct owner navigation and native Macro explorer PASS",flush=True)
+                page.close()
+            browser.close()
+    finally:
+        server.shutdown()
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("html",type=Path)
+    check(p.parse_args().html)
+
+)))
+                    # Match the immediate summary only, not ancestors.
+                    archive=page.locator('#page details:has(> summary:text-matches("^Archivio verificato · "))')
+                    assert archive.count()==1 and archive.get_attribute('open') is None, (width,route)
+                    archive.locator('summary').click()
+                    assert archive.get_attribute('open') is not None
+                    assert archive.locator('a').count()>=1
+                    archive.locator('summary').click()
+                page.evaluate("()=>{rv02.advanced=false;rv10UI.page='country';navigateSection('rates')}")
+                assert page.locator('#rx-jump').inner_text()=='Cerca un indicatore'
+                for c in ['USD','EUR','GBP','JPY','CHF','AUD','NZD','CAD']:
+                    page.locator('[data-rv10-country="'+c+'"]').click()
+                    expected=page.evaluate("""c=>{const g=rv03Gov(c),p=rv03Pricing(c).rows.find(x=>x.t==='6m');return [fxqRateMetricNoteV1(g.last?.[0],g.prev?.[0],g.w2),fxqRateMetricNoteV1(g.last?.[0],g.prev?.[0],g.w10),fxqRateMetricNoteV1(p?.as_of,p?.reference,p?.delta)]}""",c)
+                    actual=page.locator('.rv10-summary .rv03-metrics').first.locator('.rv03-metric small').all_inner_texts()
+                    assert actual[1:4]==expected,(width,c,actual,expected)
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+2"),(width,c)
+                print(f"{width}: eight country rate dates and compact archive provenance PASS",flush=True)
                 # No administrative diagnostics even in closed disclosure panels.
                 for route in ['desk','macro','banks','rates','liquidity','forex','cross','cot','calendar','research']:
                     page.evaluate("(r)=>{state.ccy='JPY';navigateSection(r)}",route)
