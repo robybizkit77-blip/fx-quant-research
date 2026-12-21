@@ -203,6 +203,22 @@ portfolio=function(){
 // Preserve model outputs in quantitative panels; only replace the editorial
 // texts and dates in the existing bank hero, without changing its layout.
 const fxqEditorialPriorBankReadV1=fxqBankNarrativeV1;
+// A new checkpoint activates the existing WANT/CAN model, evaluated at the
+// checkpoint date (not the browser clock). Never treat it as a new decision.
+function fxqCurrentBankV1(c){
+ const e=fxqEditorialEditionV1,m=e.current_macro;
+ if(e.archive_match&&e.pricing_archive_match&&e.curve_archive_match)return null;
+ if(!m?.countries?.[c]||fxqEditorialSignatureV1(c)!==fxqEditorialInitialV1[c])return null;
+ const date=m.as_of,b=bankMacroEvaluate(c,date),macro=macroPilotEvaluate(c,date),p=D.banks[c],archive=fxqArchivedPricingDeskV1[c];
+ if(b.asOf!==date||macro.asOf!==date)return null;
+ const read=fxqEditorialPriorBankReadV1(c,b,macro,p,archive);
+ const ref=archive?.nodes?.['6m']?.as_of;
+ return {...read,
+   title:b.want==='Non determinabile'?'Mandato da verificare':b.want,
+   price:(ref?'Riferimento a sei mesi del '+ref.split('-').reverse().join('/')+'. ':'')+read.price+' Nessuna probabilità della prossima decisione è derivata dal WANT/CAN.',
+   date,items:m.countries[c].watch};
+}
+
 fxqBankNarrativeV1=function(c,b,m,p,archive){
  const e=fxqEditorialEditionV1.banks[c];return e?{want:e.want,can:e.can,price:e.price,watch:e.watch}:fxqEditorialPriorBankReadV1(c,b,m,p,archive);
 };
@@ -230,17 +246,23 @@ section=function(id){
   return t.innerHTML;
  }
  if(id!=='banks')return html;
- const c=state.ccy,e=fxqEditorialEditionV1.banks[c],t=document.createElement('template');t.innerHTML=html;
+ const c=state.ccy,e=fxqEditorialEditionV1.banks[c],current=fxqCurrentBankV1(c),t=document.createElement('template');t.innerHTML=html;
  if(!e)return html;
  const hero=t.content.querySelector('.bv01-hero');
  if(!hero)throw new Error('Editorial bank hero');
- fxqEditorialTextV1(hero,'.mv02-title',e.title);
- fxqEditorialTextV1(hero,'.mv03-date',fxqEditorialStampV1(c,true));
+ fxqEditorialTextV1(hero,'.mv02-title',(current||e).title);
+ fxqEditorialTextV1(hero,'.mv03-date',current?'Lettura condizionata ai dati dell’archivio '+current.date.split('-').reverse().join('/')+' · WANT/CAN qualitativo, non comunicato ufficiale né edizione firmata dal desk.':fxqEditorialStampV1(c,true));
+ if(current){
+  const drivers=[...hero.querySelectorAll('.bv01-drivers article')];
+  if(drivers.length!==3)throw new Error('Current bank narrative drivers');
+  [current.want,current.can,current.price].forEach((value,i)=>fxqEditorialTextV1(drivers[i],'p',value));
+  fxqEditorialTextV1(hero,'.bv01-decision p',current.watch);
+ }
  const watch=hero.querySelector('.bv01-watch');
  if(!watch)throw new Error('Editorial bank watch');
  const grid=watch.querySelector('.mv02-watch');
  if(!grid)throw new Error('Editorial bank watch grid');
- const items=fxqEditorialEditionV1.scope[c].watch;
+ const items=current?.items||fxqEditorialEditionV1.scope[c].watch;
  grid.replaceChildren(...items.map(([label,name,why])=>{
   const card=document.createElement('article'),title=document.createElement('strong'),p=document.createElement('p');
   title.textContent=name;p.textContent=why;card.append(title,p);return card;

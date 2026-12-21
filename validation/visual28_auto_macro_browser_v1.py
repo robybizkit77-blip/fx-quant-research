@@ -51,6 +51,17 @@ def check(path):
                     assert 'data:image/' in page.locator('.m07.mv01>.mv-top').evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),c
                     assert page.evaluate("(c)=>atlasRead06(c,macroPilotEvaluate(c)).title",c)==row["title"],c
+                    page.evaluate("()=>navigateSection('banks')")
+                    bank=page.evaluate("(c)=>fxqCurrentBankV1(c)",c)
+                    assert bank and bank["date"]==page.evaluate("fxqEditorialEditionV1.current_macro.as_of"),c
+                    hero=page.locator(".bv01-hero")
+                    assert hero.locator(".mv02-title").inner_text()==bank["title"],c
+                    for i,k in enumerate(["want","can","price"]):
+                        assert bank[k] in hero.locator(".bv01-drivers article").nth(i).inner_text(),(c,k)
+                    assert "non comunicato ufficiale" in hero.locator(".mv03-date").inner_text(),c
+                    assert bank["watch"] in hero.locator(".bv01-decision").inner_text(),c
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),c
+
                 assert page.evaluate("fxqEditorialEditionV1.current_macro.countries.NZD.holds.growth") is not None
                 page.evaluate("()=>navigateSection('calendar')")
                 assert page.locator(".desk-call").first.is_visible()
