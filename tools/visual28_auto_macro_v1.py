@@ -1,4 +1,4 @@
-"""Conservative dated reading of three independent macro families.
+"""Conservative dated reading of five independent macro families.
 
 This is conditional evidence synthesis, not a forecast or regenerated analyst edition.
 No scores, external requests, or edits to market observations.
@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT=Path(__file__).parent
 MONTHS=("gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre")
 NAMES={"USD":"Stati Uniti","EUR":"area euro","GBP":"Regno Unito","JPY":"Giappone","CHF":"Svizzera","CAD":"Canada","AUD":"Australia","NZD":"Nuova Zelanda"}
-FAMILIES=("growth","inflation","labour")
+FAMILIES=("growth","inflation","labour","demand","industry")
 # Changes smaller than 0.05 percentage points are described as little changed;
 # this is a wording tolerance, not statistical significance or a trading rule.
 TOL=0.05
@@ -58,7 +58,8 @@ def observe(rows,spec,asof):
     elif mode=="nsa_yoy_delta":
         previous=v[-2]-v[-14];latest=v[-1]-v[-13]
     else:previous,latest=v[-2:]
-    return {"label":spec["label"],"source":spec["source_url"],"source_name":spec["source_name"],"frequency":f,"period":period_label(dates[-1],f),"date":dates[-1],"previous":previous,"latest":latest,"change":latest-previous,"mode":mode},None
+    if mode=="pmi" and not all(0<=x<=100 for x in (previous,latest)):return None,"scala PMI non valida"
+    return {"label":spec["label"],"source":spec["source_url"],"source_name":spec["source_name"],"frequency":f,"period":period_label(dates[-1],f),"date":dates[-1],"previous":previous,"latest":latest,"change":latest-previous,"mode":mode,"unit":spec["unit"],"display":spec.get("display",spec["label"]),"horizon":spec.get("horizon")},None
 
 def direction(x):
     return "up" if x>TOL else "down" if x<-TOL else "flat"
@@ -76,7 +77,7 @@ def growth_text(g):
 
 def inflation_text(c,i):
     if i is None:return "Non è disponibile un confronto recente dei prezzi sufficientemente verificato."
-    label="L’inflazione complessiva" if "headline" in i["label"] else "L’inflazione misurata dal PCE core" if i["label"]=="Core PCE" else "L’inflazione di fondo"
+    label="L’inflazione complessiva" if "headline" in i["label"] else "L’inflazione misurata dal PCE core" if i["label"]=="Core PCE" else "L’inflazione a media troncata" if "trim" in i["label"].lower() else "L’inflazione di fondo"
     return label+" "+{"up":"accelera","down":"rallenta","flat":"rimane sostanzialmente stabile"}[direction(i["change"])]+ " rispetto alla rilevazione precedente, in termini annui."
 
 def labour_text(c,l):
@@ -95,6 +96,36 @@ def policy_text(c,i,l):
     if inf=="down" and jobs=="down":return "La moderazione dei prezzi senza aumento della disoccupazione sarebbe coerente con un riequilibrio ordinato; la persistenza e l’attività reale restano decisive."
     return "I segnali di prezzi e lavoro non indicano una direzione univoca per la politica monetaria. La prossima decisione dipende anche dal livello dell’inflazione, dai salari e dalle aspettative."
 
+def sector_text(x,spec):
+    name=spec["display"]
+    if x is None:return name+": manca un confronto recente verificabile."
+    a,b=x["latest"],x["previous"]
+    d=direction(x["change"])
+    prefix=name+" ("+x["period"]+"): "
+    if x["mode"]=="pmi":
+        level="espansione" if a>50+TOL else "contrazione" if a<50-TOL else "equilibrio"
+        move={"up":"l’indice risale","down":"l’indice scende","flat":"l’indice è quasi invariato"}[d]
+        crossing=(a>50+TOL and b<50-TOL) or (a<50-TOL and b>50+TOL)
+        return prefix+"l’indagine segnala "+level+"; "+move+". "+("Il passaggio della soglia richiede conferma. " if crossing else "")+"Il PMI non misura direttamente la produzione."
+    horizon="annua" if spec["horizon"]=="annuo" else spec["horizon"]
+    if a>TOL and b<-TOL:read="la variazione "+horizon+" torna positiva dopo una flessione; il recupero richiede conferma."
+    elif a<-TOL and b>TOL:read="la variazione "+horizon+" torna negativa dopo la crescita; non è ancora una svolta accertata."
+    elif abs(a)<=TOL:read="la variazione "+horizon+" è pressoché nulla."
+    elif a>0:read="la crescita "+horizon+" "+{"up":"accelera","down":"rallenta","flat":"mantiene un ritmo simile"}[d]+"."
+    else:read="la contrazione "+horizon+" "+{"up":"si attenua","down":"si accentua","flat":"mantiene un ritmo simile"}[d]+"."
+    return prefix+read
+
+def sector_context(demand,industry):
+    if not demand or not industry:return "La conferma incrociata tra spesa e industria resta incompleta."
+    if industry["mode"]=="pmi":
+        return "Confrontare la spesa osservata con il segnale dell’indagine: non sono la stessa misura e possono riferirsi a periodi diversi."
+    a,b=direction(demand["latest"]),direction(industry["latest"])
+    if a=="up" and b=="down":return "La spesa cresce, mentre l’attività produttiva si contrae: la domanda non si traduce necessariamente in una ripresa industriale. I periodi possono differire."
+    if a=="down" and b=="up":return "L’industria cresce, ma la spesa si contrae: occorre distinguere vendite domestiche, domanda estera e scorte. I periodi possono differire."
+    if a=="down" and b=="down":return "Spesa e industria mostrano entrambe debolezza; la conferma di un deterioramento diffuso richiede periodi comparabili."
+    if a=="up" and b=="up":return "Spesa e industria sono entrambe positive nei rispettivi periodi; non basta una rilevazione per confermare una ripresa diffusa."
+    return "Il quadro settoriale non indica un movimento uniforme; serve conferma nei prossimi dati."
+    
 def generate(snapshot,asof,root=ROOT):
     dt.date.fromisoformat(asof)
     spec=json.loads((root/"visual28_auto_macro_sources_v1.json").read_text())
@@ -105,7 +136,7 @@ def generate(snapshot,asof,root=ROOT):
             v,reason=observe(snapshot["macro"].get(c,[]),config[family],asof)
             obs[family]=v
             if reason:holds[family]=reason
-        g,i,l=[obs[k] for k in FAMILIES]
+        g,i,l,demand,industry=[obs[k] for k in FAMILIES]
         if g is None:title="Attività da riconfermare: lettura parziale"
         elif g["latest"]<-TOL and i and direction(i["change"])=="up":title="Attività in contrazione e prezzi in accelerazione"
         elif g["latest"]<-TOL:title="L’attività reale si contrae"
@@ -119,7 +150,7 @@ def generate(snapshot,asof,root=ROOT):
                                 ("labour","Mercato del lavoro","Verificare se occupazione, partecipazione e ore confermano il segnale della disoccupazione.")):
             x=obs[family]
             watch.append([config[family]["label"],name,why if x else "Prima di formulare un giudizio occorre riconfermare un periodo recente della serie."])
-        result[c]={"title":title,"macro":" ".join([growth_text(g),inflation_text(c,i),labour_text(c,l)]),"policy":policy_text(c,i,l),
+        result[c]={"title":title,"macro":" ".join([growth_text(g),sector_text(demand,config["demand"]),sector_text(industry,config["industry"]),sector_context(demand,industry),inflation_text(c,i),labour_text(c,l)]),"policy":policy_text(c,i,l),
                    "fx":"La lettura macro è domestica, non una conferma di forza relativa. Il confronto con l’altra valuta richiede differenziali dei rendimenti e prezzo su una finestra comune; non attribuiamo un orientamento operativo.",
                    "watch":watch,"evidence":obs,"holds":holds}
     return {"as_of":asof,"status":"DATED_CONDITIONAL_READING","countries":result}

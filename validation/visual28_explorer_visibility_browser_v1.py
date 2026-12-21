@@ -23,6 +23,26 @@ class StartupProofHandler(SimpleHTTPRequestHandler):
 
 def check(path):
     raw=path.read_bytes()
+    # Deterministic generation and fail-closed cases use the actual delivered
+    # snapshot without modifying its observations.
+    import json, re, datetime
+    from tools.visual28_auto_macro_v1 import generate, observe, sector_text
+    payload=json.loads(re.search(rb'<script id="snapshot" type="application/json">(.*?)</script>',raw,re.S)[1])
+    edition=json.JSONDecoder().raw_decode(raw.split(b'const fxqEditorialEditionV1=',1)[1].decode('utf-8'))[0]
+    asof=edition['current_macro']['as_of']
+    assert generate(payload,asof)==edition['current_macro']
+    future=(datetime.date.fromisoformat(asof)+datetime.timedelta(days=365)).isoformat()
+    stale=generate(payload,future)
+    for country in stale['countries'].values():
+        assert all(v is None for v in country['evidence'].values())
+        assert 'manca un confronto recente verificabile' in country['macro']
+    cfg={'label':'PMI test','source_series_id':'official-test','unit':'index','frequency':'monthly','source_url':'https://example.invalid','source_name':'Test fixture','mode':'pmi','display':'PMI','horizon':'mensile'}
+    fixture=dict(cfg,dates=['2026-10','2026-11'],values=[49,52],last_date='2026-11',last_value=52)
+    v,reason=observe([fixture],cfg,'2026-12-20')
+    assert not reason and 'passaggio della soglia' in sector_text(v,cfg) and 'non misura direttamente la produzione' in sector_text(v,cfg)
+    assert observe([dict(fixture,source_url='different')],cfg,'2026-12-20')[0] is None
+    assert observe([dict(fixture,dates=['2026-09','2026-11'])],cfg,'2026-12-20')[0] is None
+    assert observe([dict(fixture,values=[49,102],last_value=102)],cfg,'2026-12-20')[0] is None
     snapshot=raw.index(b'</script>',raw.index(b'<script id="snapshot"'))
     boundary=raw.index(b'</script>',snapshot+len(b'</script>'))+len(b'</script>')
     server=ThreadingHTTPServer(("127.0.0.1",0),functools.partial(StartupProofHandler,directory=str(path.parent.resolve())))
@@ -171,6 +191,31 @@ def check(path):
                     page.locator('#rx-list [data-rx-id]').first.click()
                     assert '_history_value' not in page.locator('#rx-detail').text_content()
                 print(f"{width}: administrative panels absent; research data remain usable PASS",flush=True)
+                # Exercise the next-checkpoint code path even if this build still
+                # matches the signed edition. Change only the test's in-memory flag.
+                original=page.evaluate("fxqEditorialEditionV1.archive_match")
+                snapshot_before=page.evaluate("fxqEditorialSignatureV1(null)")
+                try:
+                    page.evaluate("()=>{fxqEditorialEditionV1.archive_match=false}")
+                    for c in ['USD','EUR','GBP','JPY','CHF','CAD','AUD','NZD']:
+                        page.evaluate("(c)=>{state.ccy=c;navigateSection('macro')}",c)
+                        current=page.evaluate("(c)=>fxqCurrentMacroV1(c)",c)
+                        assert current and set(current['evidence'])=={'growth','inflation','labour','demand','industry'},(width,c)
+                        assert page.locator('#macro-editorial .mv02-title').inner_text()==current['title'],(width,c)
+                        assert current['macro'] in page.locator('#macro-editorial .mv02-copy').inner_text(),(width,c)
+                        stamp=page.locator('#macro-editorial .fxq-edition-stamp').inner_text()
+                        assert 'Lettura condizionata' in stamp and 'undefined' not in stamp,(width,c)
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+2"),(width,c)
+                        page.evaluate("()=>navigateSection('desk')")
+                        assert page.locator('.c3-detail h3').inner_text()==current['title'],(width,c)
+                        assert current['macro'] in page.locator('.c3-detail').inner_text(),(width,c)
+                    control=page.evaluate("fxqCurrentControlV1()")
+                    assert control and control['macro'] in page.locator('.c2-open .c2-article').inner_text()
+                    assert 'spesa' in control['macro'].lower() and 'industria' in control['macro'].lower()
+                    assert page.evaluate("fxqEditorialSignatureV1(null)")==snapshot_before
+                    print(f"{width}: automatic next-checkpoint Macro, Atlas and Control Room sector evidence PASS",flush=True)
+                finally:
+                    page.evaluate("(v)=>{fxqEditorialEditionV1.archive_match=v;navigateSection('desk')}",original)
                 assert not errors,errors
                 print(f"{width}: direct owner navigation and native Macro explorer PASS",flush=True)
                 page.close()
