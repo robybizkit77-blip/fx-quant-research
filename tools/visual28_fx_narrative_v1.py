@@ -134,6 +134,11 @@ function fxqPriceStrengthV1(asOf=calendarToday()){
  el.dataset.fixing=d.last;return el;
 }
 
+function fxqFoldLegacyV1(el,label){
+ if(!el)return;
+ const d=document.createElement('details');d.className='mv02-card fxq-history-fold';
+ const summary=document.createElement('summary');summary.textContent=label;d.append(summary);el.before(d);d.append(el);
+}
 const fxqPriorPairOverviewV1=fv01Overview,fxqPriorPairDetailV1=fv01Detail;
 fv01Overview=function(b,qs){
  const html=fxqPriorPairOverviewV1(b,qs),ready=fv12Review().ok,t=document.createElement('template');t.innerHTML=html;
@@ -153,13 +158,18 @@ fv01Overview=function(b,qs){
   const sourceDate=chf?.last_date;
   const asOf=calendarToday();
   if(sourceDate==='2026-11-30'&&asOf>='2026-12-20'&&asOf<'2027-01-04'){
-   description.textContent=original+' Classifica storica, non utilizzabile come giudizio corrente. Il biennale svizzero è fermo al '+day(sourceDate)+': la pubblicazione SNB del pacchetto di tassi è mensile. Prossima uscita prevista '+day('2027-01-04')+'. Il confronto di solo prezzo sopra è separato e aggiornato al fixing indicato.';
+   description.textContent=original+' Classifica storica, non utilizzabile come giudizio corrente. Il biennale svizzero è fermo al '+day(sourceDate)+': la pubblicazione SNB del pacchetto di tassi è mensile. Prossima uscita prevista '+day('2027-01-04')+'. Il confronto di solo prezzo nella scheda separata è separato e aggiornato al fixing indicato.';
   }else{
-   description.textContent=original+' Classifica storica, non utilizzabile come giudizio corrente. Il confronto di solo prezzo sopra è separato e aggiornato al fixing indicato; il modello integrato richiede tutte le valute sulla stessa finestra.';
+   description.textContent=original+' Classifica storica, non utilizzabile come giudizio corrente. Il confronto di solo prezzo nella scheda separata è separato e aggiornato al fixing indicato; il modello integrato richiede tutte le valute sulla stessa finestra.';
   }
  }
  // Reuse the approved card and chart styles, preserving the original model and its archive.
- strength.prepend(fxqPriceStrengthV1());
+ const price=fxqPriceStrengthV1();
+ if(!ready){
+  const card=document.createElement('article');card.className='mv02-card';card.append(price);strength.before(card);
+  fxqFoldLegacyV1(strength,'Classifica multifattoriale storica · '+day(fx29Archive.asOf));
+  fxqFoldLegacyV1(t.content.querySelector('article.fx30-subset'),'Confronto parziale · ricerca archiviata');
+ }else strength.prepend(price);
  return t.innerHTML;
 };
 fv01Detail=function(q,x){
@@ -179,6 +189,8 @@ fv01Detail=function(q,x){
   const stamp=hero.querySelector(':scope > p.mv02-unit');
   if(!stamp)throw new Error('Historical date label missing');
   paragraph(positioning,read.watch);
+  fxqFoldLegacyV1(t.content.querySelector('article.fx29-archived'),'Tesi precedente · '+day(fx29Archive.asOf));
+  fxqFoldLegacyV1(t.content.querySelector('article.fx30-subset'),'Confronto parziale · ricerca archiviata');
  }
  return t.innerHTML;
 };
@@ -188,3 +200,4 @@ def integrate_fx_narrative(out):
     anchor="</script><script>\n(function(root){\n'use strict';\nconst repo='robybizkit77-blip/global-macro-fx-quant'"
     if s.count(anchor)!=1 or 'fxqPriorPairOverviewV1' in s or 'const fx30PrevOverview=fv01Overview' not in s:raise ValueError('Canonical FX narrative anchor changed')
     return s.replace(anchor,JS+'\n'+anchor,1).encode('utf-8')
+
