@@ -677,7 +677,7 @@
   "cot": {
     "USD": {
       "title": "Il saldo lungo del dollaro resta quasi stabile",
-      "body": "Long e short aumentano entrambi, con un incremento leggermente maggiore dei long. Il precedente recupero del saldo perde velocità: non è una nuova ricopertura generale.",
+      "body": "Long e short aumentano entrambi, con un incremento leggermente maggiore dei long. Il saldo cambia poco fra le due rilevazioni: non è una nuova ricopertura generale. I due intervalli hanno durata diversa, quindi non confronto la velocità.",
       "watch": "Verificare se il saldo riprende a crescere con i tassi relativi aggiornati."
     },
     "EUR": {
@@ -702,17 +702,17 @@
     },
     "CAD": {
       "title": "I corti netti sul canadese continuano ad aumentare",
-      "body": "Aumentano i long, ma crescono ancora di più gli short. La pressione netta ribassista prosegue, ma il deterioramento del saldo rallenta nettamente rispetto alla rilevazione precedente. La spesa reale rimane fragile: il rallentamento del deterioramento del saldo non dimostra ancora una svolta.",
+      "body": "Aumentano i long, ma crescono ancora di più gli short. La pressione netta ribassista prosegue. La spesa reale rimane fragile: il confronto riguarda due rilevazioni distanti pochi giorni e non permette di stabilire se il deterioramento stia rallentando.",
       "watch": "Il cambio deve confermare la debolezza del saldo; osservare produzione, domanda e tassi relativi."
     },
     "AUD": {
       "title": "Il recupero del saldo australiano si interrompe",
-      "body": "I long aumentano poco, mentre gli short aumentano con maggiore decisione: il saldo torna più negativo. Nella settimana della rilevazione anche il cambio si è indebolito; il recupero nei fixing successivi non ha ancora una conferma nel COT.",
+      "body": "I long aumentano poco, mentre gli short aumentano con maggiore decisione: il saldo torna più negativo. Tra le due rilevazioni anche il cambio si è indebolito; il recupero nei fixing successivi non ha ancora una conferma nel COT.",
       "watch": "Verificare se la stabilizzazione del lavoro e il recupero del rischio trovano seguito nella componente lunga."
     },
     "NZD": {
-      "title": "Il recupero dei corti netti perde velocità",
-      "body": "Long e short crescono entrambi, con un vantaggio molto contenuto dei long. Il saldo migliora marginalmente e resta corto; non indica una ricopertura generalizzata.",
+      "title": "Il saldo corto neozelandese migliora marginalmente",
+      "body": "Long e short crescono entrambi, con un vantaggio molto contenuto dei long. Il saldo migliora marginalmente e resta corto; non indica una ricopertura generalizzata. L’intervallo breve non consente di confrontare il ritmo con la rilevazione precedente.",
       "watch": "Cercare conferme dal PIL, dagli ordini e dal breve relativo prima di attribuire il recupero alla domanda interna."
     }
   },
