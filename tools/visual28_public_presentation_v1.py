@@ -42,4 +42,65 @@ const esc=s=>fxqPublicTextV1(s).replace""")
         # Some labels may already have been replaced by an earlier canonical module.
         if old in s:
             patch(old,new)
+
+    # Agenda windows use Rome's civil date, rather than the end of the data feed.
+    patch("function calendarDesk(){",r"""function fxqCalendarWindowV1(today,h,coverage){
+ const first=today.slice(0,7)+'-01',y=Number(today.slice(0,4)),m=Number(today.slice(5,7));
+ const boundary=n=>new Date(Date.UTC(y,m+n,1)).toISOString().slice(0,10);
+ const next=boundary(0),monthEnd=calendarEnd(next,-1),nextEnd=calendarEnd(boundary(1),-1);
+ if(h==='next')return {start:next,end:nextEnd};
+ if(h==='1')return {start:today,end:calendarEnd(today,1)};
+ if(h==='7')return {start:today,end:calendarEnd(today,6)};
+ if(h==='all')return {start:today,end:coverage.end};
+ return {start:today,end:monthEnd};
+}
+function calendarDesk(){""")
+    patch("end=h==='1'?calendarEnd(today,1):h==='7'?calendarEnd(today,7):calendarCoverage.end;",
+          "window=fxqCalendarWindowV1(today,h,calendarCoverage),end=window.end;")
+    patch("calendarFuture().filter(r=>r[0]<=end&&(key==='ALL'||r[2]===key))",
+          "calendarFuture().filter(r=>r[0]>=window.start&&r[0]<=end&&(key==='ALL'||r[2]===key))")
+    patch("[['30','Intero mese'],['7','Prossimi 7 giorni'],['1','Oggi e domani']]",
+          "[['30','Resto del mese'],['next','Mese successivo'],['7','Prossimi 7 giorni'],['1','Oggi e domani'],['all','Tutta l’agenda disponibile']]")
+    patch("rows.length+' eventi · '+priorities.length+' prioritari",
+          "rows.length+' eventi mostrati · '+priorities.length+' prioritari")
+    patch("heading('calendar','Calendario macro G8 · '+day(calendarCoverage.start)+' – '+day(calendarCoverage.end)+' · Orari di Roma')",
+          "heading('calendar','Calendario macro G8 · '+(window.end>=window.start?day(window.start)+' – '+day(window.end):'finestra scaduta')+' · Orari di Roma')")
+    patch("src('Verificato '+day(calendarCoverage.verified)+'. '+calendarCoverage.quality+' Il trattino indica un valore non verificato; le date ufficiali possono cambiare. L’orario usuale non equivale a conferma specifica della pubblicazione.')",
+          "src('Ultima verifica '+day(calendarCoverage.verified)+' · Agenda selettiva, copertura non integrale fino al '+day(calendarCoverage.end)+'. Il trattino indica un valore non verificato.')+'<details class=\"panel\"><summary>Copertura e fonti del calendario</summary>'+src(calendarCoverage.quality+' Le date ufficiali possono cambiare. L’orario usuale non equivale a conferma specifica della pubblicazione.')+'</details>'")
+    # Keep D.banks untouched. Use effective dates only for displayed official decisions.
+    patch("const esc=s=>fxqPublicTextV1(s).replace",r"""function fxqPolicyDisplayV1(p,asOf=calendarToday()){
+ const decision=p.policy_meeting_date||p.last_date;
+ const base=String(p.rate_text??(Number.isFinite(p.rate)?num(p.rate,2)+'%':'—')).split(' · ')[0];
+ const effective=p.policy_effective_date,announced=p.policy_announced_rate;
+ const known=/^\d{4}-\d{2}-\d{2}$/.test(effective??'')&&Number.isFinite(announced)&&decision&&decision<=asOf;
+ const target=p.policy_effective_rate_text||num(announced,2)+'%';
+ return {value:known&&effective<=asOf?target:base,
+         decision:decision?'Decisione '+day(decision):'Data decisione non disponibile',
+         effect:known?(effective<=asOf?'Efficacia dal '+day(effective):'Annunciato '+target+' dal '+day(effective)):'',
+         archive:true};
+}
+function fxqPolicyTextV1(p,asOf=calendarToday()){const q=fxqPolicyDisplayV1(p,asOf);return [q.value,q.effect].filter(Boolean).join(' · ');}
+const esc=s=>fxqPublicTextV1(s).replace""")
+    patch("esc(rv03Pct(b.rate,2))+'</b></td><td><b>'",
+          "esc(fxqPolicyDisplayV1(b).value)+'</b><small>'+esc(fxqPolicyDisplayV1(b).decision)+'</small>'+(fxqPolicyDisplayV1(b).effect?'<small>'+esc(fxqPolicyDisplayV1(b).effect)+'</small>':'')+'</td><td><b>'")
+    patch("rv03Metric('Tasso ufficiale',rv03Pct(b.rate,2),b.bank)",
+          "rv03Metric('Tasso ufficiale registrato',fxqPolicyTextV1(b),fxqPolicyDisplayV1(b).decision)")
+    if s.count("esc(p.rate_text)")!=2:
+        raise ValueError('Bank policy display anchors changed')
+    s=s.replace("esc(p.rate_text)","esc(fxqPolicyTextV1(p))")
+    patch("policy.last_date+' · '+policy.rate_text","day(policy.last_date)+' · '+fxqPolicyTextV1(policy)")
+    patch("Date governative nella prima colonna; tasso ufficiale in vigore nello snapshot.",
+          "Date governative nella prima colonna; tassi ufficiali secondo le ultime decisioni registrate, non quotazioni in tempo reale.")
+    # Expose the common-date limitation, without constructing a synthetic G8 comparison.
+    patch("function rv10Table(){return",r"""function fxqGovDateStatusV1(){
+ const dates=currencies.map(c=>({c,d:rv03Gov(c).last?.[0]})),latest=dates.map(q=>q.d).filter(Boolean).sort().at(-1);
+ const aligned=dates.filter(q=>q.d===latest&&latest).length;
+ const others=dates.filter(q=>q.d!==latest||!latest).map(q=>q.c+' '+(q.d?day(q.d):'n.d.')).join(', ');
+ return latest?'Rendimenti governativi 2Y/10Y: '+aligned+'/'+currencies.length+' valute al '+day(latest)+(others?'. Date diverse: '+others+'. Il quadro non è una seduta comune G8.':'. Seduta comune G8.'):'Data comune governativa non disponibile.';
+}
+function rv10Table(){return""")
+    patch("Livelli in %, variazioni settimanali in punti base. Seleziona una valuta per leggere le curve e il giudizio.</p>",
+          "Livelli in %, variazioni settimanali in punti base. Seleziona una valuta per leggere le curve e il giudizio.</p><p class=\"rv03-sub\">'+esc(fxqGovDateStatusV1())+'</p>")
+    patch("esc(rv03Date(g.last?.[0]))+'</small></td><td><b>'+esc(fxqPolicyDisplayV1(b).value)",
+          "esc(rv03Date(g.last?.[0]))+'</small>'+(g.prev?'<small>Confronto dal '+esc(day(g.prev[0]))+'</small>':'')+'</td><td><b>'+esc(fxqPolicyDisplayV1(b).value)")
     return s.encode('utf-8')
