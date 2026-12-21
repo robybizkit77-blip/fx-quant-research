@@ -1,0 +1,30 @@
+name: COT dated narrative proof
+on:
+  push:
+    branches: [fix/cot-observation-dates-20261221]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build exact verified archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lock=validation/visual28_checkpoint_lock_v1.json
+          tag=$(jq -r .release_tag "$lock")
+          asset=$(jq -r .asset_name "$lock")
+          gh release download "$tag" --pattern "$asset" --dir "$RUNNER_TEMP"
+          python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$RUNNER_TEMP/$asset" --output "$RUNNER_TEMP/index.html"
+      - name: COT proof and regression of approved edition
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m validation.visual28_cot_dates_browser_v1 "$RUNNER_TEMP/index.html"
+          python -m validation.visual28_editorial_browser_v1 "$RUNNER_TEMP/index.html"
