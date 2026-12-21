@@ -106,6 +106,33 @@ def check(path):
                         assert expected[k] in hero.inner_text(),(pair,k)
                     assert "Lettura condizionata" in hero.locator(".fxq-edition-stamp").inner_text(),pair
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),pair
+                for c in ["USD","EUR","GBP","JPY","CHF","CAD","AUD","NZD"]:
+                    for area in ["system","economy"]:
+                        page.evaluate("([c,a])=>{state.ccy=c;lrSelection.area=a;navigateSection('liquidity')}",[c,area])
+                        expected=page.evaluate("([c,a])=>fxqLiqReadV1(c,a,calendarToday())",[c,area])
+                        hero=page.locator(".desk-call").first
+                        assert all(p in hero.inner_text() for p in expected["parts"]),(c,area)
+                        assert expected["watch"] in hero.inner_text(),(c,area)
+                        assert "Lettura condizionata" in hero.inner_text(),(c,area)
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),(c,area)
+                page.evaluate("()=>{lrSelection.area='risk';navigateSection('liquidity')}")
+                expected=page.evaluate("fxqLiqReadV1(state.ccy,'risk',calendarToday())")
+                assert all(p in page.locator(".desk-call").first.inner_text() for p in expected["parts"])
+                page.evaluate("()=>{caView='overview';navigateSection('cross')}")
+                expected=page.evaluate("fxqCrossOverviewV1(calendarToday())")
+                assert expected["body"] in page.locator(".desk-call").first.inner_text()
+                assert expected["watch"] in page.locator(".desk-call").first.inner_text()
+                for route,keys in [("equity",["SP500","NASDAQCOM","DJIA","SX5E"]),("vol",["SP500","VIX"]),("credit",["IG_OAS","HY_OAS"])]:
+                    page.evaluate("(r)=>{caView=r;navigateSection('cross')}",route)
+                    expected=page.evaluate("(k)=>fxqCurrentCrossTabReadV1(k,fxqCurrentCrossDateV1())",keys)
+                    assert expected in page.locator("#page").inner_text(),route
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),route
+                page.evaluate("()=>{caView='fx';navigateSection('cross')}")
+                assert page.evaluate("fxqCurrentCrossFXReadV1(fxqCurrentCrossDateV1())") in page.locator("#page").inner_text()
+                page.evaluate("()=>navigateSection('research')")
+                assert "Lettura condizionata" in page.locator(".desk-call").first.inner_text()
+                assert "non un notiziario live" in page.locator(".desk-call").first.inner_text()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
                 assert page.evaluate("fxqEditorialEditionV1.current_macro.countries.NZD.holds.growth") is not None
                 page.evaluate("()=>navigateSection('calendar')")
                 assert page.locator(".desk-call").first.is_visible()
