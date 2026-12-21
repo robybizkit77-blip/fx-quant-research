@@ -1,0 +1,45 @@
+name: Forex dated reading proof
+on:
+  push:
+    branches: [fix/forex-dated-reading-20261221]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate source-conditioned reading
+        run: |
+          python -m validation.test_visual28_auto_macro_v1
+          python -m validation.visual28_rates_narrative_test_v1 --unit-only
+          python -m validation.visual28_fx_narrative_test_v1 --unit-only
+      - name: Build exact verified archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lock=validation/visual28_checkpoint_lock_v1.json
+          tag=$(jq -r .release_tag "$lock")
+          asset=$(jq -r .asset_name "$lock")
+          gh release download "$tag" --pattern "$asset" --dir "$RUNNER_TEMP"
+          python -m tools.visual28_checkpoint_view --lock "$lock" --zip "$RUNNER_TEMP/$asset" --output "$RUNNER_TEMP/index.html"
+      - name: Check approved and conditional modes on desktop and mobile
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m validation.visual28_editorial_browser_v1 "$RUNNER_TEMP/index.html"
+          python -m validation.visual28_auto_macro_browser_v1 "$RUNNER_TEMP/index.html"
+          python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/index.html"
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          p=Path(os.environ["RUNNER_TEMP"])/"index.html"
+          raw=p.read_bytes()
+          assert raw.count(b'"archive_match": true')==1
+          p.with_name("new-archive-fixture.html").write_bytes(raw.replace(b'"archive_match": true',b'"archive_match": false',1))
+          PY
+          python -m validation.visual28_pricing_browser_v1 --html "$RUNNER_TEMP/new-archive-fixture.html"
