@@ -431,29 +431,70 @@ cotStory=function(){
  }
  return t.innerHTML;
 };
+// The canonical liquidity and risk engines already compute dated evidence.
+// Keep the signed edition only while the relevant archive remains identical.
+function fxqCurrentLiquidityDateV1(c,area){
+ const e=fxqEditorialEditionV1,key=area==='risk'?'control':c;
+ if(e.archive_match||!e.current_macro?.as_of||fxqEditorialSignatureV1(key==='control'?null:c)!==fxqEditorialInitialV1[key])return null;
+ return e.current_macro.as_of;
+}
+function fxqCurrentCrossDateV1(){
+ const e=fxqEditorialEditionV1;
+ if(e.archive_match&&e.curve_archive_match)return null;
+ if(!e.current_macro?.as_of||fxqEditorialSignatureV1(null)!==fxqEditorialInitialV1.control)return null;
+ return e.current_macro.as_of;
+}
+function fxqRiskStampV1(date){
+ return 'Lettura condizionata ai dati dell’archivio '+fxqEditorialDateV1(date)+' · Periodi delle osservazioni indicati nel testo; non è un’edizione firmata dal desk né una quotazione live.';
+}
+const fxqEditorialPriorLiqReadV1=fxqLiqReadV1;
 fxqLiqReadV1=function(c,area,asOf){
+ const current=fxqCurrentLiquidityDateV1(c,area);
+ if(current){
+  const read=fxqEditorialPriorLiqReadV1(c,area,current),stamp=fxqRiskStampV1(current);
+  return {...read,body:read.body+' '+stamp,parts:[...(read.parts||[read.body]),stamp]};
+ }
  const e=fxqEditorialEditionV1.liquidity, row=area==='risk'?e.risk:e[c];
  const body=area==='risk'?row.body:row[area],watch=area==='risk'?row.watch:row['watch_'+area];
  return {body,parts:[body,fxqEditorialStampV1(area==='risk'?'control':c)],watch};
 };
-// Cross-asset view uses the same archived date guard as the macro edition;
-// the charts may hold more recent observations without updating the prose.
+const fxqEditorialPriorCrossOverviewV1=fxqCrossOverviewV1;
 fxqCrossOverviewV1=function(asOf){
+ const current=fxqCurrentCrossDateV1();
+ if(current){
+  const read=fxqEditorialPriorCrossOverviewV1(current);
+  return {...read,body:read.body+' '+fxqRiskStampV1(current)};
+ }
  const r=fxqEditorialEditionV1.cross;
  return {title:r.title,body:r.body+' '+fxqEditorialStampV1('control'),watch:r.watch,pace:r.pace};
 };
+function fxqCurrentCrossTabReadV1(keys,date){
+ const w=fxqCrossWindowV1(keys,date);
+ return (w?'Finestra comune '+day(w.start)+'–'+day(w.end)+'. '+(!w.fresh?'Lettura storica, non corrente. ':''):'Finestra comune non disponibile: nessuna conclusione corrente. ')+fxqCrossPaceV1(w)+' '+fxqRiskStampV1(date);
+}
 fxqCrossTabV1=function(html,keys,asOf){
  const t=document.createElement('template');t.innerHTML=html;
  const k=keys.includes('IG_OAS')?'credit':keys.includes('VIX')?'vol':'equity';
  const p=t.content.querySelector('.panel > p');
  if(!p)throw new Error('Editorial cross tab paragraph');
- p.textContent=fxqEditorialEditionV1.cross[k]+' '+fxqEditorialStampV1('control');
+ const current=fxqCurrentCrossDateV1();
+ p.textContent=current?fxqCurrentCrossTabReadV1(keys,current):fxqEditorialEditionV1.cross[k]+' '+fxqEditorialStampV1('control');
  return t.innerHTML;
 };
+function fxqCurrentCrossFXReadV1(date){
+ const w=fxqCrossWindowV1(['SP500','VIX','HY_OAS'],date);
+ if(!w)return 'Rischio e cambio: finestra comune non disponibile. '+fxqRiskStampV1(date);
+ const m=new Map(pairSeries('AUDJPY')),a=m.get(w.start),b=m.get(w.end);
+ if(!Number.isFinite(a)||a<=0||!Number.isFinite(b)||b<=0)return 'AUD/JPY: fixing non allineati alla finestra del rischio. Nessuna conferma. '+fxqRiskStampV1(date);
+ const move=100*(b/a-1),[sp,v,hy]=w.rows.map(r=>r.five),regime=fxqCrossRegimeV1(sp,v,hy);
+ const coherent=regime==='stress'&&move<0||regime==='relief'&&move>0;
+ return (!w.fresh?'Lettura storica, non corrente. ':'')+'AUD/JPY '+signed(move,2)+'% sulla finestra comune '+day(w.start)+'–'+day(w.end)+'. '+(coherent?'Il cambio è coerente con il quadro del rischio; ciò non dimostra causalità.':'Il cambio non offre una conferma netta del quadro del rischio.')+' '+fxqCrossRatesV1(w)+' '+fxqRiskStampV1(date);
+}
 const fxqEditorialPriorCaFXV1=caFX;
 caFX=function(){
  const t=document.createElement('template');t.innerHTML=fxqEditorialPriorCaFXV1();
- fxqEditorialTextV1(t.content,'.panel > p',fxqEditorialEditionV1.cross.fx+' '+fxqEditorialStampV1('control'));
+ const current=fxqCurrentCrossDateV1();
+ fxqEditorialTextV1(t.content,'.panel > p',current?fxqCurrentCrossFXReadV1(current):fxqEditorialEditionV1.cross.fx+' '+fxqEditorialStampV1('control'));
  return t.innerHTML;
 };
 // A dated calendar is not a current news feed. Keep factual rows, filters,
@@ -474,7 +515,13 @@ fxqCalendarDeskV1=function(priorities,events,today,coverage){
  const lines=same.map(r=>e.calendar.events[fxqEditorialCalendarKeyV1(r)]).filter(Boolean);
  return {title:'I prossimi catalizzatori nell’agenda archiviata',body:(lines.length?lines.join(' '):'La lettura specifica degli eventi selezionati non è ancora disponibile.')+' Agenda verificata in precedenza, non notizie in diretta. Orari e attese da riconfermare dalle fonti ufficiali.',watch:e.calendar.watch};
 };
+const fxqEditorialPriorResearchBriefV1=fxqResearchBriefV1;
 fxqResearchBriefV1=function(asof,windows,pair,risk,later){
+ const current=fxqCurrentFXDateV1();
+ if(current){
+  const read=fxqEditorialPriorResearchBriefV1(asof,windows,pair,risk,later);
+  return {...read,body:read.body+' '+fxqFXCurrentStampV1(current)};
+ }
  const r=fxqEditorialEditionV1.research;
  return {title:r.title,body:r.body+' '+fxqEditorialStampV1('control'),watch:r.watch};
 };
