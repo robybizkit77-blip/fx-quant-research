@@ -275,11 +275,27 @@ section=function(id){
 // remain in the existing renderer. Date spans are metadata, not claims of live pricing.
 const fxqEditorialDateV1=d=>d.split('-').reverse().join('/');
 const fxqEditorialWindowV1=w=>w.map(fxqEditorialDateV1).join(' – ');
+// Rates use the underlying audited curve/pricing narrative when any of its
+// reviewed dependencies change. The checkpoint date is not a market fixing.
+function fxqCurrentRatesDateV1(c){
+ const e=fxqEditorialEditionV1,key=c||'control';
+ if(e.archive_match&&e.pricing_archive_match&&e.curve_archive_match)return null;
+ if(!e.current_macro?.as_of||fxqEditorialSignatureV1(c||null)!==fxqEditorialInitialV1[key])return null;
+ return e.current_macro.as_of;
+}
 const fxqEditorialPriorRatesMainV1=fxqMainRatesDeskV1;
 fxqMainRatesDeskV1=function(html,c){
  const t=document.createElement('template');t.innerHTML=fxqEditorialPriorRatesMainV1(html,c);
  const r=fxqEditorialEditionV1.rates[c||'global'],hero=t.content.querySelector('article.rv10-summary');
  if(!r||!hero)throw new Error('Editorial rates hero');
+ const current=fxqCurrentRatesDateV1(c);
+ if(current){
+  const paragraphs=[...hero.querySelectorAll(':scope > p')];
+  if(paragraphs.length!==(c?5:3))throw new Error('Current rates narrative paragraphs');
+  const stamp=paragraphs.at(-1);stamp.classList.add('fxq-edition-stamp');
+  stamp.textContent='Lettura condizionata ai dati dell’archivio '+fxqEditorialDateV1(current)+' · Le date delle singole curve e degli strumenti sono distinte. Non è una quotazione live né un’edizione firmata dal desk.';
+  return t.innerHTML;
+ }
  fxqEditorialTextV1(hero,'h2',r.title);
  const old=[...hero.querySelectorAll(':scope > p')];
  if(old.length<3)throw new Error('Editorial rates paragraphs');
@@ -292,6 +308,8 @@ fxqMainRatesDeskV1=function(html,c){
 };
 const fxqEditorialPriorRatesPairV1=fxqRatesPairReadV1;
 fxqRatesPairReadV1=function(pair,rows,stale){
+ const current=fxqCurrentRatesDateV1(null);
+ if(current)return fxqEditorialPriorRatesPairV1(pair,rows,stale)+' Archivio '+fxqEditorialDateV1(current)+'; le date del confronto sono indicate sopra.';
  const r=fxqEditorialEditionV1.forex.pairs[String(pair).replace('/','')];
  return r?r.market+' '+r.price+' '+fxqEditorialStampV1('control',true)+' · Tassi e cambio: '+fxqEditorialWindowV1(r.window)+'.':fxqEditorialPriorRatesPairV1(pair,rows,stale);
 };
