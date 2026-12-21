@@ -30,7 +30,9 @@ function fxqLiqTrendV1(r,asOf){
  return {ok:!stale&&latestStep,delta,last:last[0],previous:prev[0],frequency:freq,text:(stale?'Dato storico o frequenza non verificata: non estrapolare. ':'')+(!latestStep?'Intervallo non confrontabile: non interpretare come variazione periodica. ':'')+level+pace+(meaning?' '+meaning:'')};
 }
 function fxqLiqRiskV1(risk,asOf){
- const v=Number.isFinite,maps=risk.map(r=>new Map(lrPoints(r.item).filter(x=>x[0]<=asOf&&v(x[1])))),dates=maps.length===2?[...maps[0].keys()].filter(d=>maps[1].has(d)).sort():[],end=dates.at(-1),start=dates.at(-6),old=dates.at(-11),age=end?ratesDateAge(end,asOf):null;
+ const v=Number.isFinite,points=risk.map(r=>lrPoints(r.item).filter(x=>x[0]<=asOf&&v(x[1])));
+ if(points.some(p=>new Set(p.map(x=>x[0])).size!==p.length))return 'Spread IG/HY USA: rilevazioni duplicate; confronto sospeso.';
+ const maps=points.map(p=>new Map(p)),dates=maps.length===2?[...maps[0].keys()].filter(d=>maps[1].has(d)).sort():[],end=dates.at(-1),start=dates.at(-6),old=dates.at(-11),age=end?ratesDateAge(end,asOf):null;
  if(!start||!v(age)||age<0||age>7)return 'Spread IG/HY USA: finestra comune recente non disponibile; non deduco lo stress attuale.';
  const [ig,hy]=maps.map(m=>100*(m.get(end)-m.get(start))),s=x=>Math.abs(x)<.01?0:Math.sign(x);
  const read=s(ig)>0&&s(hy)>0?'Entrambi i premi si ampliano: il mercato richiede più compensazione per il credito.':s(ig)<0&&s(hy)<0?'Entrambi i premi si restringono: il mercato richiede meno compensazione per il credito.':'Il movimento dei due segmenti non è uniforme.';
