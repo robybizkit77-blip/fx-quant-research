@@ -1,7 +1,7 @@
 name: On-demand Research Explorer proof
 on:
   push:
-    branches: [fix/on-demand-research-explorer-20261221, fix/customer-presentation-20261221, fix/customer-publication-guard-20261221]
+    branches: [fix/on-demand-research-explorer-20261221, fix/customer-presentation-20261221, fix/customer-publication-guard-20261221, fix/calendar-policy-dates-20261221]
 permissions:
   contents: read
 jobs:
