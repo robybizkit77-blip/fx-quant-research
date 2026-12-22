@@ -95,11 +95,22 @@ def score(official, feed_event):
                 return None
     official_title = " ".join(normalize(official.get("title")))
     feed_title = " ".join(normalize(feed_event.get("title")))
-    points = 0
+    # Alias primario: quello la cui chiave ufficiale compare per
+    # prima nel titolo. Evita che "GDP ..., State Personal Income"
+    # attiri le metriche Personal Income/PCE di un altro rilascio
+    # alla stessa ora.
+    primary = None
+    primary_pos = None
     for official_keys, feed_keys in ALIASES:
-        if any(k in official_title for k in official_keys) and \
-                any(k in feed_title for k in feed_keys):
-            points = max(points, 70)
+        positions = [official_title.find(k) for k in official_keys
+                     if k in official_title]
+        if positions and (primary_pos is None
+                          or min(positions) < primary_pos):
+            primary = (official_keys, feed_keys)
+            primary_pos = min(positions)
+    points = 0
+    if primary and any(k in feed_title for k in primary[1]):
+        points = 70
     shared = (set(normalize(official.get("title")))
               & set(normalize(feed_event.get("title")))) - STOP
     points += min(30, 10 * len(shared))
