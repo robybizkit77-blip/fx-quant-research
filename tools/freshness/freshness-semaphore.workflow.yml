@@ -1,0 +1,81 @@
+name: Freshness semaphore (passo 1)
+
+# Semaforo di freschezza dopo la run di acquisizione pomeridiana
+# (15:15 Europe/Rome, recovery 15:47). Gira alle 16:30 Europe/Rome:
+# doppio cron UTC con controllo dell'ora locale per l'ora legale.
+# Osserva e dichiara: non promuove dati, non pubblica, non tocca
+# checkpoint. L'esito leggibile finisce nel riepilogo della run;
+# l'alert a Roberto arriva da Muse solo su cambiamenti o rossi
+# nuovi, per non ripetere ogni giorno i blocchi gia' noti.
+
+on:
+  schedule:
+    - cron: "30 14 * * 1-5"
+    - cron: "30 15 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  semaphore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Solo alle 16:30 Europe/Rome
+        id: gate
+        run: |
+          hour=$(TZ=Europe/Rome date +%H)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$hour" = "16" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Ora Europe/Rome $hour: fuori finestra, salto." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Checkout fx-quant-research
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Checkout metadati upstream (sola lettura)
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: robybizkit77-blip/global-macro-fx-quant
+          path: upstream
+          sparse-checkout: |
+            live_data/sections/RATES_AUDIT_METADATA.json
+            live_data/sections/OIS_SOURCE_READINESS_VIEW.json
+            live_data/sections/MACRO_CONSENSUS_SECONDARY_V1.json
+            live_data/sections/ECB_G8_PRICE_HISTORY.json
+            live_data/sections/V250_COT_CHART_DATA.json
+          sparse-checkout-cone-mode: false
+
+      - name: Collettore e semaforo
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          today=$(TZ=Europe/Rome date +%F)
+          python3 tools/freshness/collect_observations.py \
+            --sections-dir upstream/live_data/sections \
+            --out /tmp/freshness_contract_live.json | tee /tmp/collect.txt
+          python3 tools/freshness/check_freshness.py \
+            /tmp/freshness_contract_live.json --as-of "$today" \
+            | tee /tmp/semaphore.md
+          {
+            echo "## Semaforo di freschezza — $today"
+            echo
+            cat /tmp/collect.txt
+            echo
+            cat /tmp/semaphore.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conserva il report della run
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: freshness-semaphore
+          path: |
+            /tmp/semaphore.md
+            /tmp/collect.txt
+            /tmp/freshness_contract_live.json
+          retention-days: 30
