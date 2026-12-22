@@ -59,6 +59,13 @@ class TestMatch(unittest.TestCase):
                    if c["feed_title"] == "Final GDP q/q")
         self.assertEqual(gdp["forecast"], "4.3%")
 
+    def test_gdp_does_not_attract_personal_metrics(self):
+        # Il titolo BEA contiene "State Personal Income": non deve
+        # attirare Personal Income/PCE dell'altro rilascio stessa ora.
+        titles = [c["feed_title"] for c in match(OFFICIAL_GDP, FEED)]
+        self.assertNotIn("Personal Income m/m", titles)
+        self.assertNotIn("Core PCE Price Index m/m", titles)
+
     def test_personal_income_release_has_multiple_metrics(self):
         candidates = match(OFFICIAL_PCE, FEED)
         titles = {c["feed_title"] for c in candidates}
