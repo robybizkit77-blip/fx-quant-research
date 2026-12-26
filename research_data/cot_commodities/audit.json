@@ -3,97 +3,97 @@
   "source": "https://publicreporting.cftc.gov/resource/72hh-3qpy.json",
   "category": "Managed Money",
   "scope": "Disaggregated Futures Only",
-  "observations": 2640,
+  "observations": 2650,
   "markets": {
     "wheat_chicago": {
-      "observations": 264,
+      "observations": 265,
       "first": "2021-12-07",
-      "last": "2026-12-16",
-      "net": -81465,
-      "delta_net": -5947,
-      "percentile_104w": 42.30769230769231,
-      "zscore_104w": -0.5127363832483353
+      "last": "2026-12-21",
+      "net": -78648,
+      "delta_net": 2817,
+      "percentile_104w": 44.23076923076923,
+      "zscore_104w": -0.4404886161604008
     },
     "corn": {
-      "observations": 264,
+      "observations": 265,
       "first": "2021-12-07",
-      "last": "2026-12-16",
-      "net": -186190,
-      "delta_net": -36591,
-      "percentile_104w": 1.9230769230769231,
-      "zscore_104w": -1.4094813393651033
+      "last": "2026-12-21",
+      "net": -205852,
+      "delta_net": -19662,
+      "percentile_104w": 0.0,
+      "zscore_104w": -1.4900670454886031
     },
     "soybeans": {
-      "observations": 264,
+      "observations": 265,
       "first": "2021-12-07",
-      "last": "2026-12-16",
-      "net": 124382,
-      "delta_net": -13638,
-      "percentile_104w": 59.61538461538461,
-      "zscore_104w": 0.32067761792712385
+      "last": "2026-12-21",
+      "net": 137823,
+      "delta_net": 13441,
+      "percentile_104w": 63.46153846153846,
+      "zscore_104w": 0.4568629127151169
     },
     "natural_gas": {
-      "observations": 264,
+      "observations": 265,
       "first": "2021-12-07",
-      "last": "2026-12-16",
-      "net": -238685,
-      "delta_net": 6257,
-      "percentile_104w": 3.8461538461538463,
-      "zscore_104w": -2.351946924790987
+      "last": "2026-12-21",
+      "net": -211586,
+      "delta_net": 27099,
+      "percentile_104w": 6.730769230769231,
+      "zscore_104w": -1.9153683509843347
     },
     "wti": {
-      "observations": 264,
+      "observations": 265,
       "first": "2021-12-07",
-      "last": "2026-12-16",
-      "net": -645,
-      "delta_net": 7030,
-      "percentile_104w": 9.615384615384615,
-      "zscore_104w": -1.278303418414316
+      "last": "2026-12-21",
+      "net": 9680,
+      "delta_net": 10325,
+      "percentile_104w": 13.461538461538462,
+      "zscore_104w": -1.0858367130406466
     },
     "cocoa": {
-      "observations": 264,
+      "observations": 265,
       "first": "2021-12-07",
-      "last": "2026-12-16",
-      "net": -18531,
-      "delta_net": -2551,
-      "percentile_104w": 3.8461538461538463,
-      "zscore_104w": -1.2738988095735262
+      "last": "2026-12-21",
+      "net": -10373,
+      "delta_net": 8158,
+      "percentile_104w": 29.807692307692307,
+      "zscore_104w": -0.7309995826985141
     },
     "coffee_arabica": {
-      "observations": 264,
+      "observations": 265,
       "first": "2021-12-07",
-      "last": "2026-12-16",
-      "net": 2052,
-      "delta_net": -1090,
-      "percentile_104w": 0.0,
-      "zscore_104w": -2.1212135620504244
+      "last": "2026-12-21",
+      "net": 7187,
+      "delta_net": 5135,
+      "percentile_104w": 4.8076923076923075,
+      "zscore_104w": -1.721751954087059
     },
     "silver": {
-      "observations": 264,
+      "observations": 265,
       "first": "2021-12-07",
-      "last": "2026-12-16",
-      "net": -3259,
-      "delta_net": 1169,
-      "percentile_104w": 1.9230769230769231,
-      "zscore_104w": -1.7476265874158237
+      "last": "2026-12-21",
+      "net": -3097,
+      "delta_net": 162,
+      "percentile_104w": 2.8846153846153846,
+      "zscore_104w": -1.694363873786685
     },
     "copper": {
-      "observations": 264,
+      "observations": 265,
       "first": "2021-12-07",
-      "last": "2026-12-16",
-      "net": 21889,
-      "delta_net": -1294,
-      "percentile_104w": 17.307692307692307,
-      "zscore_104w": -1.0600371419101768
+      "last": "2026-12-21",
+      "net": 24131,
+      "delta_net": 2242,
+      "percentile_104w": 25.0,
+      "zscore_104w": -0.9806292751698878
     },
     "gold": {
-      "observations": 264,
+      "observations": 265,
       "first": "2021-12-07",
-      "last": "2026-12-16",
-      "net": 106910,
-      "delta_net": -719,
-      "percentile_104w": 31.73076923076923,
-      "zscore_104w": -0.6718500404076947
+      "last": "2026-12-21",
+      "net": 105651,
+      "delta_net": -1259,
+      "percentile_104w": 29.807692307692307,
+      "zscore_104w": -0.699173941168687
     }
   },
   "release_date_note": "Actual publication dates are retained only when explicitly verified; unknown dates are blank. Do not treat report dates as availability dates in backtests.",
