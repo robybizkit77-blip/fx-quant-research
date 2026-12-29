@@ -67,15 +67,15 @@ def check(path):
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),c
 
                 page.evaluate("()=>{rv02.advanced=false;rv10UI.page='global';navigateSection('rates')}")
-                expected=page.evaluate("fxqRatesGlobalReadV1(fxqArchivedPricingDeskV1,fxqArchivedCurveDeskV1)")
+                expected=page.evaluate("fxqRatesGlobalReadV1(fxqArchivedPricingDeskV1,fxqArchivedCurveDeskV1,fxqEditorialEditionV1.current_macro.as_of)")
                 hero=page.locator("article.rv10-summary").first
                 assert hero.locator("h2").inner_text()==expected["title"]
                 assert expected["text"] in hero.inner_text() and expected["pricing"] in hero.inner_text()
                 for c in ["USD","EUR","GBP","JPY","CHF","CAD","AUD","NZD"]:
                     page.evaluate("(c)=>{state.ccy=c;rv10UI.page='country';navigateSection('rates')}",c)
                     hero=page.locator("article.rv10-summary").first
-                    expected=page.evaluate("(c)=>{const g=fxqArchivedCurveDeskV1[c],q=fxqArchivedPricingDeskV1[c];return {p:fxqRatesPricingReadV1(q,g),curve:fxqRatesCurveReadV1(g,D.rates[c]),forward:fxqRatesForwardReadV1(pc09Series(c))}}",c)
-                    assert hero.locator("h2").inner_text()==expected["p"]["title"],c
+                    expected=page.evaluate("(c)=>{const d=fxqEditorialEditionV1.current_macro.as_of,g=fxqArchivedCurveDeskV1[c],q=fxqArchivedPricingDeskV1[c];return {p:fxqRatesPricingReadV1(q,g,d),curve:fxqRatesCurveReadV1(g,D.rates[c],d),forward:fxqRatesForwardReadV1(pc09Series(c))}}",c)
+                    assert hero.locator("h2").inner_text()==(expected["curve"]["title"] if expected["curve"]["valid"] else expected["p"]["title"]),c
                     assert all(v in hero.inner_text() for v in [expected["p"]["text"],expected["p"]["link"],expected["curve"]["text"],expected["forward"]]),c
                     assert "Lettura condizionata" in hero.locator(".fxq-edition-stamp").inner_text(),c
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),c
