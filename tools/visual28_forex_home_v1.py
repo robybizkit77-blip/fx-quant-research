@@ -11,18 +11,27 @@ CSS = """
 <style id="fxq-forex-home-css">
 /* Same Visual Forex 28 skin: site font, panel, controls and colours only. */
 #fxq-forex-home{font-family:var(--ui-font)}
-#fxq-forex-home .fh-watch{border-left:2px solid #88aef0;padding:9px 10px;background:#172941;margin-top:12px}
+#fxq-forex-home .panel{padding:22px 24px;margin-bottom:18px}
+#fxq-forex-home .panel>.over{margin-bottom:8px}
+#fxq-forex-home h2{margin:4px 0 10px}
+#fxq-forex-home h3{margin:4px 0 6px}
+#fxq-forex-home .panel>p{max-width:78ch}
+#fxq-forex-home .fh-watch{border-left:2px solid #88aef0;padding:10px 14px;background:#172941;margin-top:14px;max-width:none}
+#fxq-forex-home .controls{margin:14px 0}
 #fxq-forex-home svg.fh-chart{width:100%;height:auto;display:block;touch-action:pan-y}
 #fxq-forex-home .fh-chartwrap{position:relative}
 #fxq-forex-home .fh-tip{position:absolute;pointer-events:none;background:#0d1724;border:1px solid #344960;border-radius:5px;padding:8px 10px;font-size:12px;line-height:1.5;display:none;z-index:3;white-space:nowrap}
-#fxq-forex-home .fh-row{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
-#fxq-forex-home .fh-pos{color:var(--muted);width:18px}
-#fxq-forex-home .fh-cur{font-weight:600;width:86px}
-#fxq-forex-home .fh-val{margin-left:auto;font-variant-numeric:tabular-nums;min-width:86px;text-align:right}
-#fxq-forex-home .fh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-#fxq-forex-home .fh-pair{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#0d1724;border:1px solid #344960;border-radius:5px;padding:11px;color:var(--ink);font:inherit;text-align:left;width:100%;cursor:pointer}
+#fxq-forex-home .fh-row{display:grid;grid-template-columns:28px 110px 28px 1fr 1fr 1fr;gap:12px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line)}
+#fxq-forex-home .fh-row:last-of-type{border-bottom:0}
+#fxq-forex-home .fh-pos{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+#fxq-forex-home .fh-cur{font-weight:600}
+#fxq-forex-home .fh-arrow{text-align:center}
+#fxq-forex-home .fh-val{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+#fxq-forex-home .fh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:14px}
+#fxq-forex-home .fh-pair{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#0d1724;border:1px solid #344960;border-radius:5px;padding:12px 14px;color:var(--ink);font:inherit;text-align:left;width:100%;cursor:pointer}
 #fxq-forex-home .fh-pair:hover{border-color:#85a9d2}
-@media(max-width:560px){#fxq-forex-home .fh-val{min-width:70px}}
+#fxq-forex-home .fh-pair b{font-variant-numeric:tabular-nums}
+@media(max-width:640px){#fxq-forex-home .panel{padding:16px}#fxq-forex-home .fh-row{grid-template-columns:22px 84px 22px 1fr 1fr 1fr;gap:6px;font-size:13px}}
 </style>
 """
 JS = r"""
@@ -144,7 +153,7 @@ function fxqForexHomeV1(){
  const rank=order.map((c,i)=>{
   const s=data.series[c],dpos=prevOrder.indexOf(c)-order.indexOf(c);
   const arrow=dpos>0?'▲':dpos<0?'▼':'■',acol=dpos>0?'#22c55e':dpos<0?'#ef4444':'#a1afc0';
-  return '<div class="fh-row" data-fh-rank="'+c+'"><span class="fh-pos">'+(i+1)+'</span><span class="fh-cur">'+flag(c)+' '+c+'</span><span style="color:'+acol+'" title="posizione vs settimana scorsa">'+arrow+'</span>'
+  return '<div class="fh-row" data-fh-rank="'+c+'"><span class="fh-pos">'+(i+1)+'</span><span class="fh-cur">'+flag(c)+' '+c+'</span><span class="fh-arrow" style="color:'+acol+'" title="posizione vs settimana scorsa">'+arrow+'</span>'
    +'<span class="fh-val" style="color:'+tone(s[end]-s[end-5])+'">'+fmt(s[end]-s[end-5])+' 5g</span>'
    +'<span class="fh-val" style="color:'+tone(s[end]-s[end-22])+'">'+fmt(s[end]-s[end-22])+' 1m</span>'
    +'<span class="fh-val" style="color:'+tone(s[end]-s[end-66])+'">'+fmt(s[end]-s[end-66])+' 3m</span></div>';
