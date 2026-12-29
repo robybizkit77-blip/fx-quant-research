@@ -71,6 +71,8 @@ def create(raw_zip, lock):
     from tools.visual28_editorial_v1 import integrate_editorial
     credit_state=receipt.get('chf_credit_context_v1') or {}
     out, editorial_report = integrate_editorial(out, credit_context=credit_state.get('context'), checkpoint_date='-'.join(stamp.groups()))
+    from tools.visual28_forex_home_v1 import integrate_forex_home
+    out = integrate_forex_home(out)
     from tools.visual28_explorer_visibility_v1 import integrate_explorer_visibility
     out = integrate_explorer_visibility(out)
     from tools.visual28_public_presentation_v1 import integrate_public_presentation

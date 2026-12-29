@@ -189,6 +189,28 @@ def check_http(url):
             need(not price["rows"] and price["shown"] is None,"no stale price values rendered as current")
         need(not price["hold"] or price["archive"],"historic multifactor card kept separate")
         print("G8_PRICE_STRENGTH_PASS "+json.dumps(price,ensure_ascii=False))
+        home=page.evaluate("""() => {
+          const el=document.querySelector('#fxq-forex-home');
+          if(!el)return {present:false};
+          const data=fxqHomeSeriesV1(),end=data.rows.length-1;
+          const score={};FXQ_HOME_CURR.forEach(c=>score[c]=fxqHomeScoreV1(data.series,c,end));
+          const expected=[...FXQ_HOME_CURR].sort((a,b)=>score[b]-score[a]);
+          const rank=[...el.querySelectorAll('[data-fh-rank]')].map(e=>e.dataset.fhRank);
+          const pairs=[...el.querySelectorAll('[data-fh-pair]')].map(e=>e.dataset.fhPair);
+          const wins=[...el.querySelectorAll('[data-fh-win]')].map(e=>Number(e.dataset.fhWin));
+          const charts=[...el.querySelectorAll('[data-fh-chart]')].map(e=>Number(e.dataset.fhChart));
+          const first=el.querySelector('h2')?.textContent||'';
+          const beforeLegacy=el.compareDocumentPosition(document.querySelector('#fx-price-strength-v1'))&Node.DOCUMENT_POSITION_FOLLOWING;
+          return {present:true,fixing:el.dataset.fixing,last:data.dates.at(-1),rows:data.rows.length,rank,expected,pairs,wins,charts,first,beforeLegacy:!!beforeLegacy,
+                  watch:el.textContent.includes('Cosa guardo domani'),visible:!!el.offsetParent};
+        }""")
+        need(home["present"] and home["visible"] and home["beforeLegacy"],"forex home first screen")
+        need(home["fixing"]==home["last"] and home["rows"]>365,"forex home fixing date and history depth")
+        need(home["rank"]==home["expected"] and len(home["rank"])==8,"forex home temporal ranking recomputed")
+        need(len(home["pairs"])==28 and len(set(home["pairs"]))==28,"forex home 28 pairs")
+        need(home["wins"]==[260,132,66,22,6,2] and home["charts"]==home["wins"],"forex home selectable windows")
+        need(bool(home["first"]) and home["watch"],"forex home narrative and watch line")
+        print("FX_FOREX_HOME_PASS "+json.dumps(home,ensure_ascii=False))
         credit=page.evaluate("""() => {
           const p=D.fxResearchInputs.reviewedCredit;
           if(!p)return null;
