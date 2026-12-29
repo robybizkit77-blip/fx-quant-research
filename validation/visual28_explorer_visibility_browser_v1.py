@@ -107,10 +107,10 @@ def check(path):
                 assert page.evaluate("fxqPublicTextV1('FRED · Motore FX Quant')")=='FRED'
                 assert page.evaluate("fxqPublicPeriodV1('2026-07-01','quarterly')")=='T3 2026'
                 page.evaluate("()=>{fv01UI.view='overview';navigateSection('forex')}")
-                assert page.locator('#fx-price-strength-v1').count()==1
-                assert page.locator('#fx-price-strength-v1').is_visible()
+                assert page.locator('#fxq-forex-home').count()==1
+                assert page.locator('#fxq-forex-home').is_visible()
+                assert page.locator('#fx-price-strength-v1').count()==0
                 if not page.evaluate("fv12Review().ok"):
-                    assert page.locator('article.fv21-strength.fx29-archived').is_hidden()
                     page.evaluate("()=>{state.pair='EURUSD';fv01UI.view='pair';navigateSection('forex')}")
                     assert page.locator('.fv17-hold').is_visible()
                     assert page.locator('article.fv01-hero.fx29-archived').is_hidden()

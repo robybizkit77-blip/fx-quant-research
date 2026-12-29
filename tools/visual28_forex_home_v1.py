@@ -1,7 +1,7 @@
 """Forex home approved by the owner 2026-12-29 («così ci siamo»).
 
-Prepends the approved screen to the existing Forex overview, which stays
-below as desk detail/archive (declared, not hidden): brief narrative with
+Replaces the Forex overview (owner decision 2026-12-29 evening:
+same Visual Forex 28 skin, legacy overview removed): brief narrative with
 "cosa guardo domani", currency-strength lines over selectable windows,
 temporal-strength ranking, 28 pairs ordered by strength gap.
 Data: D.prices (ECB reference fixings already in the checkpoint, >365 rows).
@@ -9,23 +9,20 @@ No new source, no invented cause, daily judgment only on fresh fixing.
 """
 CSS = """
 <style id="fxq-forex-home-css">
-#fxq-forex-home .fh-card{background:#111c30;border:1px solid #1e293b;border-radius:14px;padding:18px;margin-bottom:16px}
-#fxq-forex-home h2{font-family:Georgia,serif;font-size:25px;line-height:1.3;margin:6px 0}
-#fxq-forex-home p{line-height:1.6}
-#fxq-forex-home .fh-meta{color:#94a3b8;font-size:13px}
-#fxq-forex-home .fh-watch{border-left:3px solid #38bdf8;padding:8px 12px;background:#0b1220;border-radius:0 8px 8px 0}
-#fxq-forex-home .fh-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-#fxq-forex-home button{background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:999px;padding:7px 15px;cursor:pointer;font-size:14px}
-#fxq-forex-home button.on{background:#0369a1;color:#fff}
-#fxq-forex-home svg.fh-chart{width:100%;height:auto;background:#0b1220;border:1px solid #1e293b;border-radius:10px}
-#fxq-forex-home .fh-legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-#fxq-forex-home .fh-legend button{padding:4px 10px;font-size:13px}
-#fxq-forex-home .fh-row{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #1e293b}
-#fxq-forex-home .fh-pos{color:#64748b;width:18px}
+/* Same Visual Forex 28 skin: site font, panel, controls and colours only. */
+#fxq-forex-home{font-family:var(--ui-font)}
+#fxq-forex-home .fh-watch{border-left:2px solid #88aef0;padding:9px 10px;background:#172941;margin-top:12px}
+#fxq-forex-home svg.fh-chart{width:100%;height:auto;display:block;touch-action:pan-y}
+#fxq-forex-home .fh-chartwrap{position:relative}
+#fxq-forex-home .fh-tip{position:absolute;pointer-events:none;background:#0d1724;border:1px solid #344960;border-radius:5px;padding:8px 10px;font-size:12px;line-height:1.5;display:none;z-index:3;white-space:nowrap}
+#fxq-forex-home .fh-row{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#fxq-forex-home .fh-pos{color:var(--muted);width:18px}
 #fxq-forex-home .fh-cur{font-weight:600;width:86px}
 #fxq-forex-home .fh-val{margin-left:auto;font-variant-numeric:tabular-nums;min-width:86px;text-align:right}
 #fxq-forex-home .fh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-#fxq-forex-home .fh-pair{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#0b1220;border:1px solid #1e293b;border-radius:10px;padding:11px;color:#e2e8f0;font-size:14px;text-align:left;width:100%}
+#fxq-forex-home .fh-pair{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#0d1724;border:1px solid #344960;border-radius:5px;padding:11px;color:var(--ink);font:inherit;text-align:left;width:100%;cursor:pointer}
+#fxq-forex-home .fh-pair:hover{border-color:#85a9d2}
+@media(max-width:560px){#fxq-forex-home .fh-val{min-width:70px}}
 </style>
 """
 JS = r"""
@@ -33,7 +30,7 @@ JS = r"""
    valutarie a linee, classifica temporale, coppie per divario di forza.
    Dati: D.prices, fixing BCE gia' nello snapshot. Nessuna causa inventata. */
 const FXQ_HOME_CURR=['EUR','USD','GBP','JPY','CHF','CAD','AUD','NZD'];
-const FXQ_HOME_COLORS={EUR:'#38bdf8',USD:'#facc15',GBP:'#a78bfa',JPY:'#fb7185',CHF:'#94a3b8',CAD:'#f97316',AUD:'#34d399',NZD:'#2dd4bf'};
+const FXQ_HOME_COLORS={EUR:'#38bdf8',USD:'#facc15',GBP:'#a78bfa',JPY:'#ef4444',CHF:'#a1afc0',CAD:'#f97316',AUD:'#22c55e',NZD:'#2dd4bf'};
 const FXQ_HOME_PAIRS=['EUR/USD','EUR/GBP','EUR/JPY','EUR/CHF','EUR/CAD','EUR/AUD','EUR/NZD','GBP/USD','USD/JPY','USD/CHF','USD/CAD','AUD/USD','NZD/USD','GBP/JPY','GBP/CHF','GBP/CAD','GBP/AUD','GBP/NZD','CHF/JPY','CAD/JPY','AUD/JPY','NZD/JPY','AUD/CHF','NZD/CHF','CAD/CHF','AUD/CAD','NZD/CAD','AUD/NZD'];
 function fxqHomeSeriesV1(){
  const rows=[...D.prices].sort((a,b)=>a.Date<b.Date?-1:1);
@@ -55,28 +52,64 @@ function fxqHomeChartV1(data,n){
  const W=920,H=420,P=44,dates=data.dates.slice(-n),out={};let mn=1e9,mx=-1e9;
  for(const c of FXQ_HOME_CURR){const s=data.series[c].slice(-n),base=s[0];out[c]=s.map(v=>v-base);out[c].forEach(v=>{mn=Math.min(mn,v);mx=Math.max(mx,v);});}
  const y=v=>H-P-(v-mn)/((mx-mn)||1)*(H-2*P),x=i=>P+i*(W-2*P-76)/Math.max(1,n-1);
- let svg='<svg class="fh-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Forza valutaria, finestra '+n+' fixing">';
- svg+='<line x1="'+P+'" y1="'+y(0)+'" x2="'+(W-P-76)+'" y2="'+y(0)+'" stroke="#334155"/>';
- svg+='<text x="6" y="'+(y(mx)+4)+'" fill="#94a3b8" font-size="12">'+mx.toFixed(1)+'%</text>';
- svg+='<text x="6" y="'+(y(mn)+4)+'" fill="#94a3b8" font-size="12">'+mn.toFixed(1)+'%</text>';
- svg+='<text x="'+P+'" y="'+(H-12)+'" fill="#94a3b8" font-size="12">'+day(dates[0])+'</text>';
- svg+='<text x="'+(W-P-76-70)+'" y="'+(H-12)+'" fill="#94a3b8" font-size="12">'+day(dates.at(-1))+'</text>';
+ fxqHomeChartData[n]={dates:dates,vals:out,W:W,H:H,P:P};
+ let svg='<svg class="fh-chart" data-fh-svg="'+n+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Forza valutaria, finestra '+n+' fixing">';
+ // Date ticks along the time axis: about six, denser labels on short windows.
+ const tickN=Math.min(7,n),tickFmt=d=>n>132?d.slice(5,7)+'/'+d.slice(2,4):d.slice(8,10)+'/'+d.slice(5,7);
+ for(let t=0;t<tickN;t++){
+  const i=Math.round(t*(n-1)/Math.max(1,tickN-1)),tx=x(i);
+  svg+='<line x1="'+tx+'" y1="'+P+'" x2="'+tx+'" y2="'+(H-P)+'" stroke="#1b2a3d"/>';
+  svg+='<text x="'+tx+'" y="'+(H-24)+'" fill="#a1afc0" font-size="12" text-anchor="middle">'+tickFmt(dates[i])+'</text>';
+ }
+ svg+='<text x="'+P+'" y="'+(H-6)+'" fill="#a1afc0" font-size="12">'+day(dates[0])+'</text>';
+ svg+='<text x="'+(W-P-76)+'" y="'+(H-6)+'" fill="#a1afc0" font-size="12" text-anchor="end">'+day(dates.at(-1))+'</text>';
+ // Horizontal gridlines with value labels on the left.
+ for(let g=0;g<=4;g++){
+  const v=mn+(mx-mn)*g/4,gy=y(v);
+  svg+='<line x1="'+P+'" y1="'+gy+'" x2="'+(W-P-76)+'" y2="'+gy+'" stroke="'+(Math.abs(v)<(mx-mn)/40?'#334960':'#1b2a3d')+'"/>';
+  svg+='<text x="'+(P-6)+'" y="'+(gy+4)+'" fill="#a1afc0" font-size="12" text-anchor="end">'+(v>=0?'+':'')+v.toFixed(1)+'%</text>';
+ }
  for(const c of FXQ_HOME_CURR){
   const pts=out[c].map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');
   svg+='<g data-fh-line="'+c+'"><polyline points="'+pts+'" fill="none" stroke="'+FXQ_HOME_COLORS[c]+'" stroke-width="2.2"/>';
   svg+='<text x="'+(x(n-1)+8)+'" y="'+(y(out[c][n-1])+4)+'" fill="'+FXQ_HOME_COLORS[c]+'" font-size="13">'+c+' '+(out[c][n-1]>=0?'+':'')+out[c][n-1].toFixed(1)+'%</text></g>';
  }
- return svg+'</svg>';
+ svg+='<line data-fh-cross x1="0" y1="'+P+'" x2="0" y2="'+(H-P)+'" stroke="#a1afc0" stroke-dasharray="4 4" style="display:none"/>';
+ svg+='<rect data-fh-hit="'+n+'" x="'+P+'" y="'+P+'" width="'+(W-2*P-76)+'" height="'+(H-2*P)+'" fill="transparent" style="cursor:crosshair"/>';
+ return '<div class="fh-chartwrap">'+svg+'</svg><div class="fh-tip" data-fh-tip></div></div>';
+}
+const fxqHomeChartData={};
+function fxqHomeHoverV1(ev){
+ const hit=ev.target.closest('[data-fh-hit]');if(!hit)return;
+ const n=Number(hit.dataset.fhHit),d=fxqHomeChartData[n];if(!d)return;
+ const svg=hit.ownerSVGElement,wrap=svg.parentElement,tip=wrap.querySelector('[data-fh-tip]'),cross=svg.querySelector('[data-fh-cross]');
+ const r=svg.getBoundingClientRect(),pt=ev.touches?ev.touches[0]:ev;
+ const vx=(pt.clientX-r.left)/r.width*d.W;
+ const i=Math.max(0,Math.min(n-1,Math.round((vx-d.P)/((d.W-2*d.P-76)/Math.max(1,n-1)))));
+ const cx=d.P+i*(d.W-2*d.P-76)/Math.max(1,n-1);
+ cross.setAttribute('x1',cx);cross.setAttribute('x2',cx);cross.style.display='block';
+ const rows=FXQ_HOME_CURR.map(c=>[c,d.vals[c][i]]).sort((a,b)=>b[1]-a[1])
+  .map(([c,v])=>'<span style="color:'+FXQ_HOME_COLORS[c]+'">●</span> '+c+' <b>'+(v>=0?'+':'')+v.toFixed(2)+'%</b>').join('<br>');
+ tip.innerHTML='<b>'+day(d.dates[i])+'</b><br>'+rows;
+ tip.style.display='block';
+ const px=cx/d.W*r.width;
+ tip.style.left=(px>r.width*0.62?px-tip.offsetWidth-14:px+14)+'px';
+ tip.style.top='10px';
+}
+function fxqHomeHoverOffV1(ev){
+ const wrap=ev.target.closest('.fh-chartwrap');if(!wrap)return;
+ const tip=wrap.querySelector('[data-fh-tip]'),cross=wrap.querySelector('[data-fh-cross]');
+ if(tip)tip.style.display='none';if(cross)cross.style.display='none';
 }
 function fxqHomeWinV1(btn,n){
  const home=btn.closest('#fxq-forex-home');
- home.querySelectorAll('[data-fh-win]').forEach(b=>b.classList.toggle('on',b===btn));
+ home.querySelectorAll('[data-fh-win]').forEach(b=>b.setAttribute('aria-pressed',b===btn?'true':'false'));
  home.querySelectorAll('[data-fh-chart]').forEach(g=>g.style.display=Number(g.dataset.fhChart)===n?'block':'none');
 }
 function fxqHomeFocusV1(btn,c){
- const home=btn.closest('#fxq-forex-home'),off=btn.classList.contains('on');
- home.querySelectorAll('[data-fh-focus]').forEach(b=>b.classList.remove('on'));
- if(!off)btn.classList.add('on');
+ const home=btn.closest('#fxq-forex-home'),off=btn.getAttribute('aria-pressed')==='true';
+ home.querySelectorAll('[data-fh-focus]').forEach(b=>b.setAttribute('aria-pressed','false'));
+ if(!off)btn.setAttribute('aria-pressed','true');
  home.querySelectorAll('[data-fh-line]').forEach(g=>g.style.opacity=(!off&&g.dataset.fhLine!==c)?'0.15':'1');
 }
 function fxqHomeOpenPairV1(pair){
@@ -103,14 +136,14 @@ function fxqForexHomeV1(){
   watch='Cosa guardo domani: il nuovo fixing BCE; solo con dati freschi torna la lettura del giorno.';
  }
  const windows=[['1 anno',260],['6 mesi',132],['3 mesi',66],['1 mese',22],['5 giorni',6],['Giorno prec.',2]];
- const tabs=windows.map(([label,n])=>'<button type="button" data-fh-win="'+n+'" class="'+(n===66?'on':'')+'" onclick="fxqHomeWinV1(this,'+n+')">'+label+'</button>').join('');
+ const tabs=windows.map(([label,n])=>'<button type="button" data-fh-win="'+n+'" aria-pressed="'+(n===66?'true':'false')+'" onclick="fxqHomeWinV1(this,'+n+')">'+label+'</button>').join('');
  const charts=windows.map(([label,n])=>'<div data-fh-chart="'+n+'" style="display:'+(n===66?'block':'none')+'">'+fxqHomeChartV1(data,Math.min(n,data.rows.length))+'</div>').join('');
- const legend=FXQ_HOME_CURR.map(c=>'<button type="button" data-fh-focus="'+c+'" style="color:'+FXQ_HOME_COLORS[c]+'" onclick="fxqHomeFocusV1(this,\''+c+'\')">● '+c+'</button>').join('');
+ const legend=FXQ_HOME_CURR.map(c=>'<button type="button" aria-pressed="false" data-fh-focus="'+c+'" style="color:'+FXQ_HOME_COLORS[c]+'" onclick="fxqHomeFocusV1(this,\''+c+'\')">● '+c+'</button>').join('');
  const fmt=v=>signed(v,2)+'%';
- const tone=v=>v>0.005?'#34d399':v<-0.005?'#fb7185':'#94a3b8';
+ const tone=v=>v>0.005?'#22c55e':v<-0.005?'#ef4444':'#a1afc0';
  const rank=order.map((c,i)=>{
   const s=data.series[c],dpos=prevOrder.indexOf(c)-order.indexOf(c);
-  const arrow=dpos>0?'▲':dpos<0?'▼':'■',acol=dpos>0?'#34d399':dpos<0?'#fb7185':'#94a3b8';
+  const arrow=dpos>0?'▲':dpos<0?'▼':'■',acol=dpos>0?'#22c55e':dpos<0?'#ef4444':'#a1afc0';
   return '<div class="fh-row" data-fh-rank="'+c+'"><span class="fh-pos">'+(i+1)+'</span><span class="fh-cur">'+flag(c)+' '+c+'</span><span style="color:'+acol+'" title="posizione vs settimana scorsa">'+arrow+'</span>'
    +'<span class="fh-val" style="color:'+tone(s[end]-s[end-5])+'">'+fmt(s[end]-s[end-5])+' 5g</span>'
    +'<span class="fh-val" style="color:'+tone(s[end]-s[end-22])+'">'+fmt(s[end]-s[end-22])+' 1m</span>'
@@ -124,29 +157,26 @@ function fxqForexHomeV1(){
   const [a,b]=pair.split('/'),rate=pairRate(last,pair),chg=(rate/pairRate(prev,pair)-1)*100;
   const vals=data.rows.slice(-14).map(r=>pairRate(r,pair)),mn=Math.min(...vals),mx=Math.max(...vals),rng=(mx-mn)||1;
   const pts=vals.map((v,i)=>(i*86/13).toFixed(1)+','+(26-(v-mn)/rng*22).toFixed(1)).join(' ');
-  const scol=vals.at(-1)>=vals[0]?'#34d399':'#fb7185';
+  const scol=vals.at(-1)>=vals[0]?'#22c55e':'#ef4444';
   return '<button type="button" class="fh-pair" data-fh-pair="'+pair+'" onclick="fxqHomeOpenPairV1(\''+pair+'\')"><span>'+flag(a)+' '+pair+' '+flag(b)+'<br><b>'+rate.toFixed(4)+'</b> <span style="color:'+tone(chg)+'">'+fmt(chg)+'</span></span>'
    +'<svg width="86" height="28" viewBox="0 0 86 28" aria-hidden="true"><polyline points="'+pts+'" fill="none" stroke="'+scol+'" stroke-width="1.8"/></svg></button>';
  }).join('');
- return '<section id="fxq-forex-home" data-fixing="'+last.Date+'">'
-  +'<article class="fh-card"><p class="fh-meta">Fixing BCE '+day(last.Date)+' · fotografia di fine giornata, non live</p>'
+ return '<section id="fxq-forex-home" data-fixing="'+last.Date+'" onmousemove="fxqHomeHoverV1(event)" ontouchmove="fxqHomeHoverV1(event)" onmouseleave="fxqHomeHoverOffV1(event)" ontouchend="fxqHomeHoverOffV1(event)">'
+  +'<article class="panel"><p class="over">Fixing BCE '+day(last.Date)+' · fotografia di fine giornata, non live</p>'
   +'<h2>'+esc(title)+'</h2><p>'+esc(body)+'</p><p class="fh-watch"><b>'+esc(watch.split(':')[0])+':</b>'+esc(watch.slice(watch.indexOf(':')+1))+'</p></article>'
-  +'<article class="fh-card"><p class="fh-meta">Forza relativa da fixing BCE · fino al '+day(last.Date)+' · '+data.rows.length+' sedute in archivio</p>'
-  +'<h3>Forza valutaria nel tempo</h3><div class="fh-tabs">'+tabs+'</div>'+charts+'<div class="fh-legend">'+legend+'</div>'
-  +'<p class="fh-meta">Ogni linea è la forza di una valuta contro la media delle altre sette, ribasata a zero a inizio finestra, col valore finale a destra. Tocca una valuta in legenda per evidenziarla, ritoccala per tornare a tutte.</p></article>'
-  +'<article class="fh-card"><p class="fh-meta">Finestre 5 giorni · 1 mese · 3 mesi al '+day(last.Date)+' · freccia = posizione vs settimana scorsa</p>'
+  +'<article class="panel"><p class="over">Forza relativa da fixing BCE · fino al '+day(last.Date)+' · '+data.rows.length+' sedute in archivio</p>'
+  +'<h3>Forza valutaria nel tempo</h3><div class="controls">'+tabs+'</div>'+charts+'<div class="controls">'+legend+'</div>'
+  +'<p class="muted">Ogni linea è la forza di una valuta contro la media delle altre sette, ribasata a zero a inizio finestra, col valore finale a destra. Passa il mouse o il dito sul grafico per vedere data esatta e valori di quel giorno. Tocca una valuta in legenda per evidenziarla, ritoccala per tornare a tutte.</p></article>'
+  +'<article class="panel"><p class="over">Finestre 5 giorni · 1 mese · 3 mesi al '+day(last.Date)+' · freccia = posizione vs settimana scorsa</p>'
   +'<h3>Classifica forza temporale — chi prendere in considerazione</h3>'+rank
-  +'<p class="fh-meta">Ordine pesato su 5 giorni (50%), 1 mese (30%) e 3 mesi (20%). Le prime sono le candidate long contro le ultime, da confermare su tassi e COT prima di qualsiasi idea operativa.</p></article>'
-  +'<article class="fh-card"><p class="fh-meta">Fixing '+day(last.Date)+' · mini-grafico ultimi 14 fixing · ordinate per divario di forza temporale</p>'
+  +'<p class="muted">Ordine pesato su 5 giorni (50%), 1 mese (30%) e 3 mesi (20%). Le prime sono le candidate long contro le ultime, da confermare su tassi e COT prima di qualsiasi idea operativa.</p></article>'
+  +'<article class="panel"><p class="over">Fixing '+day(last.Date)+' · mini-grafico ultimi 14 fixing · ordinate per divario di forza temporale</p>'
   +'<h3>Entra in una coppia</h3><div class="fh-grid">'+pairs+'</div>'
-  +'<p class="fh-meta">Le coppie col divario di forza più grande stanno in alto; selezionandone una si apre la scheda di dettaglio esistente.</p></article>'
+  +'<p class="muted">Le coppie col divario di forza più grande stanno in alto; selezionandone una si apre la scheda di dettaglio esistente.</p></article>'
   +'</section>';
 }
-const fxqPriorOverviewHomeV1=fv01Overview;
 fv01Overview=function(b,qs){
- return fxqForexHomeV1()
-  +'<article class="mv02-card"><p class="mv02-unit">Dettaglio desk e archivio · sotto, dichiarati: avvisi, confronto archiviato, classifica storica e tabella completa delle 28 coppie restano disponibili senza rubare la prima schermata.</p></article>'
-  +fxqPriorOverviewHomeV1(b,qs);
+ return fxqForexHomeV1();
 };
 """
 def integrate_forex_home(out):

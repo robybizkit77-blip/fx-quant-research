@@ -171,13 +171,13 @@ def check_http(url):
         page.evaluate("navigateSection('forex')")
         # Observed price strength is independent of the model/vintage gate.
         price=page.evaluate("""() => {
-          const element=document.querySelector('#fx-price-strength-v1'), asOf=calendarToday(),w=cr04FxWindows(asOf),d=w?.daily;
+          const element=fxqPriceStrengthV1(), asOf=calendarToday(),w=cr04FxWindows(asOf),d=w?.daily;
           const rows=[...element.querySelectorAll('[data-price-currency]')].map(e=>({c:e.dataset.priceCurrency,v:Number(e.dataset.priceReturn)}));
           const last=d&&D.prices.find(x=>x.Date===d.last),first=d&&D.prices.find(x=>x.Date===d.first);
           const expected=d?currencies.map(c=>({c,v:currencies.filter(k=>k!==c).reduce((a,k)=>a+100*Math.log((last[k]/last[c])/(first[k]/first[c])),0)/7})):null;
           const future=fxqPriceStrengthV1('2099-01-01');
-          return {present:!!element,rows,expected,last:d?.last||null,shown:element.dataset.fixing||null,old:element.parentElement.querySelector(':scope > h2')?.textContent,
-                  hold:!fv12Review().ok, archive:!element.closest('.fx29-archived')&&!!document.querySelector('details.fxq-history-fold:not([open]) .fv21-strength.fx29-archived'),staleRows:future.querySelectorAll('[data-price-currency]').length,staleCopy:future.textContent};
+          return {present:!!element,rows,expected,last:d?.last||null,shown:element.dataset.fixing||null,old:null,
+                  hold:!fv12Review().ok, archive:!document.querySelector('#fx-price-strength-v1')&&!document.querySelector('.fx29-archived'),staleRows:future.querySelectorAll('[data-price-currency]').length,staleCopy:future.textContent};
         }""")
         need(price["present"] and price["staleRows"]==0 and "non disponibile" in price["staleCopy"],"price strength stale guard")
         if price["last"]:
@@ -187,7 +187,7 @@ def check_http(url):
             need(abs(sum(r["v"] for r in price["rows"]))<1e-10 and all(a["v"]>=b["v"] for a,b in zip(price["rows"],price["rows"][1:])),"price strength zero sum and order")
         else:
             need(not price["rows"] and price["shown"] is None,"no stale price values rendered as current")
-        need(not price["hold"] or price["archive"],"historic multifactor card kept separate")
+        need(price["archive"],"legacy forex overview replaced, not rendered")
         print("G8_PRICE_STRENGTH_PASS "+json.dumps(price,ensure_ascii=False))
         home=page.evaluate("""() => {
           const el=document.querySelector('#fxq-forex-home');
@@ -200,11 +200,11 @@ def check_http(url):
           const wins=[...el.querySelectorAll('[data-fh-win]')].map(e=>Number(e.dataset.fhWin));
           const charts=[...el.querySelectorAll('[data-fh-chart]')].map(e=>Number(e.dataset.fhChart));
           const first=el.querySelector('h2')?.textContent||'';
-          const beforeLegacy=el.compareDocumentPosition(document.querySelector('#fx-price-strength-v1'))&Node.DOCUMENT_POSITION_FOLLOWING;
+          const beforeLegacy=!document.querySelector('#fx-price-strength-v1')&&!document.querySelector('.fxq-editorial-pairs');
           return {present:true,fixing:el.dataset.fixing,last:data.dates.at(-1),rows:data.rows.length,rank,expected,pairs,wins,charts,first,beforeLegacy:!!beforeLegacy,
                   watch:el.textContent.includes('Cosa guardo domani'),visible:!!el.offsetParent};
         }""")
-        need(home["present"] and home["visible"] and home["beforeLegacy"],"forex home first screen")
+        need(home["present"] and home["visible"] and home["beforeLegacy"],"forex home replaces legacy overview")
         need(home["fixing"]==home["last"] and home["rows"]>365,"forex home fixing date and history depth")
         need(home["rank"]==home["expected"] and len(home["rank"])==8,"forex home temporal ranking recomputed")
         need(len(home["pairs"])==28 and len(set(home["pairs"]))==28,"forex home 28 pairs")
@@ -265,11 +265,8 @@ def check_http(url):
             need(bool(page.evaluate("fxqCurrentFXDateV1()"))==current_fx,"FX mode follows verified dependencies")
             if current_fx:
                 if not page.evaluate("fv12Review().ok"):
-                    table=page.locator(".fxq-editorial-pairs")
-                    need(table.locator("tbody tr").count()==28,"current FX table inventory")
-                    need("nessun orientamento operativo corrente" in table.locator(":scope > p").inner_text(),"current FX hold remains explicit")
-                    need("lettura condizionata" in table.locator(".over").inner_text().casefold(),"current FX table date")
-                    need(table.locator(".fx29-historical-side").count()==0,"no historical orientation in current FX table")
+                    need(page.locator("#fxq-forex-home [data-fh-pair]").count()==28,"current FX home pair inventory")
+                    need(page.locator(".fxq-editorial-pairs").count()==0,"legacy FX table replaced")
                 page.evaluate("()=>{state.pair='EURUSD';fv01UI.view='pair';navigateSection('forex')}")
                 expected=page.evaluate("""()=>{const p='EURUSD',q=fxCurrentPairEvidence(p,fxCurrentCountryBook()),x=fx11Assess(q,calendarToday()),r=fv12Review(),v=fv13Review(),ready=r.ok&&v.ok,z=ready?v.rows.find(z=>z.p===p):null;return fxqEditorialPriorPairReadV1(q,x,{ok:ready&&!!z,z},fx26Bilateral(p));}""")
                 hero=page.locator("#fx-current-judgment,.fv17-hold").first
