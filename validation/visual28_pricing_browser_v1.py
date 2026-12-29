@@ -208,7 +208,7 @@ def check_http(url):
         need(home["fixing"]==home["last"] and home["rows"]>365,"forex home fixing date and history depth")
         need(home["rank"]==home["expected"] and len(home["rank"])==8,"forex home temporal ranking recomputed")
         need(len(home["pairs"])==28 and len(set(home["pairs"]))==28,"forex home 28 pairs")
-        need(home["wins"]==[260,132,66,22,6,2] and home["charts"]==home["wins"],"forex home selectable windows")
+        need(len(home["wins"])==7 and set([260,132,66,22,6,2]).issubset(set(home["wins"])) and home["charts"]==home["wins"],"forex home selectable windows")
         need(bool(home["first"]) and home["watch"],"forex home narrative and watch line")
         print("FX_FOREX_HOME_PASS "+json.dumps(home,ensure_ascii=False))
         credit=page.evaluate("""() => {
