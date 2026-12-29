@@ -187,7 +187,7 @@ function fxqForexHomeV1(){
 }
 
 function fxqPairHeaderV1(pair){
- const parts=pair.split('/'),a=parts[0],b=parts[1],rows=D.prices,last=rows[rows.length-1],prev=rows[rows.length-2];
+ const parts=pair.includes('/')?pair.split('/'):[pair.slice(0,3),pair.slice(3)],a=parts[0],b=parts[1],pairLabel=a+'/'+b,rows=D.prices,last=rows[rows.length-1],prev=rows[rows.length-2];
  const val=r=>r[b]/r[a],v=val(last),chg=(v/val(prev)-1)*100,prec=pair.endsWith('JPY')?2:4;
  const ch=n=>(v/val(rows[rows.length-1-n])-1)*100;
  const data=fxqHomeSeriesV1(),end=data.rows.length-1,score={};FXQ_HOME_CURR.forEach(c=>score[c]=fxqHomeScoreV1(data.series,c,end));const order=[...FXQ_HOME_CURR].sort((x,y)=>score[y]-score[x]),pos={};order.forEach((c,i)=>pos[c]=i+1);
@@ -195,7 +195,7 @@ function fxqPairHeaderV1(pair){
  const narrative='Nella forza temporale '+strong+' sta davanti a '+weak+' ('+pos[strong]+'ª contro '+pos[weak]+'ª): la coppia si muove soprattutto perché una gamba spinge più dell\u2019altra. Finché le posizioni restano così, i movimenti contrari vanno letti come pause finché la classifica non cambia.';
  const watch='Se '+weak+' risale di almeno due posizioni o '+strong+' perde la testa della classifica, la spinta si indebolisce; se le posizioni restano, la pressione sulla coppia continua.';
  const kpi=(label,val2)=>'<div style="background:#0d1724;border:1px solid #344960;border-radius:5px;padding:12px 14px"><span class="muted">'+label+'</span><br><b style="font-size:20px;color:'+(val2>=0?'#22c55e':'#ef4444')+'">'+signed(val2,2)+'%</b></div>';
- return '<section id="fxq-forex-home"><div class="panel"><p class="over">Analisi per coppia · fixing BCE '+day(last.Date)+'</p><h2>'+flag(a)+' '+pair+' · '+v.toFixed(prec)+' <span style="color:'+(chg>=0?'#22c55e':'#ef4444')+'">'+signed(chg,2)+'% oggi</span></h2><p>'+narrative+'</p><div class="fh-watch"><b>Cosa guardo domani:</b> '+watch+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:14px">'+kpi('5 giorni',ch(5))+kpi('1 mese',ch(22))+kpi('3 mesi',ch(66))+'<div style="background:#0d1724;border:1px solid #344960;border-radius:5px;padding:12px 14px"><span class="muted">Forza temporale</span><br><b style="font-size:20px">'+a+' '+pos[a]+'ª · '+b+' '+pos[b]+'ª</b></div></div></div></section>';
+ return '<section id="fxq-forex-home"><div class="panel"><p class="over">Analisi per coppia · fixing BCE '+day(last.Date)+'</p><h2>'+flag(a)+' '+pairLabel+' · '+v.toFixed(prec)+' <span style="color:'+(chg>=0?'#22c55e':'#ef4444')+'">'+signed(chg,2)+'% oggi</span></h2><p>'+narrative+'</p><div class="fh-watch"><b>Cosa guardo domani:</b> '+watch+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:14px">'+kpi('5 giorni',ch(5))+kpi('1 mese',ch(22))+kpi('3 mesi',ch(66))+'<div style="background:#0d1724;border:1px solid #344960;border-radius:5px;padding:12px 14px"><span class="muted">Forza temporale</span><br><b style="font-size:20px">'+a+' '+pos[a]+'ª · '+b+' '+pos[b]+'ª</b></div></div></div></section>';
 }
 const fxqDetailOrigV1=fv01Detail;
 fv01Detail=function(q,x){return fxqPairHeaderV1(q.pair)+fxqDetailOrigV1(q,x);};
