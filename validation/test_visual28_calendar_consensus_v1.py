@@ -19,7 +19,7 @@ class Consensus(unittest.TestCase):
     def test_matched_fills_consensus_with_source(self):
         r = enrich([ROW], RECEIPT)[0]
         self.assertEqual((r[3],r[7],r[8]),("Unemployment Claims","188K","181K"))
-        self.assertIn("secondaria", r[9]); self.assertIn("2026-12-30", r[12])
+        self.assertEqual(r[9], "faireconomy"); self.assertIn("secondaria", r[12]); self.assertIn("2026-12-30", r[12])
     def test_unmatched_stays_nv(self):
         r = enrich([NV], RECEIPT)[0]
         self.assertEqual(r[3],"FOMC Meeting Minutes")

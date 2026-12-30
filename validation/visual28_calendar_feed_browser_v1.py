@@ -21,7 +21,7 @@ def main():
         if r[7] is not None:
             hit=crec["matched"].get("|".join((r[0],r[2],r[3])))
             assert hit and hit["consensus"]==r[7] and r[8]==hit.get("previous"), "Consensus without receipt "+str(r[:4])
-            assert "secondaria" in (r[9] or ""), "Consensus source not declared"
+            assert r[9] == "faireconomy" and "secondaria" in r[12], "Consensus source not declared"
     assert all(r[7:10]==[None,None,None] for r in observed
                if "|".join((r[0],r[2],r[3])) not in crec["matched"])
     extra=[r for r in events if r[5] in receipt.get("additional",{}) and r[0]>=receipt["checked"]]
