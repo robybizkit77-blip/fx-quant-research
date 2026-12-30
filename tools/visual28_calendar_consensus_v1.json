@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "as_of": "2026-12-30",
+ "source": "ForexFactory/FairEconomy (fonte secondaria dichiarata)",
+ "feed_window": [
+  "2026-12-27T15:00:00-05:00",
+  "2027-01-01T08:00:00-05:00"
+ ],
+ "matched": {
+  "2026-12-31|USD|Unemployment Claims": {
+   "consensus": "188K",
+   "previous": "181K",
+   "feed_title": "Unemployment Claims"
+  }
+ }
+}

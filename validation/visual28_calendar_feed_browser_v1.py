@@ -14,11 +14,21 @@ def main():
     assert receipt["checked"] in coverage["quality"] and "BLS non automatizzato" in coverage["quality"]
     observed=[r for r in events if r[5]=="cal_auto_bea" and r[0]>receipt["checked"]]
     assert observed, "No future BEA rows in actual HTML"
-    assert all(r[7:10]==[None,None,None] for r in observed)
+    # Consensus allowed only from the dated secondary-feed receipt, never invented.
+    crec=json.loads(Path("tools/visual28_calendar_consensus_v1.json").read_text())
+    assert crec["as_of"] in coverage["quality"] and "secondaria" in coverage["quality"]
+    for r in events:
+        if r[7] is not None:
+            hit=crec["matched"].get("|".join((r[0],r[2],r[3])))
+            assert hit and hit["consensus"]==r[7] and r[8]==hit.get("previous"), "Consensus without receipt "+str(r[:4])
+            assert "secondaria" in (r[9] or ""), "Consensus source not declared"
+    assert all(r[7:10]==[None,None,None] for r in observed
+               if "|".join((r[0],r[2],r[3])) not in crec["matched"])
     extra=[r for r in events if r[5] in receipt.get("additional",{}) and r[0]>=receipt["checked"]]
     if receipt.get("additional"):
         assert extra,"No supplemental events rendered"
-        assert all(r[7:10]==[None,None,None] for r in extra)
+        assert all(r[7:10]==[None,None,None] for r in extra
+                   if "|".join((r[0],r[2],r[3])) not in crec["matched"])
         assert len({(r[0],r[2],r[3]) for r in extra})==len(extra)
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox"])
