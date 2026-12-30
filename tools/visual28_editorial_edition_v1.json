@@ -1,27 +1,27 @@
 {
   "schema": 1,
-  "as_of": "2026-12-20",
-  "snapshot_sha256": "af8c34854b6c7a92731de47a49c6fbf0d5c39e0d95426c762b0de26f362a05b2",
-  "status": "desk_draft",
+  "as_of": "2026-12-30",
+  "snapshot_sha256": "ba31b35eb0450dcae195501e98ab8ee5b1a4af2e86337888728043fe92a5bb0f",
+  "status": "owner_approved_pilot",
   "scope": {
     "control": {
-      "title": "Il recupero del rischio si amplia, ma la domanda reale non conferma una svolta",
-      "lead": "Il recupero azionario prosegue e la volatilità scende ancora. Il credito rischioso si è ristretto con maggiore decisione nella seduta che precede l’ultima chiusura azionaria: è una conferma parziale, non ancora un ritorno generalizzato al rischio. Il recupero dei mercati non trova ancora un riscontro altrettanto solido nella domanda reale.",
-      "macro": "In Canada la spesa reale al dettaglio si è ridotta nonostante il recupero del lavoro; in Nuova Zelanda la crescita annua è tornata a rallentare. In Australia il mercato del lavoro ha interrotto il peggioramento nell’ultima rilevazione, ma non ha ancora recuperato le perdite precedenti. In Europa il settore delle costruzioni resta in contrazione. Negli Stati Uniti la componente reale dei rendimenti ha continuato a salire: la pressione sui finanziamenti non è scomparsa. Negli Stati Uniti la riduzione delle nuove richieste di sussidio offre un contrappeso alla fragilità dei consumi e dell’immobiliare, senza dimostrare un’accelerazione delle assunzioni.",
-      "policy": "La BCE ha annunciato un rialzo con efficacia differita; la Bank of England ha mantenuto i tassi con un voto molto diviso, dopo i rialzi già registrati negli Stati Uniti, in Canada e in Nuova Zelanda. Il tema non è più soltanto quanto velocemente le banche possano allentare: bisogna capire quanto a lungo possano sostenere la restrizione senza aggravare la debolezza della domanda. La Bank of Japan ha annunciato un rialzo con efficacia da lunedì: la normalizzazione è quindi una decisione osservata, non soltanto un’ipotesi sui salari. La fragilità dei consumi rende importante verificare quanto possa proseguire.",
-      "fx": "La riduzione della volatilità favorisce una lettura meno difensiva del cambio, senza dimostrare nuovi flussi di carry. Lo yen conserva il vantaggio relativo nelle finestre dei rendimenti disponibili, ma il saldo speculativo lungo si è quasi esaurito. Il saldo corto australiano è tornato ad aumentare nonostante il rimbalzo del cambio: il miglioramento del rischio e la tenuta della valuta richiedono conferme separate. L’indice del cambio effettivo dell’euro continua a scendere, perciò la forza relativa contro sterlina non è una conferma di forza diffusa della valuta. Il confronto con il dollaro torna disponibile su una finestra recente; il breve svizzero invece rimane arretrato e impedisce una graduatoria omogenea delle valute.",
+      "title": "Il dollaro chiude l'anno in testa, l'euro non ha ancora trovato un appiglio",
+      "lead": "Chiudo l'anno con una lettura semplice: qui non sta vincendo una valuta sola, ne sta perdendo un'altra. Il dollaro resta la valuta che il mercato vuole tenere in portafoglio, l'euro quella che continua a vendere a ogni rimbalzo. Il livello di EUR/USD non è un numero da inseguire, è la fotografia di questa doppia spinta: quando entrambe le gambe tirano nella stessa direzione, la coppia non ha bisogno di una notizia per scendere, le basta l'assenza di una notizia contraria.",
+      "macro": "Oggi lo yen ha provato a fare la voce grossa e la sterlina è rimasta in coda, ma sono movimenti di fine anno, con poca liquidità e ancora meno convinzione. Il quadro che conta è quello di questi giorni: dollaro primo, euro ultimo. Finché la classifica resta così, ogni recupero dell'euro lo tratto per quello che è — una pausa, non un'inversione. Per cambiare idea voglio vedere l'euro smettere di fare nuovi minimi di forza, non un singolo fixing in verde.",
+      "policy": "Domani ci sono le richieste di sussidio USA, attese a centottantotto mila contro centottantuno mila della settimana scorsa. Non è il dato che ribalta un anno, ma è il primo test del nuovo: se il mercato del lavoro resta tranquillo, il dollaro non ha motivo di restituire il premio che ha incassato; se invece i sussidi saltano, la storia del dollaro forte comincia a scricchiolare proprio dalla gamba che la sostiene. Stasera i verbali della Fed diranno quanto la banca centrale è disposta a difendere questo livello di tassi: è lì, più che nel dato, che si decide se l'anno nuovo parte con la stessa musica.",
+      "fx": "Dove posso sbagliare? Se l'euro risale nella classifica di forza e il dollaro perde la testa senza un motivo persistente, la doppia spinta si è esaurita e questa lettura va riscritta, non difesa. Lo vedremo dai primi fixing di gennaio, non dalle opinioni. Un'avvertenza onesta sui dati: la Bank of England ha sospeso la pubblicazione dei tassi per le feste, l'ultimo dato sterling è del diciassette dicembre e la serie si riallinea il quattro gennaio — fino ad allora sulla sterlina lavoro con una fotografia vecchia e lo dichiaro. Il posizionamento COT è fermo alle posizioni del ventidue dicembre, il nuovo rilascio arriva stasera. E il pricing breve di alcune banche centrali resta trattenuto per diritti: dove non ho il dato ufficiale, non lo invento. La tesi è solida, il momento no: a fine anno, con i prezzi già mossi e gli appuntamenti ravvicinati, questa è una lettura da tenere sul desk, non un invito a inseguire il movimento.",
       "watch": [
         [
-          "Credito e volatilità",
-          "Il rimbalzo è più convincente se il premio sul credito rischioso continua a ridursi anche nelle sedute comuni."
+          "Richieste di sussidio USA",
+          "Se il mercato del lavoro resta tranquillo, il dollaro non ha motivo di restituire il premio incassato; se i sussidi saltano, la storia del dollaro forte scricchiola dalla gamba che la sostiene."
         ],
         [
-          "Consumi e prezzi americani",
-          "Una spesa reale più debole con prezzi persistenti renderebbe il quadro monetario più difficile."
+          "Verbali della Fed",
+          "Diranno quanto la banca centrale è disposta a difendere questo livello di tassi: è lì che si decide se l'anno nuovo parte con la stessa musica."
         ],
         [
-          "Differenziali a breve",
-          "Verificare il seguito delle decisioni europee e britanniche, senza confondere il prezzo dei bond con le attese monetarie."
+          "Primi fixing di gennaio",
+          "Per cambiare idea voglio vedere l'euro smettere di fare nuovi minimi di forza e il dollaro perdere la testa: lo vedremo dai fixing, non dalle opinioni."
         ]
       ]
     },
@@ -268,8 +268,8 @@
       "watch": "Verificare se il rialzo si trasmette a finanziamento, costruzioni e occupazione e se l’inflazione domestica continua a moderarsi. Un recupero della domanda renderebbe meno costosa la restrizione."
     }
   },
-  "pricing_archive_sha256": "d11d91c046ceae43e92a97a971dff117a798ddc0ce230907c62d215b08f7206d",
-  "curve_archive_sha256": "6c9a497ea05ec3d33f7acc0e470dd3a2f188f271e38350c59472149e4d2d4145",
+  "pricing_archive_sha256": "5932fdf1fd698b09941d830e9e82f91b8ad2ffbb31b8116f4690bec91f904ce3",
+  "curve_archive_sha256": "f8f6e3b5b14905b912fc30e072770a56121e06a43e8941aba780ba48bbbfde0e",
   "rates": {
     "global": {
       "title": "Il breve si muove in direzioni diverse: Europa e Regno Unito non raccontano la stessa storia",
@@ -671,9 +671,9 @@
       }
     }
   },
-  "cot_archive_sha256": "2728700b7be711c66d07a3d2ac3e38a501aa4465b4db08098eb23fc7dfcc7271",
-  "calendar_archive_sha256": "39a5d40d2820cee18b379eb5ffc0d2d7c6ffa381e1cd81a39fb155cd68d1d932",
-  "calendar_coverage_sha256": "4b1d5d60ee2d33b046f925a8096fee51b307de3a23137b41566ec23f23c5b998",
+  "cot_archive_sha256": "13f872e6b576909a9c6c191e26e341a1a80dc0794e3f4ffa6a51cc6bc6a5cd50",
+  "calendar_archive_sha256": "5366f582f253a4ddda9e5103ecc15c3e98df5881f9e1f17d139668a4f9c366ec",
+  "calendar_coverage_sha256": "743983e65cf93fb42c420c54d581717ca392cc7436cdd004e12c75d82c1ace4e",
   "cot": {
     "USD": {
       "title": "Il saldo lungo del dollaro resta quasi stabile",
