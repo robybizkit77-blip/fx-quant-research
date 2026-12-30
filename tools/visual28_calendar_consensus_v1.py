@@ -317,7 +317,7 @@ def enrich(events, receipt):
         if hit and hit.get("consensus"):
             r[7] = hit["consensus"]
             r[8] = hit.get("previous")
-            r[9] = receipt["source"] + ", letto " + receipt["as_of"]
+            r[9] = "faireconomy"  # key into calendarSources, added in integrate
             r[12] = (r[12] + " Consenso da fonte secondaria dichiarata ("
                      + receipt["source"] + ", as-of " + receipt["as_of"] + ").").strip()
         out.append(r)
@@ -335,6 +335,9 @@ def integrate_calendar_consensus(out, root=Path(__file__).parent):
             raise ValueError("Consensus receipt without forecast: " + key)
     events, raw = get(out, KEYS[0])
     coverage, craw = get(out, KEYS[1])
+    sources, sraw = get(out, KEYS[2])
+    sources = {**sources, "faireconomy": [receipt["source"] + ", letto " + receipt["as_of"],
+                                           "https://www.forexfactory.com/calendar"]}
     enriched = enrich(events, receipt)
     note = (" Nomi eventi in inglese. Consenso/precedente da " + receipt["source"]
             + ", letto il " + receipt["as_of"] + ", solo dove il feed settimanale "
@@ -345,4 +348,6 @@ def integrate_calendar_consensus(out, root=Path(__file__).parent):
     out = out.replace(marker + raw, marker + encode(enriched), 1)
     marker = ("const " + KEYS[1] + "=").encode()
     out = out.replace(marker + craw, marker + encode(coverage), 1)
+    marker = ("const " + KEYS[2] + "=").encode()
+    out = out.replace(marker + sraw, marker + encode(sources), 1)
     return out
