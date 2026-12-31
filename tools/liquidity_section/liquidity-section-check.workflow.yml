@@ -1,0 +1,19 @@
+name: Liquidity section check (weekday)
+on:
+  schedule:
+    - cron: "27 16 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Contratto sezione Liquidita e credito
+        run: |
+          python3 tools/liquidity_section/check_liquidity_section.py | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -m pytest validation/test_liquidity_section_contract.py -q
