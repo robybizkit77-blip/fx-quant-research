@@ -1,0 +1,42 @@
+name: Liquidity section check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  liquidity-section:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run liquidity section verification
+        run: python tools/liquidity_section/run_liquidity_section_check.py --output-dir "$RUNNER_TEMP/liquidity-section-output"
+
+      - name: Show generated report
+        if: always()
+        run: |
+          report="$RUNNER_TEMP/liquidity-section-output/liquidity_section_report.md"
+          if [ -f "$report" ]; then
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+            cat "$report"
+          else
+            echo "Liquidity section report was not generated."
+          fi
+
+      - name: Upload liquidity section artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: liquidity-section-output
+          path: ${{ runner.temp }}/liquidity-section-output/
+          if-no-files-found: warn
