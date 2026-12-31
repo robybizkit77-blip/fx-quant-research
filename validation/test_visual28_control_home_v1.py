@@ -69,9 +69,21 @@ def test_stamp_waited_before_read():
     assert "cotArchive" not in home
 
 
+def test_home_has_boot_h1():
+    # Run 53010631788: stamp present but invisible, body empty, no page
+    # errors. The startup-final script requires '#page h1' (legacy
+    # portfolio rendered '<h1>Briefing del desk</h1>'); the clean home
+    # rendered only h2/h3, so boot threw after render, main stayed
+    # visibility:hidden in loading state and inner_text read empty.
+    out = integrate_control_home(synthetic()).decode("utf-8")
+    assert "<h1>Briefing del desk</h1>" in out
+    assert out.index("<h1>Briefing del desk</h1>") < out.index("esc(c.title)")
+
+
 if __name__ == "__main__":
     test_injects_inside_main_script_at_anchor()
     test_double_integration_refused()
     test_missing_anchor_refused()
     test_stamp_waited_before_read()
+    test_home_has_boot_h1()
     print("CONTROL_HOME_INJECTION_PASS")

@@ -12,7 +12,7 @@ CSS = r"""
 <style>
 #fxq-control-home{font-family:var(--ui-font)}
 #fxq-control-home.panel{padding:22px 24px}
-#fxq-control-home h2{font-family:var(--ui-font)}
+#fxq-control-home h1,#fxq-control-home h2{font-family:var(--ui-font)}
 #fxq-control-home .ch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 #fxq-control-home .ch-proof b{display:block;margin:4px 0}
 #fxq-control-home table{width:100%;border-collapse:collapse}
@@ -38,7 +38,7 @@ function fxqControlHomeV1(){
  const proof=(sec,date,title,text)=>'<div class="ch-proof"><span class="over">'+esc(sec)+' · '+esc(date)+'</span><b>'+esc(title)+'</b><span class="muted">'+esc(text)+'</span></div>';
  const idx=(name,amber,note)=>'<tr><td><span class="ch-dot'+(amber?' ch-amber':'')+'"></span>'+esc(name)+'</td><td>'+esc(note)+'</td></tr>';
  return '<section id="fxq-control-home" class="panel c2-open" data-edition="'+e.as_of+'" data-archive="'+last.Date+'">'
-  +'<p class="over">'+esc(stamp)+'</p><h2>'+esc(c.title)+'</h2>'
+  +'<h1>Briefing del desk</h1><p class="over">'+esc(stamp)+'</p><h2>'+esc(c.title)+'</h2>'
   +'<p class="c2-lead">'+esc(c.lead)+'</p><p>'+esc(c.macro)+'</p><p>'+esc(c.policy)+'</p>'
   +'<p><b>Cosa guardo adesso:</b> '+esc(c.watch.map(w=>w[0]).join(' · '))+'</p>'
   +'<p class="c2-meta muted">'+esc(stamp)+' · Nessun segnale operativo.</p></section>'
