@@ -1,0 +1,17 @@
+name: Edition republish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  republish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch Visual 2.8 Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run visual28-pages.yml --repo ${{ github.repository }} --ref main -f acknowledge=true
