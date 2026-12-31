@@ -1,0 +1,34 @@
+name: Control Section Check
+
+# Manual only. Runs the deterministic control-section verifier on the
+# committed artifacts; it never trades, never places orders, and never
+# touches broker credentials or account data.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  control-section-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run control section verifier
+        run: python tools/control_section/verify_control_section.py
+
+      - name: Upload control section report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: control-section-report
+          path: reports/control_section/
+          if-no-files-found: ignore
