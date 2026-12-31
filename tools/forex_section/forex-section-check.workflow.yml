@@ -1,0 +1,19 @@
+name: Forex section check (weekday)
+on:
+  schedule:
+    - cron: "47 15 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Contratto sezione Forex
+        run: |
+          python3 tools/forex_section/check_forex_section.py | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -m pytest validation/test_forex_section_contract.py -q
