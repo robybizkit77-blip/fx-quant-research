@@ -41,6 +41,12 @@ def check(path,screenshots=None):
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
                 assert edition_expected['scope']['control']['title']==page.locator('.c2-open h2').inner_text()
                 assert date in page.locator('.c2-open .c2-meta').inner_text()
+                # Owner decision 2026-12-31: clean Control Room replaces legacy front page.
+                assert page.locator('#fxq-control-home').count()==1
+                assert page.locator('#fxq-control-home').is_visible()
+                assert page.evaluate("document.querySelector('#fxq-control-home').dataset.edition")==edition_expected['as_of']
+                assert 'Atlante macro' not in page.locator('#page').inner_text()
+                assert 'Non è un’edizione firmata dal desk' not in page.locator('#fxq-control-home').inner_text()
                 assert page.locator('.c2-open h2').evaluate('e=>getComputedStyle(e).fontFamily').startswith('Inter')
                 if screenshots:page.screenshot(path=str(screenshots/f'Control-Room-{width}.png'),animations='disabled')
                 countries=['USD','EUR','GBP','JPY','CHF','CAD','AUD','NZD']

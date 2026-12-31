@@ -37,3 +37,12 @@ in .github/workflows/ (connessione senza permesso workflows).
 Prima run pulita; generazione prove/indice semaforo interamente dalle
 sezioni migrate con parallelo 5 giorni; pubblicazione per sezione
 (oggi checkpoint tutto-o-niente).
+
+## Control Room pulita (31/12/2026, approvata da Roberto)
+Prima pagina sostituita, non aggiunta sotto: edizione firmata datata, tre prove
+datate, cosa e cambiato, oggi rischio, indice sezioni data/semaforo, limiti in
+una riga. Fuori Atlante, duplicazioni, caveat, calendario lungo.
+Sequenza costante: la commit dell'edizione innesca ripubblicazione Pages
+(workflow edition-republish, da collocare in .github/workflows) oppure
+l'edizione precede il giro pomeridiano. Mai edizione committata a sito gia
+pubblicato senza dispatch: causa del 31/12.
