@@ -1,0 +1,88 @@
+# cb-section-check - SOLA LETTURA. Nessuna scrittura nel repo, nessun commit.
+# Copiare questo file in .github/workflows/cb-section-check.yml per attivarlo.
+# (il push su .github/workflows richiede il permesso workflows sul token)
+#
+# Cosa fa: checkout del branch indicato (default main), python 3.12,
+# installa SOLO pandas, esegue i check in modalita' lettura e pubblica
+# il riepilogo nello step summary + artefatto cb_section_report.md.
+# NON scrive nel repo, NON fa commit, NON tocca dati, NON avvia trading.
+name: cb-section-check
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch o ref da controllare (default: main)"
+        required: false
+        default: "main"
+      run_ohlc_quality:
+        description: "Eseguire anche il check OHLC (legge i dati, puo' durare di piu')"
+        type: boolean
+        required: false
+        default: false
+      ohlc_sample:
+        description: "File OHLC campione da controllare (opzionale)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cb-section-check-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout (sola lettura)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installa solo pandas
+        run: python -m pip install --upgrade pip pandas
+
+      - name: Test unitari (tools/cb_section)
+        run: python -m unittest discover -s tools/cb_section -p "test_*.py" -v
+
+      - name: Check cb_section (sola lettura)
+        env:
+          RUN_OHLC: ${{ inputs.run_ohlc_quality }}
+          OHLC_SAMPLE: ${{ inputs.ohlc_sample }}
+        run: |
+          set -e
+          EXTRA=""
+          if [ "$RUN_OHLC" = "true" ]; then
+            EXTRA="--ohlc-quality"
+            if [ -n "$OHLC_SAMPLE" ]; then
+              EXTRA="$EXTRA --ohlc-sample $OHLC_SAMPLE"
+            fi
+          fi
+          python tools/cb_section/run_checks.py --repo-root . --out cb_section_report.md $EXTRA
+
+      - name: Pubblica riepilogo nello step summary
+        if: always()
+        run: |
+          if [ -f cb_section_report.md ]; then
+            cat cb_section_report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "cb_section_report.md non generato" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Carica artefatto report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cb_section_report
+          path: cb_section_report.md
+          if-no-files-found: warn
+          retention-days: 14
