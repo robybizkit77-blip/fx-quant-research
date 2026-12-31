@@ -35,7 +35,6 @@ function fxqControlHomeV1(){
  const upcoming=(typeof calendarEvents!=='undefined'?calendarEvents:[])
    .filter(r=>r[0]>=last.Date).slice(0,3)
    .map(r=>day(r[0])+' '+(r[2]||'')+' '+(r[3]||r[1]||'')).join(' · ');
- const cotDate=(typeof cotArchive!=='undefined'&&cotArchive.USD&&cotArchive.USD.at)?'':'';
  const proof=(sec,date,title,text)=>'<div class="ch-proof"><span class="over">'+esc(sec)+' · '+esc(date)+'</span><b>'+esc(title)+'</b><span class="muted">'+esc(text)+'</span></div>';
  const idx=(name,amber,note)=>'<tr><td><span class="ch-dot'+(amber?' ch-amber':'')+'"></span>'+esc(name)+'</td><td>'+esc(note)+'</td></tr>';
  return '<section id="fxq-control-home" class="panel c2-open" data-edition="'+e.as_of+'" data-archive="'+last.Date+'">'

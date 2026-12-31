@@ -32,6 +32,15 @@ def check_http(url):
         page.goto(url,wait_until="load",timeout=60000)
         delivery=page.locator("#visual28-live-status.railfoot")
         need(delivery.count()==1,"canonical archive delivery status")
+        # The stamp is static HTML but the rail stays hidden until boot
+        # completes; reading inner_text right after load races the boot and
+        # returns empty (runs 53009101275, 53010038030). Wait for the
+        # visible dated stamp, then keep every check below unchanged.
+        try:
+            page.wait_for_function(r"()=>/^Archivio \d{2}\/\d{2}\/\d{4}$/.test(document.querySelector('#visual28-live-status.railfoot')?.innerText||'')",timeout=30000)
+        except Exception:
+            print("STAMP_DIAGNOSTIC "+json.dumps({"page_errors":errors,"stamp_text":delivery.text_content(),"stamp_visible":delivery.is_visible(),"body_preview":page.locator("#page").inner_text()[:250]},ensure_ascii=False))
+            raise
         stamp=delivery.inner_text().removeprefix("Archivio ")
         need(len(stamp)==10 and stamp[2]=="/" and stamp[5]=="/","archive checkpoint date")
         need("Archivio verificato "+stamp in (delivery.get_attribute("title") or "") and "osservazioni" not in delivery.get_attribute("title"),"public archive provenance without inventory")

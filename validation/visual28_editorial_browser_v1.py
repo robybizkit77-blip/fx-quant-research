@@ -35,6 +35,9 @@ def check(path,screenshots=None):
                 assert page.evaluate("fxqPublicPeriodV1('2026-11-01','monthly')")=='11/2026'
                 assert page.evaluate("fxqPublicPeriodV1('2026-12-18','daily')")=='18/12/2026'
                 delivery=page.locator('#visual28-live-status.railfoot')
+                # Rail hidden until boot completes: wait for visible dated
+                # stamp before reading it (see pricing validator).
+                page.wait_for_function(r"()=>/^Archivio \d{2}\/\d{2}\/\d{4}$/.test(document.querySelector('#visual28-live-status.railfoot')?.innerText||'')",timeout=30000)
                 stamp=delivery.inner_text().removeprefix('Archivio ')
                 assert page.get_by_text('Archivio verificato · '+stamp,exact=True).count()==1
                 assert page.get_by_text('Coerenza e aggiornamento · 6 dicembre',exact=True).count()==0
