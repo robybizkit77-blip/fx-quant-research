@@ -1,0 +1,19 @@
+name: Rates section check (weekday)
+on:
+  schedule:
+    - cron: "52 15 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Contratto sezione Tassi & pricing
+        run: |
+          python3 tools/rates_section/check_rates_section.py | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -m pytest validation/test_rates_section_contract.py -q
