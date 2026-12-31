@@ -70,7 +70,9 @@ def check(path,screenshots=None):
                     assert date in page.locator('.bv01-hero .mv03-date').inner_text()
                     if screenshots and c=='USD':page.screenshot(path=str(screenshots/f'Fed-{width}.png'),animations='disabled')
                     page.evaluate("()=>navigateSection('desk')")
-                    assert page.locator('.c3-detail h3').inner_text()==edition['title']
+                    # Clean Control Room: Atlas detail lives in Macro, not desk.
+                    assert page.locator('#fxq-control-home').is_visible()
+                    assert page.locator('.c3-detail').count()==0
                 page.evaluate("()=>{rv02.advanced=false;rv10UI.page='global';navigateSection('rates')}")
                 assert page.locator('article.rv10-summary h2').first.inner_text()==page.evaluate("fxqEditorialEditionV1.rates.global.title")
                 for c in countries:
@@ -146,7 +148,8 @@ def check(path,screenshots=None):
                 assert page.locator('.fxq-editorial-pairs').count()==0
 
                 page.evaluate("()=>navigateSection('desk')")
-                assert 'in attesa di revisione' in page.locator('.c2-open .c2-meta').inner_text()
+                meta=page.locator('.c2-open .c2-meta').inner_text()
+                assert date in meta and ('Edizione del desk' in meta or 'Edizione storica' in meta),meta
                 assert not upstream,upstream
                 assert not errors,errors
                 print(f'{width}x{height}: editorial, Inter, original photo and stale guard passed')

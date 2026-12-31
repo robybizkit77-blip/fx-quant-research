@@ -151,23 +151,22 @@ def check_http(url):
             need(all(x["automatic"] and x["aligned"] and x["watch"]==3 for x in macro.values()),"macro model-panel alignment")
         print("G8_MACRO_PANEL_PASS "+json.dumps(macro,ensure_ascii=False,sort_keys=True))
         page.evaluate("navigateSection('desk')")
-        atlas=page.evaluate("""() => {
-          const out={};
-          for(const c of currencies){
-            state.ccy=c;
-            const t=document.createElement('template');t.innerHTML=section('desk');
-            const hero=t.content.querySelector('.c3-detail'),m=macroPilotEvaluate(c),q=mv02Country(c,m),r=coh10Country(c,m);
-            out[c]={title:hero?.querySelector('h3')?.textContent,aligned:hero?.querySelector('h3')?.textContent===q.title&&hero?.textContent?.includes(r.regime)&&hero?.textContent?.includes(q.bank),hold:r.hold,label:hero?.querySelector('.c2-eyebrow')?.textContent,copy:hero?.textContent};
-          }
-          return out;
-        }""")
-        need(set(atlas)==set(G8),"atlas inventory")
+        # Owner decision 2026-12-31: clean Control Room replaces the legacy
+        # front page (Atlas included); country narratives stay validated in
+        # the Macro section above. Archive date remains verified: the home
+        # data-archive must equal the railfoot checkpoint stamp.
+        home=page.locator("#fxq-control-home")
+        need(home.count()==1 and home.is_visible(),"clean control home")
+        archive_iso=home.get_attribute("data-archive") or ""
+        need(len(archive_iso)==10 and archive_iso[4]=="-" and archive_iso[7]=="-" and archive_iso<="-".join(reversed(stamp.split("/"))),"control home fixing date coherent with checkpoint stamp")
+        need("/".join(reversed(archive_iso.split("-"))) in home.inner_text(),"control home fixing date declared in page")
         if edition:
-            expected=(edition.get("current_macro",{}).get("countries") if not edition["archive_match"] else None) or edition["scope"]
-            need(all(x["title"]==expected[c]["title"] and expected[c]["macro"] in x["copy"] and expected[c]["policy"] in x["copy"] for c,x in atlas.items()),"atlas exact dated macro and policy narrative")
-        else:
-            need(all(x["aligned"] and (("provvisoria" in x["label"])==x["hold"]) for x in atlas.values()),"atlas narrative and regime alignment")
-        print("G8_ATLAS_PANEL_PASS "+json.dumps(atlas,ensure_ascii=False,sort_keys=True))
+            need(home.get_attribute("data-edition")==edition["as_of"],"control home edition date")
+            need(edition["scope"]["control"]["title"] in home.inner_text(),"control home signed edition title")
+        need(page.locator(".c3-detail").count()==0,"legacy atlas removed from desk")
+        need("Atlante macro" not in page.locator("#page").inner_text(),"legacy atlas text removed")
+        need(page.get_by_text("Archivio verificato \u00b7 "+stamp,exact=True).count()==1,"desk archive checkpoint note")
+        print("CONTROL_HOME_PASS archive="+stamp)
         page.evaluate("navigateSection('forex')")
         # Observed price strength is independent of the model/vintage gate.
         price=page.evaluate("""() => {
