@@ -207,11 +207,16 @@ def check(path):
                         assert 'Lettura condizionata' in stamp and 'undefined' not in stamp,(width,c)
                         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+2"),(width,c)
                         page.evaluate("()=>navigateSection('desk')")
-                        assert page.locator('.c3-detail h3').inner_text()==current['title'],(width,c)
-                        assert current['macro'] in page.locator('.c3-detail').inner_text(),(width,c)
-                    control=page.evaluate("fxqCurrentControlV1()")
-                    assert control and control['macro'] in page.locator('.c2-open .c2-article').inner_text()
-                    assert 'spesa' in control['macro'].lower() and 'industria' in control['macro'].lower()
+                        # Clean Control Room (owner 2026-12-31): no Atlas detail
+                        # on the front page; country evidence stays in Macro.
+                        assert page.locator('#fxq-control-home').is_visible(),(width,c)
+                        assert page.locator('.c3-detail').count()==0,(width,c)
+                    # Signed desk edition on the front page, never the generic
+                    # conditional reading; historical editions are declared.
+                    edition_home=page.evaluate("fxqEditorialEditionV1.scope.control")
+                    assert edition_home['title'] in page.locator('#fxq-control-home').inner_text(),width
+                    assert edition_home['macro'] in page.locator('#fxq-control-home').inner_text(),width
+                    assert 'Non \u00e8 un\u2019edizione firmata dal desk' not in page.locator('#fxq-control-home').inner_text(),width
                     # Both classification edge cases and the visible eight-country desk.
                     page.evaluate("""()=>{
                       const g={status:'OK',from:'2026-12-11',to:'2026-12-18',delta_a_bp:7,delta_b_bp:1,spread_bp:-3,spread_change_bp:-6,intervals:5};

@@ -8,7 +8,7 @@ edizione non coincide con l'archivio, l'edizione e' dichiarata storica in
 testa: mai lettura condizionata generica spacciata per giudizio.
 """
 
-JS = r"""
+CSS = r"""
 <style>
 #fxq-control-home{font-family:var(--ui-font)}
 #fxq-control-home.panel{padding:22px 24px}
@@ -22,7 +22,8 @@ JS = r"""
 #fxq-control-home .ch-amber{background:#f59e0b}
 @media(max-width:700px){#fxq-control-home .ch-grid{grid-template-columns:1fr}#fxq-control-home.panel{padding:16px}}
 </style>
-<script>
+"""
+JS = r"""
 function fxqControlHomeV1(){
  const e=fxqEditorialEditionV1,c=e.scope.control;
  const rows=[...D.prices].sort((a,b)=>a.Date<b.Date?-1:1),last=rows.at(-1);
@@ -63,14 +64,17 @@ function fxqControlHomeV1(){
 }
 const fxqControlLegacyV1=portfolio;
 portfolio=function(){return fxqControlHomeV1();};
-</script>
 """
 
 
 def integrate_control_home(out):
+    # Inject inside the main script at the same canonical anchor used by the
+    # editorial and Forex-home layers: day/esc/D/portfolio live in that
+    # script scope, so a separate script before </body> cannot rely on them
+    # (render threw, boot stayed loading, archive stamp unreadable).
     s = out.decode('utf-8')
-    if 'fxqControlHomeV1' in s:
-        raise ValueError('Control home already integrated')
-    if '</body>' not in s:
-        raise ValueError('Control home anchor')
-    return s.replace('</body>', JS + '</body>', 1).encode('utf-8')
+    anchor = "</script><script>\n(function(root){\n'use strict';\nconst repo='robybizkit77-blip/global-macro-fx-quant'"
+    if s.count(anchor) != 1 or 'fxqControlHomeV1' in s or s.count('</head>') != 1:
+        raise ValueError('Canonical Control home anchor changed')
+    s = s.replace('</head>', CSS + '</head>', 1)
+    return s.replace(anchor, JS + '\n' + anchor, 1).encode('utf-8')
