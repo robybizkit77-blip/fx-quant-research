@@ -80,10 +80,25 @@ def test_home_has_boot_h1():
     assert out.index("<h1>Briefing del desk</h1>") < out.index("esc(c.title)")
 
 
+def test_atlas_wrapper_passes_clean_home():
+    # Run 53011602227: after the h1 fix the stamp was still invisible
+    # within 30s. Startup-final requires fxqStartupReadyV1, render(),
+    # '#page h1' and '#nav a'; render() runs the desk section chain,
+    # whose Atlas wrapper throws 'Missing canonical Atlas desk' when
+    # '.c3-detail' is absent -- exactly what the clean home removes.
+    # The home layer must wrap that wrapper: clean home passes through,
+    # legacy desk html keeps the original requirement.
+    out = integrate_control_home(synthetic()).decode("utf-8")
+    assert "fxqControlPriorAtlasV1" in out
+    assert "html.includes('id=\"fxq-control-home\"')?html:fxqControlPriorAtlasV1(html)" in out
+    assert out.index("portfolio=function(){return fxqControlHomeV1();};") < out.index("fxqControlPriorAtlasV1")
+
+
 if __name__ == "__main__":
     test_injects_inside_main_script_at_anchor()
     test_double_integration_refused()
     test_missing_anchor_refused()
     test_stamp_waited_before_read()
     test_home_has_boot_h1()
+    test_atlas_wrapper_passes_clean_home()
     print("CONTROL_HOME_INJECTION_PASS")

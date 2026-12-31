@@ -13,14 +13,14 @@ CSS = r"""
 #fxq-control-home{font-family:var(--ui-font)}
 #fxq-control-home.panel{padding:22px 24px}
 #fxq-control-home h1,#fxq-control-home h2{font-family:var(--ui-font)}
-#fxq-control-home .ch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-#fxq-control-home .ch-proof b{display:block;margin:4px 0}
+#fxq-control-home .ch-grid,.ch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ch-proof b{display:block;margin:4px 0}
 #fxq-control-home table{width:100%;border-collapse:collapse}
 #fxq-control-home td{padding:9px 6px;border-top:1px solid var(--line)}
 #fxq-control-home td:last-child{text-align:right;color:var(--muted)}
-#fxq-control-home .ch-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:8px}
-#fxq-control-home .ch-amber{background:#f59e0b}
-@media(max-width:700px){#fxq-control-home .ch-grid{grid-template-columns:1fr}#fxq-control-home.panel{padding:16px}}
+.ch-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:8px}
+.ch-amber{background:#f59e0b}
+@media(max-width:700px){#fxq-control-home .ch-grid,.ch-grid{grid-template-columns:1fr}#fxq-control-home.panel{padding:16px}}
 </style>
 """
 JS = r"""
@@ -63,6 +63,19 @@ function fxqControlHomeV1(){
 }
 const fxqControlLegacyV1=portfolio;
 portfolio=function(){return fxqControlHomeV1();};
+// Boot contract (run 53011602227): startup-final calls render(), which
+// runs the desk section chain; its Atlas wrapper requires the legacy
+// '.c3-detail' block and throws 'Missing canonical Atlas desk' on the
+// clean home, so boot stays in loading state and the archive stamp
+// never becomes visible. The Atlas detail is exactly what the clean
+// home removes: pass the clean home through untouched, keep the legacy
+// requirement for every other desk html.
+const fxqControlPriorAtlasV1=typeof fxqAtlasDeskV1==='function'?fxqAtlasDeskV1:null;
+if(fxqControlPriorAtlasV1){
+ fxqAtlasDeskV1=function(html){
+  return html.includes('id="fxq-control-home"')?html:fxqControlPriorAtlasV1(html);
+ };
+}
 """
 
 
