@@ -55,8 +55,23 @@ def test_missing_anchor_refused():
     raise AssertionError("missing canonical anchor must be refused")
 
 
+def test_stamp_waited_before_read():
+    # Runs 53009101275/53010038030: stamp read right after load raced the
+    # async boot (rail hidden while loading) and came back empty. Both
+    # browser validators must wait for the visible dated stamp first.
+    root = Path(__file__).resolve().parents[1]
+    for name in ("visual28_pricing_browser_v1.py", "visual28_editorial_browser_v1.py"):
+        src = (root / "validation" / name).read_text(encoding="utf-8")
+        assert "wait_for_function" in src and "Archivio" in src, name
+        assert src.index("wait_for_function") < src.index("removeprefix"), name
+    # Dead typeof guard on a possibly-TDZ const must stay out of the home JS.
+    home = (root / "tools" / "visual28_control_home_v1.py").read_text(encoding="utf-8")
+    assert "cotArchive" not in home
+
+
 if __name__ == "__main__":
     test_injects_inside_main_script_at_anchor()
     test_double_integration_refused()
     test_missing_anchor_refused()
+    test_stamp_waited_before_read()
     print("CONTROL_HOME_INJECTION_PASS")
