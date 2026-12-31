@@ -339,7 +339,8 @@ def integrate_calendar_consensus(out, root=Path(__file__).parent):
     sources = {**sources, "faireconomy": [receipt["source"] + ", letto " + receipt["as_of"],
                                            "https://www.forexfactory.com/calendar"]}
     enriched = enrich(events, receipt)
-    note = (" Nomi eventi in inglese. Consenso/precedente da " + receipt["source"]
+    note = (" Nomi eventi in inglese. Ultima lettura consensi: " + receipt["as_of"]
+            + ". Consenso/precedente da " + receipt["source"]
             + ", letto il " + receipt["as_of"] + ", solo dove il feed settimanale "
             "riporta una previsione; altrove N.V. dichiarato.")
     if note not in coverage["quality"]:
