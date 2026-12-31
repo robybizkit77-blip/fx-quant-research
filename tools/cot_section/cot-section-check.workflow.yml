@@ -1,0 +1,14 @@
+name: COT section check (CFTC release)
+on:
+  schedule:
+    # Mercoledi e venerdi sera UTC: dopo il rilascio CFTC 21:30 CET
+    # (in ora legale cade piu tardi la sera, controllo comunque valido).
+    - cron: "45 20 * * 3,5"
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Contratto sezione COT
+        run: python3 tools/cot_section/check_cot_section.py --root .
