@@ -1,0 +1,40 @@
+name: Calendar consensus refresh (weekday)
+on:
+  schedule:
+    - cron: "17 7 * * 1-5"   # 09:17 Europe/Rome in summer (CEST); 08:17 in winter (CET).
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: calendar-consensus-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    name: Refresh consensus snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch consensus snapshot
+        env:
+          CALENDAR_CONSENSUS_FEED_URL: ${{ secrets.CALENDAR_CONSENSUS_FEED_URL }}
+          CALENDAR_CONSENSUS_FEED_API_KEY: ${{ secrets.CALENDAR_CONSENSUS_FEED_API_KEY }}
+        run: python tools/calendar_consensus/fetch_consensus.py --output tools/calendar_consensus/consensus_snapshot.json
+      - name: Commit snapshot if changed
+        run: |
+          if [ -n "$(git status --porcelain -- tools/calendar_consensus/consensus_snapshot.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add tools/calendar_consensus/consensus_snapshot.json
+            git commit -m "data(calendar): refresh consensus snapshot"
+            git push
+          else
+            echo "Consensus snapshot unchanged; nothing to commit."
+          fi
