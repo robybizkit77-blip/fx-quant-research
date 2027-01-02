@@ -2649,3 +2649,13 @@ report_date,contract_code,market,market_name,long,short,net,open_interest,delta_
 2026-12-21,084691,silver,SILVER - COMMODITY EXCHANGE INC.,14805,17902,-3097,113162,-185,-347,162,-0.02736784,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
 2026-12-21,085692,copper,COPPER- #1 - COMMODITY EXCHANGE INC.,49270,25139,24131,296535,772,-1470,2242,0.08137657,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
 2026-12-21,088691,gold,GOLD - COMMODITY EXCHANGE INC.,129294,23643,105651,370718,-1937,-678,-1259,0.28499021,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-28,001602,wheat_chicago,WHEAT-SRW - CHICAGO BOARD OF TRADE,109733,188728,-78995,555824,1484,1831,-347,-0.14212233,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-28,002602,corn,CORN - CHICAGO BOARD OF TRADE,185635,434939,-249304,1856045,-17365,26087,-43452,-0.13432002,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-28,005602,soybeans,SOYBEANS - CHICAGO BOARD OF TRADE,155833,47468,108365,907287,-16554,12904,-29458,0.1194385,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-28,023651,natural_gas,NAT GAS NYME - NEW YORK MERCANTILE EXCHANGE,175951,402713,-226762,1489588,19495,34671,-15176,-0.15223136,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-28,067651,wti,WTI-PHYSICAL - NEW YORK MERCANTILE EXCHANGE,144387,145240,-853,1840127,-5813,4720,-10533,-0.00046355,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-28,073732,cocoa,COCOA - ICE FUTURES U.S.,21334,30727,-9393,175220,-584,-1564,980,-0.05360689,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-28,083731,coffee_arabica,COFFEE C - ICE FUTURES U.S.,27115,20505,6610,139288,-778,-201,-577,0.04745563,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-28,084691,silver,SILVER - COMMODITY EXCHANGE INC.,15471,19298,-3827,115999,666,1396,-730,-0.03299166,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-28,085692,copper,COPPER- #1 - COMMODITY EXCHANGE INC.,53260,23692,29568,301636,3990,-1447,5437,0.09802543,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
+2026-12-28,088691,gold,GOLD - COMMODITY EXCHANGE INC.,127759,23286,104473,370175,-1535,-357,-1178,0.28222597,,https://publicreporting.cftc.gov/resource/72hh-3qpy.json
